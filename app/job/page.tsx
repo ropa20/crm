@@ -1,7 +1,7 @@
 import React from "react";
 
 const JobPage = () => {
-  return <div></div>;
+  return <div className="container"></div>;
 };
 
 export default JobPage;

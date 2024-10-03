@@ -1,7 +1,7 @@
 import React from "react";
 
 const VisitPage = () => {
-  return <div></div>;
+  return <div className="container"></div>;
 };
 
 export default VisitPage;

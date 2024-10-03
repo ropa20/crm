@@ -16,7 +16,7 @@ export default function RootLayout({
       <head>{/* You can add meta tags, links, etc. here */}</head>
       <body>
         {!pathname.includes("/auth") && <Sidebar />}
-        <div className="container">{children}</div>
+        {children}
       </body>
     </html>
   );
