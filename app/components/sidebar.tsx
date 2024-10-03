@@ -21,7 +21,7 @@ import React from "react";
 
 const Sidebar = () => {
   const adminNavigations = [
-    { icon: faUser, label: "Profile", link: "/profile" },
+    { icon: faUser, label: "Profile", link: "/" },
     { icon: faTv, label: "Dashboard", link: "/dashboard" },
     { icon: faPhone, label: "Contacts", link: "/contact" },
     { icon: faUser, label: "Visit Us", link: "/visit" },
