@@ -3,9 +3,11 @@
 import {
   faBank,
   faBlog,
+  faPeopleGroup,
   faCashRegister,
   faDashboard,
   faHandFist,
+  faFaceLaughBeam,
   faMoneyBill,
   faPhone,
   faSignOut,
@@ -23,8 +25,10 @@ const Sidebar = () => {
   const adminNavigations = [
     { icon: faUser, label: "Profile", link: "/profile" },
     { icon: faTv, label: "Dashboard", link: "/dashboard" },
+    { icon: faPeopleGroup, label: "Employees", link: "/employee" },
     { icon: faPhone, label: "Contacts", link: "/contact" },
     { icon: faUser, label: "Visit Us", link: "/visit" },
+    { icon: faFaceLaughBeam, label: "Offers", link: "/offer" },
     { icon: faSuitcase, label: "Jobs", link: "/job" },
     { icon: faSync, label: "Forex", link: "/forex" },
     { icon: faBank, label: "Loan", link: "/loan" },
