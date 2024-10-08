@@ -12,7 +12,7 @@ const EmployeePage = () => {
             href={`/contact/add`}
             className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl" // Tailwind for styling
           >
-            + Add Employees
+            + Add Employee
           </Link>
         </div>
       </div>
