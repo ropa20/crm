@@ -16,10 +16,8 @@ const Contact = () => {
           </Link>
         </div>
       </div>
-      <div className="my-20 px-4">
-        <Table />
-      </div>
+      <div className="my-20 px-4">{/* <Table /> */}</div>
     </div>
   );
 };
-export default Contact; 
+export default Contact;
