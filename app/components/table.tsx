@@ -21,12 +21,18 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
   const [currentPage, setCurrentPage] = useState(1); // Track the current page
   const itemsPerPage = 12; // Number of items per page, you can adjust this value
 
-  // Calculate the total number of pages
-  const totalPages = Math.ceil(data.length / itemsPerPage);
+  // Reverse the data to show the latest items first
+  const reversedData = [...data].reverse();
 
-  // Slice the data based on the current page
+  // Calculate the total number of pages
+  const totalPages = Math.ceil(reversedData.length / itemsPerPage);
+
+  // Slice the reversed data based on the current page
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedData = data.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedData = reversedData.slice(
+    startIndex,
+    startIndex + itemsPerPage
+  );
 
   // Handle page change
   const goToPreviousPage = () => {
