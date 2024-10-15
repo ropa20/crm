@@ -1,192 +1,76 @@
-import React, { useState } from 'react';
+"use client";
+import React from "react";
+import { Formik, Form, Field, ErrorMessage } from "formik";
+import * as yup from "yup";
+import { useRouter } from "next/navigation";
 
-const AddEdit = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    mobile: '',
-    pan: '',
-    aadhar: '',
-    address: '',
-    gender: '',
-    username: '',
-    password: '',
-    position: '',
-    adharDocument: null,
+export default function Auth() {
+  const router = useRouter();
+
+  const validationSchema = yup.object().shape({
+    role: yup.string().required("Role is required"),
   });
 
-  const handleChange = (e: any) => {
-    const { name, value, files } = e.target;
-    if (name === 'adharDocument') {
-      setFormData({ ...formData, [name]: files[0] });
-    } else {
-      setFormData({ ...formData, [name]: value });
+  const handleSubmit = async (values: any) => {
+    try {
+      console.log(values);
+      router.push("/dashboard");
+    } catch (error) {
+      console.error(error);
     }
   };
 
-  const handleSubmit = (e: any) => {
-    e.preventDefault();
-    // Handle form submission
-    console.log(formData);
-  };
-
   return (
-    <div className="bg-basicwhite min-h-screen"> 
-      <div className="container mx-auto my-10 p-6 border rounded-lg bg-basicwhite mr-20">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex items-center space-x-4">
+    <div className="w-screen h-screen overflow-hidden flex">
+      <div className="w-full h-full flex">
+        {/* Left Container */}
+        <div className="flex-[0.5] flex justify-center items-center bg-deepblue h-full">
+          <div className="pb-24">
             <img
-              src="/path/to/default/image.jpg" 
-              alt="Profile"
-              className="w-48 h-48 rounded-full border border-gray-300"
-            />
-            <div className="flex flex-col">
-              <h2 className="text-2xl font-semibold mb-1 text-deepblue">Ropa Roy</h2>
-              <h2 className="text-xl font-semibold text-gray-300">Developer</h2>
-            </div>
-          </div>
-          <hr className="border-t border-gray-300 my-4" />
-          {/* Other form fields */}
-          <div className="flex space-x-4">
-            <div className="flex flex-col flex-1">
-              <label htmlFor="email" className="mb-1 font-semibold text-deepblue">Email</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="Email"
-                value={formData.email}
-                onChange={handleChange}
-                className="border rounded px-4 py-2 text-deepblue"
-                required
-              />
-            </div>
-            <div className="flex flex-col flex-1">
-              <label htmlFor="mobile" className="mb-1 font-semibold text-deepblue">Mobile</label>
-              <input
-                type="tel"
-                id="mobile"
-                name="mobile"
-                placeholder="Mobile"
-                value={formData.mobile}
-                onChange={handleChange}
-                className="border rounded px-4 py-2 text-deepblue"
-                required
-              />
-            </div>
-            <div className="flex flex-col flex-1">
-              <label htmlFor="pan" className="mb-1 font-semibold text-deepblue">PAN Card Number</label>
-              <input
-                type="text"
-                id="pan"
-                name="pan"
-                placeholder="PAN Card Number"
-                value={formData.pan}
-                onChange={handleChange}
-                className="border rounded px-4 py-2 text-deepblue"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="flex space-x-4">
-            <div className="flex flex-col flex-1">
-              <label htmlFor="aadhar" className="mb-1 font-semibold text-deepblue">Aadhar Card Number</label>
-              <input
-                type="text"
-                id="aadhar"
-                name="aadhar"
-                placeholder="Aadhar Card Number"
-                value={formData.aadhar}
-                onChange={handleChange}
-                className="border rounded px-4 py-2 text-deepblue"
-                required
-              />
-            </div>
-            <div className="flex flex-col flex-1">
-              <label htmlFor="address" className="mb-1 font-semibold text-deepblue">Address</label>
-              <textarea
-                id="address"
-                name="address"
-                placeholder="Address"
-                value={formData.address}
-                onChange={handleChange}
-                className="border rounded px-4 py-2 text-deepblue"
-                required
-              />
-            </div>
-            <div className="flex flex-col flex-1">
-              <label htmlFor="gender" className="mb-1 font-semibold text-deepblue">Gender</label>
-              <select
-                id="gender"
-                name="gender"
-                value={formData.gender}
-                onChange={handleChange}
-                className="border rounded px-4 py-2 text-deepblue"
-                required
-              >
-                <option value="">Select Gender</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex space-x-4">
-            <div className="flex flex-col flex-1">
-              <label htmlFor="username" className="mb-1 font-semibold text-deepblue">Username</label>
-              <input
-                type="text"
-                id="username"
-                name="username"
-                placeholder="Username"
-                value={formData.username}
-                onChange={handleChange}
-                className="border rounded px-4 py-2 text-deepblue"
-                required
-              />
-            </div>
-
-            <div className="flex flex-col flex-1">
-              <label htmlFor="password" className="mb-1 font-semibold text-deepblue">Password</label>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                placeholder="Password"
-                value={formData.password}
-                onChange={handleChange}
-                className="border rounded px-4 py-2 text-deepblue"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block mb-2 text-deepblue">Aadhar Document (PDF, JPG, PNG, Max 1 MB):</label>
-            <input
-              type="file"
-              name="adharDocument"
-              onChange={handleChange}
-              accept=".pdf, .jpg, .jpeg, .png"
-              className="border rounded px-4 py-2 w-2/4 text-deepblue"
-              required
+              src="https://europassimmigration.s3.amazonaws.com/europass.logo.png"
+              alt="App Logo"
+              className="object-contain"
+              height={180}
+              width={500}
             />
           </div>
-
-          <div className="flex justify-center">
-            <button
-              type="submit"
-              className="bg-deepblue text-white rounded-lg px-12 py-2 font-bold"
+        </div>
+        {/* Right Container */}
+        <div className="flex flex-[0.5] h-full justify-center items-center text-deepblue">
+          <div className="w-full max-w-md mx-auto mt-10">
+            <h1 className="text-2xl font-bold my-5">Log In As</h1>
+            <p className="text-gray-600">Please select role</p>
+            <p className="text-gray-600">Action</p>
+            <Formik
+              initialValues={{ role: "" }}
+              validationSchema={validationSchema}
+              onSubmit={handleSubmit}
             >
-              Add
-            </button>
+              {({ isSubmitting }) => (
+                <Form className="space-y-6 mt-4">
+                  <div>
+                    <Field as="select" name="role" className="w-2/4 py-2 border border-gray-300 rounded-half focus:outline-none focus:ring focus:ring-deepblue">
+                      <option value="">Admin</option>
+                   
+                      <option value="employee">Employee</option>
+                    </Field>
+                    <ErrorMessage name="role" component="div" className="text-bloodred text-sm" />
+                  </div>
+                  <div>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-2/4 bg-deepblue text-white py-4 rounded-full hover:bg-parrotgreen hover:text-deepblue transition duration-200"
+                    >
+                      Continue
+                    </button>
+                  </div>
+                </Form>
+              )}
+            </Formik>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );
-};
-
-export default AddEdit;
+}
