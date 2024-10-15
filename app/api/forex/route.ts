@@ -70,6 +70,7 @@ export async function POST(request: Request) {
       email,
       phoneNumber,
       type: "forex", // Default value
+      action: "PENDING",
     });
 
     return NextResponse.json({

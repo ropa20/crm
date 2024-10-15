@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 
 // Define the type for the item data structure
 interface Item {
@@ -18,6 +18,29 @@ interface TableProps {
 }
 
 const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
+  const [currentPage, setCurrentPage] = useState(1); // Track the current page
+  const itemsPerPage = 12; // Number of items per page, you can adjust this value
+
+  // Calculate the total number of pages
+  const totalPages = Math.ceil(data.length / itemsPerPage);
+
+  // Slice the data based on the current page
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedData = data.slice(startIndex, startIndex + itemsPerPage);
+
+  // Handle page change
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
   return (
     <div className="mx-auto p-4">
       <table className="min-w-full bg-white border-collapse">
@@ -32,7 +55,7 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
           </tr>
         </thead>
         <tbody>
-          {data.map((item) => (
+          {paginatedData?.map((item) => (
             <tr key={item.id} className="border-b">
               {columns.map((col) => (
                 <td key={col.accessor} className="py-2 px-4">
@@ -46,6 +69,35 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
           ))}
         </tbody>
       </table>
+
+      {/* Pagination Controls */}
+      <div className="flex justify-between items-center mt-4">
+        <button
+          onClick={goToPreviousPage}
+          disabled={currentPage === 1}
+          className={`px-4 py-2 bg-deepblue text-white rounded-md ${
+            currentPage === 1
+              ? "opacity-50 cursor-not-allowed"
+              : "hover:bg-parrotgreen"
+          }`}
+        >
+          Previous
+        </button>
+        <span>
+          Page {currentPage} of {totalPages}
+        </span>
+        <button
+          onClick={goToNextPage}
+          disabled={currentPage === totalPages}
+          className={`px-4 py-2 bg-deepblue text-white rounded-md ${
+            currentPage === totalPages
+              ? "opacity-50 cursor-not-allowed"
+              : "hover:bg-parrotgreen"
+          }`}
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 };

@@ -1,45 +1,44 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios"; // Import Axios
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 
-const data = [
-  {
-    id: 1,
-    name: "Jane Doe",
-    mobile: "6777667788",
-    email: "jane.doe@gmail.com",
-    action: "Contacted",
-  },
-  {
-    id: 2,
-    name: "John Smith",
-    mobile: "1238899778",
-    email: "johnsmith22@gmail.com",
-    action: "Spam",
-  },
-  // Add more data here if necessary
-];
-
 const columns = [
   { header: "Name", accessor: "name" },
-  { header: "Mobile", accessor: "mobile" },
+  { header: "Mobile", accessor: "phoneNumber" },
   { header: "Email", accessor: "email" },
   { header: "Action", accessor: "action" },
 ];
 
 const ForexPage = () => {
   const router = useRouter();
+  const [data, setData] = useState<any[]>([]); // State to hold forex enqueries data
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [error, setError] = useState<string | null>(null); // Error state
 
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  // Fetch the forex enqueries data from the API
+  const fetchForexEnquiries = async () => {
+    try {
+      const response = await axios.get("/api/forex"); // Replace with your actual API endpoint
+      setData(response.data); // Assuming the response contains an array of forex enqueries
+    } catch (error) {
+      console.error("Error fetching forex enqueries:", error);
+      setError("Failed to load forex enqueries.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch data when the component mounts
+  useEffect(() => {
+    fetchForexEnquiries();
+  }, []);
 
   const handleView = (item: any) => {
-    console.log(item);
-
-    setSelectedItem(item);
     router.push(`/forex/${item.id}`);
   };
 
@@ -53,6 +52,14 @@ const ForexPage = () => {
       </button>
     </>
   );
+
+  if (loading) {
+    return <div>Loading...</div>; // Show loading while data is being fetched
+  }
+
+  if (error) {
+    return <div>{error}</div>; // Display error if data fetch fails
+  }
 
   return (
     <div className="container">

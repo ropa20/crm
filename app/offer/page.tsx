@@ -1,28 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios"; // Import Axios
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-
-const data = [
-  {
-    id: 1,
-    name: "OFF2323",
-    off: "600",
-    startDate: "11/02/24",
-    endDate: "11/03/29",
-  },
-  {
-    id: 2,
-    name: "NEW222",
-    off: "200",
-    startDate: "11/02/24",
-    endDate: "11/03/29",
-  },
-  // Add more data here if necessary
-];
 
 const columns = [
   { header: "Name", accessor: "name" },
@@ -33,13 +16,31 @@ const columns = [
 
 const OfferPage = () => {
   const router = useRouter();
+  const [data, setData] = useState<any[]>([]); // State to hold offer data
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [error, setError] = useState<string | null>(null); // Error state
 
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  // Fetch the offer data from the API
+  const fetchOffers = async () => {
+    try {
+      const response = await axios.get("/api/offers"); // Replace with your API endpoint
+      setData(response.data); // Assuming response contains an array of offers
+    } catch (error) {
+      console.error("Error fetching offers:", error);
+      setError("Failed to load offers.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch data when the component mounts
+  useEffect(() => {
+    fetchOffers();
+  }, []);
 
   const handleView = (item: any) => {
     console.log(item);
 
-    setSelectedItem(item);
     router.push(`/offer/${item.id}`);
   };
 
@@ -53,6 +54,10 @@ const OfferPage = () => {
       </button>
     </>
   );
+
+  if (loading) {
+    return <div>Loading...</div>; // Show loading while data is being fetched
+  }
 
   return (
     <div className="container">

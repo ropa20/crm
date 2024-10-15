@@ -99,23 +99,25 @@ const AddEdit: React.FC<AddEditProps> = ({
         </div>
 
         {/* File Upload Field */}
-        {fields
-          .filter((field) => field.type === "file")
-          .map((field) => (
-            <div key={field.name}>
-              <label className="block mb-2 text-sm font-semibold text-deepblue">
-                {field.label}
-              </label>
-              <input
-                type="file"
-                name={field.name}
-                onChange={handleChange}
-                accept=".pdf, .jpg, .jpeg, .png"
-                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                required={field.required}
-              />
-            </div>
-          ))}
+        <div className="flex flex-wrap gap-4">
+          {fields
+            .filter((field) => field.type === "file")
+            .map((field) => (
+              <div key={field.name} className="w-2/5">
+                <label className="block mb-2 text-sm font-semibold text-deepblue">
+                  {field.label}
+                </label>
+                <input
+                  type="file"
+                  name={field.name}
+                  onChange={handleChange}
+                  accept=".pdf, .jpg, .jpeg, .png"
+                  className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                  required={field.required}
+                />
+              </div>
+            ))}
+        </div>
 
         <div className="flex justify-center">
           <button

@@ -1,54 +1,48 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios"; // Import axios
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 
-const data = [
-  {
-    id: 1,
-    name: "Jane Doe",
-    mobile: "6777667788",
-    email: "jane.doe@gmail.com",
-    date: "11/02/24",
-    slot: "45 mins",
-    address: "Dehradun",
-    action: "Contacted",
-  },
-  {
-    id: 2,
-    name: "John Smith",
-    mobile: "1238899778",
-    email: "johnsmith22@gmail.com",
-    date: "11/02/24",
-    slot: "45 mins",
-    address: "Bihar",
-    action: "Pending",
-  },
-  // Add more data here if necessary
-];
-
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Mobile", accessor: "mobile" },
   { header: "Email", accessor: "email" },
   { header: "Date", accessor: "date" },
-  { header: "Slot", accessor: "slot" },
+  { header: "Slot", accessor: "time" },
   { header: "Address", accessor: "address" },
   { header: "Action", accessor: "action" },
 ];
 
 const VisitPage = () => {
   const router = useRouter();
+  const [data, setData] = useState<any[]>([]); // State to hold fetched data
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [error, setError] = useState<string | null>(null); // Error state
 
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  // Function to fetch data from the API
+  const fetchVisitData = async () => {
+    try {
+      const response = await axios.get("/api/visit"); // Replace with your actual API endpoint
+      setData(response.data); // Assuming the response contains an array of visits
+    } catch (error) {
+      console.error("Error fetching visit data:", error);
+      setError("Failed to load visit data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVisitData(); // Fetch data when the component mounts
+  }, []);
 
   const handleView = (item: any) => {
     console.log(item);
 
-    setSelectedItem(item);
     router.push(`/visit/${item.id}`);
   };
 
@@ -63,10 +57,14 @@ const VisitPage = () => {
     </>
   );
 
+  if (loading) {
+    return <div>Loading...</div>; // Display a loading indicator while fetching data
+  }
+
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Visit Enqueries</div>
+        <div className="text-3xl text-deepblue">Visit Enquiries</div>
         <div className="flex items-center w-full justify-end pr-4">
           <Link
             href={`/visit/add`}

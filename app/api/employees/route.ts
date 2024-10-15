@@ -1,4 +1,3 @@
-// app/api/employees/route.ts
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
@@ -13,14 +12,53 @@ async function getEmployeesCollection() {
 // POST API - Create Employee
 export async function POST(request: Request) {
   try {
-    const { name, email, position, department, salary } = await request.json();
+    const employeeData = await request.json();
+    const {
+      name,
+      email,
+      mobile,
+      pan,
+      aadhar,
+      address,
+      gender,
+      username,
+      password,
+      bankAccountNumber,
+      ifscCode,
+      adharDocument,
+      panDocument,
+      tenthMarksheet,
+      twelvethMarksheet,
+      ugMarksheet,
+      pgMarksheet,
+      salarySlip,
+      expLetter,
+    } = employeeData;
 
-    // Basic validation (you can extend this as needed)
-    if (!name || !email || !position || !department || !salary) {
+    // Basic validation
+    if (
+      !name ||
+      !email ||
+      !mobile ||
+      !pan ||
+      !aadhar ||
+      !address ||
+      !gender ||
+      !username ||
+      !password ||
+      !bankAccountNumber ||
+      !ifscCode ||
+      !adharDocument ||
+      !panDocument ||
+      !tenthMarksheet ||
+      !twelvethMarksheet ||
+      !ugMarksheet ||
+      !pgMarksheet ||
+      !salarySlip ||
+      !expLetter
+    ) {
       return NextResponse.json(
-        {
-          error: "Name, email, position, department, and salary are required.",
-        },
+        { error: "All fields are required." },
         { status: 400 }
       );
     }
@@ -29,9 +67,24 @@ export async function POST(request: Request) {
     const result = await employeesCollection.insertOne({
       name,
       email,
-      position,
-      department,
-      salary,
+      mobile,
+      pan,
+      aadhar,
+      address,
+      gender,
+      username,
+      password, // In production, password should be hashed
+      bankAccountNumber,
+      ifscCode,
+      adharDocument, // Store file URLs or paths
+      panDocument,
+      tenthMarksheet,
+      twelvethMarksheet,
+      ugMarksheet,
+      pgMarksheet,
+      salarySlip,
+      expLetter,
+      createdAt: new Date(),
     });
 
     return NextResponse.json({
@@ -93,21 +146,29 @@ export async function PUT(request: Request) {
     );
   }
 
-  const {
-    name,
-    email,
-    position,
-    department,
-    salary,
-  }: Partial<{
+  const updates: Partial<{
     name: string;
     email: string;
-    position: string;
-    department: string;
-    salary: number;
+    mobile: string;
+    pan: string;
+    aadhar: string;
+    address: string;
+    gender: string;
+    username: string;
+    password: string;
+    bankAccountNumber: string;
+    ifscCode: string;
+    adharDocument: string;
+    panDocument: string;
+    tenthMarksheet: string;
+    twelvethMarksheet: string;
+    ugMarksheet: string;
+    pgMarksheet: string;
+    salarySlip: string;
+    expLetter: string;
   }> = await request.json();
 
-  if (!name && !email && !position && !department && !salary) {
+  if (Object.keys(updates).length === 0) {
     return NextResponse.json(
       { error: "No valid fields to update" },
       { status: 400 }
@@ -116,20 +177,6 @@ export async function PUT(request: Request) {
 
   try {
     const employeesCollection = await getEmployeesCollection();
-    const updates: Partial<{
-      name: string;
-      email: string;
-      position: string;
-      department: string;
-      salary: number;
-    }> = {};
-
-    if (name) updates.name = name;
-    if (email) updates.email = email;
-    if (position) updates.position = position;
-    if (department) updates.department = department;
-    if (salary) updates.salary = salary;
-
     const result = await employeesCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updates }

@@ -12,7 +12,8 @@ async function getVisitsCollection() {
 // POST API - Create Visit
 export async function POST(request: Request) {
   try {
-    const { name, email, phoneNumber, date, time } = await request.json();
+    const { name, email, phoneNumber, date, time, address } =
+      await request.json();
 
     // Basic validation (you can extend this as needed)
     if (!name || !email || !phoneNumber || !date || !time) {
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
       type: "general", // Default value
       date, // Date input
       time, // Time input
+      address,
     });
 
     return NextResponse.json({
@@ -93,15 +95,17 @@ export async function PUT(request: Request) {
     phoneNumber,
     date,
     time,
+    address,
   }: Partial<{
     name: string;
     email: string;
     phoneNumber: string;
     date: string;
     time: string;
+    address: string;
   }> = await request.json();
 
-  if (!name && !email && !phoneNumber && !date && !time) {
+  if (!name && !email && !phoneNumber && !date && !time && !address) {
     return NextResponse.json(
       { error: "No valid fields to update" },
       { status: 400 }
@@ -116,6 +120,7 @@ export async function PUT(request: Request) {
       phoneNumber: string;
       date: string;
       time: string;
+      address: string;
     }> = {};
 
     if (name) updates.name = name;
@@ -123,7 +128,7 @@ export async function PUT(request: Request) {
     if (phoneNumber) updates.phoneNumber = phoneNumber;
     if (date) updates.date = date;
     if (time) updates.time = time;
-
+    if (address) updates.address = address;
     const result = await visitsCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updates }

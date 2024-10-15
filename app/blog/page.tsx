@@ -1,37 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios"; // Import Axios
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-
-const data = [
-  {
-    id: 1,
-    title: "Understanding React Hooks",
-    content: "This blog explains the concept of React hooks and their usage.",
-    author: "Jane Doe",
-    date: "2024-10-01",
-    picture: "https://example.com/image1.jpg",
-    metaDesc: "A comprehensive guide to React Hooks.",
-    category: "React",
-    desc: "Explore the various hooks provided by React and how to use them effectively.",
-  },
-  {
-    id: 2,
-    title: "Getting Started with Next.js",
-    content: "A beginner's guide to Next.js framework.",
-    author: "John Smith",
-    date: "2024-10-02",
-    picture: "https://example.com/image2.jpg",
-    metaDesc:
-      "Learn how to build server-side rendered applications with Next.js.",
-    category: "Next.js",
-    desc: "This blog covers the basics of Next.js, including its features and setup.",
-  },
-  // Add more blog data here if necessary
-];
 
 const columns = [
   { header: "Title", accessor: "title" },
@@ -42,13 +16,29 @@ const columns = [
 
 const BlogPage = () => {
   const router = useRouter();
+  const [data, setData] = useState<any[]>([]); // State to hold blog data
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [error, setError] = useState<string | null>(null); // Error state
 
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  // Fetch the blogs data from the API
+  const fetchBlogs = async () => {
+    try {
+      const response = await axios.get("/api/blogs"); // Replace with your actual API endpoint
+      setData(response.data); // Assuming the response contains an array of blog data
+    } catch (error) {
+      console.error("Error fetching blogs:", error);
+      setError("Failed to load blogs.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch data when the component mounts
+  useEffect(() => {
+    fetchBlogs();
+  }, []);
 
   const handleView = (item: any) => {
-    console.log(item);
-
-    setSelectedItem(item);
     router.push(`/blog/${item.id}`);
   };
 
@@ -62,6 +52,10 @@ const BlogPage = () => {
       </button>
     </>
   );
+
+  if (loading) {
+    return <div>Loading...</div>; // Show loading while data is being fetched
+  }
 
   return (
     <div className="container">

@@ -1,41 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios";
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-const data = [
-  {
-    id: 1,
-    name: "Jane Doe",
-    role: "Human Resource",
-    mobile: "6777667788",
-    email: "jane.doe@gmail.com",
-    pancardno: "ABCDE1234F",
-    aadharno: "123456789012",
-    address: "123 Main St, New York",
-    username: "janedoe",
-    password: "password123", // Should not be displayed in a real app
-    gender: "Female",
-    adhaardoc: "Aadhaar_doc_1.pdf",
-  },
-  {
-    id: 2,
-    name: "John Smith",
-    role: "Developer",
-    mobile: "1238899778",
-    email: "johnsmith22@gmail.com",
-    pancardno: "XYZ12345P",
-    aadharno: "987654321098",
-    address: "456 Oak St, London",
-    username: "johnsmith22",
-    password: "mypassword456", // Should not be displayed in a real app
-    gender: "Male",
-    adhaardoc: "Aadhaar_doc_2.pdf",
-  },
-  // Add more data here if necessary
-];
 
 const columns = [
   { header: "Name", accessor: "name" },
@@ -47,15 +17,35 @@ const columns = [
 
 const EmployeePage = () => {
   const router = useRouter();
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [selectedItem, setSelectedItem] = useState<any>(null);
+
+  // Fetch employees data from API using Axios
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        const response = await axios.get("/api/employees"); // Update with your actual API endpoint
+        setEmployees(response.data); // Set the data from the API response
+        setLoading(false);
+      } catch (error: any) {
+        setError(error.message);
+        setLoading(false);
+      }
+    };
+
+    fetchEmployees();
+  }, []);
 
   const handleView = (item: any) => {
     console.log(item);
 
     setSelectedItem(item);
-    router.push(`/employee/${item.id}`);
+    router.push(`/employee/${item._id}`);
   };
+
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -66,6 +56,12 @@ const EmployeePage = () => {
       </button>
     </>
   );
+
+  // Loading state
+  if (loading) {
+    return <div>Loading employees...</div>;
+  }
+
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
@@ -80,7 +76,7 @@ const EmployeePage = () => {
         </div>
       </div>
       <div className="my-20 px-2">
-        <Table data={data} columns={columns} actions={renderActions} />
+        <Table data={employees} columns={columns} actions={renderActions} />
       </div>
     </div>
   );

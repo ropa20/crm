@@ -25,6 +25,7 @@ export async function POST(request: Request) {
       email,
       phoneNumber,
       type: "general", // Default value
+      action: "PENDING",
     });
 
     return NextResponse.json({
