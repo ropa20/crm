@@ -1,36 +1,28 @@
 "use client";
-import React, { useState } from "react";
+import React from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as yup from "yup";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { useRouter } from "next/navigation";
 
 export default function Auth() {
   const router = useRouter();
 
-  const [showPassword, setShowPassword] = useState(false);
   const validationSchema = yup.object().shape({
-    email: yup
-      .string()
-      .email("Invalid email format")
-      .required("Email is required"),
-    password: yup
-      .string()
-      .min(6, "Password must be at least 6 characters")
-      .required("Password is required"),
+    role: yup.string().required("Role is required"),
   });
 
   const handleSubmit = async (values: any) => {
     try {
-      // Replace with your API call
-      console.log(values);
-      router.push("/dashboard");
+      if (values.role === "admin") {
+        router.push("/auth/adminlogin");
+      } else if (values.role === "employee") {
+        router.push("/auth/employeelogin");
+      }
     } catch (error) {
       console.error(error);
-      // Handle error (e.g., show a toast or error message)
     }
   };
+
   return (
     <div className="w-screen h-screen overflow-hidden flex">
       <div className="w-full h-full flex">
@@ -38,9 +30,7 @@ export default function Auth() {
         <div className="flex-[0.5] flex justify-center items-center bg-deepblue h-full">
           <div className="pb-24">
             <img
-              src={
-                "https://europassimmigration.s3.amazonaws.com/europass.logo.png"
-              }
+              src="https://europassimmigration.s3.amazonaws.com/europass.logo.png"
               alt="App Logo"
               className="object-contain"
               height={180}
@@ -51,51 +41,31 @@ export default function Auth() {
         {/* Right Container */}
         <div className="flex flex-[0.5] h-full justify-center items-center text-deepblue">
           <div className="w-full max-w-md mx-auto mt-10">
-            <h1 className="text-2xl font-bold my-5">Log In</h1>
-            <p className="text-gray-600">Please fill your information below.</p>
+            <h1 className="text-2xl font-bold my-5">Log In As</h1>
+            <p className="text-gray-600">Please select role</p>
             <Formik
-              initialValues={{ email: "", password: "" }}
+              initialValues={{ role: "" }}
               validationSchema={validationSchema}
               onSubmit={handleSubmit}
             >
-              {({ isSubmitting }) => (
+              {({ isSubmitting, values }) => (
                 <Form className="space-y-6 mt-4">
                   <div>
                     <Field
-                      type="email"
-                      name="email"
-                      placeholder="Email"
-                      className="w-full p-4 border border-gray-300 rounded-full focus:outline-none focus:ring focus:ring-deepblue"
-                    />
-                    <ErrorMessage
-                      name="email"
-                      component="div"
-                      className="text-bloodred text-sm"
-                    />
-                  </div>
-                  <div className="relative">
-                    <Field
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      placeholder="Password"
-                      className="w-full p-4 border border-gray-300 rounded-full focus:outline-none focus:ring focus:ring-deepblue"
-                    />
-                    <ErrorMessage
-                      name="password"
-                      component="div"
-                      className="text-bloodred text-sm"
-                    />
-                    {/* Eye icon for toggling visibility */}
-                    <span
-                      onClick={() => setShowPassword(!showPassword)} // Toggle visibility
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 cursor-pointer"
+                      as="select"
+                      name="role"
+                      className="w-full py-4 border border-gray-300 rounded-full focus:outline-none focus:ring focus:ring-deepblue"
                     >
-                      {showPassword ? (
-                        <FontAwesomeIcon icon={faEye} />
-                      ) : (
-                        <FontAwesomeIcon icon={faEyeSlash} />
-                      )}
-                    </span>
+                      <option value="">Select Role</option>
+                      {/* Default placeholder */}
+                      <option value="admin">Admin</option>
+                      <option value="employee">Employee</option>
+                    </Field>
+                    <ErrorMessage
+                      name="role"
+                      component="div"
+                      className="text-bloodred text-sm"
+                    />
                   </div>
                   <div>
                     <button
@@ -103,7 +73,7 @@ export default function Auth() {
                       disabled={isSubmitting}
                       className="w-full bg-deepblue text-white py-4 rounded-full hover:bg-parrotgreen hover:text-deepblue transition duration-200"
                     >
-                      LogIn
+                      Continue
                     </button>
                   </div>
                 </Form>

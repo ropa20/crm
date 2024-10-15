@@ -1,76 +1,133 @@
+// components/AddEdit.tsx
 "use client";
-import React from "react";
-import { Formik, Form, Field, ErrorMessage } from "formik";
-import * as yup from "yup";
-import { useRouter } from "next/navigation";
+import React, { useState } from "react";
 
-export default function Auth() {
-  const router = useRouter();
+interface FieldConfig {
+  label: string;
+  name: string;
+  type: string;
+  placeholder?: string;
+  options?: { value: string; label: string }[]; // For select fields
+  required?: boolean;
+}
 
-  const validationSchema = yup.object().shape({
-    role: yup.string().required("Role is required"),
-  });
+interface AddEditProps {
+  fields: FieldConfig[];
+  initialData?: { [key: string]: any };
+  onSubmit: (data: { [key: string]: any }) => void;
+}
 
-  const handleSubmit = async (values: any) => {
-    try {
-      console.log(values);
-      router.push("/dashboard");
-    } catch (error) {
-      console.error(error);
+const AddEdit: React.FC<AddEditProps> = ({
+  fields,
+  initialData = {},
+  onSubmit,
+}) => {
+  const [formData, setFormData] = useState<{ [key: string]: any }>(initialData);
+
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
+    const { name, value, files } = e.target as HTMLInputElement;
+    if (e.target.type === "file") {
+      setFormData({ ...formData, [name]: files?.[0] });
+    } else {
+      setFormData({ ...formData, [name]: value });
     }
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(formData);
+  };
+
   return (
-    <div className="w-screen h-screen overflow-hidden flex">
-      <div className="w-full h-full flex">
-        {/* Left Container */}
-        <div className="flex-[0.5] flex justify-center items-center bg-deepblue h-full">
-          <div className="pb-24">
-            <img
-              src="https://europassimmigration.s3.amazonaws.com/europass.logo.png"
-              alt="App Logo"
-              className="object-contain"
-              height={180}
-              width={500}
-            />
-          </div>
+    <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {fields
+            .filter((field) => field.type !== "file")
+            .map((field) => (
+              <div key={field.name} className="flex flex-col">
+                <label
+                  htmlFor={field.name}
+                  className="text-sm font-semibold text-deepblue"
+                >
+                  {field.label}
+                </label>
+                {field.type === "select" ? (
+                  <select
+                    id={field.name}
+                    name={field.name}
+                    value={formData[field.name] || ""}
+                    onChange={handleChange}
+                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                    required={field.required}
+                  >
+                    <option value="">Select {field.label}</option>
+                    {field.options?.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : field.type === "textarea" ? (
+                  <textarea
+                    id={field.name}
+                    name={field.name}
+                    placeholder={field.placeholder}
+                    value={formData[field.name] || ""}
+                    onChange={handleChange}
+                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                    required={field.required}
+                  />
+                ) : (
+                  <input
+                    type={field.type}
+                    id={field.name}
+                    name={field.name}
+                    placeholder={field.placeholder}
+                    value={formData[field.name] || ""}
+                    onChange={handleChange}
+                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                    required={field.required}
+                  />
+                )}
+              </div>
+            ))}
         </div>
-        {/* Right Container */}
-        <div className="flex flex-[0.5] h-full justify-center items-center text-deepblue">
-          <div className="w-full max-w-md mx-auto mt-10">
-            <h1 className="text-2xl font-bold my-5">Log In As</h1>
-            <p className="text-gray-600">Please select role</p>
-            <p className="text-gray-600">Action</p>
-            <Formik
-              initialValues={{ role: "" }}
-              validationSchema={validationSchema}
-              onSubmit={handleSubmit}
-            >
-              {({ isSubmitting }) => (
-                <Form className="space-y-6 mt-4">
-                  <div>
-                    <Field as="select" name="role" className="w-2/4 py-2 border border-gray-300 rounded-half focus:outline-none focus:ring focus:ring-deepblue">
-                      <option value="">Admin</option>
-                   
-                      <option value="employee">Employee</option>
-                    </Field>
-                    <ErrorMessage name="role" component="div" className="text-bloodred text-sm" />
-                  </div>
-                  <div>
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-2/4 bg-deepblue text-white py-4 rounded-full hover:bg-parrotgreen hover:text-deepblue transition duration-200"
-                    >
-                      Continue
-                    </button>
-                  </div>
-                </Form>
-              )}
-            </Formik>
-          </div>
+
+        {/* File Upload Field */}
+        {fields
+          .filter((field) => field.type === "file")
+          .map((field) => (
+            <div key={field.name}>
+              <label className="block mb-2 text-sm font-semibold text-deepblue">
+                {field.label}
+              </label>
+              <input
+                type="file"
+                name={field.name}
+                onChange={handleChange}
+                accept=".pdf, .jpg, .jpeg, .png"
+                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                required={field.required}
+              />
+            </div>
+          ))}
+
+        <div className="flex justify-center">
+          <button
+            type="submit"
+            className="bg-deepblue text-white rounded-lg px-8 py-3 font-semibold hover:bg-parrotgreen transition duration-200"
+          >
+            Add
+          </button>
         </div>
-      </div>
+      </form>
     </div>
   );
-}
+};
+
+export default AddEdit;

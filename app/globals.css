@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
+  --background: #f7fafc;
   --foreground: #171717;
 }
 
@@ -27,7 +27,7 @@ body {
 }
 .container {
   width: 80%;
-  height: 100vh;
+  /* height: 100vh; */
   padding: 1.5rem;
   float: right;
   background-color: #f7fafc;

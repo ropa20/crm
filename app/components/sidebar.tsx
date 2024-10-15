@@ -4,9 +4,6 @@ import {
   faBank,
   faBlog,
   faPeopleGroup,
-  faCashRegister,
-  faDashboard,
-  faHandFist,
   faFaceLaughBeam,
   faMoneyBill,
   faPhone,
@@ -39,7 +36,7 @@ const Sidebar = () => {
   const pathname = usePathname();
 
   return (
-    <div className="h-screen p-4 absolute bg-basicwhite w-[20%]">
+    <div className="h-auto p-4 absolute bg-basicwhite w-[20%]">
       <div className="flex justify-center cursor-pointer pb-4">
         <img
           src={"https://europassimmigration.s3.amazonaws.com/europass.logo.png"}

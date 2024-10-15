@@ -1,58 +1,47 @@
 "use client";
-import React, { useState } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import View from "./view"; // Import the new Details component
+import React from "react";
 
 // Define the type for the item data structure
 interface Item {
-  id: number;
-  name: string;
-  mobile: string;
-  email: string;
-  office: string;
-  time: string;
-  action: string;
+  [key: string]: any;
 }
 
-// Define the props for the Table component
+interface Column {
+  header: string;
+  accessor: string; // Key of the data item
+}
+
 interface TableProps {
-  handleView: (item: Item) => void; // Function to handle the view button click
-  data: Item[]; // Array of data to display in the table
+  data: Item[];
+  columns: Column[];
+  actions?: (item: Item) => React.ReactNode; // To allow custom action buttons
 }
 
-const Table: React.FC<TableProps> = ({ handleView, data }) => {
-  const [items] = useState<Item[]>(data);
-
+const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
   return (
     <div className="mx-auto p-4">
       <table className="min-w-full bg-white border-collapse">
         <thead>
           <tr className="text-left border-b text-deepblue">
-            <th className="py-2 px-4">Name</th>
-            <th className="py-2 px-4">Mobile</th>
-            <th className="py-2 px-4">Email</th>
-            <th className="py-2 px-4">Office</th>
-            <th className="py-2 px-4">Time</th>
-            <th className="py-2 px-4">Action</th>
+            {columns.map((col) => (
+              <th key={col.accessor} className="py-2 px-4">
+                {col.header}
+              </th>
+            ))}
+            {actions && <th className="py-2 px-4">Actions</th>}
           </tr>
         </thead>
         <tbody>
-          {items.map((item) => (
+          {data.map((item) => (
             <tr key={item.id} className="border-b">
-              <td className="py-2 px-4">{item.name}</td>
-              <td className="py-2 px-4">{item.mobile}</td>
-              <td className="py-2 px-4">{item.email}</td>
-              <td className="py-2 px-4">{item.office}</td>
-              <td className="py-2 px-4">{item.time}</td>
-              <td className="py-2 px-4 flex space-x-4">
-                <button className="h-5 w-5" onClick={() => handleView(item)}>
-                  <FontAwesomeIcon icon={faEye} />
-                </button>
-                <button className="h-4 w-4">
-                  <FontAwesomeIcon icon={faTrashCan} />
-                </button>
-              </td>
+              {columns.map((col) => (
+                <td key={col.accessor} className="py-2 px-4">
+                  {item[col.accessor]}
+                </td>
+              ))}
+              {actions && (
+                <td className="py-2 px-4 flex space-x-4">{actions(item)}</td>
+              )}
             </tr>
           ))}
         </tbody>

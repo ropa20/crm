@@ -1,20 +1,100 @@
-import React from "react";
+"use client";
+import { useState } from "react";
+import Table from "../components/table";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+
+const data = [
+  {
+    id: 1,
+    title: "Software Engineer",
+    company: "Tech Solutions",
+    location: "New York, NY",
+    salary: "$120,000",
+    action: "Applied",
+  },
+  {
+    id: 2,
+    title: "Product Manager",
+    company: "Innovate Corp",
+    location: "San Francisco, CA",
+    salary: "$130,000",
+    action: "Interview Scheduled",
+  },
+  {
+    id: 3,
+    title: "UI/UX Designer",
+    company: "Creative Minds",
+    location: "Remote",
+    salary: "$90,000",
+    action: "Contacted",
+  },
+  {
+    id: 4,
+    title: "Data Analyst",
+    company: "Data Wizards",
+    location: "Austin, TX",
+    salary: "$85,000",
+    action: "Rejected",
+  },
+  {
+    id: 5,
+    title: "DevOps Engineer",
+    company: "CloudTech",
+    location: "Seattle, WA",
+    salary: "$115,000",
+    action: "Offer Received",
+  },
+  // Add more jobs data here if necessary
+];
+const columns = [
+  { header: "Job Title", accessor: "title" },
+  { header: "Company", accessor: "company" },
+  { header: "Location", accessor: "location" },
+  { header: "Salary", accessor: "salary" },
+  { header: "Action", accessor: "action" },
+];
 
 const JobPage = () => {
+  const router = useRouter();
+
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+
+  const handleView = (item: any) => {
+    console.log(item);
+
+    setSelectedItem(item);
+    router.push(`/job/${item.id}`);
+  };
+
+  const renderActions = (item: any) => (
+    <>
+      <button className="h-5 w-5" onClick={() => handleView(item)}>
+        <FontAwesomeIcon icon={faEye} />
+      </button>
+      <button className="h-4 w-4">
+        <FontAwesomeIcon icon={faTrashCan} />
+      </button>
+    </>
+  );
+
   return (
     <div className="container">
-      {" "}
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="text-3xl text-deepblue">Jobs</div>
         <div className="flex items-center w-full justify-end pr-4">
           <Link
-            href={`/contact/add`}
-            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl" // Tailwind for styling
+            href={`/job/add`}
+            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
           >
-            + Add Jobs
+            + Add Job
           </Link>
         </div>
+      </div>
+      <div className="my-20 px-2">
+        <Table data={data} columns={columns} actions={renderActions} />
       </div>
     </div>
   );

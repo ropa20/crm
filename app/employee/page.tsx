@@ -3,27 +3,46 @@ import { useState } from "react";
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 const data = [
   {
     id: 1,
     name: "Jane Doe",
+    role: "Human Resource",
     mobile: "6777667788",
     email: "jane.doe@gmail.com",
-    office: "Bihar",
-    time: "5 pm",
-    action: "Spam",
+    pancardno: "ABCDE1234F",
+    aadharno: "123456789012",
+    address: "123 Main St, New York",
+    username: "janedoe",
+    password: "password123", // Should not be displayed in a real app
+    gender: "Female",
+    adhaardoc: "Aadhaar_doc_1.pdf",
   },
   {
     id: 2,
     name: "John Smith",
+    role: "Developer",
     mobile: "1238899778",
     email: "johnsmith22@gmail.com",
-    office: "Dehradun",
-    time: "5 pm",
-    action: "Spam",
+    pancardno: "XYZ12345P",
+    aadharno: "987654321098",
+    address: "456 Oak St, London",
+    username: "johnsmith22",
+    password: "mypassword456", // Should not be displayed in a real app
+    gender: "Male",
+    adhaardoc: "Aadhaar_doc_2.pdf",
   },
   // Add more data here if necessary
+];
+
+const columns = [
+  { header: "Name", accessor: "name" },
+  { header: "Role", accessor: "role" },
+  { header: "Mobile", accessor: "mobile" },
+  { header: "Email", accessor: "email" },
+  { header: "Gender", accessor: "gender" },
 ];
 
 const EmployeePage = () => {
@@ -37,6 +56,16 @@ const EmployeePage = () => {
     setSelectedItem(item);
     router.push(`/employee/${item.id}`);
   };
+  const renderActions = (item: any) => (
+    <>
+      <button className="h-5 w-5" onClick={() => handleView(item)}>
+        <FontAwesomeIcon icon={faEye} />
+      </button>
+      <button className="h-4 w-4">
+        <FontAwesomeIcon icon={faTrashCan} />
+      </button>
+    </>
+  );
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
@@ -51,7 +80,7 @@ const EmployeePage = () => {
         </div>
       </div>
       <div className="my-20 px-2">
-        <Table handleView={handleView} data={data} />
+        <Table data={data} columns={columns} actions={renderActions} />
       </div>
     </div>
   );
