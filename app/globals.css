@@ -9,8 +9,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --foreground-rgb: 0, 0, 0; /* White color for text */
+    --background-rgb: 255, 255, 255; /* White color for background */
   }
 }
 
