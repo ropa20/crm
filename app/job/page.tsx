@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-
+import axios from "axios";
+import DeleteModal from "../components/deletemodel";
 const data = [
   {
     id: 1,
@@ -61,7 +62,8 @@ const JobPage = () => {
   const router = useRouter();
 
   const [selectedItem, setSelectedItem] = useState<any>(null);
-
+   
+  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
   const handleView = (item: any) => {
     console.log(item);
 
@@ -69,16 +71,34 @@ const JobPage = () => {
     router.push(`/job/${item.id}`);
   };
 
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(`/api/job?id=${selectedItem.id}`); // Make DELETE request with ID
+        setJob(data.filter((item) => item.id !== selectedItem.id)); // Remove from state
+        setShowModal(false); // Close modal
+      } catch (error) {
+        console.error("Error deleting jobs:", error);
+      }
+    }
+  };
+
+  const openDeleteModal = (item: any) => {
+    setSelectedItem(item); // Set the selected visit for deletion
+    setShowModal(true); // Show modal
+  };
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      <button className="h-4 w-4">
+      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
   );
+
+ 
 
   return (
     <div className="container">
@@ -96,8 +116,18 @@ const JobPage = () => {
       <div className="my-20 px-2">
         <Table data={data} columns={columns} actions={renderActions} />
       </div>
+    {/* Delete Modal */}
+    <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      /> 
     </div>
   );
 };
 
 export default JobPage;
+function setJob(arg0: { id: number; title: string; company: string; location: string; salary: string; action: string; }[]) {
+  throw new Error("Function not implemented.");
+}
+

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import DeleteModal from "../components/deletemodel";
 
 const columns = [
   { header: "Name", accessor: "name" },
@@ -19,9 +20,11 @@ const columns = [
 
 const VisitPage = () => {
   const router = useRouter();
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<any[]>([]); // State to hold fetched data
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [error, setError] = useState<string | null>(null); // Error state
+  const [selectedItem, setSelectedItem] = useState<any>(null); // Selected visit for deletion
+  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
 
   const fetchVisitData = async () => {
     try {
@@ -40,9 +43,24 @@ const VisitPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    console.log(item);
-
     router.push(`/visit/${item._id}`);
+  };
+
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(`/api/visit?id=${selectedItem._id}`); // Make DELETE request with ID
+        setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
+        setShowModal(false); // Close modal
+      } catch (error) {
+        console.error("Error deleting visit:", error);
+      }
+    }
+  };
+
+  const openDeleteModal = (item: any) => {
+    setSelectedItem(item); // Set the selected visit for deletion
+    setShowModal(true); // Show modal
   };
 
   const renderActions = (item: any) => (
@@ -50,7 +68,7 @@ const VisitPage = () => {
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      <button className="h-4 w-4">
+      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
@@ -58,6 +76,10 @@ const VisitPage = () => {
 
   if (loading) {
     return <div>Loading...</div>;
+  }
+
+  if (error) {
+    return <div>{error}</div>; // Display error message
   }
 
   return (
@@ -76,6 +98,13 @@ const VisitPage = () => {
       <div className="my-20 px-2">
         <Table data={data} columns={columns} actions={renderActions} />
       </div>
+
+      {/* Delete Modal */}
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      />
     </div>
   );
 };
