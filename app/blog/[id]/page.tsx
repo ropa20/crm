@@ -1,16 +1,14 @@
 "use client";
 import View from "@/app/components/view";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
+
 const fields = [
   {
     label: "Title",
     value: "title",
-  },
-  {
-    label: "Content",
-    value: "content",
   },
   {
     label: "Author",
@@ -23,6 +21,7 @@ const fields = [
   {
     label: "Picture URL",
     value: "picture",
+    type: "file",
   },
   {
     label: "Meta Description",
@@ -36,43 +35,52 @@ const fields = [
     label: "Description",
     value: "desc",
   },
-];
-const data = [
   {
-    id: 1,
-    title: "Understanding React Hooks",
-    content: "This blog explains the concept of React hooks and their usage.",
-    author: "Jane Doe",
-    date: "2024-10-01",
-    picture: "https://example.com/image1.jpg",
-    metaDesc: "A comprehensive guide to React Hooks.",
-    category: "React",
-    desc: "Explore the various hooks provided by React and how to use them effectively.",
+    label: "Content",
+    value: "content",
   },
-  {
-    id: 2,
-    title: "Getting Started with Next.js",
-    content: "A beginner's guide to Next.js framework.",
-    author: "John Smith",
-    date: "2024-10-02",
-    picture: "https://example.com/image2.jpg",
-    metaDesc:
-      "Learn how to build server-side rendered applications with Next.js.",
-    category: "Next.js",
-    desc: "This blog covers the basics of Next.js, including its features and setup.",
-  },
-  // Add more blog data here if necessary
 ];
+
 const BlogViewPage = () => {
   const params = useParams();
-  const { id } = params;
+  const { id } = params; // Extract the ID from the URL
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch the blog data by ID when the component loads
+  useEffect(() => {
+    const fetchBlogData = async () => {
+      try {
+        const response = await axios.get(`/api/blogs?id=${id}`); // Replace with your actual API endpoint
+        setSelectedItem(response.data);
+        setLoading(false);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        setError("Failed to fetch data.");
+        setLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchBlogData();
+    }
+  }, [id]);
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
     router.push(`/blog/add`);
   };
+
+  if (loading) {
+    return <p>Loading...</p>;
+  }
+
+  if (error) {
+    return <p>{error}</p>;
+  }
+
   return (
     <div className="container">
       <button
@@ -83,7 +91,11 @@ const BlogViewPage = () => {
       >
         Back
       </button>
-      <View item={data[0]} fields={fields} handleEdit={handleEdit} />
+
+      {selectedItem && (
+        // @ts-ignore
+        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+      )}
     </div>
   );
 };

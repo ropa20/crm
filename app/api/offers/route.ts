@@ -49,21 +49,33 @@ export async function POST(request: Request) {
 // GET API by Name - Get Offer by Name
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const name = url.searchParams.get("name");
+  const id = url.searchParams.get("id"); // Get ID from query params
+  const name = url.searchParams.get("name"); // Get name from query params
 
   try {
     const offersCollection = await getOffersCollection();
 
+    // If ID is provided, fetch offer by ID
+    if (id) {
+      const offer = await offersCollection.findOne({ _id: new ObjectId(id) }); // Assuming the ID is in ObjectId format
+      if (!offer) {
+        return NextResponse.json({ error: "INVALID OFFER" }, { status: 404 });
+      }
+      return NextResponse.json(offer, { status: 200 });
+    }
+
+    // If name is provided, fetch offer by name
     if (name) {
       const offer = await offersCollection.findOne({ name });
       if (!offer) {
         return NextResponse.json({ error: "INVALID OFFER" }, { status: 404 });
       }
       return NextResponse.json(offer, { status: 200 });
-    } else {
-      const offers = await offersCollection.find().toArray();
-      return NextResponse.json(offers, { status: 200 });
     }
+
+    // If neither ID nor name is provided, fetch all offers
+    const offers = await offersCollection.find().toArray();
+    return NextResponse.json(offers, { status: 200 });
   } catch (error) {
     console.error("Error fetching offers:", error);
     return NextResponse.json(
@@ -72,7 +84,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 // PUT API - Update Offer by ID
 export async function PUT(request: Request) {
   const url = new URL(request.url);

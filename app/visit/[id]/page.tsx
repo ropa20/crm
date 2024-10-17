@@ -1,37 +1,17 @@
 "use client";
 import View from "@/app/components/view";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-const data = [
-  {
-    id: 1,
-    name: "Jane Doe",
-    mobile: "6777667788",
-    email: "jane.doe@gmail.com",
-    date: "11/02/24",
-    slot: "45 mins",
-    address: "Dehradun",
-    action: "Contacted",
-  },
-  {
-    id: 2,
-    name: "John Smith",
-    mobile: "1238899778",
-    email: "johnsmith22@gmail.com",
-    date: "11/02/24",
-    slot: "45 mins",
-    address: "Bihar",
-    action: "Pending",
-  },
-  // Add more data here if necessary
-];
+import axios from "axios";
 
 const VisitViewPage = () => {
   const params = useParams();
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+
   const fields = [
     {
       label: "Name",
@@ -43,7 +23,7 @@ const VisitViewPage = () => {
     },
     {
       label: "Mobile",
-      value: "mobile",
+      value: "phoneNumber",
     },
     {
       label: "Date",
@@ -51,7 +31,7 @@ const VisitViewPage = () => {
     },
     {
       label: "Slot",
-      value: "slot",
+      value: "time",
       options: [{ value: "45 mins", label: "45 mins" }],
     },
     {
@@ -74,10 +54,34 @@ const VisitViewPage = () => {
     },
   ];
 
+  // Function to fetch visit data by ID
+  const fetchVisit = async (id: any) => {
+    try {
+      const response = await axios.get(`/api/visit?id=${id}`); // Adjust the API endpoint as needed
+      setSelectedItem(response.data);
+    } catch (error) {
+      console.error("Error fetching visit data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (id) {
+      fetchVisit(id); // Fetch visit data when the component mounts
+    }
+  }, [id]);
+
   const handleEdit = (item: any) => {
     setSelectedItem(item);
     router.push(`/visit/add`);
   };
+
+  // Show a loading message while fetching data
+  if (loading) {
+    return <p>Loading visit data...</p>;
+  }
+
   return (
     <div className="container">
       <button
@@ -88,7 +92,11 @@ const VisitViewPage = () => {
       >
         Back
       </button>
-      <View item={data[0]} fields={fields} handleEdit={handleEdit} />
+      {selectedItem ? (
+        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+      ) : (
+        <p>No visit found</p>
+      )}
     </div>
   );
 };

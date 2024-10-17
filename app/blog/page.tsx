@@ -39,7 +39,7 @@ const BlogPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/blog/${item.id}`);
+    router.push(`/blog/${item._id}`);
   };
 
   const renderActions = (item: any) => (

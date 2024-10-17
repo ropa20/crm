@@ -39,9 +39,7 @@ const OfferPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    console.log(item);
-
-    router.push(`/offer/${item.id}`);
+    router.push(`/offer/${item._id}`);
   };
 
   const renderActions = (item: any) => (

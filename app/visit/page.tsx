@@ -19,15 +19,14 @@ const columns = [
 
 const VisitPage = () => {
   const router = useRouter();
-  const [data, setData] = useState<any[]>([]); // State to hold fetched data
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
-  const [error, setError] = useState<string | null>(null); // Error state
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Function to fetch data from the API
   const fetchVisitData = async () => {
     try {
-      const response = await axios.get("/api/visit"); // Replace with your actual API endpoint
-      setData(response.data); // Assuming the response contains an array of visits
+      const response = await axios.get("/api/visit");
+      setData(response.data);
     } catch (error) {
       console.error("Error fetching visit data:", error);
       setError("Failed to load visit data.");
@@ -37,13 +36,13 @@ const VisitPage = () => {
   };
 
   useEffect(() => {
-    fetchVisitData(); // Fetch data when the component mounts
+    fetchVisitData();
   }, []);
 
   const handleView = (item: any) => {
     console.log(item);
 
-    router.push(`/visit/${item.id}`);
+    router.push(`/visit/${item._id}`);
   };
 
   const renderActions = (item: any) => (
@@ -58,7 +57,7 @@ const VisitPage = () => {
   );
 
   if (loading) {
-    return <div>Loading...</div>; // Display a loading indicator while fetching data
+    return <div>Loading...</div>;
   }
 
   return (

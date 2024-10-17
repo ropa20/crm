@@ -1,13 +1,13 @@
-// pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const EmployeeAddPage = () => {
   const router = useRouter();
+  const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
 
-  const employeeFields = [
+  const basicFields = [
     {
       label: "Name",
       name: "name",
@@ -27,6 +27,13 @@ const EmployeeAddPage = () => {
       name: "mobile",
       type: "tel",
       placeholder: "Mobile",
+      required: true,
+    },
+    {
+      label: "Job Role",
+      name: "jobRole",
+      type: "text",
+      placeholder: "Job Role",
       required: true,
     },
     {
@@ -76,6 +83,18 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Role",
+      name: "role",
+      type: "select",
+      options: [
+        { value: "ADMIN", label: "admin" },
+        { value: "EMPLOYEE", label: "employee" },
+      ],
+      required: true,
+    },
+  ];
+  const bankFields = [
+    {
       label: "Bank Account number",
       name: "bankAccountNumber",
       type: "text",
@@ -87,6 +106,8 @@ const EmployeeAddPage = () => {
       type: "text",
       required: true,
     },
+  ];
+  const docFields = [
     {
       label: "Aadhar Document (PDF, JPG, PNG, Max 1 MB)",
       name: "adharDocument",
@@ -136,11 +157,13 @@ const EmployeeAddPage = () => {
       required: true,
     },
   ];
-
   const handleFormSubmit = (data: { [key: string]: any }) => {
-    // Handle form submission
     console.log("Form Data:", data);
-    // Implement your logic here, like calling an API endpoint
+    // Implement form submission logic here
+  };
+
+  const toggleAccordion = (index: number) => {
+    setActiveAccordion(activeAccordion === index ? null : index);
   };
 
   return (
@@ -153,7 +176,51 @@ const EmployeeAddPage = () => {
       >
         Back
       </button>
-      <AddEdit fields={employeeFields} onSubmit={handleFormSubmit} />
+
+      {/* Accordion 1 */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full"
+          onClick={() => toggleAccordion(1)}
+        >
+          Personal Details
+        </button>
+        {activeAccordion === 1 && (
+          <div className="p-4">
+            <AddEdit fields={basicFields} onSubmit={handleFormSubmit} />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 2 */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full"
+          onClick={() => toggleAccordion(2)}
+        >
+          Bank Details
+        </button>
+        {activeAccordion === 2 && (
+          <div className="p-4">
+            <AddEdit fields={bankFields} onSubmit={handleFormSubmit} />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 3 */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full"
+          onClick={() => toggleAccordion(3)}
+        >
+          Documents
+        </button>
+        {activeAccordion === 3 && (
+          <div className="p-4">
+            <AddEdit fields={docFields} onSubmit={handleFormSubmit} />
+          </div>
+        )}
+      </div>
     </div>
   );
 };

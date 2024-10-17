@@ -2,17 +2,16 @@ import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
 
-// Define the type for individual field data
 interface Field {
   label: string;
-  value: string | number; // Value can be string or number
+  value: string;
+  type?: "text" | "number" | "file";
 }
 
-// Define props type for the component
 interface ViewProps {
-  item: Record<string, any>; // Accept any data structure
-  fields: Field[]; // Define fields to display
-  handleEdit?: (item: any) => void; // Optional edit handler
+  item: Record<string, any>;
+  fields: Field[];
+  handleEdit?: (item: any) => void;
 }
 
 const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
@@ -22,7 +21,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
       <div className="flex justify-end mb-6">
         <button
           className="text-blue-500 hover:text-blue-700"
-          onClick={() => handleEdit?.(item)} // Call handleEdit with item if provided
+          onClick={() => handleEdit?.(item)}
         >
           <FontAwesomeIcon icon={faEdit} className="mr-2" />
           Edit
@@ -31,14 +30,35 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
 
       {/* Details Section */}
       <div className="grid grid-cols-3 gap-2 mb-6">
-        {fields.map((field, index) => (
-          <div className="flex flex-col my-2" key={index}>
-            <label className="text-gray-400 font-medium my-2">
-              {field.label}
-            </label>
-            <p className="text-deepblue">{item[field.value]}</p>
-          </div>
-        ))}
+        {/* Render all non-file fields first */}
+        {fields
+          .filter((field) => field.type !== "file")
+          .map((field, index) => (
+            <div className="flex flex-col my-2" key={index}>
+              <label className="text-gray-400 font-medium my-2">
+                {field.label}
+              </label>
+              <p className="text-deepblue">{item[field.value]}</p>
+            </div>
+          ))}
+      </div>
+
+      {/* Render all file fields (images) at the bottom */}
+      <div className="grid grid-cols-3 gap-2 mt-6">
+        {fields
+          .filter((field) => field.type === "file")
+          .map((field, index) => (
+            <div className="flex flex-col my-2" key={index}>
+              <label className="text-gray-400 font-medium my-2">
+                {field.label}
+              </label>
+              <img
+                src={item[field.value]}
+                alt={field.label}
+                className="w-full h-auto"
+              />
+            </div>
+          ))}
       </div>
     </div>
   );
