@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-
+import DeleteModal from "../components/deletemodel";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Mobile", accessor: "phoneNumber" },
@@ -19,7 +19,8 @@ const ForexPage = () => {
   const [data, setData] = useState<any[]>([]); // State to hold forex enqueries data
   const [loading, setLoading] = useState<boolean>(true); // Loading state
   const [error, setError] = useState<string | null>(null); // Error state
-
+  const [selectedItem, setSelectedItem] = useState<any>(null); // Selected visit for deletion
+  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
   // Fetch the forex enqueries data from the API
   const fetchForexEnquiries = async () => {
     try {
@@ -41,13 +42,30 @@ const ForexPage = () => {
   const handleView = (item: any) => {
     router.push(`/forex/${item.id}`);
   };
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(`/api/forex?id=${selectedItem._id}`); // Make DELETE request with ID
+        setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
+        setShowModal(false); // Close modal
+      } catch (error) {
+        console.error("Error deleting forex:", error);
+      }
+    }
+  };
+
+  const openDeleteModal = (item: any) => {
+    setSelectedItem(item); // Set the selected visit for deletion
+    setShowModal(true); // Show modal
+  };
+
 
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      <button className="h-4 w-4">
+      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
@@ -77,6 +95,12 @@ const ForexPage = () => {
       <div className="my-20 px-2">
         <Table data={data} columns={columns} actions={renderActions} />
       </div>
+      {/* Delete Modal */}
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      />
     </div>
   );
 };

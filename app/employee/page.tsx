@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import DeleteModal from "../components/deletemodel"; 
 
 const columns = [
   { header: "Name", accessor: "name" },
@@ -22,6 +23,7 @@ const EmployeePage = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility state
 
   // Fetch employees data from API using Axios
   useEffect(() => {
@@ -40,10 +42,25 @@ const EmployeePage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    console.log(item);
-
     setSelectedItem(item);
     router.push(`/employee/${item._id}`);
+  };
+
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(`/api/employees?id=${selectedItem._id}`); // Replace with actual delete API
+        setEmployees(employees.filter(emp => emp._id !== selectedItem._id)); // Remove deleted employee from the list
+        setShowModal(false); // Close the modal after deletion
+      } catch (error) {
+        console.error("Error deleting employee:", error);
+      }
+    }
+  };
+
+  const openDeleteModal = (item: any) => {
+    setSelectedItem(item); // Set the item to delete
+    setShowModal(true); // Show the modal
   };
 
   const renderActions = (item: any) => (
@@ -51,7 +68,7 @@ const EmployeePage = () => {
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      <button className="h-4 w-4">
+      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
@@ -78,6 +95,13 @@ const EmployeePage = () => {
       <div className="my-20 px-2">
         <Table data={employees} columns={columns} actions={renderActions} />
       </div>
+
+      {/* Delete Modal */}
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      />
     </div>
   );
 };
