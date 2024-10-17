@@ -39,7 +39,7 @@ const ContactPage = () => {
 
   const handleView = (item: any) => {
     console.log(item);
-    router.push(`/contact/${item.id}`);
+    router.push(`/contact/${item._id}`);
   };
 
   const handleDelete = async () => {

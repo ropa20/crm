@@ -33,6 +33,7 @@ export async function POST(request: Request) {
       pgMarksheet,
       salarySlip,
       expLetter,
+      jobRole,
     } = employeeData;
 
     // Basic validation
@@ -55,7 +56,8 @@ export async function POST(request: Request) {
       !ugMarksheet ||
       !pgMarksheet ||
       !salarySlip ||
-      !expLetter
+      !expLetter ||
+      !jobRole
     ) {
       return NextResponse.json(
         { error: "All fields are required." },
@@ -84,6 +86,7 @@ export async function POST(request: Request) {
       pgMarksheet,
       salarySlip,
       expLetter,
+      jobRole,
       createdAt: new Date(),
     });
 
@@ -104,11 +107,20 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
+  console.log("id", id);
 
   try {
     const employeesCollection = await getEmployeesCollection();
 
     if (id) {
+      // Validate the ID before attempting to query
+      if (!ObjectId.isValid(id)) {
+        return NextResponse.json(
+          { error: "Invalid employee ID" },
+          { status: 400 }
+        );
+      }
+
       // Fetch a specific employee by ID
       const employee = await employeesCollection.findOne({
         _id: new ObjectId(id),
@@ -166,6 +178,7 @@ export async function PUT(request: Request) {
     pgMarksheet: string;
     salarySlip: string;
     expLetter: string;
+    jobRole: string;
   }> = await request.json();
 
   if (Object.keys(updates).length === 0) {

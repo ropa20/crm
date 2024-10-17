@@ -68,9 +68,7 @@ const ContactAddPage = () => {
   ];
 
   const handleFormSubmit = (data: { [key: string]: any }) => {
-    // Handle form submission
     console.log("Form Data:", data);
-    // Implement your logic here, like calling an API endpoint
   };
 
   return (

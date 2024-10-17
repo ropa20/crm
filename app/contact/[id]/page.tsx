@@ -1,31 +1,17 @@
 "use client";
 import View from "@/app/components/view";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 
 const ContactViewPage = () => {
   const params = useParams();
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const data = [
-    {
-      id: 1,
-      name: "Jane Doe",
-      mobile: "6777667788",
-      email: "jane.doe@gmail.com",
-      action: "Contacted",
-    },
-    {
-      id: 2,
-      name: "John Smith",
-      mobile: "1238899778",
-      email: "johnsmith22@gmail.com",
-      action: "Spam",
-    },
-    // Add more data here if necessary
-  ];
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+
   const contactFields = [
     {
       label: "Name",
@@ -37,7 +23,7 @@ const ContactViewPage = () => {
     },
     {
       label: "Mobile",
-      value: "mobile",
+      value: "phoneNumber",
     },
     {
       label: "Action taken",
@@ -50,10 +36,32 @@ const ContactViewPage = () => {
     },
   ];
 
+  const fetchContact = async (id: any) => {
+    try {
+      const response = await axios.get(`/api/contact?id=${id}`);
+      setSelectedItem(response.data);
+    } catch (error) {
+      console.error("Error fetching contact data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (id) {
+      fetchContact(id);
+    }
+  }, [id]);
+
   const handleEdit = (item: any) => {
     setSelectedItem(item);
     router.push(`/contact/add`);
   };
+
+  if (loading) {
+    return <p>Loading contact data...</p>;
+  }
+
   return (
     <div className="container">
       <button
@@ -64,7 +72,15 @@ const ContactViewPage = () => {
       >
         Back
       </button>
-      <View item={data[0]} fields={contactFields} handleEdit={handleEdit} />
+      {selectedItem ? (
+        <View
+          item={selectedItem}
+          fields={contactFields}
+          handleEdit={handleEdit}
+        />
+      ) : (
+        <p>No contact found</p>
+      )}
     </div>
   );
 };

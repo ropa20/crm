@@ -1,31 +1,17 @@
 "use client";
 import View from "@/app/components/view";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-const data = [
-  {
-    id: 1,
-    name: "OFF2323",
-    off: "600",
-    startDate: "11/02/24",
-    endDate: "11/03/29",
-  },
-  {
-    id: 2,
-    name: "NEW222",
-    off: "200",
-    startDate: "11/02/24",
-    endDate: "11/03/29",
-  },
-  // Add more data here if necessary
-];
+import axios from "axios";
 
 const OfferViewPage = () => {
   const params = useParams();
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+
   const fields = [
     {
       label: "Name",
@@ -45,10 +31,33 @@ const OfferViewPage = () => {
     },
   ];
 
+  const fetchOffer = async (id: any) => {
+    try {
+      const response = await axios.get(`/api/offers?id=${id}`);
+      setSelectedItem(response.data);
+    } catch (error) {
+      console.error("Error fetching offer data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (id) {
+      fetchOffer(id);
+    }
+  }, [id]);
+
   const handleEdit = (item: any) => {
     setSelectedItem(item);
     router.push(`/offer/add`);
   };
+
+  // Show a loading message while fetching data
+  if (loading) {
+    return <p>Loading offer data...</p>;
+  }
+
   return (
     <div className="container">
       <button
@@ -59,7 +68,11 @@ const OfferViewPage = () => {
       >
         Back
       </button>
-      <View item={data[0]} fields={fields} handleEdit={handleEdit} />
+      {selectedItem ? (
+        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+      ) : (
+        <p>No offer found</p>
+      )}
     </div>
   );
 };

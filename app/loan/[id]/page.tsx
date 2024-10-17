@@ -1,8 +1,10 @@
 "use client";
 import View from "@/app/components/view";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
+
 const fields = [
   {
     label: "Name",
@@ -14,42 +16,54 @@ const fields = [
   },
   {
     label: "Mobile",
-    value: "mobile",
+    value: "phoneNumber",
   },
   {
     label: "Course",
     value: "course",
   },
 ];
-const data = [
-  {
-    id: 1,
-    name: "Jane Doe",
-    mobile: "6777667788",
-    email: "jane.doe@gmail.com",
-    course: "PG",
-    action: "Contacted",
-  },
-  {
-    id: 2,
-    name: "John Smith",
-    mobile: "1238899778",
-    email: "johnsmith22@gmail.com",
-    course: "UG",
-    action: "Spam",
-  },
-  // Add more data here if necessary
-];
+
 const LoanViewPage = () => {
   const params = useParams();
-  const { id } = params;
+  const { id } = params; // Extract the ID from the URL
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch the loan data by ID when the component loads
+  useEffect(() => {
+    const fetchLoanData = async () => {
+      try {
+        const response = await axios.get(`/api/loan?id=${id}`); // Replace with your actual API endpoint
+        setSelectedItem(response.data);
+        setLoading(false);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        setError("Failed to fetch data.");
+        setLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchLoanData();
+    }
+  }, [id]);
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
     router.push(`/loan/add`);
   };
+
+  if (loading) {
+    return <p>Loading...</p>;
+  }
+
+  if (error) {
+    return <p>{error}</p>;
+  }
+
   return (
     <div className="container">
       <button
@@ -60,7 +74,10 @@ const LoanViewPage = () => {
       >
         Back
       </button>
-      <View item={data[0]} fields={fields} handleEdit={handleEdit} />
+
+      {selectedItem && (
+        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+      )}
     </div>
   );
 };

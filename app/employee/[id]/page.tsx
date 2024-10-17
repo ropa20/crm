@@ -1,77 +1,113 @@
 "use client";
 import View from "@/app/components/view";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-const data = [
-  {
-    id: 1,
-    name: "Jane Doe",
-    role: "Human Resource",
-    mobile: "6777667788",
-    email: "jane.doe@gmail.com",
-    pancardno: "ABCDE1234F",
-    aadharno: "123456789012",
-    address: "123 Main St, New York",
-    username: "janedoe",
-    password: "password123", // Should not be displayed in a real app
-    gender: "Female",
-    adhaardoc: "Aadhaar_doc_1.pdf",
-  },
-  {
-    id: 2,
-    name: "John Smith",
-    role: "Developer",
-    mobile: "1238899778",
-    email: "johnsmith22@gmail.com",
-    pancardno: "XYZ12345P",
-    aadharno: "987654321098",
-    address: "456 Oak St, London",
-    username: "johnsmith22",
-    password: "mypassword456", // Should not be displayed in a real app
-    gender: "Male",
-    adhaardoc: "Aadhaar_doc_2.pdf",
-  },
-  // Add more data here if necessary
-];
+import axios from "axios";
 
 const fields = [
-  { label: "Name", value: "name" },
-  { label: "Role", value: "role" },
-  { label: "Mobile", value: "mobile" },
-  { label: "Email", value: "email" },
-  { label: "Gender", value: "gender" },
-  { label: "Address", value: "address" },
-  { label: "Aadhaar number", value: "aadharno" },
-  { label: "Pancard number", value: "pancardno" },
-  { label: "Username", value: "username" },
-  { label: "Password", value: "password" },
+  { label: "Name", value: "name", type: "text" },
+  { label: "Role", value: "role", type: "text" },
+  { label: "Mobile", value: "mobile", type: "text" },
+  { label: "Email", value: "email", type: "text" },
+  { label: "Gender", value: "gender", type: "text" },
+  { label: "Address", value: "address", type: "text" },
+  { label: "Aadhaar number", value: "aadhar", type: "text" },
+  { label: "Pancard number", value: "pan", type: "text" },
+  { label: "Username", value: "username", type: "text" },
+  { label: "Password", value: "password", type: "text" },
+  {
+    label: "Aadhar Document",
+    value: "adharDocument",
+    type: "file",
+  },
+  {
+    label: "PAN Document",
+    value: "panDocument",
+    type: "file",
+  },
+  {
+    label: "10th Marksheet",
+    value: "tenthMarksheet",
+    type: "file",
+  },
+  {
+    label: "12th Marksheet",
+    value: "twelvethMarksheet",
+    type: "file",
+  },
+  {
+    label: "UG Marksheet",
+    value: "ugMarksheet",
+    type: "file",
+  },
+  {
+    label: "PG Marksheet",
+    value: "pgMarksheet",
+    type: "file",
+  },
+  {
+    label: "Last Company salary slip",
+    value: "salarySlip",
+    type: "file",
+  },
+  {
+    label: "Experience letter",
+    value: "expLetter",
+    type: "file",
+  },
 ];
 const EmployeeViewPage = () => {
   const params = useParams();
   const { id } = params;
+
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  const fetchEmployee = async (id: any) => {
+    console.log(id);
+
+    try {
+      const response = await axios.get(`/api/employees?id=${id}`);
+      setSelectedItem(response.data);
+      setLoading(false);
+    } catch (error) {
+      console.error("Error fetching employee data:", error);
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (id) {
+      fetchEmployee(id);
+    }
+  }, [id]);
 
   const handleEdit = (item: any) => {
-    console.log(item);
-
     setSelectedItem(item);
     router.push(`/employee/add`);
   };
+
+  if (loading) {
+    return <p>Loading employee data...</p>;
+  }
+
   return (
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()}
       >
         Back
       </button>
-      <View item={data[0]} fields={fields} handleEdit={handleEdit} />
+      {selectedItem ? (
+        // @ts-ignore
+        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+      ) : (
+        <p>No employee found</p>
+      )}
     </div>
   );
 };
-
 export default EmployeeViewPage;

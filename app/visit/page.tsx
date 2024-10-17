@@ -26,11 +26,10 @@ const VisitPage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null); // Selected visit for deletion
   const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
 
-  // Function to fetch data from the API
   const fetchVisitData = async () => {
     try {
-      const response = await axios.get("/api/visit"); // Replace with your actual API endpoint
-      setData(response.data); // Assuming the response contains an array of visits
+      const response = await axios.get("/api/visit");
+      setData(response.data);
     } catch (error) {
       console.error("Error fetching visit data:", error);
       setError("Failed to load visit data.");
@@ -40,11 +39,11 @@ const VisitPage = () => {
   };
 
   useEffect(() => {
-    fetchVisitData(); // Fetch data when the component mounts
+    fetchVisitData();
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/visit/${item.id}`);
+    router.push(`/visit/${item._id}`);
   };
 
   const handleDelete = async () => {
@@ -76,7 +75,7 @@ const VisitPage = () => {
   );
 
   if (loading) {
-    return <div>Loading...</div>; // Display a loading indicator while fetching data
+    return <div>Loading...</div>;
   }
 
   if (error) {
