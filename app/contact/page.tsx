@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
+
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Mobile", accessor: "phoneNumber" },
@@ -16,47 +17,53 @@ const columns = [
 
 const ContactPage = () => {
   const router = useRouter();
-  const [contacts, setContacts] = useState<any[]>([]); // State to store fetched contacts
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
-  const [error, setError] = useState<string | null>(null); // Error state
-  const [selectedItem, setSelectedItem] = useState<any>(null); // Selected contact for deletion
-  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
-  useEffect(() => {
-    // Fetch contacts when component mounts
-    const fetchContacts = async () => {
-      try {
-        const response = await axios.get("/api/contact"); // Replace with your API endpoint
-        setContacts(response.data);
-        setLoading(false);
-      } catch (err) {
-        setError("Failed to load contacts.");
-        setLoading(false);
-      }
-    };
+  const [contacts, setContacts] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [showModal, setShowModal] = useState<boolean>(false);
 
+  const fetchContacts = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get("/api/contact");
+      setContacts(response.data);
+    } catch (err) {
+      setError("Failed to load contacts.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchContacts();
   }, []);
 
   const handleView = (item: any) => {
-    console.log(item);
     router.push(`/contact/${item._id}`);
   };
 
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/contacts?id=${selectedItem._id}`); // Make DELETE request
-        setContacts(contacts.filter(contacts => contacts._id !== selectedItem._id)); // Remove from state
-        setShowModal(false); // Close modal
+        await axios.delete(`/api/contact?id=${selectedItem._id}`);
+        setContacts((prevContacts) =>
+          prevContacts.filter((contact) => contact._id !== selectedItem._id)
+        );
+        setShowModal(false);
       } catch (error) {
         console.error("Error deleting contact:", error);
+        setError("Failed to delete contact.");
+      } finally {
+        await fetchContacts();
       }
     }
   };
 
   const openDeleteModal = (item: any) => {
-    setSelectedItem(item); // Set the selected contact
-    setShowModal(true); // Show modal
+    setSelectedItem(item);
+    setShowModal(true);
   };
 
   const renderActions = (item: any) => (
@@ -64,14 +71,14 @@ const ContactPage = () => {
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      <button className="h-4 w-4" onClick={()=> openDeleteModal(item)}>
+      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
   );
 
   if (loading) {
-    return <div>Loading contacts...</div>; // Show loading state
+    return <div>Loading contacts...</div>;
   }
 
   return (
@@ -90,8 +97,8 @@ const ContactPage = () => {
       <div className="my-20 px-2">
         <Table data={contacts} columns={columns} actions={renderActions} />
       </div>
-       {/* Delete Modal */}
-       <DeleteModal
+      {/* Delete Modal */}
+      <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
