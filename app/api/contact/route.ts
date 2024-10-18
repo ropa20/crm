@@ -9,21 +9,20 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("contacts");
 
-    const { name, email, phoneNumber } = await request.json();
+    const { name, email, mobile } = await request.json();
 
     // Basic validation
-    if (!name || !email || !phoneNumber) {
+    if (!name || !email || !mobile) {
       return NextResponse.json(
         { error: "Name, email, and phone number are required." },
         { status: 400 }
       );
     }
 
-    // Insert the data into the MongoDB collection with a default 'type' of 'general'
     const result = await collection.insertOne({
       name,
       email,
-      phoneNumber,
+      phoneNumber:mobile,
       type: "general", // Default value
       action: "PENDING",
     });

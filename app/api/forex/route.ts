@@ -4,7 +4,7 @@ import { ObjectId } from "mongodb";
 
 // Handle GET requests to READ all forex entries or a specific forex enquiry by ID
 export async function GET(request: Request) {
-  try {
+  try { 
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("forex");
@@ -50,35 +50,37 @@ export async function GET(request: Request) {
 // Handle POST requests to CREATE a new forex enquiry
 export async function POST(request: Request) {
   try {
+    // Connect to the MongoDB client
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("forex");
 
-    const { name, email, phoneNumber } = await request.json();
+    const { name, email, mobile, action } = await request.json();
 
-    // Basic validation
-    if (!name || !email || !phoneNumber) {
+    // Basic validation 
+    if (!name || !email || !mobile || !action) {
       return NextResponse.json(
-        { error: "Name, email, and phone number are required." },
+        { error: "Name, email, mobile, and action are required." },
         { status: 400 }
       );
     }
 
-    // Insert the data into the MongoDB collection with a default 'type' of 'forex'
+    // Insert the form data into the 'forex' collection in MongoDB
     const result = await collection.insertOne({
       name,
       email,
-      phoneNumber,
-      type: "forex", // Default value
-      action: "PENDING",
+      phoneNumber: mobile,
+      type: "forex", //  default type
+      action,
     });
 
     return NextResponse.json({
       message: "Forex enquiry created successfully",
       result,
     });
-  } catch (e) {
-    console.error(e);
+  } catch (error) {
+    // Handle any errors that occur during the process
+    console.error(error);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }

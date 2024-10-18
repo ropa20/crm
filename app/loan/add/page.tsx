@@ -41,9 +41,33 @@ const LoanAddPage = () => {
     },
   ];
 
-  const handleFormSubmit = (data: { [key: string]: any }) => {
-    // Handle form submission
-    console.log("Form Data:", data);
+  const handleFormSubmit = async (data: { [key: string]: any }) => {
+    try {
+      // Send a POST request to your API endpoint
+      const response = await fetch('/api/loan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          mobile: data.mobile,
+          course: data.course,
+        }),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log("Loan enquiry submitted successfully:", result);
+        router.push('/loan');
+      } else {
+        const errorData = await response.json();
+        console.error('Error submitting loan enquiry:', errorData.error);
+      }
+    } catch (error) {
+      console.error('Error submitting loan enquiry:', error);
+    }
     // Implement your logic here, like calling an API endpoint
   };
 
