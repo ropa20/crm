@@ -42,10 +42,31 @@ const ForexAddPage = () => {
     },
   ];
 
-  const handleFormSubmit = (data: { [key: string]: any }) => {
-    // Handle form submission
-    console.log("Form Data:", data);
-    // Implement your logic here, like calling an API endpoint
+  const handleFormSubmit = async (data: { [key: string]: any }) => {
+    try {
+      const response = await fetch('/api/forex', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          mobile: data.mobile,
+          action: data.action,
+        }),
+      });
+      if (response.ok) {
+        const result = await response.json();
+        console.log("Form Data Submitted Successfully:", result);
+        router.push('/forex');
+      } else {
+        const errorData = await response.json();
+        console.error('Error submitting form:', errorData.error);
+      }
+    } catch (error) {
+      console.error('Error submitting form:', error);
+    }
   };
 
   return (

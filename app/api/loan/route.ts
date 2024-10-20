@@ -53,10 +53,10 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("loans");
 
-    const { name, email, phoneNumber, course } = await request.json();
+    const { name, email, mobile, course } = await request.json();
 
     // Basic validation
-    if (!name || !email || !phoneNumber || !course) {
+    if (!name || !email || !mobile || !course) {
       return NextResponse.json(
         { error: "Name, email, phone number, and course are required." },
         { status: 400 }
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     const result = await collection.insertOne({
       name,
       email,
-      phoneNumber,
+      phoneNumber:mobile,
       course, // PG/UG
       type: "loan",
     });
