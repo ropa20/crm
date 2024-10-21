@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 const EmployeeAddPage = () => {
   const router = useRouter();
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
-
+  const [employeeId, setEmployeeId] = useState<string | null>(null);
   const basicFields = [
     {
       label: "Name",
@@ -24,7 +24,7 @@ const EmployeeAddPage = () => {
     },
     {
       label: "Mobile",
-      name: "mobile",
+      name: "phoneNumber",
       type: "tel",
       placeholder: "Mobile",
       required: true,
@@ -92,21 +92,30 @@ const EmployeeAddPage = () => {
       ],
       required: true,
     },
+    {
+      label: "Profile picture (PDF, JPG, PNG, Max 1 MB)",
+      name: "profilePic",
+      type: "file",
+      required: true,
+    },
   ];
+
   const bankFields = [
+    {
+      label: "Bank Account name",
+      name: "bankName",
+      type: "text",
+      required: true,
+    },
     {
       label: "Bank Account number",
       name: "bankAccountNumber",
       type: "text",
       required: true,
     },
-    {
-      label: "IFSC code",
-      name: "ifscCode",
-      type: "text",
-      required: true,
-    },
+    { label: "IFSC code", name: "ifscCode", type: "text", required: true },
   ];
+
   const docFields = [
     {
       label: "Aadhar Document (PDF, JPG, PNG, Max 1 MB)",
@@ -156,10 +165,74 @@ const EmployeeAddPage = () => {
       type: "file",
       required: true,
     },
+    {
+      label: "Resume (PDF, JPG, PNG, Max 1 MB)",
+      name: "resume",
+      type: "file",
+      required: true,
+    },
   ];
-  const handleFormSubmit = (data: { [key: string]: any }) => {
-    console.log("Form Data:", data);
-    // Implement form submission logic here
+
+  // API call for personal details using PUT
+  const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
+    try {
+      const response = await fetch("/api/employees", {
+        method: "POST", // Ensure this is POST for creating new employee
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (response.ok) {
+        const result = await response.json(); // Parse the response to get the result
+        console.log("Employee created:", result);
+
+        // Store the employeeId in the state
+        setEmployeeId(result.employeeId);
+        console.log("Employee ID stored:", result.employeeId);
+      } else {
+        console.log("Failed to create employee");
+      }
+    } catch (error) {
+      console.error("Error creating employee:", error);
+    }
+  };
+
+  // API call for bank details using PUT
+  const handleBankFormSubmit = async (data: { [key: string]: any }) => {
+    data.id = employeeId;
+    try {
+      const response = await fetch("/api/employees", {
+        method: "PUT", // Changed to PUT
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        console.log("Bank form updated successfully");
+      } else {
+        console.log("Failed to update bank form");
+      }
+    } catch (error) {
+      console.error("Error updating bank form:", error);
+    }
+  };
+
+  // API call for document details using PUT
+  const handleDocFormSubmit = async (data: { [key: string]: any }) => {
+    data.id = employeeId;
+    try {
+      const response = await fetch("/api/employees", {
+        method: "PUT", // Changed to PUT
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        console.log("Documents form updated successfully");
+      } else {
+        console.log("Failed to update documents form");
+      }
+    } catch (error) {
+      console.error("Error updating documents form:", error);
+    }
   };
 
   const toggleAccordion = (index: number) => {
@@ -170,54 +243,55 @@ const EmployeeAddPage = () => {
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()}
       >
         Back
       </button>
 
-      {/* Accordion 1 */}
+      {/* Accordion 1: Personal Details */}
       <div className="border-b mb-4">
         <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full"
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(1)}
         >
-          Personal Details
+          <span>1. Personal Details</span>
+          <span>{activeAccordion === 1 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 1 && (
           <div className="p-4">
-            <AddEdit fields={basicFields} onSubmit={handleFormSubmit} />
+            <AddEdit fields={basicFields} onSubmit={handleBasicFormSubmit} />
           </div>
         )}
       </div>
 
-      {/* Accordion 2 */}
+      {/* Accordion 2: Bank Details */}
       <div className="border-b mb-4">
         <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full"
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(2)}
         >
-          Bank Details
+          <span>2. Bank Details</span>
+          <span>{activeAccordion === 2 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 2 && (
           <div className="p-4">
-            <AddEdit fields={bankFields} onSubmit={handleFormSubmit} />
+            <AddEdit fields={bankFields} onSubmit={handleBankFormSubmit} />
           </div>
         )}
       </div>
 
-      {/* Accordion 3 */}
+      {/* Accordion 3: Documents */}
       <div className="border-b mb-4">
         <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full"
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(3)}
         >
-          Documents
+          <span>3. Documents</span>
+          <span>{activeAccordion === 3 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 3 && (
           <div className="p-4">
-            <AddEdit fields={docFields} onSubmit={handleFormSubmit} />
+            <AddEdit fields={docFields} onSubmit={handleDocFormSubmit} />
           </div>
         )}
       </div>

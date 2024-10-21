@@ -9,10 +9,10 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("contacts");
 
-    const { name, email, mobile } = await request.json();
+    const { name, email, phoneNumber } = await request.json();
 
     // Basic validation
-    if (!name || !email || !mobile) {
+    if (!name || !email || !phoneNumber) {
       return NextResponse.json(
         { error: "Name, email, and phone number are required." },
         { status: 400 }
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     const result = await collection.insertOne({
       name,
       email,
-      phoneNumber:mobile,
+      phoneNumber,
       type: "general", // Default value
       action: "PENDING",
     });
@@ -85,15 +85,17 @@ export async function GET(request: Request) {
 }
 
 // Handle PUT requests to UPDATE an existing contact
-export async function PUT(request: Request) {
+export async function PUT(
+  request: Request,
+  { params }: { params: { id: string } }
+) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("contacts");
 
-    // Extract the contact ID from the request URL
-    const url = new URL(request.url);
-    const id = url.searchParams.get("id");
+    const { id } = params; // Extract the ID from route params
+    console.log("Received PUT request for ID:", id);
 
     if (!id || !ObjectId.isValid(id)) {
       return NextResponse.json(
@@ -102,10 +104,9 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Parse the incoming request data
     const { name, email, phoneNumber, type } = await request.json();
 
-    // Ensure there's at least one field to update
+    // Create updates object
     const updates: Partial<{
       name: string;
       email: string;
@@ -146,7 +147,6 @@ export async function PUT(request: Request) {
     );
   }
 }
-
 // Handle DELETE requests to delete a contact by ID
 export async function DELETE(request: Request) {
   try {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
+import bcrypt from "bcryptjs"; // Use bcrypt for password hashing
 
 // Function to connect to MongoDB and get the employees collection
 async function getEmployeesCollection() {
@@ -9,93 +10,61 @@ async function getEmployeesCollection() {
   return db.collection("employees");
 }
 
+// // Helper function to validate required fields
+// function validateEmployeeData(employeeData: Record<string, any>) {
+//   const requiredFields = [
+//     "name",
+//     "role",
+//     "email",
+//     "phoneNumber",
+//     "pan",
+//     "aadhar",
+//     "address",
+//     "gender",
+//     "username",
+//     "password",
+//     "bankName",
+//     "bankAccountNumber",
+//     "ifscCode",
+//     "adharDocument",
+//     "panDocument",
+//     "tenthMarksheet",
+//     "twelvethMarksheet",
+//     "ugMarksheet",
+//     "pgMarksheet",
+//     "salarySlip",
+//     "expLetter",
+//     "jobRole",
+//     "profilePic",
+//     "resume",
+//   ];
+
+//   for (const field of requiredFields) {
+//     if (!employeeData[field]) {
+//       return `${field} is required.`;
+//     }
+//   }
+//   return null;
+// }
+
 // POST API - Create Employee
 export async function POST(request: Request) {
   try {
     const employeeData = await request.json();
-    const {
-      name,
-      email,
-      mobile,
-      pan,
-      aadhar,
-      address,
-      gender,
-      username,
-      password,
-      bankAccountNumber,
-      ifscCode,
-      adharDocument,
-      panDocument,
-      tenthMarksheet,
-      twelvethMarksheet,
-      ugMarksheet,
-      pgMarksheet,
-      salarySlip,
-      expLetter,
-      jobRole,
-    } = employeeData;
-
-    // Basic validation
-    if (
-      !name ||
-      !email ||
-      !mobile ||
-      !pan ||
-      !aadhar ||
-      !address ||
-      !gender ||
-      !username ||
-      !password ||
-      !bankAccountNumber ||
-      !ifscCode ||
-      !adharDocument ||
-      !panDocument ||
-      !tenthMarksheet ||
-      !twelvethMarksheet ||
-      !ugMarksheet ||
-      !pgMarksheet ||
-      !salarySlip ||
-      !expLetter ||
-      !jobRole
-    ) {
-      return NextResponse.json(
-        { error: "All fields are required." },
-        { status: 400 }
-      );
-    }
+    // const hashedPassword = await bcrypt.hash(employeeData.password, 10);
 
     const employeesCollection = await getEmployeesCollection();
     const result = await employeesCollection.insertOne({
-      name,
-      email,
-      mobile,
-      pan,
-      aadhar,
-      address,
-      gender,
-      username,
-      password, // In production, password should be hashed
-      bankAccountNumber,
-      ifscCode,
-      adharDocument, // Store file URLs or paths
-      panDocument,
-      tenthMarksheet,
-      twelvethMarksheet,
-      ugMarksheet,
-      pgMarksheet,
-      salarySlip,
-      expLetter,
-      jobRole,
+      ...employeeData,
       createdAt: new Date(),
     });
 
     return NextResponse.json({
       message: "Employee created successfully",
-      result,
+      employeeId: result.insertedId, // Include the employee ID in the response
     });
-  } catch (e) {
-    console.error("Failed to create employee:", e);
+  } catch (error) {
+    console.error("Failed to create employee:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }
@@ -107,13 +76,11 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
-  console.log("id", id);
 
   try {
     const employeesCollection = await getEmployeesCollection();
 
     if (id) {
-      // Validate the ID before attempting to query
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid employee ID" },
@@ -121,7 +88,6 @@ export async function GET(request: Request) {
         );
       }
 
-      // Fetch a specific employee by ID
       const employee = await employeesCollection.findOne({
         _id: new ObjectId(id),
       });
@@ -133,7 +99,6 @@ export async function GET(request: Request) {
       }
       return NextResponse.json(employee, { status: 200 });
     } else {
-      // Fetch all employees if no ID is provided
       const employees = await employeesCollection.find().toArray();
       return NextResponse.json(employees, { status: 200 });
     }
@@ -148,8 +113,10 @@ export async function GET(request: Request) {
 
 // PUT API - Update Employee by ID
 export async function PUT(request: Request) {
+  const updates = await request.json();
+
   const url = new URL(request.url);
-  const id = url.searchParams.get("id");
+  const id = url.searchParams.get("id") || updates.id;
 
   if (!id || !ObjectId.isValid(id)) {
     return NextResponse.json(
@@ -157,29 +124,6 @@ export async function PUT(request: Request) {
       { status: 400 }
     );
   }
-
-  const updates: Partial<{
-    name: string;
-    email: string;
-    mobile: string;
-    pan: string;
-    aadhar: string;
-    address: string;
-    gender: string;
-    username: string;
-    password: string;
-    bankAccountNumber: string;
-    ifscCode: string;
-    adharDocument: string;
-    panDocument: string;
-    tenthMarksheet: string;
-    twelvethMarksheet: string;
-    ugMarksheet: string;
-    pgMarksheet: string;
-    salarySlip: string;
-    expLetter: string;
-    jobRole: string;
-  }> = await request.json();
 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json(
@@ -189,6 +133,11 @@ export async function PUT(request: Request) {
   }
 
   try {
+    // If updating the password, hash it before saving
+    // if (updates.password) {
+    //   updates.password = await bcrypt.hash(updates.password, 10);
+    // }
+
     const employeesCollection = await getEmployeesCollection();
     const result = await employeesCollection.updateOne(
       { _id: new ObjectId(id) },
@@ -246,4 +195,3 @@ export async function DELETE(request: Request) {
     );
   }
 }
-

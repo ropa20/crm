@@ -6,12 +6,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import DeleteModal from "../components/deletemodel"; 
+import DeleteModal from "../components/deletemodel";
 
 const columns = [
   { header: "Name", accessor: "name" },
-  { header: "Role", accessor: "role" },
-  { header: "Mobile", accessor: "mobile" },
+  { header: "Role", accessor: "jobRole" },
+  { header: "Mobile", accessor: "phoneNumber" },
   { header: "Email", accessor: "email" },
   { header: "Gender", accessor: "gender" },
 ];
@@ -50,7 +50,7 @@ const EmployeePage = () => {
     if (selectedItem) {
       try {
         await axios.delete(`/api/employees?id=${selectedItem._id}`); // Replace with actual delete API
-        setEmployees(employees.filter(emp => emp._id !== selectedItem._id)); // Remove deleted employee from the list
+        setEmployees(employees.filter((emp) => emp._id !== selectedItem._id)); // Remove deleted employee from the list
         setShowModal(false); // Close the modal after deletion
       } catch (error) {
         console.error("Error deleting employee:", error);

@@ -9,7 +9,7 @@ const ContactAddPage = () => {
 
   const employeeFields = [
     {
-      label:"Name",
+      label: "Name",
       name: "name",
       type: "text",
       placeholder: "Name",
@@ -24,7 +24,7 @@ const ContactAddPage = () => {
     },
     {
       label: "Mobile",
-      name: "mobile",
+      name: "phoneNumber",
       type: "tel",
       placeholder: "Mobile",
       required: true,
@@ -69,10 +69,10 @@ const ContactAddPage = () => {
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      const response = await fetch('/api/visit', {
-        method: 'POST',
+      const response = await fetch("/api/visit", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           name: data.name,
@@ -87,13 +87,13 @@ const ContactAddPage = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push('/visit');
+        router.push("/visit");
       } else {
         const errorData = await response.json();
-        console.error('Error submitting form:', errorData.error);
+        console.error("Error submitting form:", errorData.error);
       }
     } catch (error) {
-      console.error('Error submitting form:', error);
+      console.error("Error submitting form:", error);
     }
   };
 

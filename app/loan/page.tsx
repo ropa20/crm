@@ -17,16 +17,15 @@ const columns = [
 
 const LoanPage = () => {
   const router = useRouter();
-  const [data, setData] = useState<any[]>([]); // State to hold loan enqueries data
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
-  const [error, setError] = useState<string | null>(null); // Error state
-  const [selectedItem, setSelectedItem] = useState<any>(null); // Selected visit for deletion
-  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
-  // Fetch the loan enqueries data from the API
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [showModal, setShowModal] = useState<boolean>(false);
   const fetchLoanEnquiries = async () => {
     try {
-      const response = await axios.get("/api/loan"); // Replace with your actual API endpoint
-      setData(response.data); // Assuming the response contains an array of loan enqueries
+      const response = await axios.get("/api/loan");
+      setData(response.data);
     } catch (error) {
       console.error("Error fetching loan enqueries:", error);
       setError("Failed to load loan enqueries.");
@@ -35,7 +34,6 @@ const LoanPage = () => {
     }
   };
 
-  // Fetch data when the component mounts
   useEffect(() => {
     fetchLoanEnquiries();
   }, []);
@@ -47,9 +45,9 @@ const LoanPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/loan?id=${selectedItem._id}`); // Make DELETE request with ID
-        setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
-        setShowModal(false); // Close modal
+        await axios.delete(`/api/loan?id=${selectedItem._id}`);
+        setData(data.filter((item) => item._id !== selectedItem._id));
+        setShowModal(false);
       } catch (error) {
         console.error("Error deleting loan:", error);
       }
@@ -57,8 +55,8 @@ const LoanPage = () => {
   };
 
   const openDeleteModal = (item: any) => {
-    setSelectedItem(item); // Set the selected visit for deletion
-    setShowModal(true); // Show modal
+    setSelectedItem(item);
+    setShowModal(true);
   };
 
   const renderActions = (item: any) => (
@@ -73,7 +71,7 @@ const LoanPage = () => {
   );
 
   if (loading) {
-    return <div>Loading...</div>; // Show loading while data is being fetched
+    return <div>Loading...</div>;
   }
 
   return (
@@ -92,8 +90,8 @@ const LoanPage = () => {
       <div className="my-20 px-2">
         <Table data={data} columns={columns} actions={renderActions} />
       </div>
-    {/* Delete Modal */}
-    <DeleteModal
+      {/* Delete Modal */}
+      <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}

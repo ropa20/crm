@@ -1,11 +1,17 @@
 // pages/employee/add.tsx
 "use client";
+import { useSearchParams } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 
 const ContactAddPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+  console.log(id);
+  const [initialData, setInitialData] = useState(null);
 
   const contactFields = [
     {
@@ -24,7 +30,7 @@ const ContactAddPage = () => {
     },
     {
       label: "Mobile",
-      name: "mobile",
+      name: "phoneNumber",
       type: "tel",
       placeholder: "Mobile",
       required: true,
@@ -41,35 +47,40 @@ const ContactAddPage = () => {
       required: true,
     },
   ];
-
+  useEffect(() => {
+    const fetchContactData = async () => {
+      if (id) {
+        const response = await axios.get(`/api/contact?id=${id}`);
+        setInitialData(response.data);
+        console.log(response.data);
+      }
+    };
+    fetchContactData();
+  }, []);
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
+      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const url = initialData ? `/api/contact/${id}` : "/api/contact";
+      const response = await fetch(url, {
+        method,
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          name: data.name,
-          email: data.email,
-          mobile: data.mobile, 
-          action: data.action,
-        }),
+        body: JSON.stringify(data),
       });
-  
+
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push('/contact');
+        router.push("/contact"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
-        console.error('Error submitting form:', errorData.error);
+        console.error("Error submitting form:", errorData.error);
       }
     } catch (error) {
-      console.error('Error submitting form:', error);
+      console.error("Error submitting form:", error);
     }
   };
-    // Implement your logic here, like calling an API endpoint
   return (
     <div className="container">
       <button
@@ -80,7 +91,11 @@ const ContactAddPage = () => {
       >
         Back
       </button>
-      <AddEdit fields={contactFields} onSubmit={handleFormSubmit} />
+      <AddEdit
+        fields={contactFields}
+        initialData={initialData}
+        onSubmit={handleFormSubmit}
+      />
     </div>
   );
 };

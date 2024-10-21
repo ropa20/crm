@@ -11,13 +11,12 @@ async function getVisitsCollection() {
 
 // POST API - Create Visit
 export async function POST(request: Request) {
-  
   try {
-    const { name, email, mobile, date, time, address, action } =
+    const { name, email, phoneNumber, date, time, address, action } =
       await request.json();
 
     // Basic validation (make sure all fields are filled)
-    if (!name || !email || !mobile || !date || !time || !address || !action) {
+    if (!name || !email || !phoneNumber || !date || !time || !address) {
       return NextResponse.json(
         { error: "All fields are required." },
         { status: 400 }
@@ -29,10 +28,10 @@ export async function POST(request: Request) {
     const result = await visitsCollection.insertOne({
       name,
       email,
-      phoneNumber: mobile,
+      phoneNumber,
       type: "general", // Default value
-      date, 
-      time, 
+      date,
+      time,
       address,
       action,
     });

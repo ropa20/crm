@@ -10,7 +10,7 @@ import DeleteModal from "../components/deletemodel";
 
 const columns = [
   { header: "Name", accessor: "name" },
-  { header: "Mobile", accessor: "mobile" },
+  { header: "Mobile", accessor: "phoneNumber" },
   { header: "Email", accessor: "email" },
   { header: "Date", accessor: "date" },
   { header: "Slot", accessor: "time" },

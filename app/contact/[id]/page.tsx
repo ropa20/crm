@@ -55,7 +55,7 @@ const ContactViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/contact/add`);
+    router.push(`/contact/add?id=${item._id}`);
   };
 
   if (loading) {

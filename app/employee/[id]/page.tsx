@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 
 const fields = [
-  { label: "Name", value: "name", type: "text" },
-  { label: "Role", value: "role", type: "text" },
-  { label: "Mobile", value: "mobile", type: "text" },
+  // { label: "Name", value: "name", type: "text" },
+  { label: "Role", value: "jobRole", type: "text" },
+  { label: "Mobile", value: "phoneNumber", type: "text" },
   { label: "Email", value: "email", type: "text" },
   { label: "Gender", value: "gender", type: "text" },
   { label: "Address", value: "address", type: "text" },
@@ -56,6 +56,11 @@ const fields = [
     value: "expLetter",
     type: "file",
   },
+  {
+    label: "Resume",
+    value: "resume",
+    type: "file",
+  },
 ];
 const EmployeeViewPage = () => {
   const params = useParams();
@@ -92,6 +97,7 @@ const EmployeeViewPage = () => {
   if (loading) {
     return <p>Loading employee data...</p>;
   }
+  console.log(selectedItem?.name);
 
   return (
     <div className="container">
@@ -101,6 +107,18 @@ const EmployeeViewPage = () => {
       >
         Back
       </button>
+      <div className="flex items-center gap-5 pt-5 bg-deepblue text-white px-5 rounded-lg">
+        <img
+          src={selectedItem?.profilePic}
+          alt={selectedItem?.name}
+          className="w-32 h-32 rounded-full border-4 border-deepblue mb-4"
+        />
+
+        <div className="">
+          <h2 className="text-2xl font-semibold mb-2">{selectedItem?.name}</h2>
+          <p className="text-gray-300">{selectedItem?.role}</p>
+        </div>
+      </div>
       {selectedItem ? (
         // @ts-ignore
         <View item={selectedItem} fields={fields} handleEdit={handleEdit} />

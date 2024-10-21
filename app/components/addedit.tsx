@@ -1,6 +1,5 @@
-// components/AddEdit.tsx
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 interface FieldConfig {
   label: string;
@@ -13,7 +12,7 @@ interface FieldConfig {
 
 interface AddEditProps {
   fields: FieldConfig[];
-  initialData?: { [key: string]: any };
+  initialData?: { [key: string]: any } | null; // Allow null as well
   onSubmit: (data: { [key: string]: any }) => void;
 }
 
@@ -22,7 +21,15 @@ const AddEdit: React.FC<AddEditProps> = ({
   initialData = {},
   onSubmit,
 }) => {
-  const [formData, setFormData] = useState<{ [key: string]: any }>(initialData);
+  const [formData, setFormData] = useState<{ [key: string]: any }>({});
+
+  useEffect(() => {
+    if (initialData) {
+      setFormData(initialData); // Set initial data if it exists
+    } else {
+      setFormData({}); // Otherwise, initialize with an empty object
+    }
+  }, [initialData]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -82,6 +89,17 @@ const AddEdit: React.FC<AddEditProps> = ({
                     className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                     required={field.required}
                   />
+                ) : field.type === "number" ? (
+                  <input
+                    type="number"
+                    id={field.name}
+                    name={field.name}
+                    placeholder={field.placeholder}
+                    value={formData[field.name] || ""}
+                    onChange={handleChange}
+                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                    required={field.required}
+                  />
                 ) : (
                   <input
                     type={field.type}
@@ -124,7 +142,7 @@ const AddEdit: React.FC<AddEditProps> = ({
             type="submit"
             className="bg-deepblue text-white rounded-lg px-8 py-3 font-semibold hover:bg-parrotgreen transition duration-200"
           >
-            Add
+            {initialData ? "Edit" : "Add"} {/* Change button text */}
           </button>
         </div>
       </form>
