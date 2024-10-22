@@ -50,7 +50,7 @@ const OfferViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/offer/add`);
+    router.push(`/offer/add?id=${item._id}`);
   };
 
   // Show a loading message while fetching data

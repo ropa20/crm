@@ -6,7 +6,7 @@ interface Offer {
   name: string;
   startDate: Date;
   endDate: Date;
-  off: number;
+  off: string;
 }
 
 // Function to connect to MongoDB and get the offers collection
@@ -20,7 +20,7 @@ async function getOffersCollection() {
 export async function POST(request: Request) {
   const { name, startDate, endDate, off }: Offer = await request.json();
 
-  if (!name || !startDate || !endDate || typeof off !== "number") {
+  if (!name || !startDate || !endDate || !off) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   }
 
@@ -88,7 +88,6 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
-
   if (!id || !ObjectId.isValid(id)) {
     return NextResponse.json(
       { error: "Invalid or missing ID" },
@@ -99,7 +98,7 @@ export async function PUT(request: Request) {
   const { name, startDate, endDate, off }: Partial<Offer> =
     await request.json();
 
-  if (!name && !startDate && !endDate && typeof off !== "number") {
+  if (!name && !startDate && !endDate && !off) {
     return NextResponse.json(
       { error: "No valid fields to update" },
       { status: 400 }
@@ -113,7 +112,7 @@ export async function PUT(request: Request) {
     if (name) updates.name = name;
     if (startDate) updates.startDate = new Date(startDate);
     if (endDate) updates.endDate = new Date(endDate);
-    if (typeof off === "number") updates.off = off;
+    if (off) updates.off = off;
 
     const result = await offersCollection.updateOne(
       { _id: new ObjectId(id) },

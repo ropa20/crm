@@ -1,6 +1,7 @@
+"use client";
 import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit } from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faDownload } from "@fortawesome/free-solid-svg-icons";
 
 interface Field {
   label: string;
@@ -15,6 +16,24 @@ interface ViewProps {
 }
 
 const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
+  // Function to handle image download using Blob
+  const handleDownload = async (url: string, label: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = label; // Suggested file name for the download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl); // Clean up the Blob URL
+    } catch (error) {
+      console.error("Error downloading the file", error);
+    }
+  };
+
   return (
     <div className="mt-4 p-6 bg-white rounded-lg shadow-lg border border-gray-200">
       {/* Header with Edit Button */}
@@ -30,7 +49,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
 
       {/* Details Section */}
       <div className="grid grid-cols-3 gap-2 mb-6">
-        {/* Render all non-file fields first */}
+        {/* Render all non-file fields */}
         {fields
           .filter((field) => field.type !== "file")
           .map((field, index) => (
@@ -55,8 +74,16 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
               <img
                 src={item[field.value]}
                 alt={field.label}
-                className="w-full h-auto"
+                className="w-full h-auto mb-2"
               />
+              {/* Download Button */}
+              <button
+                onClick={() => handleDownload(item[field.value], field.label)}
+                className="text-blue-500 hover:text-blue-700 flex items-center"
+              >
+                <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                Download
+              </button>
             </div>
           ))}
       </div>

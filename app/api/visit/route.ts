@@ -97,6 +97,7 @@ export async function PUT(request: Request) {
     date,
     time,
     address,
+    action,
   }: Partial<{
     name: string;
     email: string;
@@ -104,6 +105,7 @@ export async function PUT(request: Request) {
     date: string;
     time: string;
     address: string;
+    action: string;
   }> = await request.json();
 
   if (!name && !email && !phoneNumber && !date && !time && !address) {
@@ -122,6 +124,7 @@ export async function PUT(request: Request) {
       date: string;
       time: string;
       address: string;
+      action: string;
     }> = {};
 
     if (name) updates.name = name;
@@ -129,6 +132,7 @@ export async function PUT(request: Request) {
     if (phoneNumber) updates.phoneNumber = phoneNumber;
     if (date) updates.date = date;
     if (time) updates.time = time;
+    if (action) updates.action = action;
     if (address) updates.address = address;
     const result = await visitsCollection.updateOne(
       { _id: new ObjectId(id) },

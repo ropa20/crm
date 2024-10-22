@@ -22,6 +22,10 @@ const fields = [
     label: "Course",
     value: "course",
   },
+  {
+    label: "Action",
+    value: "action",
+  },
 ];
 
 const LoanViewPage = () => {
@@ -53,7 +57,7 @@ const LoanViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/loan/add`);
+    router.push(`/loan/add?id=${item._id}`);
   };
 
   if (loading) {

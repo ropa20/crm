@@ -100,6 +100,16 @@ const AddEdit: React.FC<AddEditProps> = ({
                     className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                     required={field.required}
                   />
+                ) : field.type === "date" ? (
+                  <input
+                    type="date"
+                    id={field.name}
+                    name={field.name}
+                    value={formData[field.name] || ""}
+                    onChange={handleChange}
+                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                    required={field.required}
+                  />
                 ) : (
                   <input
                     type={field.type}

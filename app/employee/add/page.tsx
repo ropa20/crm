@@ -37,6 +37,13 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "CTC",
+      name: "ctc",
+      type: "text",
+      placeholder: "CTC",
+      required: true,
+    },
+    {
       label: "PAN Card Number",
       name: "pan",
       type: "text",
@@ -65,6 +72,16 @@ const EmployeeAddPage = () => {
         { value: "male", label: "Male" },
         { value: "female", label: "Female" },
         { value: "other", label: "Other" },
+      ],
+      required: true,
+    },
+    {
+      label: "Status",
+      name: "status",
+      type: "select",
+      options: [
+        { value: "ACTIVE", label: "Active" },
+        { value: "INACTIVE", label: "Inactive" },
       ],
       required: true,
     },

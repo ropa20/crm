@@ -1,13 +1,17 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import axios from "axios";
 
 const OfferAddPage = () => {
   const router = useRouter();
-
-  const employeeFields = [
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+  console.log(id);
+  const [initialData, setInitialData] = useState(null);
+  const offerFields = [
     {
       label: "Name",
       name: "name",
@@ -37,26 +41,37 @@ const OfferAddPage = () => {
       required: true,
     },
   ];
-
+  useEffect(() => {
+    const fetchOfferData = async () => {
+      if (id) {
+        const response = await axios.get(`/api/offers?id=${id}`);
+        setInitialData(response.data);
+        console.log(response.data);
+      }
+    };
+    fetchOfferData();
+  }, []);
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      const response = await fetch("/api/offers", {
-        method: "POST",
+      if (id) {
+        delete data._id;
+      }
+
+      const payload = data;
+      const method = id ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const url = id ? `/api/offers?id=${id}` : "/api/offers";
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          name: data.name,
-          off: Number(data.off),
-          startDate: data.startDate,
-          endDate: data.endDate,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/offer");
+        router.push("/offer"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -76,7 +91,11 @@ const OfferAddPage = () => {
       >
         Back
       </button>
-      <AddEdit fields={employeeFields} onSubmit={handleFormSubmit} />
+      <AddEdit
+        fields={offerFields}
+        initialData={initialData}
+        onSubmit={handleFormSubmit}
+      />
     </div>
   );
 };

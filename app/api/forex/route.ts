@@ -4,7 +4,7 @@ import { ObjectId } from "mongodb";
 
 // Handle GET requests to READ all forex entries or a specific forex enquiry by ID
 export async function GET(request: Request) {
-  try { 
+  try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("forex");
@@ -55,10 +55,10 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("forex");
 
-    const { name, email, mobile, action } = await request.json();
+    const { name, email, phoneNumber, action } = await request.json();
 
-    // Basic validation 
-    if (!name || !email || !mobile || !action) {
+    // Basic validation
+    if (!name || !email || !phoneNumber || !action) {
       return NextResponse.json(
         { error: "Name, email, mobile, and action are required." },
         { status: 400 }
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     const result = await collection.insertOne({
       name,
       email,
-      phoneNumber: mobile,
+      phoneNumber,
       type: "forex", //  default type
       action,
     });
@@ -107,18 +107,19 @@ export async function PUT(request: Request) {
     }
 
     // Parse the incoming request data
-    const { name, email, phoneNumber } = await request.json();
+    const { name, email, phoneNumber, action } = await request.json();
 
     // Ensure there's at least one field to update
     const updates: Partial<{
       name: string;
       email: string;
       phoneNumber: string;
+      action: string;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
     if (phoneNumber) updates.phoneNumber = phoneNumber;
-
+    if (action) updates.action = action;
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "No fields to update" },

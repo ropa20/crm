@@ -1,11 +1,16 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import axios from "axios";
 
-const ContactAddPage = () => {
+const VisitAddPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+  console.log(id);
+  const [initialData, setInitialData] = useState(null);
 
   const employeeFields = [
     {
@@ -38,9 +43,19 @@ const ContactAddPage = () => {
     },
     {
       label: "Slot",
-      name: "slot",
+      name: "time",
       type: "select",
-      options: [{ value: "45 mins", label: "45 mins" }],
+      options: [
+        { value: "10:00 AM", label: "10:00 AM" },
+        { value: "11:00 AM", label: "11:00 AM" },
+        { value: "12:00 AM", label: "12:00 AM" },
+        { value: "1:00 AM", label: "1:00 AM" },
+        { value: "2:00 AM", label: "2:00 AM" },
+        { value: "3:00 AM", label: "3:00 AM" },
+        { value: "4:00 AM", label: "4:00 AM" },
+        { value: "5:00 AM", label: "5:00 AM" },
+        { value: "6:00 AM", label: "6:00 AM" },
+      ],
       required: true,
     },
     {
@@ -67,23 +82,34 @@ const ContactAddPage = () => {
     },
   ];
 
+  useEffect(() => {
+    const fetchVisitData = async () => {
+      if (id) {
+        const response = await axios.get(`/api/visit?id=${id}`);
+        setInitialData(response.data);
+        console.log(response.data);
+      }
+    };
+    fetchVisitData();
+  }, [id]);
+
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      const response = await fetch("/api/visit", {
-        method: "POST",
+      if (id) {
+        delete data._id;
+      }
+
+      const payload = data;
+      const method = id ? "PUT" : "POST";
+      const url = id ? `/api/visit?id=${id}` : "/api/visit";
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          name: data.name,
-          email: data.email,
-          mobile: data.mobile,
-          date: data.date,
-          time: data.slot, // sending slot as time
-          address: data.address,
-          action: data.action,
-        }),
+        body: JSON.stringify(payload),
       });
+
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
@@ -107,9 +133,13 @@ const ContactAddPage = () => {
       >
         Back
       </button>
-      <AddEdit fields={employeeFields} onSubmit={handleFormSubmit} />
+      <AddEdit
+        fields={employeeFields}
+        initialData={initialData}
+        onSubmit={handleFormSubmit}
+      />
     </div>
   );
 };
 
-export default ContactAddPage;
+export default VisitAddPage;

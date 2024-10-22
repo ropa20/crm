@@ -70,7 +70,7 @@ const BlogViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/blog/add`);
+    router.push(`/blog/add?id=${item._id}`);
   };
 
   if (loading) {

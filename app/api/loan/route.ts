@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("loans");
 
-    const { name, email, phoneNumber, course } = await request.json();
+    const { name, email, phoneNumber, course, action } = await request.json();
 
     // Basic validation
     if (!name || !email || !phoneNumber || !course) {
@@ -69,6 +69,7 @@ export async function POST(request: Request) {
       email,
       phoneNumber,
       course, // PG/UG
+      action,
       type: "loan",
     });
 
@@ -102,19 +103,20 @@ export async function PUT(request: Request) {
       );
     }
 
-    const { name, email, phoneNumber, course } = await request.json();
+    const { name, email, phoneNumber, course, action } = await request.json();
 
     const updates: Partial<{
       name: string;
       email: string;
       phoneNumber: string;
       course: string;
+      action: string;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
     if (phoneNumber) updates.phoneNumber = phoneNumber;
     if (course) updates.course = course;
-
+    if (action) updates.action = action;
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "No fields to update" },

@@ -74,7 +74,7 @@ const VisitViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/visit/add`);
+    router.push(`/visit/add?id=${item._id}`);
   };
 
   // Show a loading message while fetching data

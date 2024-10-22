@@ -6,62 +6,36 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 
 const fields = [
-  // { label: "Name", value: "name", type: "text" },
-  { label: "Role", value: "jobRole", type: "text" },
+  // Basic fields
+  { label: "Email", value: "email", type: "email" },
   { label: "Mobile", value: "phoneNumber", type: "text" },
-  { label: "Email", value: "email", type: "text" },
-  { label: "Gender", value: "gender", type: "text" },
-  { label: "Address", value: "address", type: "text" },
-  { label: "Aadhaar number", value: "aadhar", type: "text" },
-  { label: "Pancard number", value: "pan", type: "text" },
+  { label: "Job Role", value: "jobRole", type: "text" },
+  { label: "CTC", value: "ctc", type: "text" },
+  { label: "PAN Card Number", value: "pan", type: "text" },
+  { label: "Aadhar Card Number", value: "aadhar", type: "text" },
+  { label: "Address", value: "address", type: "textarea" },
+  { label: "Gender", value: "gender", type: "select" },
+  { label: "Status", value: "status", type: "select" },
   { label: "Username", value: "username", type: "text" },
-  { label: "Password", value: "password", type: "text" },
-  {
-    label: "Aadhar Document",
-    value: "adharDocument",
-    type: "file",
-  },
-  {
-    label: "PAN Document",
-    value: "panDocument",
-    type: "file",
-  },
-  {
-    label: "10th Marksheet",
-    value: "tenthMarksheet",
-    type: "file",
-  },
-  {
-    label: "12th Marksheet",
-    value: "twelvethMarksheet",
-    type: "file",
-  },
-  {
-    label: "UG Marksheet",
-    value: "ugMarksheet",
-    type: "file",
-  },
-  {
-    label: "PG Marksheet",
-    value: "pgMarksheet",
-    type: "file",
-  },
-  {
-    label: "Last Company salary slip",
-    value: "salarySlip",
-    type: "file",
-  },
-  {
-    label: "Experience letter",
-    value: "expLetter",
-    type: "file",
-  },
-  {
-    label: "Resume",
-    value: "resume",
-    type: "file",
-  },
+  { label: "Password", value: "password", type: "password" },
+
+  // Bank fields
+  { label: "Bank Account Name", value: "bankName", type: "text" },
+  { label: "Bank Account Number", value: "bankAccountNumber", type: "text" },
+  { label: "IFSC Code", value: "ifscCode", type: "text" },
+
+  // Document fields
+  { label: "Aadhar Document", value: "adharDocument", type: "file" },
+  { label: "PAN Document", value: "panDocument", type: "file" },
+  { label: "10th Marksheet", value: "tenthMarksheet", type: "file" },
+  { label: "12th Marksheet", value: "twelvethMarksheet", type: "file" },
+  { label: "UG Marksheet", value: "ugMarksheet", type: "file" },
+  { label: "PG Marksheet", value: "pgMarksheet", type: "file" },
+  { label: "Last Company Salary Slip", value: "salarySlip", type: "file" },
+  { label: "Experience Letter", value: "expLetter", type: "file" },
+  { label: "Resume", value: "resume", type: "file" },
 ];
+
 const EmployeeViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -91,7 +65,7 @@ const EmployeeViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/employee/add`);
+    router.push(`/employee/edit?id=${item._id}`);
   };
 
   if (loading) {

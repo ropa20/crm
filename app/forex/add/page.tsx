@@ -1,13 +1,18 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import axios from "axios";
 
 const ForexAddPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+  console.log(id);
+  const [initialData, setInitialData] = useState(null);
 
-  const employeeFields = [
+  const forexFields = [
     {
       label: "Name",
       name: "name",
@@ -24,7 +29,7 @@ const ForexAddPage = () => {
     },
     {
       label: "Mobile",
-      name: "mobile",
+      name: "phoneNumber",
       type: "tel",
       placeholder: "Mobile",
       required: true,
@@ -42,30 +47,44 @@ const ForexAddPage = () => {
     },
   ];
 
+  useEffect(() => {
+    const fetchForexData = async () => {
+      if (id) {
+        const response = await axios.get(`/api/forex?id=${id}`);
+        setInitialData(response.data);
+        console.log(response.data);
+      }
+    };
+    fetchForexData();
+  }, [id]);
+
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      const response = await fetch('/api/forex', {
-        method: 'POST',
+      if (id) {
+        delete data._id;
+      }
+
+      const payload = data;
+      const method = id ? "PUT" : "POST";
+      const url = id ? `/api/forex?id=${id}` : "/api/forex";
+      const response = await fetch(url, {
+        method,
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          name: data.name,
-          email: data.email,
-          mobile: data.mobile,
-          action: data.action,
-        }),
+        body: JSON.stringify(payload),
       });
+
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push('/forex');
+        router.push("/forex");
       } else {
         const errorData = await response.json();
-        console.error('Error submitting form:', errorData.error);
+        console.error("Error submitting form:", errorData.error);
       }
     } catch (error) {
-      console.error('Error submitting form:', error);
+      console.error("Error submitting form:", error);
     }
   };
 
@@ -79,7 +98,11 @@ const ForexAddPage = () => {
       >
         Back
       </button>
-      <AddEdit fields={employeeFields} onSubmit={handleFormSubmit} />
+      <AddEdit
+        fields={forexFields}
+        initialData={initialData}
+        onSubmit={handleFormSubmit}
+      />
     </div>
   );
 };

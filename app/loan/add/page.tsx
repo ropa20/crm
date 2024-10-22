@@ -1,11 +1,16 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import axios from "axios";
 
 const LoanAddPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+  console.log(id);
+  const [initialData, setInitialData] = useState(null);
 
   const loanFields = [
     {
@@ -24,7 +29,7 @@ const LoanAddPage = () => {
     },
     {
       label: "Mobile",
-      name: "mobile",
+      name: "phoneNumber",
       type: "tel",
       placeholder: "Mobile",
       required: true,
@@ -39,22 +44,45 @@ const LoanAddPage = () => {
       ],
       required: true,
     },
+    {
+      label: "Action taken",
+      name: "action",
+      type: "select",
+      options: [
+        { value: "CONTACTED", label: "Contacted" },
+        { value: "PENDING", label: "Pending" },
+        { value: "SPAM", label: "Spam" },
+      ],
+      required: true,
+    },
   ];
+
+  useEffect(() => {
+    const fetchLoanData = async () => {
+      if (id) {
+        const response = await axios.get(`/api/loan?id=${id}`);
+        setInitialData(response.data);
+        console.log(response.data);
+      }
+    };
+    fetchLoanData();
+  }, [id]);
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      // Send a POST request to your API endpoint
-      const response = await fetch("/api/loan", {
-        method: "POST",
+      if (id) {
+        delete data._id; // If editing, remove the _id field
+      }
+
+      const payload = data;
+      const method = id ? "PUT" : "POST";
+      const url = id ? `/api/loan?id=${id}` : "/api/loan";
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          name: data.name,
-          email: data.email,
-          mobile: data.mobile,
-          course: data.course,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
@@ -80,7 +108,11 @@ const LoanAddPage = () => {
       >
         Back
       </button>
-      <AddEdit fields={loanFields} onSubmit={handleFormSubmit} />
+      <AddEdit
+        fields={loanFields}
+        initialData={initialData} // Pre-fill the form with data if editing
+        onSubmit={handleFormSubmit}
+      />
     </div>
   );
 };

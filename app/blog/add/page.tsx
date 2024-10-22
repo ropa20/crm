@@ -1,11 +1,15 @@
-// pages/employee/add.tsx
+// pages/blog/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import axios from "axios";
 
 const BlogAddPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+  const [initialData, setInitialData] = useState(null);
 
   const blogFields = [
     {
@@ -72,10 +76,26 @@ const BlogAddPage = () => {
     },
   ];
 
+  useEffect(() => {
+    const fetchBlogData = async () => {
+      if (id) {
+        const response = await axios.get(`/api/blogs?id=${id}`);
+        setInitialData(response.data);
+      }
+    };
+    fetchBlogData();
+  }, [id]);
+
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      const response = await fetch("/api/blogs", {
-        method: "POST",
+      if (id) {
+        delete data._id; // Remove the _id when updating
+      }
+
+      const method = id ? "PUT" : "POST";
+      const url = id ? `/api/blogs?id=${id}` : "/api/blogs";
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
         },
@@ -93,14 +113,14 @@ const BlogAddPage = () => {
 
       if (response.ok) {
         const result = await response.json();
-        console.log("Loan enquiry submitted successfully:", result);
+        console.log("Blog submission successful:", result);
         router.push("/blog");
       } else {
         const errorData = await response.json();
-        console.error("Error submitting loan enquiry:", errorData.error);
+        console.error("Error submitting blog:", errorData.error);
       }
     } catch (error) {
-      console.error("Error submitting loan enquiry:", error);
+      console.error("Error submitting blog:", error);
     }
   };
 
@@ -114,13 +134,13 @@ const BlogAddPage = () => {
       >
         Back
       </button>
-      <AddEdit fields={blogFields} onSubmit={handleFormSubmit} />
+      <AddEdit
+        fields={blogFields}
+        initialData={initialData} // Pre-fill form with blog data for editing
+        onSubmit={handleFormSubmit}
+      />
     </div>
   );
 };
 
 export default BlogAddPage;
-// { name: "Test Prep & Visa", icon: "💻" },
-// { name: "Latest News", icon: "✍️" },
-// { name: "Admission", icon: "🏫" },
-// { name: "Loan and Scholarships", icon: "💰" },

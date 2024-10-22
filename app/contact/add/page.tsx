@@ -10,7 +10,6 @@ const ContactAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  console.log(id);
   const [initialData, setInitialData] = useState(null);
 
   const contactFields = [
@@ -59,14 +58,18 @@ const ContactAddPage = () => {
   }, []);
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
+      if (id) {
+        delete data._id;
+      }
+      const payload = data;
       const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = initialData ? `/api/contact/${id}` : "/api/contact";
+      const url = initialData ? `/api/contact?id=${id}` : "/api/contact";
       const response = await fetch(url, {
         method,
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {

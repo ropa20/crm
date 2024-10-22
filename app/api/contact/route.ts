@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("contacts");
 
-    const { name, email, phoneNumber } = await request.json();
+    const { name, email, phoneNumber, action } = await request.json();
 
     // Basic validation
     if (!name || !email || !phoneNumber) {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       email,
       phoneNumber,
       type: "general", // Default value
-      action: "PENDING",
+      action,
     });
 
     return NextResponse.json({
@@ -85,17 +85,14 @@ export async function GET(request: Request) {
 }
 
 // Handle PUT requests to UPDATE an existing contact
-export async function PUT(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("contacts");
 
-    const { id } = params; // Extract the ID from route params
-    console.log("Received PUT request for ID:", id);
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
 
     if (!id || !ObjectId.isValid(id)) {
       return NextResponse.json(
@@ -104,19 +101,19 @@ export async function PUT(
       );
     }
 
-    const { name, email, phoneNumber, type } = await request.json();
+    const { name, email, phoneNumber, action } = await request.json();
 
     // Create updates object
     const updates: Partial<{
       name: string;
       email: string;
       phoneNumber: string;
-      type: string;
+      action: string;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
     if (phoneNumber) updates.phoneNumber = phoneNumber;
-    if (type) updates.type = type;
+    if (action) updates.action = action;
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
