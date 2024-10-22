@@ -1,5 +1,7 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { ErrorMessage, Field, Form, Formik } from "formik";
+import * as Yup from "yup";
 
 interface FieldConfig {
   label: string;
@@ -21,141 +23,171 @@ const AddEdit: React.FC<AddEditProps> = ({
   initialData = {},
   onSubmit,
 }) => {
-  const [formData, setFormData] = useState<{ [key: string]: any }>({});
+  const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
 
   useEffect(() => {
-    if (initialData) {
-      setFormData(initialData); // Set initial data if it exists
+    if (initialData && Object.keys(initialData).length > 0) {
+      // Remove file fields from initial values since we cannot set file input values programmatically
+      const filteredInitialData = Object.fromEntries(
+        Object.entries(initialData).filter(
+          ([key]) =>
+            !fields.find((field) => field.name === key && field.type === "file")
+        )
+      );
+      setFormValues(filteredInitialData);
     } else {
-      setFormData({}); // Otherwise, initialize with an empty object
+      setFormValues({});
     }
-  }, [initialData]);
-
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
-  ) => {
-    const { name, value, files } = e.target as HTMLInputElement;
-    if (e.target.type === "file") {
-      setFormData({ ...formData, [name]: files?.[0] });
-    } else {
-      setFormData({ ...formData, [name]: value });
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmit(formData);
-  };
+  }, [initialData, fields]);
 
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {fields
-            .filter((field) => field.type !== "file")
-            .map((field) => (
-              <div key={field.name} className="flex flex-col">
-                <label
-                  htmlFor={field.name}
-                  className="text-sm font-semibold text-deepblue"
-                >
-                  {field.label}
-                </label>
-                {field.type === "select" ? (
-                  <select
-                    id={field.name}
-                    name={field.name}
-                    value={formData[field.name] || ""}
-                    onChange={handleChange}
-                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                    required={field.required}
-                  >
-                    <option value="">Select {field.label}</option>
-                    {field.options?.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : field.type === "textarea" ? (
-                  <textarea
-                    id={field.name}
-                    name={field.name}
-                    placeholder={field.placeholder}
-                    value={formData[field.name] || ""}
-                    onChange={handleChange}
-                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                    required={field.required}
-                  />
-                ) : field.type === "number" ? (
-                  <input
-                    type="number"
-                    id={field.name}
-                    name={field.name}
-                    placeholder={field.placeholder}
-                    value={formData[field.name] || ""}
-                    onChange={handleChange}
-                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                    required={field.required}
-                  />
-                ) : field.type === "date" ? (
-                  <input
-                    type="date"
-                    id={field.name}
-                    name={field.name}
-                    value={formData[field.name] || ""}
-                    onChange={handleChange}
-                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                    required={field.required}
-                  />
-                ) : (
-                  <input
-                    type={field.type}
-                    id={field.name}
-                    name={field.name}
-                    placeholder={field.placeholder}
-                    value={formData[field.name] || ""}
-                    onChange={handleChange}
-                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                    required={field.required}
-                  />
-                )}
-              </div>
-            ))}
-        </div>
+      <Formik
+        initialValues={formValues}
+        enableReinitialize
+        onSubmit={(values) => onSubmit(values)}
+      >
+        {({ setFieldValue }) => (
+          <Form className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {fields.map((field) => {
+                // Handle the different field types
+                if (field.type === "textarea") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        as="textarea"
+                        name={field.name}
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
 
-        {/* File Upload Field */}
-        <div className="flex flex-wrap gap-4">
-          {fields
-            .filter((field) => field.type === "file")
-            .map((field) => (
-              <div key={field.name} className="w-2/5">
-                <label className="block mb-2 text-sm font-semibold text-deepblue">
-                  {field.label}
-                </label>
-                <input
-                  type="file"
-                  name={field.name}
-                  onChange={handleChange}
-                  accept=".pdf, .jpg, .jpeg, .png"
-                  className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                  required={field.required}
-                />
-              </div>
-            ))}
-        </div>
+                if (field.type === "select") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        as="select"
+                        name={field.name}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      >
+                        <option value="">Select an option</option>
+                        {field.options?.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Field>
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
 
-        <div className="flex justify-center">
-          <button
-            type="submit"
-            className="bg-deepblue text-white rounded-lg px-8 py-3 font-semibold hover:bg-parrotgreen transition duration-200"
-          >
-            {initialData ? "Edit" : "Add"} {/* Change button text */}
-          </button>
-        </div>
-      </form>
+                // Default to text field
+                if (field.type === "text") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        name={field.name}
+                        type={field.type}
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+              })}
+            </div>
+
+            {/* File Upload Field */}
+            <div className="flex flex-wrap gap-4">
+              {fields
+                ?.filter((field) => field.type === "file")
+                ?.map((field) => (
+                  <div key={field.name} className="w-full">
+                    <label className="block mb-2 text-sm font-semibold text-deepblue">
+                      {field.label}
+                    </label>
+                    {initialData?.[field.name] && (
+                      <div className="mb-2 text-sm text-gray-700">
+                        <img
+                          src={initialData[field.name]}
+                          alt={field.label}
+                          className="w-80 h-auto mb-2"
+                        />
+                        {/* Adjust this to show the correct file name */}
+                      </div>
+                    )}
+
+                    <input
+                      type="file"
+                      name={field.name}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) {
+                          setFieldValue(field.name, file);
+                        }
+                      }}
+                      accept=".pdf, .jpg, .jpeg, .png"
+                      className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                    />
+                    <ErrorMessage
+                      name={field.name}
+                      component="div"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
+                ))}
+            </div>
+
+            <div className="flex justify-center">
+              <button
+                type="submit"
+                className="bg-deepblue text-white rounded-lg px-8 py-3 font-semibold hover:bg-parrotgreen transition duration-200"
+              >
+                {initialData ? "Edit" : "Add"}
+              </button>
+            </div>
+          </Form>
+        )}
+      </Formik>
     </div>
   );
 };

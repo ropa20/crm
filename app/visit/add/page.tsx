@@ -8,10 +8,10 @@ import axios from "axios";
 const VisitAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const id = searchParams.get("id"); // Retrieve the visit ID from the query parameter
-  const [initialData, setInitialData] = useState(null); // State to hold fetched visit data
+  const id = searchParams.get("id");
+  const [initialData, setInitialData] = useState(null);
+  const [loading, setLoading] = useState(true); // Add loading state
 
-  // Define the fields for the visit form
   const employeeFields = [
     {
       label: "Name",
@@ -82,26 +82,29 @@ const VisitAddPageContent = () => {
     },
   ];
 
-  // Fetch visit data if an ID is present (edit mode)
   useEffect(() => {
     const fetchVisitData = async () => {
       if (id) {
-        const response = await axios.get(`/api/visit?id=${id}`);
-        setInitialData(response.data); // Pre-fill the form with existing data
+        try {
+          const response = await axios.get(`/api/visit?id=${id}`);
+          setInitialData(response.data);
+        } catch (error) {
+          console.error("Error fetching visit data:", error);
+        }
       }
+      setLoading(false); // Set loading to false after data fetch
     };
     fetchVisitData();
   }, [id]);
 
-  // Handle form submission for creating or editing visits
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
-        delete data._id; // Remove the _id field when updating
+        delete data._id;
       }
 
       const payload = data;
-      const method = id ? "PUT" : "POST"; // PUT for editing, POST for creating
+      const method = id ? "PUT" : "POST";
       const url = id ? `/api/visit?id=${id}` : "/api/visit";
       const response = await fetch(url, {
         method,
@@ -114,7 +117,7 @@ const VisitAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/visit"); // Redirect to the visit page after successful submission
+        router.push("/visit");
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -128,14 +131,14 @@ const VisitAddPageContent = () => {
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => router.back()} // Go back to the previous page
+        onClick={() => router.back()}
       >
         Back
       </button>
       <AddEdit
         fields={employeeFields}
-        initialData={initialData} // Pre-fill form if editing an existing visit
-        onSubmit={handleFormSubmit} // Submit handler
+        initialData={initialData}
+        onSubmit={handleFormSubmit}
       />
     </div>
   );
