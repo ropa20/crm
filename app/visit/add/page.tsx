@@ -1,17 +1,17 @@
-// pages/employee/add.tsx
+// pages/visit/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 
-const VisitAddPage = () => {
+const VisitAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const id = searchParams.get("id");
-  console.log(id);
-  const [initialData, setInitialData] = useState(null);
+  const id = searchParams.get("id"); // Retrieve the visit ID from the query parameter
+  const [initialData, setInitialData] = useState(null); // State to hold fetched visit data
 
+  // Define the fields for the visit form
   const employeeFields = [
     {
       label: "Name",
@@ -48,13 +48,13 @@ const VisitAddPage = () => {
       options: [
         { value: "10:00 AM", label: "10:00 AM" },
         { value: "11:00 AM", label: "11:00 AM" },
-        { value: "12:00 AM", label: "12:00 AM" },
-        { value: "1:00 AM", label: "1:00 AM" },
-        { value: "2:00 AM", label: "2:00 AM" },
-        { value: "3:00 AM", label: "3:00 AM" },
-        { value: "4:00 AM", label: "4:00 AM" },
-        { value: "5:00 AM", label: "5:00 AM" },
-        { value: "6:00 AM", label: "6:00 AM" },
+        { value: "12:00 PM", label: "12:00 PM" },
+        { value: "1:00 PM", label: "1:00 PM" },
+        { value: "2:00 PM", label: "2:00 PM" },
+        { value: "3:00 PM", label: "3:00 PM" },
+        { value: "4:00 PM", label: "4:00 PM" },
+        { value: "5:00 PM", label: "5:00 PM" },
+        { value: "6:00 PM", label: "6:00 PM" },
       ],
       required: true,
     },
@@ -65,7 +65,7 @@ const VisitAddPage = () => {
       options: [
         { value: "BIHAR", label: "Bihar" },
         { value: "DEHRADUN", label: "Dehradun" },
-        { value: "GUJRAT", label: "Gujrat" },
+        { value: "GUJARAT", label: "Gujarat" },
       ],
       required: true,
     },
@@ -82,25 +82,26 @@ const VisitAddPage = () => {
     },
   ];
 
+  // Fetch visit data if an ID is present (edit mode)
   useEffect(() => {
     const fetchVisitData = async () => {
       if (id) {
         const response = await axios.get(`/api/visit?id=${id}`);
-        setInitialData(response.data);
-        console.log(response.data);
+        setInitialData(response.data); // Pre-fill the form with existing data
       }
     };
     fetchVisitData();
   }, [id]);
 
+  // Handle form submission for creating or editing visits
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
-        delete data._id;
+        delete data._id; // Remove the _id field when updating
       }
 
       const payload = data;
-      const method = id ? "PUT" : "POST";
+      const method = id ? "PUT" : "POST"; // PUT for editing, POST for creating
       const url = id ? `/api/visit?id=${id}` : "/api/visit";
       const response = await fetch(url, {
         method,
@@ -113,7 +114,7 @@ const VisitAddPage = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/visit");
+        router.push("/visit"); // Redirect to the visit page after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -127,19 +128,23 @@ const VisitAddPage = () => {
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()} // Go back to the previous page
       >
         Back
       </button>
       <AddEdit
         fields={employeeFields}
-        initialData={initialData}
-        onSubmit={handleFormSubmit}
+        initialData={initialData} // Pre-fill form if editing an existing visit
+        onSubmit={handleFormSubmit} // Submit handler
       />
     </div>
   );
 };
-
+const VisitAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <VisitAddPageContent />
+    </Suspense>
+  );
+};
 export default VisitAddPage;

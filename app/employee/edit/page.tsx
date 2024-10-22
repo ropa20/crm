@@ -1,10 +1,10 @@
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 
-const EmployeeEditPage = () => {
+const EmployeeEditPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
@@ -89,6 +89,20 @@ const EmployeeEditPage = () => {
       required: true,
     },
     {
+      label: "Joining Date",
+      name: "doj",
+      type: "date",
+      placeholder: "Joining Date",
+      required: true,
+    },
+    {
+      label: "Last Working Date (if applicable)",
+      name: "lwd",
+      type: "date",
+      placeholder: "Last Working Date",
+      required: true,
+    },
+    {
       label: "Username",
       name: "username",
       type: "text",
@@ -112,6 +126,7 @@ const EmployeeEditPage = () => {
       ],
       required: true,
     },
+    // Add fields for file uploads with proper size validation
     {
       label: "Profile picture (PDF, JPG, PNG, Max 1 MB)",
       name: "profilePic",
@@ -186,16 +201,18 @@ const EmployeeEditPage = () => {
       required: true,
     },
   ];
+
   useEffect(() => {
-    const fetchContactData = async () => {
+    const fetchEmployeeData = async () => {
       if (id) {
         const response = await axios.get(`/api/employees?id=${id}`);
         setInitialData(response.data);
         console.log(response.data);
       }
     };
-    fetchContactData();
+    fetchEmployeeData();
   }, []);
+
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
@@ -242,5 +259,11 @@ const EmployeeEditPage = () => {
     </div>
   );
 };
-
+const EmployeeEditPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <EmployeeEditPageContent />
+    </Suspense>
+  );
+};
 export default EmployeeEditPage;

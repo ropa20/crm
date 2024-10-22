@@ -1,12 +1,10 @@
-// pages/employee/add.tsx
 "use client";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import axios from "axios";
 
-const ContactAddPage = () => {
+const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
@@ -46,6 +44,7 @@ const ContactAddPage = () => {
       required: true,
     },
   ];
+
   useEffect(() => {
     const fetchContactData = async () => {
       if (id) {
@@ -55,7 +54,8 @@ const ContactAddPage = () => {
       }
     };
     fetchContactData();
-  }, []);
+  }, [id]);
+
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
@@ -84,6 +84,7 @@ const ContactAddPage = () => {
       console.error("Error submitting form:", error);
     }
   };
+
   return (
     <div className="container">
       <button
@@ -100,6 +101,14 @@ const ContactAddPage = () => {
         onSubmit={handleFormSubmit}
       />
     </div>
+  );
+};
+
+const ContactAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ContactAddPageContent />
+    </Suspense>
   );
 };
 

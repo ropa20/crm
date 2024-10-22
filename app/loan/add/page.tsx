@@ -1,15 +1,14 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 
-const LoanAddPage = () => {
+const LoanAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  console.log(id);
   const [initialData, setInitialData] = useState(null);
 
   const loanFields = [
@@ -39,8 +38,8 @@ const LoanAddPage = () => {
       name: "course",
       type: "select",
       options: [
-        { value: "UG", label: "UG" },
-        { value: "PG", label: "PG" },
+        { value: "UG", label: "Undergraduate" },
+        { value: "PG", label: "Postgraduate" },
       ],
       required: true,
     },
@@ -61,8 +60,7 @@ const LoanAddPage = () => {
     const fetchLoanData = async () => {
       if (id) {
         const response = await axios.get(`/api/loan?id=${id}`);
-        setInitialData(response.data);
-        console.log(response.data);
+        setInitialData(response.data); // Pre-fill the form with existing data
       }
     };
     fetchLoanData();
@@ -71,11 +69,11 @@ const LoanAddPage = () => {
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
-        delete data._id; // If editing, remove the _id field
+        delete data._id; // If updating, remove the _id field
       }
 
       const payload = data;
-      const method = id ? "PUT" : "POST";
+      const method = id ? "PUT" : "POST"; // Use PUT for updates and POST for new entries
       const url = id ? `/api/loan?id=${id}` : "/api/loan";
       const response = await fetch(url, {
         method,
@@ -88,7 +86,7 @@ const LoanAddPage = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Loan enquiry submitted successfully:", result);
-        router.push("/loan");
+        router.push("/loan"); // Navigate back to the loan list page after submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting loan enquiry:", errorData.error);
@@ -102,19 +100,23 @@ const LoanAddPage = () => {
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()}
       >
         Back
       </button>
       <AddEdit
         fields={loanFields}
-        initialData={initialData} // Pre-fill the form with data if editing
-        onSubmit={handleFormSubmit}
+        initialData={initialData} // Pre-fill form if editing
+        onSubmit={handleFormSubmit} // Submit handler
       />
     </div>
   );
 };
-
+const LoanAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <LoanAddPageContent />
+    </Suspense>
+  );
+};
 export default LoanAddPage;

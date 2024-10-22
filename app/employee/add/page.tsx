@@ -86,6 +86,20 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Joining Date",
+      name: "doj",
+      type: "date",
+      placeholder: "Joining Date",
+      required: true,
+    },
+    {
+      label: "Last Working Date (if applicable)",
+      name: "lwd",
+      type: "date",
+      placeholder: "Last Working Date",
+      required: true,
+    },
+    {
       label: "Username",
       name: "username",
       type: "text",

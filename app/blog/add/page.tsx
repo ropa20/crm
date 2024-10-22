@@ -1,11 +1,10 @@
-// pages/blog/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 
-const BlogAddPage = () => {
+const BlogAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
@@ -44,7 +43,7 @@ const BlogAddPage = () => {
       label: "Picture URL",
       name: "picture",
       type: "file",
-      placeholder: "Enter picture URL",
+      placeholder: "Upload picture",
       required: true,
     },
     {
@@ -89,7 +88,7 @@ const BlogAddPage = () => {
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
-        delete data._id; // Remove the _id when updating
+        delete data._id;
       }
 
       const method = id ? "PUT" : "POST";
@@ -136,10 +135,18 @@ const BlogAddPage = () => {
       </button>
       <AddEdit
         fields={blogFields}
-        initialData={initialData} // Pre-fill form with blog data for editing
+        initialData={initialData}
         onSubmit={handleFormSubmit}
       />
     </div>
+  );
+};
+
+const BlogAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <BlogAddPageContent />
+    </Suspense>
   );
 };
 

@@ -1,15 +1,14 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 
-const ForexAddPage = () => {
+const ForedAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  console.log(id);
   const [initialData, setInitialData] = useState(null);
 
   const forexFields = [
@@ -61,12 +60,12 @@ const ForexAddPage = () => {
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
-        delete data._id;
+        delete data._id; // Remove the _id field before submission if it exists
       }
 
       const payload = data;
-      const method = id ? "PUT" : "POST";
-      const url = id ? `/api/forex?id=${id}` : "/api/forex";
+      const method = id ? "PUT" : "POST"; // Use PUT for updates, POST for new entries
+      const url = id ? `/api/forex?id=${id}` : "/api/forex"; // Adjust the URL based on id
       const response = await fetch(url, {
         method,
         headers: {
@@ -78,7 +77,7 @@ const ForexAddPage = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/forex");
+        router.push("/forex"); // Navigate back to forex list after success
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -92,9 +91,7 @@ const ForexAddPage = () => {
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()}
       >
         Back
       </button>
@@ -106,5 +103,11 @@ const ForexAddPage = () => {
     </div>
   );
 };
-
+const ForexAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ForedAddPageContent />
+    </Suspense>
+  );
+};
 export default ForexAddPage;

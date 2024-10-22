@@ -1,16 +1,17 @@
-// pages/employee/add.tsx
+// pages/offer/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 
-const OfferAddPage = () => {
+const OfferAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const id = searchParams.get("id");
-  console.log(id);
-  const [initialData, setInitialData] = useState(null);
+  const id = searchParams.get("id"); // Retrieve the offer ID from URL query
+  const [initialData, setInitialData] = useState(null); // State to hold fetched data
+
+  // Define the fields for the offer form
   const offerFields = [
     {
       label: "Name",
@@ -41,24 +42,27 @@ const OfferAddPage = () => {
       required: true,
     },
   ];
+
+  // Fetch offer data if editing an existing offer
   useEffect(() => {
     const fetchOfferData = async () => {
       if (id) {
         const response = await axios.get(`/api/offers?id=${id}`);
-        setInitialData(response.data);
-        console.log(response.data);
+        setInitialData(response.data); // Pre-fill the form with existing offer data
       }
     };
     fetchOfferData();
-  }, []);
+  }, [id]);
+
+  // Handle form submission
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
-        delete data._id;
+        delete data._id; // Remove the _id field when updating
       }
 
       const payload = data;
-      const method = id ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const method = id ? "PUT" : "POST"; // Use PUT for updating, POST for creating
       const url = id ? `/api/offers?id=${id}` : "/api/offers";
       const response = await fetch(url, {
         method,
@@ -71,7 +75,7 @@ const OfferAddPage = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/offer"); // Redirect after successful submission
+        router.push("/offer"); // Redirect to offers page after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -85,19 +89,23 @@ const OfferAddPage = () => {
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()}
       >
         Back
       </button>
       <AddEdit
         fields={offerFields}
-        initialData={initialData}
-        onSubmit={handleFormSubmit}
+        initialData={initialData} // Pre-fill form with existing data if editing
+        onSubmit={handleFormSubmit} // Submit handler
       />
     </div>
   );
 };
-
+const OfferAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <OfferAddPageContent />
+    </Suspense>
+  );
+};
 export default OfferAddPage;
