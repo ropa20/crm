@@ -19,7 +19,7 @@ const VisitViewPage = () => {
     },
     {
       label: "Email",
-      value: "email",
+      value: "text",
     },
     {
       label: "Mobile",

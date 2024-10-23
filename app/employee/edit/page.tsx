@@ -21,14 +21,14 @@ const EmployeeEditPageContent = () => {
     {
       label: "Email",
       name: "email",
-      type: "email",
+      type: "text",
       placeholder: "Email",
       required: true,
     },
     {
       label: "Mobile",
       name: "phoneNumber",
-      type: "tel",
+      type: "text",
       placeholder: "Mobile",
       required: true,
     },

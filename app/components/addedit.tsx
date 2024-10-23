@@ -107,7 +107,6 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
-
                 // Default to text field
                 if (field.type === "text") {
                   return (

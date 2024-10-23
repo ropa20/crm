@@ -11,6 +11,7 @@ import {
   faSuitcase,
   faSync,
   faTv,
+  faStore,
   faUser,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -23,6 +24,7 @@ const Sidebar = () => {
     { icon: faUser, label: "Profile", link: "/profile" },
     { icon: faTv, label: "Dashboard", link: "/dashboard" },
     { icon: faPeopleGroup, label: "Employees", link: "/employee" },
+    { icon: faStore, label: "Clients", link: "/client" },
     { icon: faPhone, label: "Contacts", link: "/contact" },
     { icon: faUser, label: "Visit Us", link: "/visit" },
     { icon: faFaceLaughBeam, label: "Offers", link: "/offer" },

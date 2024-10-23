@@ -8,8 +8,8 @@ import { useRouter } from "next/navigation";
 
 export default function Auth() {
   const router = useRouter();
-
   const [showPassword, setShowPassword] = useState(false);
+
   const validationSchema = yup.object().shape({
     email: yup
       .string()
@@ -23,14 +23,39 @@ export default function Auth() {
 
   const handleSubmit = async (values: any) => {
     try {
-      // Replace with your API call
-      console.log(values);
-      router.push("/profile");
+      const response = await fetch("/api/auth/employee/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: values.email,
+          password: values.password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        // Assuming the token is sent in the response
+        const token = data.token;
+
+        // You can store the token in localStorage or cookies (based on your use case)
+        localStorage.setItem("token", token);
+
+        // Redirect to the profile page after successful login
+        router.push("/profile");
+      } else {
+        // Handle login failure (e.g., invalid credentials)
+        console.error("Login failed:", data.error);
+        alert(data.error); // You can replace this with a better UI error message
+      }
     } catch (error) {
-      console.error(error);
-      // Handle error (e.g., show a toast or error message)
+      console.error("An error occurred:", error);
+      alert("An error occurred. Please try again later.");
     }
   };
+
   return (
     <div className="w-screen h-screen overflow-hidden flex">
       <div className="w-full h-full flex">
@@ -62,7 +87,7 @@ export default function Auth() {
                 <Form className="space-y-6 mt-4">
                   <div>
                     <Field
-                      type="email"
+                      type="text"
                       name="email"
                       placeholder="Email"
                       className="w-full p-4 border border-gray-300 rounded-full focus:outline-none focus:ring focus:ring-deepblue"
