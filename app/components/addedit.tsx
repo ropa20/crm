@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
-import * as Yup from "yup";
+import { contacts } from "../utils/validation.utils"; // Import the validation schema
 
 interface FieldConfig {
   label: string;
@@ -24,10 +24,9 @@ const AddEdit: React.FC<AddEditProps> = ({
   onSubmit,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
-
+  
   useEffect(() => {
     if (initialData && Object.keys(initialData).length > 0) {
-      // Remove file fields from initial values since we cannot set file input values programmatically
       const filteredInitialData = Object.fromEntries(
         Object.entries(initialData).filter(
           ([key]) =>
@@ -45,13 +44,13 @@ const AddEdit: React.FC<AddEditProps> = ({
       <Formik
         initialValues={formValues}
         enableReinitialize
+        validationSchema={contacts} //validation shema
         onSubmit={(values) => onSubmit(values)}
       >
         {({ setFieldValue }) => (
           <Form className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {fields.map((field) => {
-                // Handle the different field types
                 if (field.type === "textarea") {
                   return (
                     <div key={field.name} className="flex flex-col">
@@ -76,7 +75,6 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
-
                 if (field.type === "select") {
                   return (
                     <div key={field.name} className="flex flex-col">
@@ -107,7 +105,30 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
-                // Default to text field
+                if (field.type === "date") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        name={field.name}
+                        type={field.type}
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
                 if (field.type === "text") {
                   return (
                     <div key={field.name} className="flex flex-col">
@@ -134,7 +155,6 @@ const AddEdit: React.FC<AddEditProps> = ({
                 }
               })}
             </div>
-
             {/* File Upload Field */}
             <div className="flex flex-wrap gap-4">
               {fields
@@ -151,10 +171,8 @@ const AddEdit: React.FC<AddEditProps> = ({
                           alt={field.label}
                           className="w-80 h-auto mb-2"
                         />
-                        {/* Adjust this to show the correct file name */}
                       </div>
                     )}
-
                     <input
                       type="file"
                       name={field.name}
@@ -175,7 +193,6 @@ const AddEdit: React.FC<AddEditProps> = ({
                   </div>
                 ))}
             </div>
-
             <div className="flex justify-center">
               <button
                 type="submit"

@@ -3,6 +3,9 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
+import { contacts } from "@/app/utils/validation.utils"; 
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 const BlogAddPageContent = () => {
   const router = useRouter();
@@ -75,15 +78,26 @@ const BlogAddPageContent = () => {
     },
   ];
 
+  // Setup react-hook-form with Yup validation
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: yupResolver(contacts), // Use the Yup schema
+  });
+
   useEffect(() => {
     const fetchBlogData = async () => {
       if (id) {
         const response = await axios.get(`/api/blogs?id=${id}`);
         setInitialData(response.data);
+        reset(response.data);
       }
     };
     fetchBlogData();
-  }, [id]);
+  }, [id, reset]);
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
