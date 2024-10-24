@@ -313,6 +313,7 @@ const ClientAddPageContent = () => {
         Back
       </button>
       <AddEdit
+        //@ts-ignore
         initialValues={null}
         fields={clientFields}
         onSubmit={handleSubmit}
