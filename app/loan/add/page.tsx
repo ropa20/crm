@@ -4,6 +4,9 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
+import { contacts } from "@/app/utils/validation.utils"; 
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 const LoanAddPageContent = () => {
   const router = useRouter();
@@ -55,16 +58,25 @@ const LoanAddPageContent = () => {
       required: true,
     },
   ];
-
+//  react-hook-form with Yup validation
+const {
+  register,
+  handleSubmit,
+  formState: { errors },
+  reset,
+} = useForm({
+  resolver: yupResolver(contacts), // Use the Yup schema
+});
   useEffect(() => {
     const fetchLoanData = async () => {
       if (id) {
         const response = await axios.get(`/api/loan?id=${id}`);
-        setInitialData(response.data); // Pre-fill the form with existing data
+        setInitialData(response.data);
+        reset(response.data); // Pre-fill the form with existing data
       }
     };
     fetchLoanData();
-  }, [id]);
+  }, [id, reset]);
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
