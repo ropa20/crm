@@ -1,8 +1,12 @@
-"use client";
+"use client"; 
+
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
 import axios from "axios";
+import { contacts } from "@/app/utils/validation.utils";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 const ContactAddPageContent = () => {
   const router = useRouter();
@@ -10,6 +14,7 @@ const ContactAddPageContent = () => {
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
 
+  // Define form fields
   const contactFields = [
     {
       label: "Name",
@@ -45,17 +50,28 @@ const ContactAddPageContent = () => {
     },
   ];
 
+  // Setup react-hook-form with Yup validation
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: yupResolver(contacts), // Use the Yup schema
+  });
+
   useEffect(() => {
     const fetchContactData = async () => {
       if (id) {
         const response = await axios.get(`/api/contact?id=${id}`);
         setInitialData(response.data);
-        console.log(response.data);
+        reset(response.data); // Reset form with initial data
       }
     };
     fetchContactData();
-  }, [id]);
+  }, [id, reset]);
 
+  // Form submit handler
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
@@ -95,10 +111,13 @@ const ContactAddPageContent = () => {
       >
         Back
       </button>
+
+      {/* Form component (AddEdit) */}
       <AddEdit
         fields={contactFields}
         initialData={initialData}
-        onSubmit={handleFormSubmit}
+        onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
+        
       />
     </div>
   );

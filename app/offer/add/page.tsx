@@ -4,6 +4,9 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
+import { contacts } from "@/app/utils/validation.utils";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 const OfferAddPageContent = () => {
   const router = useRouter();
@@ -42,17 +45,27 @@ const OfferAddPageContent = () => {
       required: true,
     },
   ];
+// Setup react-hook-form with Yup validation
+const {
+  register,
+  handleSubmit,
+  formState: { errors },
+  reset,
+} = useForm({
+  resolver: yupResolver(contacts), // Use the Yup schema
+});
 
   // Fetch offer data if editing an existing offer
   useEffect(() => {
     const fetchOfferData = async () => {
       if (id) {
         const response = await axios.get(`/api/offers?id=${id}`);
-        setInitialData(response.data); // Pre-fill the form with existing offer data
+        setInitialData(response.data);
+        reset(response.data) // Pre-fill the form with existing offer data
       }
     };
     fetchOfferData();
-  }, [id]);
+  }, [id, reset]);
 
   // Handle form submission
   const handleFormSubmit = async (data: { [key: string]: any }) => {

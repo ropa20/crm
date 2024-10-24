@@ -4,6 +4,10 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
+import {useForm} from "react-hook-form";
+import { contacts } from "@/app/utils/validation.utils";
+import { yupResolver } from "@hookform/resolvers/yup";
+
 
 const ForedAddPageContent = () => {
   const router = useRouter();
@@ -45,17 +49,26 @@ const ForedAddPageContent = () => {
       required: true,
     },
   ];
+//react-hook-form
+const{
+  register,
+  handleSubmit,
+  formState: { errors},
+  reset,
+} = useForm({
+  resolver : yupResolver(contacts),
+});
 
   useEffect(() => {
     const fetchForexData = async () => {
       if (id) {
         const response = await axios.get(`/api/forex?id=${id}`);
         setInitialData(response.data);
-        console.log(response.data);
+        reset(response.data);
       }
     };
     fetchForexData();
-  }, [id]);
+  }, [id, reset]);
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {

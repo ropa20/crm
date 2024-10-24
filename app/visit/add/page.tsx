@@ -4,6 +4,9 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
+import { contacts } from "@/app/utils/validation.utils"; 
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 const VisitAddPageContent = () => {
   const router = useRouter();
@@ -81,6 +84,15 @@ const VisitAddPageContent = () => {
       required: true,
     },
   ];
+// Setup react-hook-form with Yup validation
+const {
+  register,
+  handleSubmit,
+  formState: { errors },
+  reset,
+} = useForm({
+  resolver: yupResolver(contacts), // Use the Yup schema
+});
 
   useEffect(() => {
     const fetchVisitData = async () => {
