@@ -109,7 +109,7 @@ const EmployeeAddPage = () => {
     {
       label: "Password",
       name: "password",
-      type: "password",
+      type: "text",
       placeholder: "Password",
       required: true,
     },
@@ -290,7 +290,11 @@ const EmployeeAddPage = () => {
         </button>
         {activeAccordion === 1 && (
           <div className="p-4">
-            <AddEdit fields={basicFields} onSubmit={handleBasicFormSubmit} />
+            <AddEdit
+              fields={basicFields}
+              onSubmit={handleBasicFormSubmit}
+              initialData={null}
+            />
           </div>
         )}
       </div>
@@ -306,7 +310,11 @@ const EmployeeAddPage = () => {
         </button>
         {activeAccordion === 2 && (
           <div className="p-4">
-            <AddEdit fields={bankFields} onSubmit={handleBankFormSubmit} />
+            <AddEdit
+              fields={bankFields}
+              onSubmit={handleBankFormSubmit}
+              initialData={null}
+            />
           </div>
         )}
       </div>
@@ -322,7 +330,11 @@ const EmployeeAddPage = () => {
         </button>
         {activeAccordion === 3 && (
           <div className="p-4">
-            <AddEdit fields={docFields} onSubmit={handleDocFormSubmit} />
+            <AddEdit
+              fields={docFields}
+              onSubmit={handleDocFormSubmit}
+              initialData={null}
+            />
           </div>
         )}
       </div>

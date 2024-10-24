@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
-
+import apiRequest from "../api";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Role", accessor: "jobRole" },
@@ -29,7 +29,7 @@ const EmployeePage = () => {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const response = await axios.get("/api/employees"); // Update with your actual API endpoint
+        const response = await apiRequest("/api/employees", "GET"); // Update with your actual API endpoint
         setEmployees(response.data); // Set the data from the API response
         setLoading(false);
       } catch (error: any) {

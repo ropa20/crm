@@ -107,6 +107,56 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+
+                if (field.type === "date") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        name={field.name}
+                        type={field.type}
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+
+                if (field.type === "checkbox") {
+                  return (
+                    <div key={field.name} className="flex items-center">
+                      <Field
+                        type="checkbox"
+                        name={field.name}
+                        className="mr-2 focus:ring focus:ring-deepblue"
+                        required={field.required}
+                      />
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+
                 // Default to text field
                 if (field.type === "text") {
                   return (
