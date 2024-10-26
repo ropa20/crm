@@ -208,16 +208,14 @@ const EmployeeAddPage = () => {
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
       const response = await fetch("/api/employees", {
-        method: "POST", // Ensure this is POST for creating new employee
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
 
       if (response.ok) {
-        const result = await response.json(); // Parse the response to get the result
+        const result = await response.json();
         console.log("Employee created:", result);
-
-        // Store the employeeId in the state
         setEmployeeId(result.employeeId);
         console.log("Employee ID stored:", result.employeeId);
       } else {
@@ -233,7 +231,7 @@ const EmployeeAddPage = () => {
     data.id = employeeId;
     try {
       const response = await fetch("/api/employees", {
-        method: "PUT", // Changed to PUT
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -252,7 +250,7 @@ const EmployeeAddPage = () => {
     data.id = employeeId;
     try {
       const response = await fetch("/api/employees", {
-        method: "PUT", // Changed to PUT
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });

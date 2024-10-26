@@ -1,17 +1,14 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import AddEdit from "@/app/components/addedit"; // Make sure AddEdit supports file uploads
-import axios from "axios";
+import AddEdit from "@/app/components/addedit";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 
 const ClientAddPageContent = () => {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const id = searchParams.get("id");
-  const [initialData, setInitialData] = useState(null);
+  const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
+  const [clientId, setClientId] = useState<string | null>(null);
 
-  // Define all fields for the form
-  const clientFields = [
+  const studentReg = [
     {
       label: "Student Name",
       name: "studentName",
@@ -85,9 +82,17 @@ const ClientAddPageContent = () => {
       type: "file",
       required: true,
     },
+    {
+      label: "Applying For",
+      name: "applyingFor",
+      type: "text",
+      required: true,
+    },
     { label: "Passport", name: "passport", type: "file", required: true },
     { label: "CV", name: "cv", type: "file", required: true },
     { label: "LOR", name: "lor", type: "file", required: true },
+  ];
+  const inProcess = [
     { label: "LOM", name: "lom", type: "file", required: true },
     { label: "SOP", name: "sop", type: "file", required: true },
     {
@@ -146,12 +151,7 @@ const ClientAddPageContent = () => {
       required: true,
     },
     { label: "APS", name: "aps", type: "file", required: true },
-    {
-      label: "Applying For",
-      name: "applyingFor",
-      type: "text",
-      required: true,
-    },
+
     {
       label: "Conditional Offer Letter",
       name: "conditionalOfferLetter",
@@ -278,56 +278,97 @@ const ClientAddPageContent = () => {
     { label: "Release Form", name: "releaseForm", type: "checkbox" },
   ];
 
-  useEffect(() => {
-    const fetchClientData = async () => {
-      if (id) {
-        const response = await axios.get(`/api/client?id=${id}`);
-        setInitialData(response.data);
-      }
-    };
-    fetchClientData();
-  }, [id]);
-
-  const handleSubmit = async (formData: any) => {
+  const handleClientFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      if (id) {
-        // Edit client request
-        await axios.put(`/api/client?id=${id}`, formData);
+      const response = await fetch("/api/clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        const result = await response.json();
+        console.log("Client created:", result);
+        setClientId(result.clientId);
       } else {
-        // Add client request
-        await axios.post("/api/client", formData);
+        console.log("Failed to create client");
       }
-      router.push("/dashboard/clients"); // Redirect to the clients list page after success
     } catch (error) {
-      console.error("Failed to save client:", error);
+      console.error("Error creating client:", error);
     }
   };
+
+  const handleProcessFormSubmit = async (data: { [key: string]: any }) => {
+    data.id = clientId;
+    try {
+      const response = await fetch("/api/clients", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        console.log("Documents form updated successfully");
+      } else {
+        console.log("Failed to update documents form");
+      }
+    } catch (error) {
+      console.error("Error updating documents form:", error);
+    }
+  };
+
+  const toggleAccordion = (index: number) => {
+    setActiveAccordion(activeAccordion === index ? null : index);
+  };
+
   return (
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()}
       >
         Back
       </button>
-      <AddEdit
-        //@ts-ignore
-        initialValues={null}
-        fields={clientFields}
-        onSubmit={handleSubmit}
-      />
+
+      {/* Accordion 1: Client Details */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => toggleAccordion(1)}
+        >
+          <span>1. Student Registration</span>
+          <span>{activeAccordion === 1 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion === 1 && (
+          <div className="p-4">
+            <AddEdit
+              fields={studentReg}
+              onSubmit={handleClientFormSubmit}
+              initialData={null}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 2: Billing Details */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => toggleAccordion(2)}
+        >
+          <span>2. Process</span>
+          <span>{activeAccordion === 2 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion === 2 && (
+          <div className="p-4">
+            <AddEdit
+              fields={inProcess}
+              onSubmit={handleProcessFormSubmit}
+              initialData={null}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
-const ClientAddPage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <ClientAddPageContent />
-    </Suspense>
-  );
-};
-
-export default ClientAddPage;
+export default ClientAddPageContent;

@@ -1,5 +1,5 @@
 "use client";
-import axios from "axios";
+import axios, { AxiosRequestConfig, AxiosError } from "axios";
 
 // Function to handle API requests
 const apiRequest = async (
@@ -7,23 +7,33 @@ const apiRequest = async (
   method: "GET" | "POST" | "PUT" | "DELETE",
   data?: any
 ) => {
-  const token = localStorage.getItem("token"); // Replace with your logic for retrieving the token
+  if (typeof window === "undefined") {
+    throw new Error(
+      "API requests should only be made in a client environment."
+    );
+  }
 
-  const config = {
+  const token = localStorage.getItem("token");
+
+  // Check if token is available
+  if (!token) {
+    throw new Error("No token found. Please log in.");
+  }
+
+  const config: AxiosRequestConfig = {
     method,
     url,
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    data, // Attach data for POST and PUT requests
+    data,
   };
 
   try {
     const response = await axios(config);
-    return response.data; // Return the response data
+    return response.data; // Return response data instead of the full response
   } catch (error) {
-    // Handle the error appropriately
     if (axios.isAxiosError(error) && error.response) {
       throw new Error(error.response.data.message || "An error occurred");
     } else {

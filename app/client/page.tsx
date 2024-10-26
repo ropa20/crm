@@ -11,7 +11,7 @@ import DeleteModal from "../components/deletemodel";
 const columns = [
   { header: "Name", accessor: "studentName" },
   { header: "Reg No.", accessor: "regNo" },
-  { header: "RM", accessor: "RM" },
+  { header: "RM", accessor: "rm" },
   { header: "Contact", accessor: "contact" },
 ];
 
