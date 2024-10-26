@@ -151,7 +151,6 @@ const ClientAddPageContent = () => {
       required: true,
     },
     { label: "APS", name: "aps", type: "file", required: true },
-
     {
       label: "Conditional Offer Letter",
       name: "conditionalOfferLetter",
@@ -325,9 +324,8 @@ const ClientAddPageContent = () => {
         className="text-blue-500 underline hover:text-deepblue mb-4"
         onClick={() => router.back()}
       >
-        Back
+        Back to Contacts
       </button>
-
       {/* Accordion 1: Client Details */}
       <div className="border-b mb-4">
         <button
