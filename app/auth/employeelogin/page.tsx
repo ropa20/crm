@@ -35,7 +35,6 @@ export default function Auth() {
       });
 
       const data = await response.json();
-
       if (response.ok) {
         // Assuming the token is sent in the response
         const token = data.token;

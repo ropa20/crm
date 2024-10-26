@@ -24,7 +24,7 @@ const AddEdit: React.FC<AddEditProps> = ({
   onSubmit,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
-  
+
   useEffect(() => {
     if (initialData && Object.keys(initialData).length > 0) {
       const filteredInitialData = Object.fromEntries(
@@ -129,6 +129,32 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+
+                if (field.type === "checkbox") {
+                  return (
+                    <div key={field.name} className="flex items-center">
+                      <Field
+                        type="checkbox"
+                        name={field.name}
+                        className="mr-2 focus:ring focus:ring-deepblue"
+                        required={field.required}
+                      />
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+
+                // Default to text field
                 if (field.type === "text") {
                   return (
                     <div key={field.name} className="flex flex-col">

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
-
+import apiRequest from "../api";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Role", accessor: "jobRole" },
@@ -23,14 +23,15 @@ const EmployeePage = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility state
+  const [showModal, setShowModal] = useState<boolean>(false);
 
-  // Fetch employees data from API using Axios
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const response = await axios.get("/api/employees"); // Update with your actual API endpoint
-        setEmployees(response.data); // Set the data from the API response
+        const response = await apiRequest("/api/employees", "GET");
+        console.log("employees", response.data);
+
+        setEmployees(response.data);
         setLoading(false);
       } catch (error: any) {
         setError(error.message);
@@ -49,9 +50,9 @@ const EmployeePage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/employees?id=${selectedItem._id}`); // Replace with actual delete API
-        setEmployees(employees.filter((emp) => emp._id !== selectedItem._id)); // Remove deleted employee from the list
-        setShowModal(false); // Close the modal after deletion
+        await axios.delete(`/api/employees?id=${selectedItem._id}`);
+        setEmployees(employees.filter((emp) => emp._id !== selectedItem._id));
+        setShowModal(false);
       } catch (error) {
         console.error("Error deleting employee:", error);
       }
@@ -59,8 +60,8 @@ const EmployeePage = () => {
   };
 
   const openDeleteModal = (item: any) => {
-    setSelectedItem(item); // Set the item to delete
-    setShowModal(true); // Show the modal
+    setSelectedItem(item);
+    setShowModal(true);
   };
 
   const renderActions = (item: any) => (

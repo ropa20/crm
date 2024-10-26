@@ -21,8 +21,7 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
   const [currentPage, setCurrentPage] = useState(1); // Track the current page
   const itemsPerPage = 12; // Number of items per page, you can adjust this value
 
-  // Reverse the data to show the latest items first
-  const reversedData = [...data].reverse();
+  const reversedData = Array.isArray(data) ? [...data].reverse() : [];
 
   // Calculate the total number of pages
   const totalPages = Math.ceil(reversedData.length / itemsPerPage);
@@ -69,7 +68,9 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
                 </td>
               ))}
               {actions && (
-                <td className="py-2 px-4 flex space-x-4">{actions(item)}</td>
+                <td key={item.id} className="py-2 px-4 flex space-x-4">
+                  {actions(item)}
+                </td>
               )}
             </tr>
           ))}

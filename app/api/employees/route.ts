@@ -10,43 +10,6 @@ async function getEmployeesCollection() {
   return db.collection("employees");
 }
 
-// // Helper function to validate required fields
-// function validateEmployeeData(employeeData: Record<string, any>) {
-//   const requiredFields = [
-//     "name",
-//     "role",
-//     "email",
-//     "phoneNumber",
-//     "pan",
-//     "aadhar",
-//     "address",
-//     "gender",
-//     "username",
-//     "password",
-//     "bankName",
-//     "bankAccountNumber",
-//     "ifscCode",
-//     "adharDocument",
-//     "panDocument",
-//     "tenthMarksheet",
-//     "twelvethMarksheet",
-//     "ugMarksheet",
-//     "pgMarksheet",
-//     "salarySlip",
-//     "expLetter",
-//     "jobRole",
-//     "profilePic",
-//     "resume",
-//   ];
-
-//   for (const field of requiredFields) {
-//     if (!employeeData[field]) {
-//       return `${field} is required.`;
-//     }
-//   }
-//   return null;
-// }
-
 // POST API - Create Employee
 export async function POST(request: Request) {
   try {

@@ -109,7 +109,7 @@ const EmployeeAddPage = () => {
     {
       label: "Password",
       name: "password",
-      type: "password",
+      type: "text",
       placeholder: "Password",
       required: true,
     },
@@ -208,16 +208,14 @@ const EmployeeAddPage = () => {
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
       const response = await fetch("/api/employees", {
-        method: "POST", // Ensure this is POST for creating new employee
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
 
       if (response.ok) {
-        const result = await response.json(); // Parse the response to get the result
+        const result = await response.json();
         console.log("Employee created:", result);
-
-        // Store the employeeId in the state
         setEmployeeId(result.employeeId);
         console.log("Employee ID stored:", result.employeeId);
       } else {
@@ -233,7 +231,7 @@ const EmployeeAddPage = () => {
     data.id = employeeId;
     try {
       const response = await fetch("/api/employees", {
-        method: "PUT", // Changed to PUT
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -252,7 +250,7 @@ const EmployeeAddPage = () => {
     data.id = employeeId;
     try {
       const response = await fetch("/api/employees", {
-        method: "PUT", // Changed to PUT
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -290,7 +288,11 @@ const EmployeeAddPage = () => {
         </button>
         {activeAccordion === 1 && (
           <div className="p-4">
-            <AddEdit fields={basicFields} onSubmit={handleBasicFormSubmit} />
+            <AddEdit
+              fields={basicFields}
+              onSubmit={handleBasicFormSubmit}
+              initialData={null}
+            />
           </div>
         )}
       </div>
@@ -306,7 +308,11 @@ const EmployeeAddPage = () => {
         </button>
         {activeAccordion === 2 && (
           <div className="p-4">
-            <AddEdit fields={bankFields} onSubmit={handleBankFormSubmit} />
+            <AddEdit
+              fields={bankFields}
+              onSubmit={handleBankFormSubmit}
+              initialData={null}
+            />
           </div>
         )}
       </div>
@@ -322,7 +328,11 @@ const EmployeeAddPage = () => {
         </button>
         {activeAccordion === 3 && (
           <div className="p-4">
-            <AddEdit fields={docFields} onSubmit={handleDocFormSubmit} />
+            <AddEdit
+              fields={docFields}
+              onSubmit={handleDocFormSubmit}
+              initialData={null}
+            />
           </div>
         )}
       </div>

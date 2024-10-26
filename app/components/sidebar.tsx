@@ -1,4 +1,4 @@
-"use client"; // Add this line to mark it as a client component
+"use client";
 
 import {
   faBank,
@@ -16,7 +16,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import React from "react";
 
 const Sidebar = () => {
@@ -36,6 +36,16 @@ const Sidebar = () => {
   ];
 
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Handle Logout function
+  const handleLogout = () => {
+    // Remove the token from localStorage (or cookies if using cookies)
+    localStorage.removeItem("token");
+
+    // Redirect the user to the login page
+    router.push("/auth");
+  };
 
   return (
     <div className="h-auto p-4 absolute bg-basicwhite w-[20%]">
@@ -68,14 +78,15 @@ const Sidebar = () => {
           </div>
         ))}
         <div className="border border-1-gray"></div>
-        <div className="my-1 rounded-lg cursor-pointer text-gray-600 hover:bg-deepblue hover:text-white">
+        <div
+          onClick={handleLogout} // Add onClick to handle logout
+          className="my-1 rounded-lg cursor-pointer text-gray-600 hover:bg-deepblue hover:text-white"
+        >
           <div className="flex items-center w-11/12 h-16 pl-8">
             <div className="pr-5 flex">
               <FontAwesomeIcon icon={faSignOut} />
             </div>
-            <Link href={"/auth"} className="text-lg font-semibold">
-              Logout
-            </Link>
+            <span className="text-lg font-semibold">Logout</span>
           </div>
         </div>
       </div>
