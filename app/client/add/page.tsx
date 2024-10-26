@@ -1,115 +1,59 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import AddEdit from "@/app/components/addedit";
+import View from "@/app/components/view";
 import axios from "axios";
 
-const ContactAddPageContent = () => {
+const ContactViewPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const [initialData, setInitialData] = useState(null);
+  const [contactData, setContactData] = useState(null);
 
-  const contactFields = [
-    {
-      label: "Name",
-      name: "name",
-      type: "text",
-      placeholder: "Name",
-      required: true,
-    },
-    {
-      label: "Email",
-      name: "email",
-      type: text,
-      placeholder: "Email",
-      required: true,
-    },
-    {
-      label: "Mobile",
-      name: "phoneNumber",
-      type: "text",
-      placeholder: "Mobile",
-      required: true,
-    },
-    {
-      label: "Action taken",
-      name: "action",
-      type: "select",
-      options: [
-        { value: "CONTACTED", label: "Contacted" },
-        { value: "PENDING", label: "Pending" },
-        { value: "SPAM", label: "Spam" },
-      ],
-      required: true,
-    },
+  
+  const contactFields: { label: string; value: string; type: "text" | "number" | "select" | "file" }[] = [
+    { label: "Name", value: "name", type: "text" },
+    { label: "Email", value: "email", type: "text" },
+    { label: "Mobile", value: "phoneNumber", type: "text" },
+    { label: "Action taken", value: "action", type: "text" },
   ];
 
   useEffect(() => {
     const fetchContactData = async () => {
       if (id) {
-        const response = await axios.get(`/api/contact?id=${id}`);
-        setInitialData(response.data);
-        console.log(response.data);
+        try {
+          const response = await axios.get(`/api/contact?id=${id}`);
+          setContactData(response.data);
+        } catch (error) {
+          console.error("Error fetching contact data:", error);
+        }
       }
     };
     fetchContactData();
   }, [id]);
 
-  const handleFormSubmit = async (data: { [key: string]: any }) => {
-    try {
-      if (id) {
-        delete data._id;
-      }
-      const payload = data;
-      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = initialData ? `/api/contact?id=${id}` : "/api/contact";
-      const response = await fetch(url, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        console.log("Form Data Submitted Successfully:", result);
-        router.push("/contact"); // Redirect after successful submission
-      } else {
-        const errorData = await response.json();
-        console.error("Error submitting form:", errorData.error);
-      }
-    } catch (error) {
-      console.error("Error submitting form:", error);
-    }
-  };
-
   return (
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.push("/contact")}
       >
-        Back
+        Back to Contacts
       </button>
-      <AddEdit
-        fields={contactFields}
-        initialData={initialData}
-        onSubmit={handleFormSubmit}
-      />
+      {contactData ? (
+        <View item={contactData} 
+        fields={contactFields} />
+      ) : (
+        <div>Loading...</div>
+      )}
     </div>
   );
 };
 
-const ContactAddPage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <ContactAddPageContent />
-    </Suspense>
-  );
-};
+const ContactViewPage = () => (
+  <Suspense fallback={<div>Loading...</div>}>
+    <ContactViewPageContent />
+  </Suspense>
+);
 
-export default ContactAddPage;
+export default ContactViewPage;
