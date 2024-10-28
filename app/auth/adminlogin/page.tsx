@@ -55,8 +55,13 @@ export default function Auth() {
         {/* Right Container */}
         <div className="flex flex-[0.5] h-full justify-center items-center text-deepblue">
           <div className="w-full max-w-md mx-auto mt-10">
-            <h1 className="text-2xl font-bold my-5">Log In As  Admin</h1>
-            <p className="text-gray-600">Please fill your information below.</p>
+            <h1 className="text-2xl font-bold my-5">Log In As Admin</h1>
+            <p className="text-gray-600">
+              Dont have an account?
+              <Link href="/auth/adminsignup" className="underline font-bold">
+                Sign Up
+              </Link>
+            </p>
             <Formik
               initialValues={{ email: "", password: "" }}
               validationSchema={validationSchema}

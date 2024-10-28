@@ -32,7 +32,7 @@ const apiRequest = async (
 
   try {
     const response = await axios(config);
-    return response.data; // Return response data instead of the full response
+    return response; // Return response data instead of the full response
   } catch (error) {
     if (axios.isAxiosError(error) && error.response) {
       throw new Error(error.response.data.message || "An error occurred");
