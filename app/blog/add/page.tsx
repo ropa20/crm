@@ -6,86 +6,80 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils"; 
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { CKEditor } from "@ckeditor/ckeditor5-react";
+import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
+
+
+
 
 const BlogAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
+  const [content, setContent] = useState("");
+
+  const handleEditorChange = (event: any, editor: { getData: () => React.SetStateAction<string>; }) => {
+    setContent(editor.getData());
+  };
+
+  const editorConfiguration = {
+    
+    toolbar: [
+      "heading",
+      "|",
+      "bold",
+      "italic",
+      "link",
+      "fontColor",
+      "fontBackgroundColor",
+      "|",
+      "bulletedList",
+      "numberedList",
+      "blockQuote",
+      "|",
+      "undo",
+      "redo",
+      "purple"
+    ],
+    fontColor: {
+      colors: [
+        {
+          color: "#FF5733",
+          label: "Orange",
+        },
+        {
+          color: "#5D6D7E",
+          label: "Gray",
+        },
+        {
+          color: "#800080", // Add purple color here
+          label: "Purple",
+        },
+        // Add more custom colors if needed
+      ],
+    },
+  };
 
   const blogFields = [
-    {
-      label: "Title",
-      name: "title",
-      type: "text",
-      placeholder: "Blog Title",
-      required: true,
-    },
-    {
-      label: "Content",
-      name: "content",
-      type: "textarea",
-      placeholder: "Write your blog content here...",
-      required: true,
-    },
-    {
-      label: "Author",
-      name: "author",
-      type: "text",
-      placeholder: "Author's Name",
-      required: true,
-    },
-    {
-      label: "Date",
-      name: "date",
-      type: "text",
-      placeholder: "Publication Date",
-      required: true,
-    },
-    {
-      label: "Picture URL",
-      name: "picture",
-      type: "file",
-      placeholder: "Upload picture",
-      required: true,
-    },
-    {
-      label: "Meta Description",
-      name: "metaDesc",
-      type: "text",
-      placeholder: "Meta description for SEO",
-      required: true,
-    },
-    {
-      label: "Category",
-      name: "category",
-      placeholder: "Category of the blog",
-      required: true,
-      type: "select",
-      options: [
+    { label: "Title", name: "title", type: "text", placeholder: "Blog Title", required: true },
+    { label: "Content", name: "content", type: "textarea", placeholder: "Write your blog content here...", required: true },
+    { label: "Author", name: "author", type: "text", placeholder: "Author's Name", required: true },
+    { label: "Date", name: "date", type: "text", placeholder: "Publication Date", required: true },
+    { label: "Picture URL", name: "picture", type: "file", placeholder: "Upload picture", required: true },
+    { label: "Meta Description", name: "metaDesc", type: "text", placeholder: "Meta description for SEO", required: true },
+    { label: "Category", name: "category", type: "select", options: [
         { value: "Test Prep & Visa", label: "Test Prep & Visa" },
         { value: "Latest News", label: "Latest News" },
         { value: "Admission", label: "Admission" },
         { value: "Loan & Scholarships", label: "Loan & Scholarships" },
-      ],
-    },
-    {
-      label: "Description",
-      name: "desc",
-      type: "textarea",
-      placeholder: "Brief description or excerpt",
-      required: true,
-    },
+      ], required: true },
+    { label: "Description", name: "desc", type: "textarea", placeholder: "Brief description or excerpt", required: true },
   ];
 
   // Setup react-hook-form with Yup validation
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm({
-    resolver: yupResolver(contacts), // Use the Yup schema
+  const { register, handleSubmit, formState: { errors }, reset } = useForm({
+    resolver: yupResolver(contacts),
   });
 
   useEffect(() => {
@@ -101,17 +95,13 @@ const BlogAddPageContent = () => {
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      if (id) {
-        delete data._id;
-      }
-
+      if (id) delete data._id;
       const method = id ? "PUT" : "POST";
       const url = id ? `/api/blogs?id=${id}` : "/api/blogs";
+
       const response = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: data.title,
           content: data.content,
@@ -141,16 +131,16 @@ const BlogAddPageContent = () => {
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()}
       >
         Back
       </button>
-      <AddEdit
-        fields={blogFields}
-        initialData={initialData}
-        onSubmit={handleFormSubmit}
+      <AddEdit fields={blogFields} initialData={initialData} onSubmit={handleFormSubmit} />
+      <CKEditor
+        editor={ClassicEditor}
+        data={content}
+        onChange={handleEditorChange}
+        config={editorConfiguration}
       />
     </div>
   );
