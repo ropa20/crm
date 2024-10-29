@@ -2,11 +2,12 @@
 import AddEdit from "@/app/components/addedit";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import AddEditClient from "@/app/components/addeditClient";
 
-const ClientAddPageContent = () => {
+const ClientAddPage = () => {
   const router = useRouter();
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
-  const [clientId, setClientId] = useState<string | null>(null);
+  const [employeeId, setEmployeeId] = useState<string | null>(null);
 
   const studentReg = [
     {
@@ -211,18 +212,18 @@ const ClientAddPageContent = () => {
       type: "file",
       required: true,
     },
-    {
-      label: "UG all semesters marksheet PDF",
-      name: "ugPdf",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "PG all semesters marksheet PDF",
-      name: "pgPdf",
-      type: "file",
-      required: true,
-    },
+    // {
+    //   label: "UG all semesters marksheet PDF",
+    //   name: "ugPdf",
+    //   type: "file",
+    //   required: true,
+    // },
+    // {
+    //   label: "PG all semesters marksheet PDF",
+    //   name: "pgPdf",
+    //   type: "file",
+    //   required: true,
+    // },
   ];
   const docFields = [
     { label: "LOM", name: "lom", type: "file", required: true },
@@ -237,39 +238,39 @@ const ClientAddPageContent = () => {
       ],
       required: true,
     },
-    {
-      label: "TestAS Registration",
-      name: "testasRegistration",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "TestAS Admit Card",
-      name: "testasAdmitCard",
-      type: "select",
-      options: [
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-        { value: "SENT", label: "SENT" },
-        { value: "NOT YET", label: "NOT YET" },
-      ],
-      required: true,
-    },
-    {
-      label: "TestAS Certificate",
-      name: "testasCertificate",
-      type: "select",
-      options: [
-        { value: "WAITING", label: "WAITING" },
-        { value: "RECEIVED", label: "RECEIVED" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-      ],
-      required: true,
-    },
+    // {
+    //   label: "TestAS Registration",
+    //   name: "testasRegistration",
+    //   type: "select",
+    //   options: [
+    //     { value: "PENDING", label: "PENDING" },
+    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    //     { value: "DONE", label: "DONE" },
+    //   ],
+    //   required: true,
+    // },
+    // {
+    //   label: "TestAS Admit Card",
+    //   name: "testasAdmitCard",
+    //   type: "select",
+    //   options: [
+    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    //     { value: "SENT", label: "SENT" },
+    //     { value: "NOT YET", label: "NOT YET" },
+    //   ],
+    //   required: true,
+    // },
+    // {
+    //   label: "TestAS Certificate",
+    //   name: "testasCertificate",
+    //   type: "select",
+    //   options: [
+    //     { value: "WAITING", label: "WAITING" },
+    //     { value: "RECEIVED", label: "RECEIVED" },
+    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    //   ],
+    //   required: true,
+    // },
     {
       label: "APS Document",
       name: "apsDocument",
@@ -401,22 +402,64 @@ const ClientAddPageContent = () => {
     },
     { label: "Release Form", name: "releaseForm", type: "checkbox" },
   ];
-  const handleClientFormSubmit = async (data: { [key: string]: any }) => {
+
+  // API call for personal details using PUT
+  const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      const response = await fetch("/api/clients", {
+      const response = await fetch("/api/employees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+
       if (response.ok) {
         const result = await response.json();
-        console.log("Client created:", result);
-        setClientId(result.clientId);
+        console.log("Employee created:", result);
+        setEmployeeId(result.employeeId);
+        console.log("Employee ID stored:", result.employeeId);
       } else {
-        console.log("Failed to create client");
+        console.log("Failed to create employee");
       }
     } catch (error) {
-      console.error("Error creating client:", error);
+      console.error("Error creating employee:", error);
+    }
+  };
+
+  // API call for bank details using PUT
+  const handleBankFormSubmit = async (data: { [key: string]: any }) => {
+    data.id = employeeId;
+    try {
+      const response = await fetch("/api/employees", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        console.log("Bank form updated successfully");
+      } else {
+        console.log("Failed to update bank form");
+      }
+    } catch (error) {
+      console.error("Error updating bank form:", error);
+    }
+  };
+
+  // API call for document details using PUT
+  const handleDocFormSubmit = async (data: { [key: string]: any }) => {
+    data.id = employeeId;
+    try {
+      const response = await fetch("/api/employees", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        console.log("Documents form updated successfully");
+      } else {
+        console.log("Failed to update documents form");
+      }
+    } catch (error) {
+      console.error("Error updating documents form:", error);
     }
   };
 
@@ -432,58 +475,61 @@ const ClientAddPageContent = () => {
       >
         Back
       </button>
-      {/* Accordion 1: Client Details */}
+
+      {/* Accordion 1: Personal Details */}
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(1)}
         >
-          <span>1. Student Details</span>
+          <span>1. Student Info</span>
           <span>{activeAccordion === 1 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 1 && (
           <div className="p-4">
-            <AddEdit
+            <AddEditClient
               fields={studentReg}
-              onSubmit={handleClientFormSubmit}
+              onSubmit={handleBasicFormSubmit}
               initialData={null}
             />
           </div>
         )}
       </div>
 
-      {/* Accordion 2: Process Details */}
+      {/* Accordion 2: Bank Details */}
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(2)}
         >
-          <span>2. Student Academic Details</span>
+          <span>2. Academic Info</span>
           <span>{activeAccordion === 2 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 2 && (
           <div className="p-4">
-            <AddEdit
+            <AddEditClient
               fields={academicFields}
-              onSubmit={handleClientFormSubmit}
+              onSubmit={handleBankFormSubmit}
               initialData={null}
             />
           </div>
         )}
       </div>
+
+      {/* Accordion 3: Documents */}
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(3)}
         >
-          <span>3. Admission Process</span>
+          <span>3. Documents</span>
           <span>{activeAccordion === 3 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 3 && (
           <div className="p-4">
-            <AddEdit
+            <AddEditClient
               fields={docFields}
-              onSubmit={handleClientFormSubmit}
+              onSubmit={handleDocFormSubmit}
               initialData={null}
             />
           </div>
@@ -493,4 +539,4 @@ const ClientAddPageContent = () => {
   );
 };
 
-export default ClientAddPageContent;
+export default ClientAddPage;

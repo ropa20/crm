@@ -1,9 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
-import { contacts } from "../utils/validation.utils"; // Import the validation schema
-import axios from "axios"; // For API calls
-import { nanoid } from "nanoid"; // Import nanoid for unique identifiers
+import * as Yup from "yup";
+import axios from "axios";
 
 interface FieldConfig {
   label: string;
@@ -12,7 +11,6 @@ interface FieldConfig {
   placeholder?: string;
   options?: { value: string; label: string }[]; // For select fields
   required?: boolean;
-  dependencies?: { field: string; value: any }; // Dependencies for conditional rendering
 }
 
 interface AddEditProps {
@@ -27,11 +25,10 @@ const AddEdit: React.FC<AddEditProps> = ({
   onSubmit,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
-  const [stream, setStream] = useState(""); // State for stream selection
-  const [testas, setTestas] = useState(""); // State for testas selection
 
   useEffect(() => {
-    if (initialData) {
+    if (initialData && Object.keys(initialData).length > 0) {
+      // Remove file fields from initial values since we cannot set file input values programmatically
       const filteredInitialData = Object.fromEntries(
         Object.entries(initialData).filter(
           ([key]) =>
@@ -43,7 +40,6 @@ const AddEdit: React.FC<AddEditProps> = ({
       setFormValues({});
     }
   }, [initialData, fields]);
-
   const handleFileUpload = async (
     file: File,
     fieldName: string,
@@ -71,131 +67,75 @@ const AddEdit: React.FC<AddEditProps> = ({
       alert("File upload failed. Please try again.");
     }
   };
-
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       <Formik
         initialValues={formValues}
         enableReinitialize
-        validationSchema={contacts}
-        onSubmit={(values) => {
-          console.log("Submitting:", values);
-          onSubmit(values);
-        }}
+        onSubmit={(values) => onSubmit(values)}
       >
-        {({ setFieldValue, values }) => {
-          // Track changes to the stream and testas values
-          useEffect(() => {
-            setStream(values.stream || "");
-            setTestas(values.testas || "");
-          }, [values.stream, values.testas]);
+        {({ setFieldValue }) => (
+          <Form className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {fields.map((field) => {
+                // Handle the different field types
+                if (field.type === "textarea") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        as="textarea"
+                        name={field.name}
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
 
-          return (
-            <Form className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {fields.map((field) => {
-                  // Check for dependencies before rendering the field
-                  if (
-                    field.dependencies &&
-                    values[field.dependencies.field] !==
-                      field.dependencies.value
-                  ) {
-                    return null;
-                  }
+                if (field.type === "select") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        as="select"
+                        name={field.name}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      >
+                        <option value="">Select an option</option>
+                        {field.options?.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Field>
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
 
-                  if (field.type === "textarea") {
-                    return (
-                      <div key={field.name} className="flex flex-col">
-                        <label
-                          htmlFor={field.name}
-                          className="text-sm font-semibold text-deepblue"
-                        >
-                          {field.label}
-                        </label>
-                        <Field
-                          as="textarea"
-                          name={field.name}
-                          placeholder={field.placeholder}
-                          className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                          required={field.required}
-                        />
-                        <ErrorMessage
-                          name={field.name}
-                          component="div"
-                          className="text-red-500 text-xs mt-1"
-                        />
-                      </div>
-                    );
-                  }
-
-                  if (field.type === "select") {
-                    return (
-                      <div key={field.name} className="flex flex-col">
-                        <label
-                          htmlFor={field.name}
-                          className="text-sm font-semibold text-deepblue"
-                        >
-                          {field.label}
-                        </label>
-                        <Field
-                          as="select"
-                          name={field.name}
-                          className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                          required={field.required}
-                        >
-                          <option value="">Select an option</option>
-                          {field.options?.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </Field>
-                        <ErrorMessage
-                          name={field.name}
-                          component="div"
-                          className="text-red-500 text-xs mt-1"
-                        />
-                      </div>
-                    );
-                  }
-
-                  if (field.type === "file") {
-                    return (
-                      <div key={field.name} className="w-full">
-                        <label className="block mb-2 text-sm font-semibold text-deepblue">
-                          {field.label}
-                        </label>
-                        {initialData?.[field.name] && (
-                          <div className="mb-2 text-sm text-gray-700">
-                            <img
-                              src={initialData[field.name]}
-                              alt={field.label}
-                              className="w-80 h-auto mb-2"
-                            />
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          name={field.name}
-                          onChange={(event) => {
-                            const file = event.target.files?.[0];
-                            if (file) {
-                              handleFileUpload(file, field.name, setFieldValue);
-                            }
-                          }}
-                          accept=".pdf, .jpg, .jpeg, .png"
-                          className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                        />
-                        <ErrorMessage
-                          name={field.name}
-                          component="div"
-                          className="text-red-500 text-xs mt-1"
-                        />
-                      </div>
-                    );
-                  }
-
-                  // Render the input fields
+                if (field.type === "date") {
                   return (
                     <div key={field.name} className="flex flex-col">
                       <label
@@ -218,137 +158,105 @@ const AddEdit: React.FC<AddEditProps> = ({
                       />
                     </div>
                   );
-                })}
+                }
 
-                {/* Conditional rendering for UG PDF upload based on stream */}
-                {stream === "PG" && (
-                  <div className="flex flex-col">
-                    <label className="text-sm font-semibold text-deepblue">
-                      Upload UG PDF
-                    </label>
-                    <input
-                      type="file"
-                      name="ugPdf"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) {
-                          handleFileUpload(file, "ugPdf", setFieldValue);
-                        }
-                      }}
-                      accept=".pdf, .jpg, .jpeg, .png"
-                      className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                    />
-                    <ErrorMessage
-                      name="ugPdf"
-                      component="div"
-                      className="text-red-500 text-xs mt-1"
-                    />
-                  </div>
-                )}
-
-                {/* Conditional rendering for TESTAS fields based on testas selection */}
-                {testas === "Required" && (
-                  <>
-                    <div className="flex flex-col">
+                if (field.type === "checkbox") {
+                  return (
+                    <div key={field.name} className="flex items-center">
+                      <Field
+                        type="checkbox"
+                        name={field.name}
+                        className="mr-2 focus:ring focus:ring-deepblue"
+                        required={field.required}
+                      />
                       <label
-                        htmlFor="testasRegistration"
+                        htmlFor={field.name}
                         className="text-sm font-semibold text-deepblue"
                       >
-                        Testas Registration
+                        {field.label}
                       </label>
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+
+                // Default to text field
+                if (field.type === "text") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        name={field.name}
+                        type={field.type}
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+                if (field.type === "file") {
+                  return (
+                    <div key={field.name} className="w-full">
+                      <label className="block mb-2 text-sm font-semibold text-deepblue">
+                        {field.label}
+                      </label>
+                      {initialData?.[field.name] && (
+                        <div className="mb-2 text-sm text-gray-700">
+                          <img
+                            src={initialData[field.name]}
+                            alt={field.label}
+                            className="w-80 h-auto mb-2"
+                          />
+                        </div>
+                      )}
                       <input
                         type="file"
-                        name="testasRegistration"
+                        name={field.name}
                         onChange={(event) => {
                           const file = event.target.files?.[0];
                           if (file) {
-                            handleFileUpload(
-                              file,
-                              "testasRegistration",
-                              setFieldValue
-                            );
+                            handleFileUpload(file, field.name, setFieldValue);
                           }
                         }}
                         accept=".pdf, .jpg, .jpeg, .png"
                         className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                       />
                       <ErrorMessage
-                        name="testasRegistration"
+                        name={field.name}
                         component="div"
                         className="text-red-500 text-xs mt-1"
                       />
                     </div>
-                    <div className="flex flex-col">
-                      <label
-                        htmlFor="testasAdmitCard"
-                        className="text-sm font-semibold text-deepblue"
-                      >
-                        Testas Admit Card
-                      </label>
-                      <input
-                        type="file"
-                        name="testasAdmitCard"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) {
-                            handleFileUpload(
-                              file,
-                              "testasAdmitCard",
-                              setFieldValue
-                            );
-                          }
-                        }}
-                        accept=".pdf, .jpg, .jpeg, .png"
-                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                      />
-                      <ErrorMessage
-                        name="testasAdmitCard"
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
-                    </div>
-                    <div className="flex flex-col">
-                      <label
-                        htmlFor="testasCertificate"
-                        className="text-sm font-semibold text-deepblue"
-                      >
-                        Testas Certificate
-                      </label>
-                      <input
-                        type="file"
-                        name="testasCertificate"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) {
-                            handleFileUpload(
-                              file,
-                              "testasCertificate",
-                              setFieldValue
-                            );
-                          }
-                        }}
-                        accept=".pdf, .jpg, .jpeg, .png"
-                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                      />
-                      <ErrorMessage
-                        name="testasCertificate"
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
+                  );
+                }
+              })}
+            </div>
 
+            <div className="flex justify-center">
               <button
                 type="submit"
-                className="w-full bg-deepblue text-white font-semibold py-2 rounded-lg hover:bg-blue-700 transition duration-200"
+                className="bg-deepblue text-white rounded-lg px-8 py-3 font-semibold hover:bg-parrotgreen transition duration-200"
               >
-                Submit
+                {initialData ? "Edit" : "Add"}
               </button>
-            </Form>
-          );
-        }}
+            </div>
+          </Form>
+        )}
       </Formik>
     </div>
   );
