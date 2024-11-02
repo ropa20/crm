@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     const uploadURL = await getSignedUrl(s3Client, command, {
       expiresIn: 3600,
     });
-
+    
     return NextResponse.json({
       uploadURL,
       fileURL: `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${uniqueFileName}`,

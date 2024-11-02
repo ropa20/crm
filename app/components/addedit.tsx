@@ -52,7 +52,7 @@ const AddEdit: React.FC<AddEditProps> = ({
         fileName: file.name,
         fileType: file.type,
       });
-
+      console.log("API Response:", response.data); // Debugging log
       const { uploadURL, fileURL } = response.data;
 
       await axios.put(uploadURL, file, {
@@ -61,11 +61,15 @@ const AddEdit: React.FC<AddEditProps> = ({
         },
       });
 
-      setFieldValue(fieldName, fileURL);
-    } catch (error) {
-      console.error("Error uploading file:", error);
-      alert("File upload failed. Please try again.");
-    }
+   // Set the S3 link as the field value
+   setFieldValue(fieldName, fileURL);
+
+   console.log("File uploaded successfully. File URL:", fileURL); 
+   alert("File URL successfully generated!");// Optional: Log URL
+ } catch (error) {
+   console.error("Error uploading file:", error);
+   alert("File upload failed. Please try again.");
+ }
   };
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
@@ -215,13 +219,14 @@ const AddEdit: React.FC<AddEditProps> = ({
                       <label className="block mb-2 text-sm font-semibold text-deepblue">
                         {field.label}
                       </label>
-                      {initialData?.[field.name] && (
-                        <div className="mb-2 text-sm text-gray-700">
-                          <img
-                            src={initialData[field.name]}
-                            alt={field.label}
-                            className="w-80 h-auto mb-2"
-                          />
+                       {/* Display preview if the fileURL is set */}
+        {formValues[field.name] && (
+          <div className="mb-2 text-sm text-gray-700">
+            <img
+              src={formValues[field.name]}
+              alt={field.label}
+              className="w-80 h-auto mb-2"
+            />
                         </div>
                       )}
                       <input
