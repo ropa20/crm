@@ -1,7 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
-import { contacts } from "../utils/validation.utils"; // Import the validation schema
+import * as Yup from "yup";
+import axios from "axios";
 
 interface FieldConfig {
   label: string;
@@ -27,6 +28,7 @@ const AddEdit: React.FC<AddEditProps> = ({
 
   useEffect(() => {
     if (initialData && Object.keys(initialData).length > 0) {
+      // Remove file fields from initial values since we cannot set file input values programmatically
       const filteredInitialData = Object.fromEntries(
         Object.entries(initialData).filter(
           ([key]) =>
@@ -38,19 +40,49 @@ const AddEdit: React.FC<AddEditProps> = ({
       setFormValues({});
     }
   }, [initialData, fields]);
+  const handleFileUpload = async (
+    file: File,
+    fieldName: string,
+    setFieldValue: (field: string, value: any) => void
+  ) => {
+    console.log("file", File);
 
+    try {
+      const response = await axios.post("/api/auth/sign_s3", {
+        fileName: file.name,
+        fileType: file.type,
+      });
+      console.log("API Response:", response.data); // Debugging log
+      const { uploadURL, fileURL } = response.data;
+
+      await axios.put(uploadURL, file, {
+        headers: {
+          "Content-Type": file.type,
+        },
+      });
+
+   // Set the S3 link as the field value
+   setFieldValue(fieldName, fileURL);
+
+   console.log("File uploaded successfully. File URL:", fileURL); 
+   alert("File URL successfully generated!");// Optional: Log URL
+ } catch (error) {
+   console.error("Error uploading file:", error);
+   alert("File upload failed. Please try again.");
+ }
+  };
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       <Formik
         initialValues={formValues}
         enableReinitialize
-        validationSchema={contacts} //validation shema
         onSubmit={(values) => onSubmit(values)}
       >
         {({ setFieldValue }) => (
           <Form className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {fields.map((field) => {
+                // Handle the different field types
                 if (field.type === "textarea") {
                   return (
                     <div key={field.name} className="flex flex-col">
@@ -75,6 +107,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+
                 if (field.type === "select") {
                   return (
                     <div key={field.name} className="flex flex-col">
@@ -105,6 +138,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+
                 if (field.type === "date") {
                   return (
                     <div key={field.name} className="flex flex-col">
@@ -179,46 +213,45 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+                if (field.type === "file") {
+                  return (
+                    <div key={field.name} className="w-full">
+                      <label className="block mb-2 text-sm font-semibold text-deepblue">
+                        {field.label}
+                      </label>
+                       {/* Display preview if the fileURL is set */}
+        {formValues[field.name] && (
+          <div className="mb-2 text-sm text-gray-700">
+            <img
+              src={formValues[field.name]}
+              alt={field.label}
+              className="w-80 h-auto mb-2"
+            />
+                        </div>
+                      )}
+                      <input
+                        type="file"
+                        name={field.name}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            handleFileUpload(file, field.name, setFieldValue);
+                          }
+                        }}
+                        accept=".pdf, .jpg, .jpeg, .png"
+                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
               })}
             </div>
-            {/* File Upload Field */}
-            <div className="flex flex-wrap gap-4">
-              {fields
-                ?.filter((field) => field.type === "file")
-                ?.map((field) => (
-                  <div key={field.name} className="w-full">
-                    <label className="block mb-2 text-sm font-semibold text-deepblue">
-                      {field.label}
-                    </label>
-                    {initialData?.[field.name] && (
-                      <div className="mb-2 text-sm text-gray-700">
-                        <img
-                          src={initialData[field.name]}
-                          alt={field.label}
-                          className="w-80 h-auto mb-2"
-                        />
-                      </div>
-                    )}
-                    <input
-                      type="file"
-                      name={field.name}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) {
-                          setFieldValue(field.name, file);
-                        }
-                      }}
-                      accept=".pdf, .jpg, .jpeg, .png"
-                      className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                    />
-                    <ErrorMessage
-                      name={field.name}
-                      component="div"
-                      className="text-red-500 text-xs mt-1"
-                    />
-                  </div>
-                ))}
-            </div>
+
             <div className="flex justify-center">
               <button
                 type="submit"

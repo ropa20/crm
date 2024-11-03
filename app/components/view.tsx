@@ -2,12 +2,17 @@
 "use client";
 import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit, faDownload } from "@fortawesome/free-solid-svg-icons";
+import {
+  faEdit,
+  faDownload,
+  faCheck,
+  faTimes,
+} from "@fortawesome/free-solid-svg-icons";
 
 interface Field {
   label: string;
   value: string; // This should match the field name in `contactData`
-  type?: "text" | "number" | "file" | "select";
+  type?: "text" | "number" | "file" | "select" | "boolean";
 }
 
 interface ViewProps {
@@ -56,7 +61,20 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
               <label className="text-gray-400 font-medium my-2">
                 {field.label}
               </label>
-              <p className="text-deepblue">{item[field.value]}</p>
+              {field.type === "boolean" ? (
+                <p className="text-deepblue">
+                  {item[field.value] ? (
+                    <FontAwesomeIcon
+                      icon={faCheck}
+                      className="text-green-500"
+                    />
+                  ) : (
+                    <FontAwesomeIcon icon={faTimes} className="text-red-500" />
+                  )}
+                </p>
+              ) : (
+                <p className="text-deepblue">{item[field.value]}</p>
+              )}
             </div>
           ))}
       </div>
