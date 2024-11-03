@@ -64,4 +64,37 @@ export const contacts = yup.object({
   desc: yup.string().required("Please provide a brief description or excerpt"),
   content: yup.string().required("Please provide the blog content"),
   author: yup.string().required("Please enter the author's name"),
-});
+  jobRole: yup.string().required("Job Role is required"),
+  ctc: yup.number().typeError("CTC must be a number").required("CTC is required"),
+  pan: yup.string().matches(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, "Invalid PAN Card Number").required("PAN Card Number is required"),
+  aadhar: yup.string().matches(/^[2-9]{1}[0-9]{11}$/, "Invalid Aadhar Card Number").required("Aadhar Card Number is required"),  
+  address: yup.string().required("Address is required"),
+  gender: yup.string().oneOf(["male", "female", "other"], "Please select a valid gender").required("Gender is required"),
+  status: yup.string().oneOf(["ACTIVE", "INACTIVE"], "Please select a valid status").required("Status is required"),  
+  doj: yup.date().required("Joining Date is required"),  
+  lwd: yup.date()
+  .nullable()
+  .when("status", {
+    is: "INACTIVE",
+    then: yup.date().required("Last Working Date is required when status is inactive"),
+  }),
+  username: yup.string().required("Username is required"),
+  password: yup.string().min(8, "Password must be at least 8 characters long").required("Password is required"), 
+  role: yup.string().oneOf(["ADMIN", "EMPLOYEE"], "Please select a valid role").required("Role is required"),
+  profilePic: yup.mixed()
+    .test("fileType", "Only PDF, JPG, or PNG files are allowed", (value) => {
+      if (!value) return false;
+      const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
+      return allowedTypes.includes(value.type);
+    }).test("fileSize", "File size must be less than 1 MB", (value) => {
+      return value && value.size <= 1048576; // 1 MB
+    })
+    .required("Profile picture is required"),
+  
+    bankName: yup.string().required("Bank Account Name is required"),
+    bankAccountNumber: yup.string().matches(/^\d+$/, "Bank Account Number must be numeric").required("Bank Account Number is required"),
+    
+    ifscCode: yup.string().matches(/^[A-Z]{4}0[A-Z0-9]{6}$/, "Invalid IFSC Code").required("IFSC Code is required"),
+  
+  
+  });
