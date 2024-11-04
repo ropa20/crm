@@ -3,10 +3,10 @@ import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
-
+  
 export function verifyJWT(req: Request) {
   const authHeader = req.headers.get("authorization");
-
+ 
   if (!authHeader) {
     return NextResponse.json(
       { message: "Authorization header is missing" },
@@ -15,7 +15,6 @@ export function verifyJWT(req: Request) {
   }
 
   const token = authHeader.split(" ")[1]; // Expecting 'Bearer <token>'
-
   if (!token) {
     return NextResponse.json(
       { message: "Authorization token is missing" },
