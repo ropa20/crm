@@ -7,36 +7,36 @@ import axios from "axios";
 
 const fields = [
   // Basic fields
-  { label: "Email", value: "email", type: "email" },
-  { label: "Mobile", value: "phoneNumber", type: "text" },
-  { label: "Job Role", value: "jobRole", type: "text" },
-  { label: "CTC", value: "ctc", type: "text" },
-  { label: "Joining date", value: "doj", type: "date" },
-  { label: "Status", value: "status", type: "string" },
-  { label: "Last Working Date(if applicable)", value: "lwd", type: "date" },
-  { label: "PAN Card Number", value: "pan", type: "text" },
-  { label: "Aadhar Card Number", value: "aadhar", type: "text" },
-  { label: "Address", value: "address", type: "textarea" },
-  { label: "Gender", value: "gender", type: "select" },
-  { label: "Status", value: "status", type: "select" },
-  { label: "Username", value: "username", type: "text" },
-  { label: "Password", value: "password", type: "password" },
+  { label: "Email", value: "personalInfo.email", type: "email" },
+  { label: "Mobile", value: "personalInfo.phoneNumber", type: "text" },
+  { label: "Job Role", value: "personalInfo.jobRole", type: "text" },
+  { label: "CTC", value: "personalInfo.ctc", type: "text" },
+  { label: "Joining date", value: "personalInfo.doj", type: "date" },
+  { label: "Status", value: "personalInfo.status", type: "string" },
+  { label: "Last Working Date(if applicable)", value: "personalInfo.lwd", type: "date" },
+  { label: "PAN Card Number", value: "personalInfo.pan", type: "text" },
+  { label: "Aadhar Card Number", value: "personalInfo.aadhar", type: "text" },
+  { label: "Address", value: "personalInfo.address", type: "textarea" },
+  { label: "Gender", value: "personalInfo.gender", type: "select" },
+  { label: "Username", value: "personalInfo.username", type: "text" },
+  { label: "Password", value: "personalInfo.password", type: "password" },
+
 
   // Bank fields
-  { label: "Bank Account Name", value: "bankName", type: "text" },
-  { label: "Bank Account Number", value: "bankAccountNumber", type: "text" },
-  { label: "IFSC Code", value: "ifscCode", type: "text" },
+  { label: "Bank Account Name", value: "bankInfo.bankName", type: "text" },
+  { label: "Bank Account Number", value: "bankInfo.bankAccountNumber", type: "text" },
+  { label: "IFSC Code", value: "bankInfo.ifscCode", type: "text" },
 
   // Document fields
-  { label: "Aadhar Document", value: "adharDocument", type: "file" },
-  { label: "PAN Document", value: "panDocument", type: "file" },
-  { label: "10th Marksheet", value: "tenthMarksheet", type: "file" },
-  { label: "12th Marksheet", value: "twelvethMarksheet", type: "file" },
-  { label: "UG Marksheet", value: "ugMarksheet", type: "file" },
-  { label: "PG Marksheet", value: "pgMarksheet", type: "file" },
-  { label: "Last Company Salary Slip", value: "salarySlip", type: "file" },
-  { label: "Experience Letter", value: "expLetter", type: "file" },
-  { label: "Resume", value: "resume", type: "file" },
+  { label: "Aadhar Document", value: "documents.adharDocument", type: "file" },
+  { label: "PAN Document", value: "documents.panDocument", type: "file" },
+  { label: "10th Marksheet", value: "documents.tenthMarksheet", type: "file" },
+  { label: "12th Marksheet", value: "documents.twelvethMarksheet", type: "file" },
+  { label: "UG Marksheet", value: "documents.ugMarksheet", type: "file" },
+  { label: "PG Marksheet", value: "documents.pgMarksheet", type: "file" },
+  { label: "Last Company Salary Slip", value: "documents.salarySlip", type: "file" },
+  { label: "Experience Letter", value: "documents.expLetter", type: "file" },
+  { label: "Resume", value: "documents.resume", type: "file" },
 ];
 
 const EmployeeViewPage = () => {
