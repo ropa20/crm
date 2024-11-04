@@ -95,16 +95,16 @@ const ClientViewPage = () => {
       value: "registration",
       type: "text",
     },
-    { label: "First Installment", value: "firstInstallment", type: "boolean" },
+    { label: "First Installment", value: "firstInstallment", type: "text" },
     {
       label: "Second Installment",
       value: "secondInstallment",
-      type: "boolean",
+      type: "text",
     },
-    { label: "Third Installment", value: "thirdInstallment", type: "boolean" },
+    { label: "Third Installment", value: "thirdInstallment", type: "text" },
 
     { label: "Balance Amount", value: "balanceAmount", type: "text" },
-    { label: "Block Account", value: "blockAccount", type: "boolean" },
+    { label: "Block Account", value: "blockAccount", type: "text" },
     {
       label: "Adhaar Number",
       value: "adhaar",
@@ -352,7 +352,7 @@ const ClientViewPage = () => {
         { value: "DONE", label: "DONE" },
       ],
     },
-    { label: "Release Form", value: "releaseForm", type: "boolean" },
+    { label: "Release Form", value: "releaseForm", type: "text" },
   ];
 
   const fetchContact = async (id: any) => {

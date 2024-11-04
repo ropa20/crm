@@ -103,16 +103,48 @@ const ClientAddPage = () => {
       type: "text",
       required: true,
     },
-    { label: "First Installment", name: "firstInstallment", type: "checkbox" },
+    {
+      label: "First Installment",
+      name: "firstInstallment",
+      type: "select",
+      options: [
+        { value: "PAID", label: "PAID" },
+        { value: "NOT PAID", label: "NOT PAID" },
+      ],
+      required: true,
+    },
     {
       label: "Second Installment",
       name: "secondInstallment",
-      type: "checkbox",
+      type: "select",
+      options: [
+        { value: "PAID", label: "PAID" },
+        { value: "NOT PAID", label: "NOT PAID" },
+      ],
+      required: true,
     },
-    { label: "Third Installment", name: "thirdInstallment", type: "checkbox" },
+    {
+      label: "Third Installment",
+      name: "thirdInstallment",
+      type: "select",
+      options: [
+        { value: "PAID", label: "PAID" },
+        { value: "NOT PAID", label: "NOT PAID" },
+      ],
+      required: true,
+    },
 
     { label: "Balance Amount", name: "balanceAmount", type: "text" },
-    { label: "Block Account", name: "blockAccount", type: "checkbox" },
+    {
+      label: "Block Account",
+      name: "blockAccount",
+      type: "select",
+      options: [
+        { value: "BLOCK", label: "BLOCK" },
+        { value: "OPEN", label: "OPEN" },
+      ],
+      required: true,
+    },
   ];
   const academicFields = [
     {
@@ -400,13 +432,24 @@ const ClientAddPage = () => {
       ],
       required: true,
     },
-    { label: "Release Form", name: "releaseForm", type: "checkbox" },
+    {
+      label: "Release Form",
+      name: "releaseForm",
+      type: "select",
+      options: [
+        { value: "YES", label: "YES" },
+        { value: "NO", label: "NO" },
+      ],
+      required: true,
+    },
   ];
 
   // API call for personal details using PUT
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
+    console.log("student");
+
     try {
-      const response = await fetch("/api/employees", {
+      const response = await fetch("/api/client", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -414,22 +457,24 @@ const ClientAddPage = () => {
 
       if (response.ok) {
         const result = await response.json();
-        console.log("Employee created:", result);
-        setEmployeeId(result.employeeId);
-        console.log("Employee ID stored:", result.employeeId);
+        console.log("Client created:", result);
+        setEmployeeId(result.clientId);
+        console.log("Client ID stored:", result.clientId);
+        alert("Student details added successfully");
+        setActiveAccordion(null);
       } else {
-        console.log("Failed to create employee");
+        console.log("Failed to create Client");
       }
     } catch (error) {
-      console.error("Error creating employee:", error);
+      console.error("Error creating Client:", error);
     }
   };
 
   // API call for bank details using PUT
-  const handleBankFormSubmit = async (data: { [key: string]: any }) => {
+  const handleAcademicFormSubmit = async (data: { [key: string]: any }) => {
     data.id = employeeId;
     try {
-      const response = await fetch("/api/employees", {
+      const response = await fetch("/api/client", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -448,7 +493,7 @@ const ClientAddPage = () => {
   const handleDocFormSubmit = async (data: { [key: string]: any }) => {
     data.id = employeeId;
     try {
-      const response = await fetch("/api/employees", {
+      const response = await fetch("/api/client", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -509,7 +554,7 @@ const ClientAddPage = () => {
           <div className="p-4">
             <AddEditClient
               fields={academicFields}
-              onSubmit={handleBankFormSubmit}
+              onSubmit={handleAcademicFormSubmit}
               initialData={null}
             />
           </div>

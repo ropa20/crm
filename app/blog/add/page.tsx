@@ -3,14 +3,9 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
-import { contacts } from "@/app/utils/validation.utils"; 
+import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { CKEditor } from "@ckeditor/ckeditor5-react";
-import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
-
-
-
 
 const BlogAddPageContent = () => {
   const router = useRouter();
@@ -19,12 +14,14 @@ const BlogAddPageContent = () => {
   const [initialData, setInitialData] = useState(null);
   const [content, setContent] = useState("");
 
-  const handleEditorChange = (event: any, editor: { getData: () => React.SetStateAction<string>; }) => {
+  const handleEditorChange = (
+    event: any,
+    editor: { getData: () => React.SetStateAction<string> }
+  ) => {
     setContent(editor.getData());
   };
 
   const editorConfiguration = {
-    
     toolbar: [
       "heading",
       "|",
@@ -40,7 +37,7 @@ const BlogAddPageContent = () => {
       "|",
       "undo",
       "redo",
-      "purple"
+      "purple",
     ],
     fontColor: {
       colors: [
@@ -62,23 +59,76 @@ const BlogAddPageContent = () => {
   };
 
   const blogFields = [
-    { label: "Title", name: "title", type: "text", placeholder: "Blog Title", required: true },
-    { label: "Content", name: "content", type: "textarea", placeholder: "Write your blog content here...", required: true },
-    { label: "Author", name: "author", type: "text", placeholder: "Author's Name", required: true },
-    { label: "Date", name: "date", type: "text", placeholder: "Publication Date", required: true },
-    { label: "Picture URL", name: "picture", type: "file", placeholder: "Upload picture", required: true },
-    { label: "Meta Description", name: "metaDesc", type: "text", placeholder: "Meta description for SEO", required: true },
-    { label: "Category", name: "category", type: "select", options: [
+    {
+      label: "Title",
+      name: "title",
+      type: "text",
+      placeholder: "Blog Title",
+      required: true,
+    },
+    {
+      label: "Content",
+      name: "content",
+      type: "editor",
+      placeholder: "Write your blog content here...",
+      required: true,
+    },
+    {
+      label: "Author",
+      name: "author",
+      type: "text",
+      placeholder: "Author's Name",
+      required: true,
+    },
+    {
+      label: "Date",
+      name: "date",
+      type: "text",
+      placeholder: "Publication Date",
+      required: true,
+    },
+    {
+      label: "Picture URL",
+      name: "picture",
+      type: "file",
+      placeholder: "Upload picture",
+      required: true,
+    },
+    {
+      label: "Meta Description",
+      name: "metaDesc",
+      type: "text",
+      placeholder: "Meta description for SEO",
+      required: true,
+    },
+    {
+      label: "Category",
+      name: "category",
+      type: "select",
+      options: [
         { value: "Test Prep & Visa", label: "Test Prep & Visa" },
         { value: "Latest News", label: "Latest News" },
         { value: "Admission", label: "Admission" },
         { value: "Loan & Scholarships", label: "Loan & Scholarships" },
-      ], required: true },
-    { label: "Description", name: "desc", type: "textarea", placeholder: "Brief description or excerpt", required: true },
+      ],
+      required: true,
+    },
+    {
+      label: "Description",
+      name: "desc",
+      type: "textarea",
+      placeholder: "Brief description or excerpt",
+      required: true,
+    },
   ];
 
   // Setup react-hook-form with Yup validation
-  const { register, handleSubmit, formState: { errors }, reset } = useForm({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
     resolver: yupResolver(contacts),
   });
 
@@ -135,12 +185,10 @@ const BlogAddPageContent = () => {
       >
         Back
       </button>
-      <AddEdit fields={blogFields} initialData={initialData} onSubmit={handleFormSubmit} />
-      <CKEditor
-        editor={ClassicEditor}
-        data={content}
-        onChange={handleEditorChange}
-        config={editorConfiguration}
+      <AddEdit
+        fields={blogFields}
+        initialData={initialData}
+        onSubmit={handleFormSubmit}
       />
     </div>
   );

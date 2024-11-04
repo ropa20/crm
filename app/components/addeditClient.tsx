@@ -1,6 +1,13 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { ErrorMessage, Field, Form, Formik } from "formik";
+import {
+  ErrorMessage,
+  Field,
+  Form,
+  Formik,
+  useFormikContext,
+  FormikValues,
+} from "formik";
 import { contacts } from "../utils/validation.utils"; // Import the validation schema
 import axios from "axios"; // For API calls
 import { nanoid } from "nanoid"; // Import nanoid for unique identifiers
@@ -77,7 +84,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
       <Formik
         initialValues={formValues}
         enableReinitialize
-        validationSchema={contacts}
+        // validationSchema={contacts}
         onSubmit={(values) => {
           console.log("Submitting:", values);
           onSubmit(values);
@@ -94,15 +101,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
             <Form className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {fields.map((field) => {
-                  // Check for dependencies before rendering the field
-                  if (
-                    field.dependencies &&
-                    values[field.dependencies.field] !==
-                      field.dependencies.value
-                  ) {
-                    return null;
-                  }
-
                   if (field.type === "textarea") {
                     return (
                       <div key={field.name} className="flex flex-col">
@@ -158,7 +156,39 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </div>
                     );
                   }
+                  if (field.type === "checkbox") {
+                    const { values, setFieldValue } =
+                      useFormikContext<FormikValues>(); // Typecast as FormikValues
 
+                    return (
+                      <div key={field.name} className="flex items-center">
+                        <Field
+                          type="checkbox"
+                          name={field.name}
+                          checked={!!values[field.name as keyof FormikValues]} // Ensures a boolean value
+                          onChange={() =>
+                            setFieldValue(
+                              field.name,
+                              !values[field.name as keyof FormikValues]
+                            )
+                          } // Toggles the value
+                          className="mr-2 focus:ring focus:ring-deepblue"
+                          required={field.required}
+                        />
+                        <label
+                          htmlFor={field.name}
+                          className="text-sm font-semibold text-deepblue"
+                        >
+                          {field.label}
+                        </label>
+                        <ErrorMessage
+                          name={field.name}
+                          component="div"
+                          className="text-red-500 text-xs mt-1"
+                        />
+                      </div>
+                    );
+                  }
                   if (field.type === "file") {
                     return (
                       <div key={field.name} className="w-full">
