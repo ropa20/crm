@@ -47,10 +47,7 @@ export const contacts = yup.object({
       "Please select a valid time slot"
     )
     .required("Please select a time slot"),
-  address: yup
-    .string()
-    .oneOf(["BIHAR", "DEHRADUN", "GUJARAT"], "Please select a valid address")
-    .required("Please select an address"),
+  address: yup.string().required("Address is required"),
   title: yup.string().required("Please enter the blog title"),
   picture: yup.string().required("Please upload a picture"),
   metaDesc: yup.string().required("Please provide a meta description for SEO"),

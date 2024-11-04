@@ -96,6 +96,60 @@ export async function POST(request: Request) {
   }
 }
 
+// Handle PUT requests to update a blog by ID
+export async function PUT(request: Request) {
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("blogs");
+
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ error: "ID is required" }, { status: 400 });
+    }
+
+    // Validate if id is a valid ObjectId before querying the database
+    if (!ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
+    }
+
+    const data = await request.json();
+    const { title, metaDesc, category, desc, content, author, date, picture } =
+      data;
+
+    // Only update fields that are provided in the request
+    const updatedBlog: { [key: string]: any } = {};
+    if (title) updatedBlog.title = title;
+    if (metaDesc) updatedBlog.metaDesc = metaDesc;
+    if (category) updatedBlog.category = category;
+    if (desc) updatedBlog.desc = desc;
+    if (content) updatedBlog.content = content;
+    if (author) updatedBlog.author = author;
+    if (date) updatedBlog.date = date;
+    if (picture) updatedBlog.picture = picture;
+
+    // Perform the update
+    const result = await collection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updatedBlog }
+    );
+
+    if (result.matchedCount === 0) {
+      return NextResponse.json(
+        { error: "No document found with that ID" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ message: "Blog updated successfully" });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.error();
+  }
+}
+
 // Handle DELETE requests to delete a blog by ID
 export async function DELETE(request: Request) {
   try {

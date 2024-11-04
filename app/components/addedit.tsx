@@ -1,21 +1,23 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
-import * as Yup from "yup";
 import axios from "axios";
+import * as Yup from "yup";
+import ReactQuill from "react-quill";
+import "react-quill/dist/quill.snow.css";
 
 interface FieldConfig {
   label: string;
   name: string;
   type: string;
   placeholder?: string;
-  options?: { value: string; label: string }[]; // For select fields
+  options?: { value: string; label: string }[];
   required?: boolean;
 }
 
 interface AddEditProps {
   fields: FieldConfig[];
-  initialData?: { [key: string]: any } | null; // Allow null as well
+  initialData?: { [key: string]: any } | null;
   onSubmit: (data: { [key: string]: any }) => void;
 }
 
@@ -28,49 +30,58 @@ const AddEdit: React.FC<AddEditProps> = ({
 
   useEffect(() => {
     if (initialData && Object.keys(initialData).length > 0) {
-      // Remove file fields from initial values since we cannot set file input values programmatically
-      const filteredInitialData = Object.fromEntries(
-        Object.entries(initialData).filter(
-          ([key]) =>
-            !fields.find((field) => field.name === key && field.type === "file")
-        )
-      );
-      setFormValues(filteredInitialData);
+      setFormValues(initialData);
     } else {
-      setFormValues({});
+      // Ensure all fields have initial values, including an empty string for the editor
+      const initialValues = fields.reduce((acc, field) => {
+        //@ts-ignore
+        acc[field.name] =
+          field.type === "editor" ? "" : initialData?.[field.name] || "";
+        return acc;
+      }, {});
+      setFormValues(initialValues);
     }
   }, [initialData, fields]);
+
+  useEffect(() => {
+    if (ReactQuill && document.querySelector(".ql-editor")) {
+      //@ts-ignore
+      document.querySelector(".ql-editor")?.focus();
+    }
+  }, []);
+
   const handleFileUpload = async (
     file: File,
     fieldName: string,
     setFieldValue: (field: string, value: any) => void
   ) => {
-    console.log("file", File);
-
     try {
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
         fileType: file.type,
       });
-      console.log("API Response:", response.data); // Debugging log
       const { uploadURL, fileURL } = response.data;
 
       await axios.put(uploadURL, file, {
-        headers: {
-          "Content-Type": file.type,
-        },
+        headers: { "Content-Type": file.type },
       });
 
-   // Set the S3 link as the field value
-   setFieldValue(fieldName, fileURL);
-
-   console.log("File uploaded successfully. File URL:", fileURL); 
-   alert("File URL successfully generated!");// Optional: Log URL
- } catch (error) {
-   console.error("Error uploading file:", error);
-   alert("File upload failed. Please try again.");
- }
+      setFieldValue(fieldName, fileURL);
+      alert("File URL successfully generated!");
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      alert("File upload failed. Please try again.");
+    }
   };
+
+  // Reorder fields to keep file inputs at the bottom
+  const orderedFields = [
+    ...fields.filter(
+      (field) => field.type !== "file" && field.type !== "editor"
+    ),
+    ...fields.filter((field) => field.type === "editor"),
+    ...fields.filter((field) => field.type === "file"),
+  ];
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       <Formik
@@ -81,15 +92,11 @@ const AddEdit: React.FC<AddEditProps> = ({
         {({ setFieldValue }) => (
           <Form className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {fields.map((field) => {
-                // Handle the different field types
+              {orderedFields.map((field) => {
                 if (field.type === "textarea") {
                   return (
                     <div key={field.name} className="flex flex-col">
-                      <label
-                        htmlFor={field.name}
-                        className="text-sm font-semibold text-deepblue"
-                      >
+                      <label className="text-sm font-semibold text-deepblue">
                         {field.label}
                       </label>
                       <Field
@@ -111,10 +118,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                 if (field.type === "select") {
                   return (
                     <div key={field.name} className="flex flex-col">
-                      <label
-                        htmlFor={field.name}
-                        className="text-sm font-semibold text-deepblue"
-                      >
+                      <label className="text-sm font-semibold text-deepblue">
                         {field.label}
                       </label>
                       <Field
@@ -138,72 +142,59 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
-
-                if (field.type === "date") {
+                if (field.type === "editor") {
                   return (
-                    <div key={field.name} className="flex flex-col">
+                    <div key={field.name} className="flex flex-col w-full">
                       <label
                         htmlFor={field.name}
                         className="text-sm font-semibold text-deepblue"
                       >
                         {field.label}
                       </label>
-                      <Field
-                        name={field.name}
-                        type={field.type}
-                        placeholder={field.placeholder}
-                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                        required={field.required}
-                      />
-                      <ErrorMessage
-                        name={field.name}
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
-                    </div>
-                  );
-                }
-
-                if (field.type === "checkbox") {
-                  return (
-                    <div key={field.name} className="flex items-center">
-                      <Field
-                        type="checkbox"
-                        name={field.name}
-                        className="mr-2 focus:ring focus:ring-deepblue"
-                        required={field.required}
-                      />
-                      <label
-                        htmlFor={field.name}
-                        className="text-sm font-semibold text-deepblue"
-                      >
-                        {field.label}
-                      </label>
-                      <ErrorMessage
-                        name={field.name}
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
-                    </div>
-                  );
-                }
-
-                // Default to text field
-                if (field.type === "text") {
-                  return (
-                    <div key={field.name} className="flex flex-col">
-                      <label
-                        htmlFor={field.name}
-                        className="text-sm font-semibold text-deepblue"
-                      >
-                        {field.label}
-                      </label>
-                      <Field
-                        name={field.name}
-                        type={field.type}
-                        placeholder={field.placeholder}
-                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                        required={field.required}
+                      <ReactQuill
+                        value={formValues[field.name] || ""}
+                        onChange={(value) => {
+                          setFormValues((prev) => ({
+                            ...prev,
+                            [field.name]: value,
+                          }));
+                          setFieldValue(field.name, value);
+                        }}
+                        modules={{
+                          toolbar: [
+                            [{ font: [] }],
+                            [{ header: [1, 2, false] }],
+                            ["bold", "italic", "underline", "strike"],
+                            [{ color: [] }, { background: [] }],
+                            [{ script: "sub" }, { script: "super" }],
+                            [{ list: "ordered" }, { list: "bullet" }],
+                            ["blockquote", "code-block"],
+                            [{ align: [] }],
+                            ["link", "image"],
+                            ["clean"],
+                          ],
+                        }}
+                        formats={[
+                          "header",
+                          "font",
+                          "size",
+                          "bold",
+                          "italic",
+                          "underline",
+                          "strike",
+                          "blockquote",
+                          "list",
+                          "bullet",
+                          "script",
+                          "indent",
+                          "align",
+                          "color",
+                          "background",
+                          "link",
+                          "image",
+                        ]}
+                        className="border border-gray-300 rounded-lg mt-1 w-full h-64 focus:ring focus:ring-deepblue focus:outline-none"
+                        style={{ minHeight: "400px" }} // Make editor larger
                       />
                       <ErrorMessage
                         name={field.name}
@@ -219,15 +210,12 @@ const AddEdit: React.FC<AddEditProps> = ({
                       <label className="block mb-2 text-sm font-semibold text-deepblue">
                         {field.label}
                       </label>
-                       {/* Display preview if the fileURL is set */}
-        {formValues[field.name] && (
-          <div className="mb-2 text-sm text-gray-700">
-            <img
-              src={formValues[field.name]}
-              alt={field.label}
-              className="w-80 h-auto mb-2"
-            />
-                        </div>
+                      {formValues[field.name] && (
+                        <img
+                          src={formValues[field.name] || ""}
+                          alt={field.label}
+                          className="w-80 h-auto mb-2"
+                        />
                       )}
                       <input
                         type="file"
@@ -249,9 +237,28 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+
+                return (
+                  <div key={field.name} className="flex flex-col">
+                    <label className="text-sm font-semibold text-deepblue">
+                      {field.label}
+                    </label>
+                    <Field
+                      name={field.name}
+                      type={field.type}
+                      placeholder={field.placeholder}
+                      className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                      required={field.required}
+                    />
+                    <ErrorMessage
+                      name={field.name}
+                      component="div"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
+                );
               })}
             </div>
-
             <div className="flex justify-center">
               <button
                 type="submit"

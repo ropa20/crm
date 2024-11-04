@@ -2,8 +2,8 @@
 import AddEdit from "@/app/components/addedit";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import {contacts} from "@/app/utils/validation.utils";
-import {useForm} from "react-hook-form";
+import { contacts } from "@/app/utils/validation.utils";
+import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 const EmployeeAddPage = () => {
@@ -127,7 +127,7 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
-      label: "Profile picture (PDF, JPG, PNG, Max 1 MB)",
+      label: "Profile picture ",
       name: "profilePic",
       type: "file",
       required: true,
@@ -152,69 +152,69 @@ const EmployeeAddPage = () => {
 
   const docFields = [
     {
-      label: "Aadhar Document (PDF, JPG, PNG, Max 1 MB)",
+      label: "Aadhar Document ",
       name: "adharDocument",
       type: "file",
       required: true,
     },
     {
-      label: "PAN Document (PDF, JPG, PNG, Max 1 MB)",
+      label: "PAN Document ",
       name: "panDocument",
       type: "file",
       required: true,
     },
     {
-      label: "10th Marksheet (PDF, JPG, PNG, Max 1 MB)",
+      label: "10th Marksheet ",
       name: "tenthMarksheet",
       type: "file",
       required: true,
     },
     {
-      label: "12th Marksheet (PDF, JPG, PNG, Max 1 MB)",
+      label: "12th Marksheet ",
       name: "twelvethMarksheet",
       type: "file",
       required: true,
     },
     {
-      label: "UG Marksheet (PDF, JPG, PNG, Max 1 MB)",
+      label: "UG Marksheet ",
       name: "ugMarksheet",
       type: "file",
       required: true,
     },
     {
-      label: "PG Marksheet (PDF, JPG, PNG, Max 1 MB)",
+      label: "PG Marksheet ",
       name: "pgMarksheet",
       type: "file",
       required: true,
     },
     {
-      label: "Last Company salary slip (PDF, JPG, PNG, Max 1 MB)",
+      label: "Last Company salary slip ",
       name: "salarySlip",
       type: "file",
       required: true,
     },
     {
-      label: "Experience letter (PDF, JPG, PNG, Max 1 MB)",
+      label: "Experience letter ",
       name: "expLetter",
       type: "file",
       required: true,
     },
     {
-      label: "Resume (PDF, JPG, PNG, Max 1 MB)",
+      label: "Resume ",
       name: "resume",
       type: "file",
       required: true,
     },
   ];
-// Setup react-hook-form with Yup validation
-const {
-  register,
-  handleSubmit,
-  formState: { errors },
-  reset,
-} = useForm({
-  resolver: yupResolver(contacts), // Use the Yup schema
-});
+  // Setup react-hook-form with Yup validation
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: yupResolver(contacts), // Use the Yup schema
+  });
   // API call for personal details using PUT
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
