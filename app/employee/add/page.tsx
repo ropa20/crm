@@ -101,7 +101,7 @@ const EmployeeAddPage = () => {
       name: "lwd",
       type: "date",
       placeholder: "Last Working Date",
-      required: true,
+      required: false,
     },
     {
       label: "Username",
@@ -231,7 +231,7 @@ useEffect(() => {
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
       const response = await fetch("/api/employees", {
-        method:  "PUT",
+        method: employeeId ? "PUT" : "post",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -254,7 +254,7 @@ useEffect(() => {
     data.id = employeeId;
     try {
       const response = await fetch("/api/employees", {
-        method: "PUT",
+        method: employeeId ?  "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -273,7 +273,7 @@ useEffect(() => {
     data.id = employeeId;
     try {
       const response = await fetch("/api/employees", {
-        method: "PUT",
+        method: employeeId ?  "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
