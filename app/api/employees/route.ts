@@ -103,7 +103,7 @@ export async function PUT(request: Request) {
 
     const employeesCollection = await getEmployeesCollection();
     const result = await employeesCollection.updateOne(
-      { _id: new ObjectId(id) },
+      { _id: new (id) },
       { $set: updates }
     );
 

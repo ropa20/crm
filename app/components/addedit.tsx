@@ -69,7 +69,7 @@ const AddEdit: React.FC<AddEditProps> = ({
       });
 
       setFieldValue(fieldName, fileURL);
-      alert("File URL successfully generated!");
+      /* alert("File URL successfully generated!"); */
     } catch (error) {
       console.error("Error uploading file:", error);
       alert("File upload failed. Please try again.");
