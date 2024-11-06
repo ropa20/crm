@@ -206,7 +206,7 @@ const ClientEditPageContent = () => {
       type: "file",
     },
     { label: "LOM", name: "docField.lom", type: "file" },
-    { label: "SOP", name: "sop", type: "file" },
+    { label: "SOP", name: "docField.sop", type: "file" },
     {
       label: "TestAS",
       name: "docField.testas",
