@@ -7,36 +7,36 @@ import AddEditClient from "@/app/components/addeditClient";
 const ClientAddPage = () => {
   const router = useRouter();
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
-  const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [clientId, setClientId] = useState<string | null>(null);
 
   const studentReg = [
     {
       label: "Name",
-      name: "studentName",
+      name: "studentReg.studentName",
       type: "text",
       required: true,
     },
     {
       label: "Email",
-      name: "studentEmail",
+      name: "studentReg.studentEmail",
       type: "email",
       required: true,
     },
     {
       label: "Contact Number",
-      name: "contact",
+      name: "studentReg.contact",
       type: "text",
       required: true,
     },
     {
       label: "Registration Number",
-      name: "regNo",
+      name: "studentReg.regNo",
       type: "text",
       required: true,
     },
     {
       label: "Gender",
-      name: "gender",
+      name: "studentReg.gender",
       required: true,
       type: "select",
       options: [
@@ -44,18 +44,28 @@ const ClientAddPage = () => {
         { value: "FEMALE", label: "Female" },
       ],
     },
-    { label: "District", name: "district", type: "text", required: true },
-    { label: "State", name: "state", type: "text", required: true },
-    { label: "Country", name: "country", type: "text", required: true },
+    {
+      label: "District",
+      name: "studentReg.district",
+      type: "text",
+      required: true,
+    },
+    { label: "State", name: "studentReg.state", type: "text", required: true },
+    {
+      label: "Country",
+      name: "studentReg.country",
+      type: "text",
+      required: true,
+    },
     {
       label: "Complete Address",
-      name: "address",
+      name: "studentReg.address",
       type: "text",
       required: true,
     },
     {
       label: "Country Applying For",
-      name: "countryApplyingFor",
+      name: "studentReg.countryApplyingFor",
       type: "select",
       options: [
         { value: "GERMANY", label: "Germany" },
@@ -67,13 +77,13 @@ const ClientAddPage = () => {
     },
     {
       label: "Course Applying For",
-      name: "courseApplyingFor",
+      name: "studentReg.courseApplyingFor",
       type: "text",
       required: true,
     },
     {
       label: "Stream (UG/PG)",
-      name: "stream",
+      name: "studentReg.stream",
       required: true,
       type: "select",
       options: [
@@ -83,13 +93,13 @@ const ClientAddPage = () => {
     },
     {
       label: "Relationship Manager",
-      name: "rm",
+      name: "studentReg.rm",
       type: "text",
       required: true,
     },
     {
       label: "Europass Package",
-      name: "europassPackage",
+      name: "studentReg.europassPackage",
       type: "select",
       options: [
         { value: "3.35 Lakh", label: "3.35 Lakh" },
@@ -99,13 +109,13 @@ const ClientAddPage = () => {
     },
     {
       label: "Registration",
-      name: "registration",
+      name: "studentReg.registration",
       type: "text",
       required: true,
     },
     {
       label: "First Installment",
-      name: "firstInstallment",
+      name: "studentReg.firstInstallment",
       type: "select",
       options: [
         { value: "PAID", label: "PAID" },
@@ -115,7 +125,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Second Installment",
-      name: "secondInstallment",
+      name: "studentReg.secondInstallment",
       type: "select",
       options: [
         { value: "PAID", label: "PAID" },
@@ -125,7 +135,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Third Installment",
-      name: "thirdInstallment",
+      name: "studentReg.thirdInstallment",
       type: "select",
       options: [
         { value: "PAID", label: "PAID" },
@@ -134,10 +144,10 @@ const ClientAddPage = () => {
       required: true,
     },
 
-    { label: "Balance Amount", name: "balanceAmount", type: "text" },
+    { label: "Balance Amount", name: "studentReg.balanceAmount", type: "text" },
     {
       label: "Block Account",
-      name: "blockAccount",
+      name: "studentReg.blockAccount",
       type: "select",
       options: [
         { value: "BLOCK", label: "BLOCK" },
@@ -149,98 +159,98 @@ const ClientAddPage = () => {
   const academicFields = [
     {
       label: "Adhaar Number",
-      name: "adhaar",
+      name: "academicField.adhaar",
       type: "text",
       required: true,
     },
     {
       label: "PAN Number",
-      name: "pan",
+      name: "academicField.pan",
       type: "text",
       required: true,
     },
     {
       label: "Passport Number",
-      name: "passport",
+      name: "academicField.passport",
       type: "text",
       required: true,
     },
     {
       label: "10th Marksheet",
-      name: "tenthMarksheet",
+      name: "academicField.tenthMarksheet",
       type: "file",
       required: true,
     },
     {
       label: "10th Admit Card",
-      name: "tenthAdmitCard",
+      name: "academicField.tenthAdmitCard",
       type: "file",
       required: true,
     },
     {
       label: "10th Migration",
-      name: "tenthMigration",
+      name: "academicField.tenthMigration",
       type: "file",
       required: true,
     },
     {
       label: "10th Passing Certificate",
-      name: "tenthPassingCertificate",
+      name: "academicField.tenthPassingCertificate",
       type: "file",
       required: true,
     },
     {
       label: "10th Character Certificate",
-      name: "tenthCharacterCertificate",
+      name: "academicField.tenthCharacterCertificate",
       type: "file",
       required: true,
     },
     {
       label: "10th Transfer Certificate",
-      name: "tenthTransferCertificate",
+      name: "academicField.tenthTransferCertificate",
       type: "file",
       required: true,
     },
 
     {
       label: "12th Marksheet",
-      name: "twelfthMarksheet",
+      name: "academicField.twelfthMarksheet",
       type: "file",
       required: true,
     },
     {
       label: "12th Admit Card",
-      name: "twelfthAdmitCard",
+      name: "academicField.twelfthAdmitCard",
       type: "file",
       required: true,
     },
     {
       label: "12th Migration",
-      name: "twelfthMigration",
+      name: "academicField.twelfthMigration",
       type: "file",
       required: true,
     },
     {
       label: "12th Passing Certificate",
-      name: "twelfthPassingCertificate",
+      name: "academicField.twelfthPassingCertificate",
       type: "file",
       required: true,
     },
     {
       label: "12th Character Certificate",
-      name: "twelfthCharacterCertificate",
+      name: "academicField.twelfthCharacterCertificate",
       type: "file",
       required: true,
     },
     {
       label: "12th Transfer Certificate",
-      name: "twelfthTransferCertificate",
+      name: "academicField.twelfthTransferCertificate",
       type: "file",
       required: true,
     },
     {
       label: "Passport Size Photo",
-      name: "passportSizePhoto",
+      name: "academicField.passportSizePhoto",
       type: "file",
       required: true,
     },
@@ -258,11 +268,11 @@ const ClientAddPage = () => {
     // },
   ];
   const docFields = [
-    { label: "LOM", name: "lom", type: "file", required: true },
-    { label: "SOP", name: "sop", type: "file", required: true },
+    { label: "LOM", name: "docField.lom", type: "file", required: true },
+    { label: "SOP", name: "docField.sop", type: "file", required: true },
     {
       label: "TestAS",
-      name: "testas",
+      name: "docField.testas",
       type: "select",
       options: [
         { value: "REQUIRED", label: "REQUIRED" },
@@ -270,55 +280,22 @@ const ClientAddPage = () => {
       ],
       required: true,
     },
-    // {
-    //   label: "TestAS Registration",
-    //   name: "testasRegistration",
-    //   type: "select",
-    //   options: [
-    //     { value: "PENDING", label: "PENDING" },
-    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-    //     { value: "DONE", label: "DONE" },
-    //   ],
-    //   required: true,
-    // },
-    // {
-    //   label: "TestAS Admit Card",
-    //   name: "testasAdmitCard",
-    //   type: "select",
-    //   options: [
-    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-    //     { value: "SENT", label: "SENT" },
-    //     { value: "NOT YET", label: "NOT YET" },
-    //   ],
-    //   required: true,
-    // },
-    // {
-    //   label: "TestAS Certificate",
-    //   name: "testasCertificate",
-    //   type: "select",
-    //   options: [
-    //     { value: "WAITING", label: "WAITING" },
-    //     { value: "RECEIVED", label: "RECEIVED" },
-    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-    //   ],
-    //   required: true,
-    // },
     {
       label: "APS Document",
-      name: "apsDocument",
+      name: "docField.apsDocument",
       type: "file",
       required: true,
     },
     {
       label: "Student Authorization Letter",
-      name: "studentAuthorisationLetter",
+      name: "docField.studentAuthorisationLetter",
       type: "file",
       required: true,
     },
-    { label: "APS", name: "aps", type: "file", required: true },
+    { label: "APS", name: "docField.aps", type: "file", required: true },
     {
       label: "Conditional Offer Letter",
-      name: "conditionalOfferLetter",
+      name: "docField.conditionalOfferLetter",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -328,13 +305,13 @@ const ClientAddPage = () => {
     },
     {
       label: "Offer Letter",
-      name: "offerLetter",
+      name: "docField.offerLetter",
       type: "file",
       required: true,
     },
     {
       label: "Visa Appointment Date",
-      name: "visaAppointmentDate",
+      name: "docField.visaAppointmentDate",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -344,7 +321,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Visa Interview Preparation",
-      name: "visaInterviewPreparation",
+      name: "docField.visaInterviewPreparation",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -354,7 +331,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Visa Interview",
-      name: "visaInterview",
+      name: "docField.visaInterview",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -364,7 +341,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Visa Arrives",
-      name: "visaArrives",
+      name: "docField.visaArrives",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -374,7 +351,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Accommodation Ticket",
-      name: "accommodationTicket",
+      name: "docField.accommodationTicket",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -384,7 +361,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Pre-Departure Counselling",
-      name: "preDepartureCounselling",
+      name: "docField.preDepartureCounselling",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -394,7 +371,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Airport Pickup",
-      name: "airportPickup",
+      name: "docField.airportPickup",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -404,7 +381,7 @@ const ClientAddPage = () => {
     },
     {
       label: "City Registration",
-      name: "cityRegistration",
+      name: "docField.cityRegistration",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -414,7 +391,7 @@ const ClientAddPage = () => {
     },
     {
       label: "German Bank Account",
-      name: "germanBankAccount",
+      name: "docField.germanBankAccount",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -424,7 +401,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Agreement Cancellation",
-      name: "agreementCancellation",
+      name: "docField.agreementCancellation",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -434,7 +411,7 @@ const ClientAddPage = () => {
     },
     {
       label: "Release Form",
-      name: "releaseForm",
+      name: "docField.releaseForm",
       type: "select",
       options: [
         { value: "YES", label: "YES" },
@@ -458,7 +435,7 @@ const ClientAddPage = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Client created:", result);
-        setEmployeeId(result.clientId);
+        setClientId(result.clientId);
         console.log("Client ID stored:", result.clientId);
         alert("Student details added successfully");
         setActiveAccordion(null);
@@ -472,7 +449,7 @@ const ClientAddPage = () => {
 
   // API call for bank details using PUT
   const handleAcademicFormSubmit = async (data: { [key: string]: any }) => {
-    data.id = employeeId;
+    data.id = clientId;
     try {
       const response = await fetch("/api/client", {
         method: "PUT",
@@ -491,7 +468,7 @@ const ClientAddPage = () => {
 
   // API call for document details using PUT
   const handleDocFormSubmit = async (data: { [key: string]: any }) => {
-    data.id = employeeId;
+    data.id = clientId;
     try {
       const response = await fetch("/api/client", {
         method: "PUT",

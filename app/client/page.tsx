@@ -9,10 +9,10 @@ import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 
 const columns = [
-  { header: "Name", accessor: "studentName" },
-  { header: "Reg No.", accessor: "regNo" },
-  { header: "RM", accessor: "rm" },
-  { header: "Contact", accessor: "contact" },
+  { header: "Name", accessor: "studentReg.studentName" },
+  { header: "Reg No.", accessor: "studentReg.regNo" },
+  { header: "RM", accessor: "studentReg.rm" },
+  { header: "Contact", accessor: "studentReg.contact" },
 ];
 
 const ClientPage = () => {

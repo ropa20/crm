@@ -11,7 +11,7 @@ import {
 
 interface Field {
   label: string;
-  value: string; // This should match the field name in `contactData`
+  value: string; // This should match the field name in `item`, e.g., "basic.name"
   type?: "text" | "number" | "file" | "select" | "boolean";
 }
 
@@ -20,6 +20,11 @@ interface ViewProps {
   fields: Field[];
   handleEdit?: (item: any) => void;
 }
+
+// Helper function to retrieve nested values
+const getNestedObjectValue = (obj: any, path: string) => {
+  return path.split(".").reduce((acc, part) => acc && acc[part], obj);
+};
 
 const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
   const handleDownload = async (url: string, label: string) => {
@@ -63,7 +68,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
               </label>
               {field.type === "boolean" ? (
                 <p className="text-deepblue">
-                  {item[field.value] ? (
+                  {getNestedObjectValue(item, field.value) ? (
                     <FontAwesomeIcon
                       icon={faCheck}
                       className="text-green-500"
@@ -73,7 +78,9 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                   )}
                 </p>
               ) : (
-                <p className="text-deepblue">{item[field.value]}</p>
+                <p className="text-deepblue">
+                  {getNestedObjectValue(item, field.value)}
+                </p>
               )}
             </div>
           ))}
@@ -88,12 +95,17 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                 {field.label}
               </label>
               <img
-                src={item[field.value]}
+                src={getNestedObjectValue(item, field.value)}
                 alt={field.label}
                 className="w-full h-auto mb-2"
               />
               <button
-                onClick={() => handleDownload(item[field.value], field.label)}
+                onClick={() =>
+                  handleDownload(
+                    getNestedObjectValue(item, field.value),
+                    field.label
+                  )
+                }
                 className="text-blue-500 hover:text-blue-700 flex items-center"
               >
                 <FontAwesomeIcon icon={faDownload} className="mr-2" />

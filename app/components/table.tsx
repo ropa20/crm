@@ -8,7 +8,7 @@ interface Item {
 
 interface Column {
   header: string;
-  accessor: string; // Key of the data item
+  accessor: string; // Key of the data item, can be a nested path like 'user.name'
 }
 
 interface TableProps {
@@ -16,6 +16,11 @@ interface TableProps {
   columns: Column[];
   actions?: (item: Item) => React.ReactNode; // To allow custom action buttons
 }
+
+// Helper function to get nested values
+const getNestedValue = (item: Item, accessor: string): any => {
+  return accessor.split(".").reduce((acc, key) => acc && acc[key], item);
+};
 
 const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
   const [currentPage, setCurrentPage] = useState(1); // Track the current page
@@ -60,17 +65,15 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
           </tr>
         </thead>
         <tbody>
-          {paginatedData?.map((item) => (
+          {paginatedData.map((item) => (
             <tr key={item.id} className="border-b">
               {columns.map((col) => (
                 <td key={col.accessor} className="py-2 px-4">
-                  {item[col.accessor]}
+                  {getNestedValue(item, col.accessor) ?? "-"}
                 </td>
               ))}
               {actions && (
-                <td key={item.id} className="py-2 px-4 flex space-x-4">
-                  {actions(item)}
-                </td>
+                <td className="py-2 px-4 flex space-x-4">{actions(item)}</td>
               )}
             </tr>
           ))}

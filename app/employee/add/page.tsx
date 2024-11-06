@@ -14,30 +14,30 @@ const EmployeeAddPage = () => {
   const basicFields = [
     {
       label: "Name",
-      name: "name", 
-      type: "text", 
-      placeholder: "Name", 
+      name: "name",
+      type: "text",
+      placeholder: "Name",
       required: true,
     },
     {
-      label: "Email", 
-      name: "email", 
-      type: "text", 
-      placeholder: "Email", 
-      required: true ,
+      label: "Email",
+      name: "email",
+      type: "text",
+      placeholder: "Email",
+      required: true,
     },
     {
-      label: "Mobile", 
-      name: "phoneNumber", 
-      type: "text", 
-      placeholder: "Mobile", 
-      required: true
+      label: "Mobile",
+      name: "phoneNumber",
+      type: "text",
+      placeholder: "Mobile",
+      required: true,
     },
     {
-      label: "Job Role", 
-      name: "jobRole", 
-      type: "text", 
-      placeholder: "Job Role", 
+      label: "Job Role",
+      name: "jobRole",
+      type: "text",
+      placeholder: "Job Role",
       required: true,
     },
     {
@@ -207,26 +207,26 @@ const EmployeeAddPage = () => {
       required: true,
     },
   ];
-// Setup react-hook-form with Yup validation
-const {
-  register,
-  handleSubmit,
-  formState: { errors },
-  reset,
-} = useForm({
-  resolver: yupResolver(contacts), // Use the Yup schema
-});
+  // Setup react-hook-form with Yup validation
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: yupResolver(contacts), // Use the Yup schema
+  });
 
-useEffect(() => {
-  const fetchContactData = async () => {
-    if (employeeId) {
-      const response = await axios.get(`/api/emplooyees?id=${employeeId}`);
-      setInitialData(response.data);
-      reset(response.data); // Reset form with initial data
-    }
-  };
-  fetchContactData();
-}, [employeeId, reset]);
+  useEffect(() => {
+    const fetchContactData = async () => {
+      if (employeeId) {
+        const response = await axios.get(`/api/emplooyees?id=${employeeId}`);
+        setInitialData(response.data);
+        reset(response.data); // Reset form with initial data
+      }
+    };
+    fetchContactData();
+  }, [employeeId, reset]);
   // API call for personal details using PUT
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
@@ -254,7 +254,7 @@ useEffect(() => {
     data.id = employeeId;
     try {
       const response = await fetch("/api/employees", {
-        method: employeeId ?  "PUT" : "POST",
+        method: employeeId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -273,7 +273,7 @@ useEffect(() => {
     data.id = employeeId;
     try {
       const response = await fetch("/api/employees", {
-        method: employeeId ?  "PUT" : "POST",
+        method: employeeId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -367,4 +367,3 @@ export default EmployeeAddPage;
 function setInitialData(data: any) {
   throw new Error("Function not implemented.");
 }
-

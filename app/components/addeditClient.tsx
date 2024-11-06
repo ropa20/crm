@@ -8,23 +8,22 @@ import {
   useFormikContext,
   FormikValues,
 } from "formik";
-import { contacts } from "../utils/validation.utils"; // Import the validation schema
-import axios from "axios"; // For API calls
-import { nanoid } from "nanoid"; // Import nanoid for unique identifiers
+import axios from "axios";
+import { nanoid } from "nanoid";
 
 interface FieldConfig {
   label: string;
   name: string;
   type: string;
   placeholder?: string;
-  options?: { value: string; label: string }[]; // For select fields
+  options?: { value: string; label: string }[];
   required?: boolean;
-  dependencies?: { field: string; value: any }; // Dependencies for conditional rendering
+  dependencies?: { field: string; value: any };
 }
 
 interface AddEditProps {
   fields: FieldConfig[];
-  initialData?: { [key: string]: any } | null; // Allow null as well
+  initialData?: { [key: string]: any } | null;
   onSubmit: (data: { [key: string]: any }) => void;
 }
 
@@ -34,8 +33,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
   onSubmit,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
-  const [stream, setStream] = useState(""); // State for stream selection
-  const [testas, setTestas] = useState(""); // State for testas selection
+  const [stream, setStream] = useState("");
+  const [testas, setTestas] = useState("");
 
   useEffect(() => {
     if (initialData) {
@@ -56,8 +55,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
     fieldName: string,
     setFieldValue: (field: string, value: any) => void
   ) => {
-    console.log("file", File);
-
     try {
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
@@ -78,20 +75,24 @@ const AddEditClient: React.FC<AddEditProps> = ({
       alert("File upload failed. Please try again.");
     }
   };
-
+  const orderedFields = [
+    ...fields.filter(
+      (field) => field.type !== "file" && field.type !== "editor"
+    ),
+    ...fields.filter((field) => field.type === "editor"),
+    ...fields.filter((field) => field.type === "file"),
+  ];
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       <Formik
         initialValues={formValues}
         enableReinitialize
-        // validationSchema={contacts}
         onSubmit={(values) => {
           console.log("Submitting:", values);
           onSubmit(values);
         }}
       >
         {({ setFieldValue, values }) => {
-          // Track changes to the stream and testas values
           useEffect(() => {
             setStream(values.stream || "");
             setTestas(values.testas || "");
@@ -100,25 +101,27 @@ const AddEditClient: React.FC<AddEditProps> = ({
           return (
             <Form className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {fields.map((field) => {
+                {orderedFields.map((field) => {
+                  const fieldName = field.name;
+
                   if (field.type === "textarea") {
                     return (
-                      <div key={field.name} className="flex flex-col">
+                      <div key={fieldName} className="flex flex-col">
                         <label
-                          htmlFor={field.name}
+                          htmlFor={fieldName}
                           className="text-sm font-semibold text-deepblue"
                         >
                           {field.label}
                         </label>
                         <Field
                           as="textarea"
-                          name={field.name}
+                          name={fieldName}
                           placeholder={field.placeholder}
                           className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                           required={field.required}
                         />
                         <ErrorMessage
-                          name={field.name}
+                          name={fieldName}
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -128,16 +131,16 @@ const AddEditClient: React.FC<AddEditProps> = ({
 
                   if (field.type === "select") {
                     return (
-                      <div key={field.name} className="flex flex-col">
+                      <div key={fieldName} className="flex flex-col">
                         <label
-                          htmlFor={field.name}
+                          htmlFor={fieldName}
                           className="text-sm font-semibold text-deepblue"
                         >
                           {field.label}
                         </label>
                         <Field
                           as="select"
-                          name={field.name}
+                          name={fieldName}
                           className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                           required={field.required}
                         >
@@ -149,40 +152,41 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           ))}
                         </Field>
                         <ErrorMessage
-                          name={field.name}
+                          name={fieldName}
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
                       </div>
                     );
                   }
+
                   if (field.type === "checkbox") {
                     const { values, setFieldValue } =
-                      useFormikContext<FormikValues>(); // Typecast as FormikValues
+                      useFormikContext<FormikValues>();
 
                     return (
-                      <div key={field.name} className="flex items-center">
+                      <div key={fieldName} className="flex items-center">
                         <Field
                           type="checkbox"
-                          name={field.name}
-                          checked={!!values[field.name as keyof FormikValues]} // Ensures a boolean value
+                          name={fieldName}
+                          checked={!!values[fieldName as keyof FormikValues]}
                           onChange={() =>
                             setFieldValue(
-                              field.name,
-                              !values[field.name as keyof FormikValues]
+                              fieldName,
+                              !values[fieldName as keyof FormikValues]
                             )
-                          } // Toggles the value
+                          }
                           className="mr-2 focus:ring focus:ring-deepblue"
                           required={field.required}
                         />
                         <label
-                          htmlFor={field.name}
+                          htmlFor={fieldName}
                           className="text-sm font-semibold text-deepblue"
                         >
                           {field.label}
                         </label>
                         <ErrorMessage
-                          name={field.name}
+                          name={fieldName}
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -190,19 +194,26 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     );
                   }
                   if (field.type === "file") {
+                    const getValue = (name: any) => {
+                      // Access the nested field value
+                      const fieldParts = name.split("."); // Split the nested field name into parts
+                      return fieldParts.reduce(
+                        (acc: any, part: any) => acc?.[part],
+                        formValues
+                      ); // Access the nested value
+                    };
+
                     return (
                       <div key={field.name} className="w-full">
                         <label className="block mb-2 text-sm font-semibold text-deepblue">
                           {field.label}
                         </label>
-                        {initialData?.[field.name] && (
-                          <div className="mb-2 text-sm text-gray-700">
-                            <img
-                              src={initialData[field.name]}
-                              alt={field.label}
-                              className="w-80 h-auto mb-2"
-                            />
-                          </div>
+                        {getValue(field.name) && (
+                          <img
+                            src={getValue(field.name) || ""}
+                            alt={field.label}
+                            className="w-60 h-auto mb-2"
+                          />
                         )}
                         <input
                           type="file"
@@ -210,6 +221,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
+                              // Handle the file upload and update the nested field
                               handleFileUpload(file, field.name, setFieldValue);
                             }
                           }}
@@ -224,32 +236,30 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </div>
                     );
                   }
-
-                  // Render the input fields
                   return (
-                    <div key={field.name} className="flex flex-col">
+                    <div key={fieldName} className="flex flex-col">
                       <label
-                        htmlFor={field.name}
+                        htmlFor={fieldName}
                         className="text-sm font-semibold text-deepblue"
                       >
                         {field.label}
                       </label>
                       <Field
-                        name={field.name}
+                        name={fieldName}
                         type={field.type}
                         placeholder={field.placeholder}
                         className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                         required={field.required}
                       />
                       <ErrorMessage
-                        name={field.name}
+                        name={fieldName}
                         component="div"
                         className="text-red-500 text-xs mt-1"
                       />
                     </div>
                   );
                 })}
-                {/* Conditional rendering for UG PDF upload based on stream */}
+                {/* Conditional rendering for nested fields */}
                 {stream === "PG" && (
                   <div className="flex flex-col">
                     <label className="text-sm font-semibold text-deepblue">
@@ -257,18 +267,22 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     </label>
                     <input
                       type="file"
-                      name="ugPdf"
+                      name="academicField.ugPdf"
                       onChange={(event) => {
                         const file = event.target.files?.[0];
                         if (file) {
-                          handleFileUpload(file, "ugPdf", setFieldValue);
+                          handleFileUpload(
+                            file,
+                            "academicField.ugPdf",
+                            setFieldValue
+                          );
                         }
                       }}
                       accept=".pdf, .jpg, .jpeg, .png"
                       className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                     />
                     <ErrorMessage
-                      name="ugPdf"
+                      name="academicField.ugPdf"
                       component="div"
                       className="text-red-500 text-xs mt-1"
                     />
@@ -367,7 +381,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
                   </>
                 )}
               </div>
-
               <button
                 type="submit"
                 className="w-full bg-deepblue text-white font-semibold py-2 rounded-lg hover:bg-blue-700 transition duration-200"

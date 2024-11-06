@@ -15,44 +15,44 @@ const ClientViewPage = () => {
   const clientFields = [
     {
       label: "Name",
-      value: "studentName",
+      value: "studentReg.studentName",
       type: "text",
     },
     {
       label: "Email",
-      value: "studentEmail",
+      value: "studentReg.studentEmail",
       type: "email",
     },
     {
       label: "Contact Number",
-      value: "contact",
+      value: "studentReg.contact",
       type: "text",
     },
     {
       label: "Registration Number",
-      value: "regNo",
+      value: "studentReg.regNo",
       type: "text",
     },
     {
       label: "Gender",
-      value: "gender",
+      value: "studentReg.gender",
       type: "select",
       options: [
         { value: "MALE", label: "Male" },
         { value: "FEMALE", label: "Female" },
       ],
     },
-    { label: "District", value: "district", type: "text" },
-    { label: "State", value: "state", type: "text" },
-    { label: "Country", value: "country", type: "text" },
+    { label: "District", value: "studentReg.district", type: "text" },
+    { label: "State", value: "studentReg.state", type: "text" },
+    { label: "Country", value: "studentReg.country", type: "text" },
     {
       label: "Complete Address",
-      value: "address",
+      value: "studentReg.address",
       type: "text",
     },
     {
       label: "Country Applying For",
-      value: "countryApplyingFor",
+      value: "studentReg.countryApplyingFor",
       type: "select",
       options: [
         { value: "GERMANY", label: "Germany" },
@@ -63,13 +63,12 @@ const ClientViewPage = () => {
     },
     {
       label: "Course Applying For",
-      value: "courseApplyingFor",
+      value: "studentReg.courseApplyingFor",
       type: "text",
     },
     {
       label: "Stream (UG/PG)",
-      value: "stream",
-
+      value: "studentReg.stream",
       type: "select",
       options: [
         { value: "UG", label: "UG" },
@@ -78,12 +77,12 @@ const ClientViewPage = () => {
     },
     {
       label: "Relationship Manager",
-      value: "rm",
+      value: "studentReg.rm",
       type: "text",
     },
     {
       label: "Europass Package",
-      value: "europassPackage",
+      value: "studentReg.europassPackage",
       type: "select",
       options: [
         { value: "3.35 Lakh", label: "3.35 Lakh" },
@@ -92,115 +91,122 @@ const ClientViewPage = () => {
     },
     {
       label: "Registration",
-      value: "registration",
+      value: "studentReg.registration",
       type: "text",
     },
-    { label: "First Installment", value: "firstInstallment", type: "text" },
+    {
+      label: "First Installment",
+      value: "studentReg.firstInstallment",
+      type: "text",
+    },
     {
       label: "Second Installment",
-      value: "secondInstallment",
+      value: "studentReg.secondInstallment",
       type: "text",
     },
-    { label: "Third Installment", value: "thirdInstallment", type: "text" },
+    {
+      label: "Third Installment",
+      value: "studentReg.thirdInstallment",
+      type: "text",
+    },
 
-    { label: "Balance Amount", value: "balanceAmount", type: "text" },
-    { label: "Block Account", value: "blockAccount", type: "text" },
+    {
+      label: "Balance Amount",
+      value: "studentReg.balanceAmount",
+      type: "text",
+    },
+    { label: "Block Account", value: "studentReg.blockAccount", type: "text" },
     {
       label: "Adhaar Number",
-      value: "adhaar",
+      value: "academicField.adhaar",
       type: "text",
     },
     {
       label: "PAN Number",
-      value: "pan",
+      value: "academicField.pan",
       type: "text",
     },
     {
       label: "Passport Number",
-      value: "passport",
+      value: "academicField.passport",
       type: "text",
     },
     {
       label: "10th Marksheet",
-      value: "tenthMarksheet",
+      value: "academicField.tenthMarksheet",
       type: "file",
     },
     {
       label: "10th Admit Card",
-      value: "tenthAdmitCard",
+      value: "academicField.tenthAdmitCard",
       type: "file",
     },
     {
       label: "10th Migration",
-      value: "tenthMigration",
+      value: "academicField.tenthMigration",
       type: "file",
     },
     {
       label: "10th Passing Certificate",
-      value: "tenthPassingCertificate",
+      value: "academicField.tenthPassingCertificate",
       type: "file",
     },
     {
       label: "10th Character Certificate",
-      value: "tenthCharacterCertificate",
+      value: "academicField.tenthCharacterCertificate",
       type: "file",
     },
     {
       label: "10th Transfer Certificate",
-      value: "tenthTransferCertificate",
+      value: "academicField.tenthTransferCertificate",
       type: "file",
     },
 
     {
       label: "12th Marksheet",
-      value: "twelfthMarksheet",
+      value: "academicField.twelfthMarksheet",
       type: "file",
     },
     {
       label: "12th Admit Card",
-      value: "twelfthAdmitCard",
+      value: "academicField.twelfthAdmitCard",
       type: "file",
     },
     {
       label: "12th Migration",
-      value: "twelfthMigration",
+      value: "academicField.twelfthMigration",
       type: "file",
     },
     {
       label: "12th Passing Certificate",
-      value: "twelfthPassingCertificate",
+      value: "academicField.twelfthPassingCertificate",
       type: "file",
     },
     {
       label: "12th Character Certificate",
-      value: "twelfthCharacterCertificate",
+      value: "academicField.twelfthCharacterCertificate",
       type: "file",
     },
     {
       label: "12th Transfer Certificate",
-      value: "twelfthTransferCertificate",
+      value: "academicField.twelfthTransferCertificate",
       type: "file",
     },
     {
       label: "Passport Size Photo",
-      value: "passportSizePhoto",
+      value: "academicField.passportSizePhoto",
       type: "file",
     },
     {
       label: "UG all semesters marksheet PDF",
-      value: "ugPdf",
+      value: "academicField.ugPdf",
       type: "file",
     },
-    {
-      label: "PG all semesters marksheet PDF",
-      value: "pgPdf",
-      type: "file",
-    },
-    { label: "LOM", value: "lom", type: "file" },
-    { label: "SOP", value: "sop", type: "file" },
+    { label: "LOM", value: "docField.lom", type: "file" },
+    { label: "SOP", value: "docField.sop", type: "file" },
     {
       label: "TestAS",
-      value: "testas",
+      value: "docField.testas",
       type: "select",
       options: [
         { value: "REQUIRED", label: "REQUIRED" },
@@ -209,7 +215,7 @@ const ClientViewPage = () => {
     },
     {
       label: "TestAS Registration",
-      value: "testasRegistration",
+      value: "docField.testasRegistration",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -219,7 +225,7 @@ const ClientViewPage = () => {
     },
     {
       label: "TestAS Admit Card",
-      value: "testasAdmitCard",
+      value: "docField.testasAdmitCard",
       type: "select",
       options: [
         { value: "NOT REQUIRED", label: "NOT REQUIRED" },
@@ -229,7 +235,7 @@ const ClientViewPage = () => {
     },
     {
       label: "TestAS Certificate",
-      value: "testasCertificate",
+      value: "docField.testasCertificate",
       type: "select",
       options: [
         { value: "WAITING", label: "WAITING" },
@@ -239,18 +245,18 @@ const ClientViewPage = () => {
     },
     {
       label: "APS Document",
-      value: "apsDocument",
+      value: "docField.apsDocument",
       type: "file",
     },
     {
       label: "Student Authorization Letter",
-      value: "studentAuthorisationLetter",
+      value: "docField.studentAuthorisationLetter",
       type: "file",
     },
-    { label: "APS", value: "aps", type: "file" },
+    { label: "APS", value: "docField.aps", type: "file" },
     {
       label: "Conditional Offer Letter",
-      value: "conditionalOfferLetter",
+      value: "docField.conditionalOfferLetter",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -259,12 +265,12 @@ const ClientViewPage = () => {
     },
     {
       label: "Offer Letter",
-      value: "offerLetter",
+      value: "docField.offerLetter",
       type: "file",
     },
     {
       label: "Visa Appointment Date",
-      value: "visaAppointmentDate",
+      value: "docField.visaAppointmentDate",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -273,7 +279,7 @@ const ClientViewPage = () => {
     },
     {
       label: "Visa Interview Preparation",
-      value: "visaInterviewPreparation",
+      value: "docField.visaInterviewPreparation",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -282,7 +288,7 @@ const ClientViewPage = () => {
     },
     {
       label: "Visa Interview",
-      value: "visaInterview",
+      value: "docField.visaInterview",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -291,7 +297,7 @@ const ClientViewPage = () => {
     },
     {
       label: "Visa Arrives",
-      value: "visaArrives",
+      value: "docField.visaArrives",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -300,7 +306,7 @@ const ClientViewPage = () => {
     },
     {
       label: "Accommodation Ticket",
-      value: "accommodationTicket",
+      value: "docField.accommodationTicket",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -309,7 +315,7 @@ const ClientViewPage = () => {
     },
     {
       label: "Pre-Departure Counselling",
-      value: "preDepartureCounselling",
+      value: "docField.preDepartureCounselling",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -318,7 +324,7 @@ const ClientViewPage = () => {
     },
     {
       label: "Airport Pickup",
-      value: "airportPickup",
+      value: "docField.airportPickup",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -327,7 +333,7 @@ const ClientViewPage = () => {
     },
     {
       label: "City Registration",
-      value: "cityRegistration",
+      value: "docField.cityRegistration",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -336,7 +342,7 @@ const ClientViewPage = () => {
     },
     {
       label: "German Bank Account",
-      value: "germanBankAccount",
+      value: "docField.germanBankAccount",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
@@ -345,14 +351,14 @@ const ClientViewPage = () => {
     },
     {
       label: "Agreement Cancellation",
-      value: "agreementCancellation",
+      value: "docField.agreementCancellation",
       type: "select",
       options: [
         { value: "PENDING", label: "PENDING" },
         { value: "DONE", label: "DONE" },
       ],
     },
-    { label: "Release Form", value: "releaseForm", type: "text" },
+    { label: "Release Form", value: "docField.releaseForm", type: "text" },
   ];
 
   const fetchContact = async (id: any) => {
@@ -374,7 +380,7 @@ const ClientViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/client/add?id=${item._id}`);
+    router.push(`/client/edit?id=${item._id}`);
   };
 
   if (loading) {
