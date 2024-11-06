@@ -28,7 +28,8 @@ const EmployeePage = () => {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const response = await apiRequest("/api/employees", "GET");
+        // const response = await apiRequest("/api/employees", "GET");
+        const response = await axios.get("/api/employees");
         console.log("employees", response.data);
 
         setEmployees(response.data);
