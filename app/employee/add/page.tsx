@@ -11,66 +11,67 @@ const EmployeeAddPage = () => {
   const router = useRouter();
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
   const [employeeId, setEmployeeId] = useState<string | null>(null);
+  
   const basicFields = [
     {
       label: "Name",
-      name: "name",
+      name: "basicField.name",
       type: "text",
       placeholder: "Name",
       required: true,
     },
     {
       label: "Email",
-      name: "email",
+      name: "basicField.email",
       type: "text",
       placeholder: "Email",
       required: true,
     },
     {
       label: "Mobile",
-      name: "phoneNumber",
+      name: "basicField.phoneNumber",
       type: "text",
       placeholder: "Mobile",
       required: true,
     },
     {
       label: "Job Role",
-      name: "jobRole",
+      name: "basicField.jobRole",
       type: "text",
       placeholder: "Job Role",
       required: true,
     },
     {
       label: "CTC",
-      name: "ctc",
+      name: "basicField.ctc",
       type: "text",
       placeholder: "CTC",
       required: true,
     },
     {
       label: "PAN Card Number",
-      name: "pan",
+      name: "basicField.pan",
       type: "text",
       placeholder: "PAN Card Number",
       required: true,
     },
     {
       label: "Aadhar Card Number",
-      name: "aadhar",
+      name: "basicField.aadhar",
       type: "text",
       placeholder: "Aadhar Card Number",
       required: true,
     },
     {
       label: "Address",
-      name: "address",
+      name: "basicField.address",
       type: "textarea",
       placeholder: "Address",
       required: true,
     },
     {
       label: "Gender",
-      name: "gender",
+      name: "basicfield.gender",
       type: "select",
       options: [
         { value: "male", label: "Male" },
@@ -81,7 +82,7 @@ const EmployeeAddPage = () => {
     },
     {
       label: "Status",
-      name: "status",
+      name: "basicField.status",
       type: "select",
       options: [
         { value: "ACTIVE", label: "Active" },
@@ -91,35 +92,35 @@ const EmployeeAddPage = () => {
     },
     {
       label: "Joining Date",
-      name: "doj",
+      name: "basicField.doj",
       type: "date",
       placeholder: "Joining Date",
       required: true,
     },
     {
       label: "Last Working Date (if applicable)",
-      name: "lwd",
+      name: "basicField.lwd",
       type: "date",
       placeholder: "Last Working Date",
       required: false,
     },
     {
       label: "Username",
-      name: "username",
+      name: "basicField.username",
       type: "text",
       placeholder: "Username",
       required: true,
     },
     {
       label: "Password",
-      name: "password",
+      name: "basicField.password",
       type: "text",
       placeholder: "Password",
       required: true,
     },
     {
       label: "Role",
-      name: "role",
+      name: "basicField.role",
       type: "select",
       options: [
         { value: "ADMIN", label: "admin" },
@@ -129,7 +130,7 @@ const EmployeeAddPage = () => {
     },
     {
       label: "Profile picture ",
-      name: "profilePic",
+      name: "basicField.profilePic",
       type: "file",
       required: true,
     },
@@ -138,71 +139,74 @@ const EmployeeAddPage = () => {
   const bankFields = [
     {
       label: "Bank Account name",
-      name: "bankName",
+      name: "bankField.bankName",
       type: "text",
       required: true,
     },
     {
       label: "Bank Account number",
-      name: "bankAccountNumber",
+      name: "bankField.bankAccountNumber",
       type: "text",
       required: true,
     },
-    { label: "IFSC code", name: "ifscCode", type: "text", required: true },
+    { label: "IFSC code", 
+      name: "bankField.ifscCode", 
+      type: "text", 
+      required: true },
   ];
 
   const docFields = [
     {
       label: "Aadhar Document ",
-      name: "adharDocument",
+      name: "docField.adharDocument",
       type: "file",
       required: true,
     },
     {
       label: "PAN Document ",
-      name: "panDocument",
+      name: "docField.panDocument",
       type: "file",
       required: true,
     },
     {
       label: "10th Marksheet ",
-      name: "tenthMarksheet",
+      name: "docField.tenthMarksheet",
       type: "file",
       required: true,
     },
     {
       label: "12th Marksheet ",
-      name: "twelvethMarksheet",
+      name: "docField.twelvethMarksheet",
       type: "file",
       required: true,
     },
     {
       label: "UG Marksheet ",
-      name: "ugMarksheet",
+      name: "docField.ugMarksheet",
       type: "file",
       required: true,
     },
     {
       label: "PG Marksheet ",
-      name: "pgMarksheet",
+      name: "docField.pgMarksheet",
       type: "file",
       required: true,
     },
     {
       label: "Last Company salary slip ",
-      name: "salarySlip",
+      name: "docField.salarySlip",
       type: "file",
       required: true,
     },
     {
       label: "Experience letter ",
-      name: "expLetter",
+      name: "docField.expLetter",
       type: "file",
       required: true,
     },
     {
       label: "Resume ",
-      name: "resume",
+      name: "docField.resume",
       type: "file",
       required: true,
     },
@@ -221,7 +225,7 @@ const EmployeeAddPage = () => {
     const fetchContactData = async () => {
       if (employeeId) {
         const response = await axios.get(`/api/emplooyees?id=${employeeId}`);
-        setInitialData(response.data);
+        reset(response.data);
         reset(response.data); // Reset form with initial data
       }
     };
@@ -364,6 +368,5 @@ const EmployeeAddPage = () => {
 };
 
 export default EmployeeAddPage;
-function setInitialData(data: any) {
-  throw new Error("Function not implemented.");
-}
+
+

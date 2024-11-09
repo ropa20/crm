@@ -23,6 +23,26 @@ interface AddEditProps {
   onSubmit: (data: { [key: string]: any }) => void;
 }
 
+// Helper function to get nested values from an object using dot notation
+const getNestedValue = (obj: any, path: string) => {
+  return path.split('.').reduce((acc, part) => acc && acc[part], obj);
+};
+
+// Helper function to set nested values in an object using dot notation
+const setNestedValue = (obj: any, path: string, value: any) => {
+  const keys = path.split('.');
+  let current = obj;
+
+  keys.forEach((key, index) => {
+    if (index === keys.length - 1) {
+      current[key] = value;
+    } else {
+      current[key] = current[key] || {};
+      current = current[key];
+    }
+  });
+};
+
 const AddEdit: React.FC<AddEditProps> = ({
   fields,
   initialData = {},
@@ -31,26 +51,18 @@ const AddEdit: React.FC<AddEditProps> = ({
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
 
   useEffect(() => {
-    if (initialData && Object.keys(initialData).length > 0) {
-      setFormValues(initialData);
+    if (initialData) {
+      const filteredInitialData = Object.fromEntries(
+        Object.entries(initialData).filter(
+          ([key]) =>
+            !fields.find((field) => field.name === key && field.type === "file")
+        )
+      );
+      setFormValues(filteredInitialData);
     } else {
-      // Ensure all fields have initial values, including an empty string for the editor
-      const initialValues = fields.reduce((acc, field) => {
-        //@ts-ignore
-        acc[field.name] =
-          field.type === "editor" ? "" : initialData?.[field.name] || "";
-        return acc;
-      }, {});
-      setFormValues(initialValues);
+      setFormValues({});
     }
   }, [initialData, fields]);
-
-  useEffect(() => {
-    if (ReactQuill && document.querySelector(".ql-editor")) {
-      //@ts-ignore
-      document.querySelector(".ql-editor")?.focus();
-    }
-  }, []);
 
   const handleFileUpload = async (
     file: File,
@@ -69,32 +81,26 @@ const AddEdit: React.FC<AddEditProps> = ({
       });
 
       setFieldValue(fieldName, fileURL);
-      /* alert("File URL successfully generated!"); */
     } catch (error) {
       console.error("Error uploading file:", error);
       alert("File upload failed. Please try again.");
     }
   };
 
-  // Reorder fields to keep file inputs at the bottom
-  const orderedFields = [
-    ...fields.filter(
-      (field) => field.type !== "file" && field.type !== "editor"
-    ),
-    ...fields.filter((field) => field.type === "editor"),
-    ...fields.filter((field) => field.type === "file"),
-  ];
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       <Formik
         initialValues={formValues}
         enableReinitialize
-        onSubmit={(values) => onSubmit(values)}
+        onSubmit={(values) => {
+          console.log("Submitting:", values);
+          onSubmit(values);
+        }}
       >
         {({ setFieldValue }) => (
           <Form className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {orderedFields.map((field) => {
+              {fields.map((field) => {
                 if (field.type === "textarea") {
                   return (
                     <div key={field.name} className="flex flex-col">
@@ -144,22 +150,19 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+
                 if (field.type === "editor") {
                   return (
                     <div key={field.name} className="flex flex-col w-full">
-                      <label
-                        htmlFor={field.name}
-                        className="text-sm font-semibold text-deepblue"
-                      >
+                      <label className="text-sm font-semibold text-deepblue">
                         {field.label}
                       </label>
                       <ReactQuill
-                        value={formValues[field.name] || ""}
+                        value={getNestedValue(formValues, field.name) || ""}
                         onChange={(value) => {
-                          setFormValues((prev) => ({
-                            ...prev,
-                            [field.name]: value,
-                          }));
+                          const newFormValues = { ...formValues };
+                          setNestedValue(newFormValues, field.name, value);
+                          setFormValues(newFormValues);
                           setFieldValue(field.name, value);
                         }}
                         modules={{
@@ -196,7 +199,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                           "image",
                         ]}
                         className="border border-gray-300 rounded-lg mt-1 w-full h-64 focus:ring focus:ring-deepblue focus:outline-none"
-                        style={{ minHeight: "400px" }} // Make editor larger
+                        style={{ minHeight: "400px" }}
                       />
                       <ErrorMessage
                         name={field.name}
@@ -206,15 +209,16 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+
                 if (field.type === "file") {
                   return (
                     <div key={field.name} className="w-full">
                       <label className="block mb-2 text-sm font-semibold text-deepblue">
                         {field.label}
                       </label>
-                      {formValues[field.name] && (
+                      {getNestedValue(formValues, field.name) && (
                         <img
-                          src={formValues[field.name] || ""}
+                          src={getNestedValue(formValues, field.name) || ""}
                           alt={field.label}
                           className="w-80 h-auto mb-2"
                         />
@@ -266,7 +270,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                 type="submit"
                 className="bg-deepblue text-white rounded-lg px-8 py-3 font-semibold hover:bg-parrotgreen transition duration-200"
               >
-                {initialData ? "Edit" : "Add"}
+                Submit
               </button>
             </div>
           </Form>
@@ -277,3 +281,4 @@ const AddEdit: React.FC<AddEditProps> = ({
 };
 
 export default AddEdit;
+

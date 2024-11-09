@@ -1,17 +1,11 @@
-// view.tsx
 "use client";
 import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faEdit,
-  faDownload,
-  faCheck,
-  faTimes,
-} from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faDownload, faCheck, faTimes } from "@fortawesome/free-solid-svg-icons";
 
 interface Field {
   label: string;
-  value: string; // This should match the field name in `item`, e.g., "basic.name"
+  value: string; // Should match the field name in `item`, e.g., "basic.name"
   type?: "text" | "number" | "file" | "select" | "boolean";
 }
 
@@ -23,7 +17,8 @@ interface ViewProps {
 
 // Helper function to retrieve nested values
 const getNestedObjectValue = (obj: any, path: string) => {
-  return path.split(".").reduce((acc, part) => acc && acc[part], obj);
+  if (!path || typeof path !== "string") return undefined;
+  return path.split(".").reduce((acc, part) => acc && acc[part] !== undefined ? acc[part] : undefined, obj);
 };
 
 const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
@@ -61,58 +56,56 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
       <div className="grid grid-cols-3 gap-2 mb-6">
         {fields
           .filter((field) => field.type !== "file")
-          .map((field, index) => (
-            <div className="flex flex-col my-2" key={index}>
-              <label className="text-gray-400 font-medium my-2">
-                {field.label}
-              </label>
-              {field.type === "boolean" ? (
-                <p className="text-deepblue">
-                  {getNestedObjectValue(item, field.value) ? (
-                    <FontAwesomeIcon
-                      icon={faCheck}
-                      className="text-green-500"
-                    />
-                  ) : (
-                    <FontAwesomeIcon icon={faTimes} className="text-red-500" />
-                  )}
-                </p>
-              ) : (
-                <p className="text-deepblue">
-                  {getNestedObjectValue(item, field.value)}
-                </p>
-              )}
-            </div>
-          ))}
+          .map((field, index) => {
+            const fieldValue = getNestedObjectValue(item, field.value);
+            return (
+              <div className="flex flex-col my-2" key={index}>
+                <label className="text-gray-400 font-medium my-2">
+                  {field.label}
+                </label>
+                {field.type === "boolean" ? (
+                  <p className="text-deepblue">
+                    {fieldValue ? (
+                      <FontAwesomeIcon icon={faCheck} className="text-green-500" />
+                    ) : (
+                      <FontAwesomeIcon icon={faTimes} className="text-red-500" />
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-deepblue">{fieldValue || "N/A"}</p> // Display "N/A" if fieldValue is empty
+                )}
+              </div>
+            );
+          })}
       </div>
 
       <div className="grid grid-cols-3 gap-2 mt-6">
         {fields
           .filter((field) => field.type === "file")
-          .map((field, index) => (
-            <div className="flex flex-col my-2" key={index}>
-              <label className="text-gray-400 font-medium my-2">
-                {field.label}
-              </label>
-              <img
-                src={getNestedObjectValue(item, field.value)}
-                alt={field.label}
-                className="w-full h-auto mb-2"
-              />
-              <button
-                onClick={() =>
-                  handleDownload(
-                    getNestedObjectValue(item, field.value),
-                    field.label
-                  )
-                }
-                className="text-blue-500 hover:text-blue-700 flex items-center"
-              >
-                <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                Download
-              </button>
-            </div>
-          ))}
+          .map((field, index) => {
+            const fileUrl = getNestedObjectValue(item, field.value);
+            return (
+              <div className="flex flex-col my-2" key={index}>
+                <label className="text-gray-400 font-medium my-2">
+                  {field.label}
+                </label>
+                {fileUrl ? (
+                  <>
+                    <img src={fileUrl} alt={field.label} className="w-full h-auto mb-2" />
+                    <button
+                      onClick={() => handleDownload(fileUrl, field.label)}
+                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                    >
+                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                      Download
+                    </button>
+                  </>
+                ) : (
+                  <p className="text-gray-400">No file available</p> // Display message if fileUrl is empty
+                )}
+              </div>
+            );
+          })}
       </div>
     </div>
   );
