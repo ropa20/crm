@@ -5,7 +5,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 
-const fields = [
+/* const fields = [
   // Basic fields
   { label: "Email", value: "personalInfo.email", type: "email" },
   { label: "Mobile", value: "personalInfo.phoneNumber", type: "text" },
@@ -52,7 +52,167 @@ const fields = [
   },
   { label: "Experience Letter", value: "documents.expLetter", type: "file" },
   { label: "Resume", value: "documents.resume", type: "file" },
-];
+]; */
+
+const employeeFields = [
+  {
+    label : "Name",
+    name: "basicField.name",
+    type: "text",
+   
+  },
+  {
+    label: "Email",
+    name: "basicField.email",
+    type: "text",
+
+  },
+  {
+    label: "Mobile",
+    name: "basicField.phoneNumber",
+    type: "text"
+  },
+  {
+    label: "Job Role",
+    name: "basicField.jobRole",
+    type: "text"
+  }, 
+  {
+    label: "CTC",
+    name: "basicField.ctc",
+    type: "text"
+  },
+  {
+    label: "PAN Card Number",
+    name: "basicField.pan",
+    type: "text"
+  },
+  {
+    label: "Aadhar Card Number",
+    name: "basicField.aadhar",
+    type: "text",
+  },
+  {
+    label: "Address",
+    name: "basicField.address",
+    type: "textarea"
+  },
+  {
+    label: "Gender",
+    name: "basicField.gender",
+    type:"select",
+    options: [
+      {value: "male", label: "Male"},
+      {value: "female", label: "Female"},
+      {value: "other", label: "other"},
+
+    ]
+  },
+  {
+    label: "status",
+    name: "basicField.status",
+    type:"select",
+    options: [
+      {value: "ACTIVE", label: "Active"},
+      {value: "INACTIVE", label: "INactive"},
+    ]
+  },
+  {
+    label:"Joining Date",
+    name: "basicField.doj",
+    type: "date"
+  },
+  {
+    label: "Last Working Date (if application)",
+    name: "basicField.lwd",
+    type: "date"
+  },
+  {
+    label: "Username",
+    name: "basicField.username",
+    type:"text"
+  },
+  {
+    label: "Password",
+    name: "basicField.password",
+    type:"text"
+  },
+  {
+    label: "Role",
+      name: "basicField.role",
+      type: "select",
+      options: [
+        { value: "ADMIN", label: "admin" },
+        { value: "EMPLOYEE", label: "employee" },
+      ],
+  },
+  {
+    label: "Profile picture ",
+    name: "basicField.profilePic",
+    type: "file",
+  },
+  {
+    label: "Bank Account name",
+      name: "bankField.bankName",
+      type: "text",
+  },
+  {
+    label: "Bank Account number",
+      name: "bankField.bankAccountNumber",
+      type: "text",
+  },
+  {
+    label: "IFSC code", 
+      name: "bankField.ifscCode", 
+      type: "text",
+  },
+  {
+    label: "Aadhar Document ",
+      name: "docField.adharDocument",
+      type: "file",
+  },
+  {
+      label: "PAN Document ",
+      name: "docField.panDocument",
+      type: "file",
+  },
+  {
+    label: "10th Marksheet ",
+    name: "docField.tenthMarksheet",
+    type: "file",
+  },
+  {
+      label: "12th Marksheet ",
+      name: "docField.twelvethMarksheet",
+      type: "file",
+  },
+  {
+      label: "UG Marksheet ",
+      name: "docField.ugMarksheet",
+      type: "file",
+  },
+  {
+    label: "PG Marksheet ",
+    name: "docField.pgMarksheet",
+    type: "file",
+  },
+  {
+      label: "Last Company salary slip ",
+      name: "docField.salarySlip",
+      type: "file",
+  },
+  {
+      label: "Experience letter ",
+      name: "docField.expLetter",
+      type: "file",
+  },
+  {
+    label: "Resume ",
+      name: "docField.resume",
+      type: "file",
+  }
+
+]
 
 const EmployeeViewPage = () => {
   const params = useParams();
@@ -113,7 +273,7 @@ const EmployeeViewPage = () => {
       </div>
       {selectedItem ? (
         // @ts-ignore
-        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+        <View item={selectedItem} fields={employeeFields} handleEdit={handleEdit} />
       ) : (
         <p>No employee found</p>
       )}
