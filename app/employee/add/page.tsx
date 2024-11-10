@@ -11,7 +11,7 @@ const EmployeeAddPage = () => {
   const router = useRouter();
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
   const [employeeId, setEmployeeId] = useState<string | null>(null);
-  
+
   const basicFields = [
     {
       label: "Name",
@@ -71,12 +71,12 @@ const EmployeeAddPage = () => {
     },
     {
       label: "Gender",
-      name: "basicfield.gender",
+      name: "basicField.gender",
       type: "select",
       options: [
-        { value: "male", label: "Male" },
-        { value: "female", label: "Female" },
-        { value: "other", label: "Other" },
+        { value: "Male", label: "Male" },
+        { value: "Female", label: "Female" },
+        { value: "Other", label: "Other" },
       ],
       required: true,
     },
@@ -149,10 +149,12 @@ const EmployeeAddPage = () => {
       type: "text",
       required: true,
     },
-    { label: "IFSC code", 
-      name: "bankField.ifscCode", 
-      type: "text", 
-      required: true },
+    {
+      label: "IFSC code",
+      name: "bankField.ifscCode",
+      type: "text",
+      required: true,
+    },
   ];
 
   const docFields = [
@@ -231,11 +233,13 @@ const EmployeeAddPage = () => {
     };
     fetchContactData();
   }, [employeeId, reset]);
-  // API call for personal details using PUT
+  // API call for personal details using POST
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
+    console.log("student");
+
     try {
       const response = await fetch("/api/employees", {
-        method: employeeId ? "PUT" : "post",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -245,11 +249,13 @@ const EmployeeAddPage = () => {
         console.log("Employee created:", result);
         setEmployeeId(result.employeeId);
         console.log("Employee ID stored:", result.employeeId);
+        alert("Employee details added successfully");
+        setActiveAccordion(null);
       } else {
-        console.log("Failed to create employee");
+        console.log("Failed to create Employee");
       }
     } catch (error) {
-      console.error("Error creating employee:", error);
+      console.error("Error creating Employee:", error);
     }
   };
 
@@ -368,5 +374,3 @@ const EmployeeAddPage = () => {
 };
 
 export default EmployeeAddPage;
-
-

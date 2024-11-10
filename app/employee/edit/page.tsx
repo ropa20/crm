@@ -69,7 +69,7 @@ const EmployeeEditPageContent = () => {
     },
     {
       label: "Gender",
-      name: "basicfield.gender",
+      name: "basicField.gender",
       type: "select",
       options: [
         { value: "male", label: "Male" },
@@ -145,10 +145,11 @@ const EmployeeEditPageContent = () => {
       type: "text",
       required: true,
     },
-    { label: "IFSC code", 
-      name: "bankField.ifscCode", 
-      type: "text", 
-      required: true 
+    {
+      label: "IFSC code",
+      name: "bankField.ifscCode",
+      type: "text",
+      required: true,
     },
     {
       label: "Aadhar Document ",
@@ -204,8 +205,6 @@ const EmployeeEditPageContent = () => {
       type: "file",
       required: true,
     },
-
-    
   ];
 
   useEffect(() => {
@@ -238,7 +237,7 @@ const EmployeeEditPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/employees");
+        router.push("/employee");
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);

@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({
-      message: "Employee created successfully",
+      message: "employee created successfully",
       employeeId: result.insertedId, // Include the employee ID in the response
     });
   } catch (error) {
@@ -103,18 +103,18 @@ export async function PUT(request: Request) {
 
     const employeesCollection = await getEmployeesCollection();
     const result = await employeesCollection.updateOne(
-      { _id: new (id) },
+      { _id: new ObjectId(id) },
       { $set: updates }
     );
 
     if (result.matchedCount === 0) {
       return NextResponse.json(
-        { error: "No employee found with that ID" },
+        { error: "No client found with that ID" },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({ message: "Employee updated successfully" });
+    return NextResponse.json({ message: "employee updated successfully" });
   } catch (error) {
     console.error("Failed to update employee:", error);
     return NextResponse.json(

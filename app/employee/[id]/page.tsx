@@ -56,163 +56,146 @@ import axios from "axios";
 
 const employeeFields = [
   {
-    label : "Name",
-    name: "basicField.name",
+    label: "Name",
+    value: "basicField.name",
     type: "text",
-   
   },
   {
     label: "Email",
-    name: "basicField.email",
+    value: "basicField.email",
     type: "text",
-
   },
   {
     label: "Mobile",
-    name: "basicField.phoneNumber",
-    type: "text"
+    value: "basicField.phoneNumber",
+    type: "text",
   },
   {
     label: "Job Role",
-    name: "basicField.jobRole",
-    type: "text"
-  }, 
+    value: "basicField.jobRole",
+    type: "text",
+  },
   {
     label: "CTC",
-    name: "basicField.ctc",
-    type: "text"
+    value: "basicField.ctc",
+    type: "text",
   },
   {
     label: "PAN Card Number",
-    name: "basicField.pan",
-    type: "text"
+    value: "basicField.pan",
+    type: "text",
   },
   {
     label: "Aadhar Card Number",
-    name: "basicField.aadhar",
+    value: "basicField.aadhar",
     type: "text",
   },
   {
     label: "Address",
-    name: "basicField.address",
-    type: "textarea"
+    value: "basicField.address",
+    type: "textarea",
   },
   {
     label: "Gender",
-    name: "basicField.gender",
-    type:"select",
-    options: [
-      {value: "male", label: "Male"},
-      {value: "female", label: "Female"},
-      {value: "other", label: "other"},
-
-    ]
+    value: "basicField.gender",
+    type: "text",
   },
   {
     label: "status",
-    name: "basicField.status",
-    type:"select",
-    options: [
-      {value: "ACTIVE", label: "Active"},
-      {value: "INACTIVE", label: "INactive"},
-    ]
+    value: "basicField.status",
+    type: "text",
   },
   {
-    label:"Joining Date",
-    name: "basicField.doj",
-    type: "date"
+    label: "Joining Date",
+    value: "basicField.doj",
+    type: "text",
   },
   {
     label: "Last Working Date (if application)",
-    name: "basicField.lwd",
-    type: "date"
+    value: "basicField.lwd",
+    type: "text",
   },
   {
     label: "Username",
-    name: "basicField.username",
-    type:"text"
+    value: "basicField.username",
+    type: "text",
   },
   {
     label: "Password",
-    name: "basicField.password",
-    type:"text"
+    value: "basicField.password",
+    type: "text",
   },
   {
     label: "Role",
-      name: "basicField.role",
-      type: "select",
-      options: [
-        { value: "ADMIN", label: "admin" },
-        { value: "EMPLOYEE", label: "employee" },
-      ],
+    value: "basicField.role",
+    type: "text",
   },
   {
     label: "Profile picture ",
-    name: "basicField.profilePic",
+    value: "basicField.profilePic",
     type: "file",
   },
   {
     label: "Bank Account name",
-      name: "bankField.bankName",
-      type: "text",
+    value: "bankField.bankName",
+    type: "text",
   },
   {
     label: "Bank Account number",
-      name: "bankField.bankAccountNumber",
-      type: "text",
+    value: "bankField.bankAccountNumber",
+    type: "text",
   },
   {
-    label: "IFSC code", 
-      name: "bankField.ifscCode", 
-      type: "text",
+    label: "IFSC code",
+    value: "bankField.ifscCode",
+    type: "text",
   },
   {
     label: "Aadhar Document ",
-      name: "docField.adharDocument",
-      type: "file",
+    value: "docField.adharDocument",
+    type: "file",
   },
   {
-      label: "PAN Document ",
-      name: "docField.panDocument",
-      type: "file",
+    label: "PAN Document ",
+    value: "docField.panDocument",
+    type: "file",
   },
   {
     label: "10th Marksheet ",
-    name: "docField.tenthMarksheet",
+    value: "docField.tenthMarksheet",
     type: "file",
   },
   {
-      label: "12th Marksheet ",
-      name: "docField.twelvethMarksheet",
-      type: "file",
+    label: "12th Marksheet ",
+    value: "docField.twelvethMarksheet",
+    type: "file",
   },
   {
-      label: "UG Marksheet ",
-      name: "docField.ugMarksheet",
-      type: "file",
+    label: "UG Marksheet ",
+    value: "docField.ugMarksheet",
+    type: "file",
   },
   {
     label: "PG Marksheet ",
-    name: "docField.pgMarksheet",
+    value: "docField.pgMarksheet",
     type: "file",
   },
   {
-      label: "Last Company salary slip ",
-      name: "docField.salarySlip",
-      type: "file",
+    label: "Last Company salary slip ",
+    value: "docField.salarySlip",
+    type: "file",
   },
   {
-      label: "Experience letter ",
-      name: "docField.expLetter",
-      type: "file",
+    label: "Experience letter ",
+    value: "docField.expLetter",
+    type: "file",
   },
   {
     label: "Resume ",
-      name: "docField.resume",
-      type: "file",
-  }
-
-]
+    value: "docField.resume",
+    type: "file",
+  },
+];
 
 const EmployeeViewPage = () => {
   const params = useParams();
@@ -261,19 +244,25 @@ const EmployeeViewPage = () => {
       </button>
       <div className="flex items-center gap-5 pt-5 bg-deepblue text-white px-5 rounded-lg">
         <img
-          src={selectedItem?.profilePic}
-          alt={selectedItem?.name}
+          src={selectedItem?.basicField?.profilePic}
+          alt={selectedItem?.basicField?.name}
           className="w-32 h-32 rounded-full border-4 border-deepblue mb-4"
         />
 
         <div className="">
-          <h2 className="text-2xl font-semibold mb-2">{selectedItem?.name}</h2>
-          <p className="text-gray-300">{selectedItem?.role}</p>
+          <h2 className="text-2xl text-white font-semibold mb-2">
+            {selectedItem?.basicField?.name}
+          </h2>
+          <p className="text-gray-300">{selectedItem?.basicField?.role}</p>
         </div>
       </div>
       {selectedItem ? (
-        // @ts-ignore
-        <View item={selectedItem} fields={employeeFields} handleEdit={handleEdit} />
+        <View
+          item={selectedItem}
+          // @ts-ignore
+          fields={employeeFields}
+          handleEdit={handleEdit}
+        />
       ) : (
         <p>No employee found</p>
       )}

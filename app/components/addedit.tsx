@@ -23,26 +23,6 @@ interface AddEditProps {
   onSubmit: (data: { [key: string]: any }) => void;
 }
 
-// Helper function to get nested values from an object using dot notation
-const getNestedValue = (obj: any, path: string) => {
-  return path.split('.').reduce((acc, part) => acc && acc[part], obj);
-};
-
-// Helper function to set nested values in an object using dot notation
-const setNestedValue = (obj: any, path: string, value: any) => {
-  const keys = path.split('.');
-  let current = obj;
-
-  keys.forEach((key, index) => {
-    if (index === keys.length - 1) {
-      current[key] = value;
-    } else {
-      current[key] = current[key] || {};
-      current = current[key];
-    }
-  });
-};
-
 const AddEdit: React.FC<AddEditProps> = ({
   fields,
   initialData = {},
@@ -64,6 +44,13 @@ const AddEdit: React.FC<AddEditProps> = ({
     }
   }, [initialData, fields]);
 
+  useEffect(() => {
+    if (ReactQuill && document.querySelector(".ql-editor")) {
+      //@ts-ignore
+      document.querySelector(".ql-editor")?.focus();
+    }
+  }, []);
+
   const handleFileUpload = async (
     file: File,
     fieldName: string,
@@ -81,26 +68,32 @@ const AddEdit: React.FC<AddEditProps> = ({
       });
 
       setFieldValue(fieldName, fileURL);
+      /* alert("File URL successfully generated!"); */
     } catch (error) {
       console.error("Error uploading file:", error);
       alert("File upload failed. Please try again.");
     }
   };
 
+  // Reorder fields to keep file inputs at the bottom
+  const orderedFields = [
+    ...fields.filter(
+      (field) => field.type !== "file" && field.type !== "editor"
+    ),
+    ...fields.filter((field) => field.type === "editor"),
+    ...fields.filter((field) => field.type === "file"),
+  ];
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       <Formik
         initialValues={formValues}
         enableReinitialize
-        onSubmit={(values) => {
-          console.log("Submitting:", values);
-          onSubmit(values);
-        }}
+        onSubmit={(values) => onSubmit(values)}
       >
         {({ setFieldValue }) => (
           <Form className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {fields.map((field) => {
+              {orderedFields.map((field) => {
                 if (field.type === "textarea") {
                   return (
                     <div key={field.name} className="flex flex-col">
@@ -150,19 +143,22 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
-
                 if (field.type === "editor") {
                   return (
                     <div key={field.name} className="flex flex-col w-full">
-                      <label className="text-sm font-semibold text-deepblue">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
                         {field.label}
                       </label>
                       <ReactQuill
-                        value={getNestedValue(formValues, field.name) || ""}
+                        value={formValues[field.name] || ""}
                         onChange={(value) => {
-                          const newFormValues = { ...formValues };
-                          setNestedValue(newFormValues, field.name, value);
-                          setFormValues(newFormValues);
+                          setFormValues((prev) => ({
+                            ...prev,
+                            [field.name]: value,
+                          }));
                           setFieldValue(field.name, value);
                         }}
                         modules={{
@@ -199,7 +195,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                           "image",
                         ]}
                         className="border border-gray-300 rounded-lg mt-1 w-full h-64 focus:ring focus:ring-deepblue focus:outline-none"
-                        style={{ minHeight: "400px" }}
+                        style={{ minHeight: "400px" }} // Make editor larger
                       />
                       <ErrorMessage
                         name={field.name}
@@ -209,18 +205,26 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
-
                 if (field.type === "file") {
+                  const getValue = (name: any) => {
+                    // Access the nested field value
+                    const fieldParts = name.split("."); // Split the nested field name into parts
+                    return fieldParts.reduce(
+                      (acc: any, part: any) => acc?.[part],
+                      formValues
+                    ); // Access the nested value
+                  };
+
                   return (
                     <div key={field.name} className="w-full">
                       <label className="block mb-2 text-sm font-semibold text-deepblue">
                         {field.label}
                       </label>
-                      {getNestedValue(formValues, field.name) && (
+                      {getValue(field.name) && (
                         <img
-                          src={getNestedValue(formValues, field.name) || ""}
+                          src={getValue(field.name) || ""}
                           alt={field.label}
-                          className="w-80 h-auto mb-2"
+                          className="w-60 h-auto mb-2"
                         />
                       )}
                       <input
@@ -229,6 +233,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                         onChange={(event) => {
                           const file = event.target.files?.[0];
                           if (file) {
+                            // Handle the file upload and update the nested field
                             handleFileUpload(file, field.name, setFieldValue);
                           }
                         }}
@@ -243,7 +248,6 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
-
                 return (
                   <div key={field.name} className="flex flex-col">
                     <label className="text-sm font-semibold text-deepblue">
@@ -270,7 +274,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                 type="submit"
                 className="bg-deepblue text-white rounded-lg px-8 py-3 font-semibold hover:bg-parrotgreen transition duration-200"
               >
-                Submit
+                {initialData ? "Edit" : "Add"}
               </button>
             </div>
           </Form>
@@ -281,4 +285,3 @@ const AddEdit: React.FC<AddEditProps> = ({
 };
 
 export default AddEdit;
-

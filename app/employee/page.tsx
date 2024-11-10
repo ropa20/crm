@@ -9,11 +9,11 @@ import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import apiRequest from "../api";
 const columns = [
-  { header: "Name", accessor: "name" },
-  { header: "Role", accessor: "jobRole" },
-  { header: "Mobile", accessor: "phoneNumber" },
-  { header: "Email", accessor: "email" },
-  { header: "Gender", accessor: "gender" },
+  { header: "Name", accessor: "basicField.name" },
+  { header: "Role", accessor: "basicField.jobRole" },
+  { header: "Mobile", accessor: "basicField.phoneNumber" },
+  { header: "Email", accessor: "basicField.email" },
+  { header: "Gender", accessor: "basicField.gender" },
 ];
 
 const EmployeePage = () => {
