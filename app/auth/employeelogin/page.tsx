@@ -17,7 +17,7 @@ export default function Auth() {
       .required("Email is required"),
     password: yup
       .string()
-      .min(6, "Password must be at least 6 characters")
+      .min(5, "Password must be at least 5 characters")
       .required("Password is required"),
   });
 
@@ -38,9 +38,10 @@ export default function Auth() {
       if (response.ok) {
         // Assuming the token is sent in the response
         const token = data.token;
-
+        const employeeEmail = data.employeeEmail;
         // You can store the token in localStorage or cookies (based on your use case)
         localStorage.setItem("token", token);
+        localStorage.setItem("employeeEmail", employeeEmail);
 
         // Redirect to the profile page after successful login
         router.push("/profile");

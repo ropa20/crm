@@ -44,7 +44,7 @@ const getNestedValue = (item: Item, accessor: string, type?: string): any => {
 
 const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
   const [currentPage, setCurrentPage] = useState(1); // Track the current page
-  const itemsPerPage = 12; // Number of items per page, you can adjust this value
+  const itemsPerPage = 10; // Number of items per page, you can adjust this value
 
   const reversedData = Array.isArray(data) ? [...data].reverse() : [];
 

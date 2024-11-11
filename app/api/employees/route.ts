@@ -39,6 +39,7 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
+  const email = url.searchParams.get("email");
 
   try {
     const employeesCollection = await getEmployeesCollection();
@@ -61,7 +62,19 @@ export async function GET(request: Request) {
         );
       }
       return NextResponse.json(employee, { status: 200 });
+    } else if (email) {
+      const employee = await employeesCollection.findOne({
+        "basicField.email": email,
+      });
+      if (!employee) {
+        return NextResponse.json(
+          { error: "Employee not found" },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json(employee, { status: 200 });
     } else {
+      // If neither id nor email is provided, return all employees
       const employees = await employeesCollection.find().toArray();
       return NextResponse.json(employees, { status: 200 });
     }
@@ -73,7 +86,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 // PUT API - Update Employee by ID
 export async function PUT(request: Request) {
   const updates = await request.json();
