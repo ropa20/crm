@@ -53,11 +53,11 @@ const Sidebar = () => {
       link: "/offer",
       permission: "offers",
     },
-    { icon: faSuitcase, label: "Jobs", link: "/job", permission: "jobs" },
+    { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job" },
     { icon: faSync, label: "Forex", link: "/forex", permission: "forex" },
     { icon: faBank, label: "Loan", link: "/loan", permission: "loan" },
     { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid" },
-    { icon: faBlog, label: "Blogs", link: "/blog", permission: "blogs" },
+    { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog" },
   ];
 
   useEffect(() => {
