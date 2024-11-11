@@ -1,10 +1,9 @@
-"use client";
 import React, { useEffect, useState } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import axios from "axios";
 import dynamic from "next/dynamic";
 import "react-quill/dist/quill.snow.css";
-
+import Select from "react-select";
 // Dynamically import ReactQuill to avoid SSR issues
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
@@ -78,11 +77,31 @@ const AddEdit: React.FC<AddEditProps> = ({
   // Reorder fields to keep file inputs at the bottom
   const orderedFields = [
     ...fields.filter(
-      (field) => field.type !== "file" && field.type !== "editor"
+      (field) =>
+        field.type !== "file" &&
+        field.type !== "editor" &&
+        field.type !== "multiselect"
     ),
     ...fields.filter((field) => field.type === "editor"),
     ...fields.filter((field) => field.type === "file"),
   ];
+  const getNestedValue = (obj: Record<string, any>, path: string) => {
+    return path.split(".").reduce((acc, key) => acc && acc[key], obj);
+  };
+
+  const setNestedValue = (
+    obj: Record<string, any>,
+    path: string,
+    value: any
+  ) => {
+    const keys = path.split(".");
+    const lastKey = keys.pop()!;
+    const nestedObj = keys.reduce(
+      (acc, part) => (acc[part] = acc[part] || {}),
+      obj
+    );
+    nestedObj[lastKey] = value;
+  };
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       <Formik
@@ -90,7 +109,7 @@ const AddEdit: React.FC<AddEditProps> = ({
         enableReinitialize
         onSubmit={(values) => onSubmit(values)}
       >
-        {({ setFieldValue }) => (
+        {({ setFieldValue, values }) => (
           <Form className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {orderedFields.map((field) => {
@@ -269,14 +288,89 @@ const AddEdit: React.FC<AddEditProps> = ({
                 );
               })}
             </div>
-            <div className="flex justify-center">
-              <button
-                type="submit"
-                className="bg-deepblue text-white rounded-lg px-8 py-3 font-semibold hover:bg-parrotgreen transition duration-200"
-              >
-                {initialData ? "Edit" : "Add"}
-              </button>
+            {/* Move multiselect field outside of the grid */}
+
+            <div className="">
+              {fields
+                .filter((field) => field.type === "multiselect") // Filtering by multiselect type
+                .map((field) => {
+                  const fieldName = field.name;
+                  const selectedValues =
+                    getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
+
+                  return (
+                    <div key={fieldName}>
+                      <label className="text-sm font-semibold text-deepblue p-b py-4">
+                        {field.label}
+                      </label>
+                      <div className="flex gap-5 my-5">
+                        {field.options?.map((option) => {
+                          const isSelected = selectedValues.includes(
+                            option.value
+                          );
+
+                          return (
+                            <div
+                              key={option.value}
+                              className="flex items-center"
+                            >
+                              <input
+                                type="checkbox"
+                                name={fieldName}
+                                value={option.value}
+                                className="mr-1"
+                                onChange={(
+                                  e: React.ChangeEvent<HTMLInputElement>
+                                ) => {
+                                  const updatedSelectedValues = new Set<string>(
+                                    //@ts-ignore
+                                    selectedValues
+                                  ); // Create a Set to avoid duplicates
+                                  if (e.target.checked) {
+                                    updatedSelectedValues.add(option.value); // Add the selected value
+                                  } else {
+                                    updatedSelectedValues.delete(option.value); // Remove the unselected value
+                                  }
+
+                                  // Update Formik values (ensure it's set to the correct nested field)
+                                  setNestedValue(
+                                    values,
+                                    fieldName,
+                                    Array.from(updatedSelectedValues)
+                                  ); // Set the nested value
+                                  setFieldValue(
+                                    fieldName,
+                                    Array.from(updatedSelectedValues)
+                                  ); // Update Formik field value
+                                }}
+                                checked={isSelected} // Ensure the checkbox is checked based on selected values
+                              />
+                              <label
+                                htmlFor={option.value}
+                                className="text-sm text-gray-700"
+                              >
+                                {option.label}
+                              </label>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <ErrorMessage
+                        name={fieldName}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                })}
             </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 hover:bg-deepblue-dark focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
+            >
+              Submit
+            </button>
           </Form>
         )}
       </Formik>

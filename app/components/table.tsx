@@ -17,9 +17,6 @@ interface TableProps {
   columns: Column[];
   actions?: (item: Item) => React.ReactNode; // To allow custom action buttons
 }
-
-// Helper function to get nested values and format dates
-// Helper function to get nested values and format dates
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
   const value = accessor.split(".").reduce((acc, key) => acc && acc[key], item);
 
@@ -93,7 +90,7 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
           {paginatedData.map((item, index) => (
             <tr key={item.id} className="border-b">
               {/* Serial Number Cell */}
-              <td className="py-2 px-4">{startIndex + index + 1}</td>
+              <td className="py-2 px-4">{startIndex + index + 1}.</td>
               {columns.map((col) => (
                 <td key={col.accessor} className="py-2 px-4">
                   {getNestedValue(item, col.accessor, col.type)}

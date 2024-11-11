@@ -71,6 +71,11 @@ const employeeFields = [
     type: "text",
   },
   {
+    label: "Permissions",
+    value: "basicField.permissions",
+    type: "array",
+  },
+  {
     label: "Job Role",
     value: "basicField.jobRole",
     type: "text",

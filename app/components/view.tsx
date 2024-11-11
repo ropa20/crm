@@ -11,7 +11,7 @@ import {
 interface Field {
   label: string;
   value: string; // Should match the field name in `item`, e.g., "basic.name"
-  type?: "text" | "number" | "file" | "select" | "boolean";
+  type?: "text" | "number" | "file" | "select" | "boolean" | "array";
 }
 
 interface ViewProps {
@@ -87,8 +87,14 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                       />
                     )}
                   </p>
+                ) : field.type === "array" ? (
+                  <p className="text-deepblue">
+                    {Array.isArray(fieldValue)
+                      ? fieldValue.join(", ") // Join the array values with commas
+                      : "N/A"}
+                  </p>
                 ) : (
-                  <p className="text-deepblue">{fieldValue || "N/A"}</p> // Display "N/A" if fieldValue is empty
+                  <p className="text-deepblue">{fieldValue || "N/A"}</p>
                 )}
               </div>
             );
