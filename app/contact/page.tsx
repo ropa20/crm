@@ -9,19 +9,22 @@ import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 
 const columns = [
-  { header: "Name", accessor: "name" },
-  { header: "Mobile", accessor: "phoneNumber" },
-  { header: "Email", accessor: "email" },
-  { header: "Action", accessor: "action" },
+  { header: "Name", accessor: "name", type: "text" },
+  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  { header: "Email", accessor: "email", type: "text" },
+  { header: "Date/Time", accessor: "createdAt", type: "dateTime" },
+  { header: "Action", accessor: "action", type: "text" },
 ];
 
 const ContactPage = () => {
   const router = useRouter();
   const [contacts, setContacts] = useState<any[]>([]);
+  const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
+  const [filterDate, setFilterDate] = useState<string>("");
 
   const fetchContacts = async () => {
     setLoading(true);
@@ -29,6 +32,7 @@ const ContactPage = () => {
     try {
       const response = await axios.get("/api/contact");
       setContacts(response.data);
+      setFilteredContacts(response.data); // Initialize with all contacts
     } catch (err) {
       setError("Failed to load contacts.");
     } finally {
@@ -39,6 +43,25 @@ const ContactPage = () => {
   useEffect(() => {
     fetchContacts();
   }, []);
+
+  useEffect(() => {
+    if (filterDate) {
+      const filtered = contacts.filter((contact) => {
+        // Ensure createdAt is a valid date before proceeding
+        const isValidDate =
+          contact.createdAt && !isNaN(new Date(contact.createdAt).getTime());
+        if (!isValidDate) return false;
+
+        const contactDate = new Date(contact.createdAt)
+          .toISOString()
+          .split("T")[0];
+        return contactDate === filterDate;
+      });
+      setFilteredContacts(filtered);
+    } else {
+      setFilteredContacts(contacts); // Show all contacts if no filter is applied
+    }
+  }, [filterDate, contacts]);
 
   const handleView = (item: any) => {
     router.push(`/contact/${item._id}`);
@@ -94,9 +117,26 @@ const ContactPage = () => {
           </Link>
         </div>
       </div>
-      <div className="my-20 px-2">
-        <Table data={contacts} columns={columns} actions={renderActions} />
+
+      {/* Filter by Date */}
+      <div className="flex justify-start mt-5 px-4">
+        <input
+          type="date"
+          value={filterDate}
+          onChange={(e) => setFilterDate(e.target.value)}
+          className="px-4 py-2 border rounded-md"
+        />
       </div>
+
+      <div className="my-10 px-2">
+        <Table
+          data={filteredContacts}
+          //@ts-ignore
+          columns={columns}
+          actions={renderActions}
+        />
+      </div>
+
       {/* Delete Modal */}
       <DeleteModal
         show={showModal}

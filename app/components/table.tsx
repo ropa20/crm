@@ -9,6 +9,7 @@ interface Item {
 interface Column {
   header: string;
   accessor: string; // Key of the data item, can be a nested path like 'user.name'
+  type?: "text" | "date" | "dateTime"; // New types for date and dateTime
 }
 
 interface TableProps {
@@ -17,9 +18,31 @@ interface TableProps {
   actions?: (item: Item) => React.ReactNode; // To allow custom action buttons
 }
 
-// Helper function to get nested values
-const getNestedValue = (item: Item, accessor: string): any => {
-  return accessor.split(".").reduce((acc, key) => acc && acc[key], item);
+// Helper function to get nested values and format dates
+// Helper function to get nested values and format dates
+const getNestedValue = (item: Item, accessor: string, type?: string): any => {
+  const value = accessor.split(".").reduce((acc, key) => acc && acc[key], item);
+
+  if ((type === "date" || type === "dateTime") && typeof value === "string") {
+    const dateObj = new Date(value);
+
+    if (isNaN(dateObj.getTime())) {
+      return "-"; // Return a placeholder if the date is invalid
+    }
+
+    if (type === "date") {
+      return dateObj.toISOString().split("T")[0]; // Format as YYYY-MM-DD
+    } else if (type === "dateTime") {
+      const date = dateObj.toISOString().split("T")[0];
+      let hours = dateObj.getUTCHours();
+      const minutes = dateObj.getUTCMinutes().toString().padStart(2, "0");
+      const period = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12; // Convert to 12-hour format and handle midnight as 12
+      return `${date}, ${hours}:${minutes} ${period}`; // Format as YYYY-MM-DD, HH:mm AM/PM
+    }
+  }
+
+  return value ?? "-";
 };
 
 const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
@@ -56,6 +79,8 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
       <table className="min-w-full bg-white border-collapse">
         <thead>
           <tr className="text-left border-b text-deepblue">
+            {/* Serial Number Header */}
+            <th className="py-2 px-4">Sl No.</th>
             {columns.map((col) => (
               <th key={col.accessor} className="py-2 px-4">
                 {col.header}
@@ -65,11 +90,13 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
           </tr>
         </thead>
         <tbody>
-          {paginatedData.map((item) => (
+          {paginatedData.map((item, index) => (
             <tr key={item.id} className="border-b">
+              {/* Serial Number Cell */}
+              <td className="py-2 px-4">{startIndex + index + 1}</td>
               {columns.map((col) => (
                 <td key={col.accessor} className="py-2 px-4">
-                  {getNestedValue(item, col.accessor) ?? "-"}
+                  {getNestedValue(item, col.accessor, col.type)}
                 </td>
               ))}
               {actions && (
@@ -81,33 +108,35 @@ const Table: React.FC<TableProps> = ({ data, columns, actions }) => {
       </table>
 
       {/* Pagination Controls */}
-      <div className="flex justify-between items-center mt-4">
-        <button
-          onClick={goToPreviousPage}
-          disabled={currentPage === 1}
-          className={`px-4 py-2 bg-deepblue text-white rounded-md ${
-            currentPage === 1
-              ? "opacity-50 cursor-not-allowed"
-              : "hover:bg-parrotgreen"
-          }`}
-        >
-          Previous
-        </button>
-        <span>
-          Page {currentPage} of {totalPages}
-        </span>
-        <button
-          onClick={goToNextPage}
-          disabled={currentPage === totalPages}
-          className={`px-4 py-2 bg-deepblue text-white rounded-md ${
-            currentPage === totalPages
-              ? "opacity-50 cursor-not-allowed"
-              : "hover:bg-parrotgreen"
-          }`}
-        >
-          Next
-        </button>
-      </div>
+      {data?.length > 10 && (
+        <div className="flex justify-between items-center mt-4">
+          <button
+            onClick={goToPreviousPage}
+            disabled={currentPage === 1}
+            className={`px-4 py-2 bg-deepblue text-white rounded-md ${
+              currentPage === 1
+                ? "opacity-50 cursor-not-allowed"
+                : "hover:bg-parrotgreen"
+            }`}
+          >
+            Previous
+          </button>
+          <span>
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            onClick={goToNextPage}
+            disabled={currentPage === totalPages}
+            className={`px-4 py-2 bg-deepblue text-white rounded-md ${
+              currentPage === totalPages
+                ? "opacity-50 cursor-not-allowed"
+                : "hover:bg-parrotgreen"
+            }`}
+          >
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 };

@@ -25,6 +25,7 @@ export async function POST(request: Request) {
       phoneNumber,
       type: "general", // Default value
       action,
+      createdAt: new Date(),
     });
 
     return NextResponse.json({
