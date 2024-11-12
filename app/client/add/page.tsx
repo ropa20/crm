@@ -3,6 +3,9 @@ import AddEdit from "@/app/components/addedit";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import AddEditClient from "@/app/components/addeditClient";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { contacts } from "@/app/utils/validation.utils";
 
 const ClientAddPage = () => {
   const router = useRouter();
@@ -421,6 +424,15 @@ const ClientAddPage = () => {
     },
   ];
 
+  // Setup react-hook-form with Yup validation
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: yupResolver(contacts), // Use the Yup schema
+  });
   // API call for personal details using PUT
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     console.log("student");
