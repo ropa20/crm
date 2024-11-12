@@ -6,20 +6,17 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan, faStore } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
+import StatusModal from "../components/statusModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Email", accessor: "email", type: "text" },
   { header: "Created At", accessor: "createdAt", type: "dateTime" },
-  { header: "Status", accessor: "action", type: "text" },
+  { header: "Status", accessor: "action", type: "status" },
 ];
 const options = [
-  {
-    value: "FREE COUNSELLING",
-    label: "BOOK FREE COUNSELLING",
-    url: "contact",
-  },
+  { value: "FREE COUNSELLING", label: "BOOK FREE COUNSELLING", url: "contact" },
   { value: "EXPERT", label: "TALK TO EXPERT", url: "checkout" },
   { value: "VISIT", label: "VISIT US", url: "visit" },
   { value: "CONTACT", label: "CONTACT US", url: "contact" },
@@ -27,92 +24,90 @@ const options = [
 
 const EnquiryPage = () => {
   const router = useRouter();
-  const [enquirys, setEnquirys] = useState<any[]>([]);
-  const [filteredEnquirys, setFilteredEnquirys] = useState<any[]>([]);
+  const [enquiries, setEnquiries] = useState<any[]>([]);
+  const [filteredEnquiries, setFilteredEnquiries] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [filterDate, setFilterDate] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<any>({
-    value: "FREE COUNSELLING",
-    label: "BOOK FREE COUNSELLING",
-    url: "contact",
-  }); // Default tab
+  const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
 
-  const fetchEnquirys = async (tab: any) => {
+  const [filterDate, setFilterDate] = useState<string>("");
+  const [activeTab, setActiveTab] = useState<any>(options[0]);
+
+  const fetchEnquiries = async (tab: any) => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(`/api/${tab.url}`);
       let data = response.data;
-      // Only apply filtering if URL is shared by multiple tabs
       if (tab.url === "contact") {
-        // Replace "shared-url" with the actual shared URL string
-        switch (tab.value) {
-          case "FREE COUNSELLING":
-            data = data.filter(
-              (enquiry: any) => enquiry.flag === "FREE COUNSELLING"
-            );
-            break;
-          case "CONTACT":
-            data = data.filter((enquiry: any) => enquiry.flag === "CONTACT");
-            break;
-          default:
-            break;
-        }
+        data = data.filter((enquiry: any) => enquiry.flag === tab.value);
       }
-
-      setEnquirys(data);
-      setFilteredEnquirys(data);
+      setEnquiries(data);
+      setFilteredEnquiries(data);
     } catch (err) {
-      setError("Failed to load enquirys.");
+      setError("Failed to load enquiries.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchEnquirys(activeTab);
+    fetchEnquiries(activeTab);
   }, [activeTab]);
 
   useEffect(() => {
     if (filterDate) {
-      const filtered = enquirys.filter((enquiry) => {
-        const isValidDate =
-          enquiry.createdAt && !isNaN(new Date(enquiry.createdAt).getTime());
-        if (!isValidDate) return false;
-
+      const filtered = enquiries.filter((enquiry) => {
         const enquiryDate = new Date(enquiry.createdAt)
           .toISOString()
           .split("T")[0];
         return enquiryDate === filterDate;
       });
-      setFilteredEnquirys(filtered);
+      setFilteredEnquiries(filtered);
     } else {
-      setFilteredEnquirys(enquirys); // Show all enquirys if no filter is applied
+      setFilteredEnquiries(enquiries);
     }
-  }, [filterDate, enquirys]);
+  }, [filterDate, enquiries]);
 
   const handleView = (item: any) => {
     router.push(`/${activeTab.url}/${item._id}`);
   };
 
   const handleDelete = async () => {
-    console.log(selectedItem);
-
     if (selectedItem) {
       try {
         await axios.delete(`/api/${activeTab.url}?id=${selectedItem._id}`);
-        setEnquirys((prevEnquirys) =>
-          prevEnquirys.filter((enquiry) => enquiry._id !== selectedItem._id)
+        setEnquiries((prevEnquiries) =>
+          prevEnquiries.filter((enquiry) => enquiry._id !== selectedItem._id)
         );
         setShowModal(false);
       } catch (error) {
         console.error("Error deleting enquiry:", error);
         setError("Failed to delete enquiry.");
       } finally {
-        await fetchEnquirys(activeTab);
+        await fetchEnquiries(activeTab);
+      }
+    }
+  };
+
+  const handleStatus = async (status: string) => {
+    console.log("status", status);
+
+    if (selectedItem) {
+      const payload = { ...selectedItem, action: status }; // Set status from the argument
+      try {
+        const response = await axios.put(
+          `/api/${activeTab.url}?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchEnquiries(activeTab); // Refresh the list after successful update
+          setShowStatusModal(false); // Close the modal
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
       }
     }
   };
@@ -120,6 +115,13 @@ const EnquiryPage = () => {
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
+  };
+
+  const openStatusModal = (item: any) => {
+    console.log(item);
+
+    setSelectedItem(item);
+    setShowStatusModal(true);
   };
 
   const renderActions = (item: any) => (
@@ -134,21 +136,17 @@ const EnquiryPage = () => {
   );
 
   if (loading) {
-    return <div>Loading enquirys...</div>;
+    return <div>Loading enquiries...</div>;
+  }
+
+  if (error) {
+    return <div>{error}</div>;
   }
 
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Enquirys</div>
-        {/* <div className="flex items-center w-full justify-end pr-4">
-          <Link
-            href={`/enquiry/add`}
-            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
-          >
-            + Add Enquiry
-          </Link>
-        </div> */}
+        <div className="text-3xl text-deepblue">Enquiries</div>
       </div>
       <div className="flex justify-start mt-5 px-4">
         <input
@@ -158,8 +156,6 @@ const EnquiryPage = () => {
           className="px-4 py-2 border rounded-md"
         />
       </div>
-
-      {/* Tabs */}
       <div className="flex space-x-4 mt-5 px-4 gap-5">
         {options.map((tab) => (
           <div
@@ -180,22 +176,25 @@ const EnquiryPage = () => {
           </div>
         ))}
       </div>
-
-      {/* Filter by Date */}
       <div className="my-10 px-2">
         <Table
-          data={filteredEnquirys}
+          data={filteredEnquiries}
           //@ts-ignore
           columns={columns}
           actions={renderActions}
+          onStatusChangeClick={openStatusModal}
         />
       </div>
-
-      {/* Delete Modal */}
       <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
+      />
+      <StatusModal
+        show={showStatusModal}
+        onClose={() => setShowStatusModal(false)}
+        //@ts-ignore
+        onStatusChange={handleStatus}
       />
     </div>
   );
