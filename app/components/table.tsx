@@ -15,7 +15,7 @@ interface TableProps {
   data: Item[];
   columns: Column[];
   actions?: (item: Item) => React.ReactNode;
-  onStatusChangeClick: (item: Item) => void; // Added prop to handle the modal trigger
+  onStatusChangeClick?: (item: Item) => void; // Added prop to handle the modal trigger
 }
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
@@ -99,7 +99,7 @@ const Table: React.FC<TableProps> = ({
               <td className="py-2 px-4">{startIndex + index + 1}.</td>
               {columns.map((col) => (
                 <td key={col.accessor} className="py-2 px-4">
-                  {col.type === "status" ? (
+                  {col.type === "status" && onStatusChangeClick ? (
                     <button
                       className={`px-4 py-2 rounded-md text-deepblue ${
                         getNestedValue(item, col.accessor, col.type) === "-"
