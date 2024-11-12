@@ -42,6 +42,17 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Job Location",
+      name: "basicField.jobLocation",
+      type: "select",
+      placeholder: "Job Location",
+      options: [
+        { value: "BIHAR", label: "BIHAR" },
+        { value: "DEHRADUN", label: "DEHRADUN" },
+      ],
+      required: true,
+    },
+    {
       label: "CTC",
       name: "basicField.ctc",
       type: "text",
@@ -289,6 +300,8 @@ const EmployeeAddPage = () => {
       });
       if (response.ok) {
         console.log("Bank form updated successfully");
+        alert("Bank form updated successfully");
+        setActiveAccordion(null);
       } else {
         console.log("Failed to update bank form");
       }
@@ -308,6 +321,8 @@ const EmployeeAddPage = () => {
       });
       if (response.ok) {
         console.log("Documents form updated successfully");
+        alert("Documents form updated successfully");
+        setActiveAccordion(null);
       } else {
         console.log("Failed to update documents form");
       }

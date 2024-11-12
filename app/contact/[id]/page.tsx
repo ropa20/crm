@@ -53,11 +53,6 @@ const ContactViewPage = () => {
     }
   }, [id]);
 
-  const handleEdit = (item: any) => {
-    setSelectedItem(item);
-    router.push(`/contact/add?id=${item._id}`);
-  };
-
   if (loading) {
     return <p>Loading contact data...</p>;
   }
@@ -73,11 +68,7 @@ const ContactViewPage = () => {
         Back
       </button>
       {selectedItem ? (
-        <View
-          item={selectedItem}
-          fields={contactFields}
-          handleEdit={handleEdit}
-        />
+        <View item={selectedItem} fields={contactFields} />
       ) : (
         <p>No contact found</p>
       )}

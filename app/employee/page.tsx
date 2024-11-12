@@ -5,9 +5,10 @@ import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faEye, faTrashCan, faHome } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import apiRequest from "../api";
+
 const columns = [
   { header: "Name", accessor: "basicField.name" },
   { header: "Role", accessor: "basicField.jobRole" },
@@ -15,24 +16,26 @@ const columns = [
   { header: "Email", accessor: "basicField.email" },
   { header: "Gender", accessor: "basicField.gender" },
 ];
-
+const options = [
+  { value: "BIHAR", label: "BIHAR" },
+  { value: "DEHRADUN", label: "DEHRADUN" },
+];
 const EmployeePage = () => {
   const router = useRouter();
   const [employees, setEmployees] = useState<any[]>([]);
+  const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<string>("BIHAR"); // Default tab
 
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        // const response = await apiRequest("/api/employees", "GET");
         const response = await axios.get("/api/employees");
-        console.log("employees", response.data);
-
         setEmployees(response.data);
+        filterEmployeesByTab(response.data, activeTab); // Initial filtering
         setLoading(false);
       } catch (error: any) {
         setError(error.message);
@@ -42,6 +45,17 @@ const EmployeePage = () => {
 
     fetchEmployees();
   }, []);
+
+  useEffect(() => {
+    filterEmployeesByTab(employees, activeTab); // Filter on tab change
+  }, [activeTab, employees]);
+
+  const filterEmployeesByTab = (allEmployees: any[], location: any) => {
+    const filtered = allEmployees.filter(
+      (employee) => employee.basicField.jobLocation === location
+    );
+    setFilteredEmployees(filtered);
+  };
 
   const handleView = (item: any) => {
     setSelectedItem(item);
@@ -76,7 +90,6 @@ const EmployeePage = () => {
     </>
   );
 
-  // Loading state
   if (loading) {
     return <div>Loading employees...</div>;
   }
@@ -94,8 +107,40 @@ const EmployeePage = () => {
           </Link>
         </div>
       </div>
-      <div className="my-20 px-2">
-        <Table data={employees} columns={columns} actions={renderActions} />
+
+      {/* Tabs */}
+      <div className="flex space-x-4 mt-20 px-4 gap-5">
+        {options.map((location) => (
+          <div
+            key={location.value}
+            onClick={() => setActiveTab(location.value)}
+            className={`cursor-pointer px-3 pr-6 py-3 rounded-lg shadow-md transition-colors duration-200 ${
+              activeTab === location.value
+                ? "bg-deepblue text-white border border-deepblue"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+            }`}
+          >
+            <div className="flex items-center justify-start gap-2">
+              {/* Icon */}
+              <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                <FontAwesomeIcon icon={faHome} className="text-deepblue" />
+              </div>
+
+              {/* Tab Label */}
+              <div className="text-sm font-semibold text-center">
+                {location.value}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="my-8 px-2">
+        <Table
+          data={filteredEmployees}
+          columns={columns}
+          actions={renderActions}
+        />
       </div>
 
       {/* Delete Modal */}

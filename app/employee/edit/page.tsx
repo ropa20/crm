@@ -59,6 +59,17 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
+      label: "Job Location",
+      name: "basicField.jobLocation",
+      type: "select",
+      placeholder: "Job Location",
+      options: [
+        { value: "BIHAR", label: "BIHAR" },
+        { value: "DEHRADUN", label: "DEHRADUN" },
+      ],
+      required: true,
+    },
+    {
       label: "CTC",
       name: "basicField.ctc",
       type: "text",

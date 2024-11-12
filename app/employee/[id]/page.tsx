@@ -81,6 +81,11 @@ const employeeFields = [
     type: "text",
   },
   {
+    label: "Job Location",
+    value: "basicField.jobLocation",
+    type: "text",
+  },
+  {
     label: "CTC",
     value: "basicField.ctc",
     type: "text",

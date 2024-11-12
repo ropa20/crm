@@ -28,14 +28,19 @@ const getNestedValue = (item: Item, accessor: string, type?: string): any => {
     }
 
     if (type === "date") {
-      return dateObj.toISOString().split("T")[0]; // Format as YYYY-MM-DD
+      const day = String(dateObj.getDate()).padStart(2, "0");
+      const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const year = dateObj.getFullYear();
+      return `${day}-${month}-${year}`; // Format as DD-MM-YYYY
     } else if (type === "dateTime") {
-      const date = dateObj.toISOString().split("T")[0];
+      const day = String(dateObj.getDate()).padStart(2, "0");
+      const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const year = dateObj.getFullYear();
       let hours = dateObj.getUTCHours();
       const minutes = dateObj.getUTCMinutes().toString().padStart(2, "0");
       const period = hours >= 12 ? "PM" : "AM";
       hours = hours % 12 || 12; // Convert to 12-hour format and handle midnight as 12
-      return `${date}, ${hours}:${minutes} ${period}`; // Format as YYYY-MM-DD, HH:mm AM/PM
+      return `${day}-${month}-${year}, ${hours}:${minutes} ${period}`; // Format as DD-MM-YYYY, HH:mm AM/PM
     }
   }
 

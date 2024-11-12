@@ -53,11 +53,6 @@ const CheckoutViewPage = () => {
     }
   }, [id]);
 
-  const handleEdit = (item: any) => {
-    setSelectedItem(item);
-    router.push(`/checkout/add?id=${item._id}`);
-  };
-
   if (loading) {
     return <p>Loading contact data...</p>;
   }
@@ -73,11 +68,7 @@ const CheckoutViewPage = () => {
         Back
       </button>
       {selectedItem ? (
-        <View
-          item={selectedItem}
-          fields={checkoutFields}
-          handleEdit={handleEdit}
-        />
+        <View item={selectedItem} fields={checkoutFields} />
       ) : (
         <p>No checkout found</p>
       )}

@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan, faStore } from "@fortawesome/free-solid-svg-icons";
@@ -13,7 +12,7 @@ const columns = [
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Email", accessor: "email", type: "text" },
   { header: "Created At", accessor: "createdAt", type: "dateTime" },
-  { header: "Action", accessor: "action", type: "text" },
+  { header: "Status", accessor: "action", type: "text" },
 ];
 const options = [
   {
@@ -47,8 +46,6 @@ const EnquiryPage = () => {
     try {
       const response = await axios.get(`/api/${tab.url}`);
       let data = response.data;
-      console.log(data);
-
       // Only apply filtering if URL is shared by multiple tabs
       if (tab.url === "contact") {
         // Replace "shared-url" with the actual shared URL string
