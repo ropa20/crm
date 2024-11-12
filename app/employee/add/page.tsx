@@ -134,6 +134,7 @@ const EmployeeAddPage = () => {
       type: "multiselect",
       options: [
         { value: "employee", label: "Employees" },
+        { value: "enquiry", label: "Enquiries" },
         { value: "client", label: "Clients" },
         { value: "contact", label: "Contacts" },
         { value: "visit", label: "Visit Us" },

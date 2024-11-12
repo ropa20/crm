@@ -40,13 +40,14 @@ const Sidebar = () => {
       permission: "employee",
     },
     { icon: faStore, label: "Clients", link: "/client", permission: "client" },
-    {
-      icon: faPhone,
-      label: "Contacts",
-      link: "/contact",
-      permission: "contact",
-    },
-    { icon: faUser, label: "Visit Us", link: "/visit", permission: "visit" },
+    // {
+    //   icon: faPhone,
+    //   label: "Contacts",
+    //   link: "/contact",
+    //   permission: "contact",
+    // },
+    // { icon: faUser, label: "Visit Us", link: "/visit", permission: "visit" },
+    { icon: faUser, label: "Enquiry", link: "/enquiry", permission: "visit" },
     {
       icon: faFaceLaughBeam,
       label: "Offers",

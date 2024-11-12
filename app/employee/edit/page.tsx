@@ -39,6 +39,7 @@ const EmployeeEditPageContent = () => {
       options: [
         { value: "employee", label: "Employees" },
         { value: "client", label: "Clients" },
+        { value: "enquiry", label: "Enquiries" },
         { value: "contact", label: "Contacts" },
         { value: "visit", label: "Visit Us" },
         { value: "offer", label: "Offers" },

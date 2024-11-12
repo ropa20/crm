@@ -1,4 +1,4 @@
-"use client"; 
+"use client";
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -91,7 +91,7 @@ const ContactAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/contact"); // Redirect after successful submission
+        router.push("/enquiry"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -117,7 +117,6 @@ const ContactAddPageContent = () => {
         fields={contactFields}
         initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
-        
       />
     </div>
   );
