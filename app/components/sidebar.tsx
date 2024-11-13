@@ -40,14 +40,13 @@ const Sidebar = () => {
       permission: "employee",
     },
     { icon: faStore, label: "Clients", link: "/client", permission: "client" },
-    // {
-    //   icon: faPhone,
-    //   label: "Contacts",
-    //   link: "/contact",
-    //   permission: "contact",
-    // },
-    // { icon: faUser, label: "Visit Us", link: "/visit", permission: "visit" },
-    { icon: faUser, label: "Enquiry", link: "/enquiry", permission: "visit" },
+    {
+      icon: faPhone,
+      label: "Database",
+      link: "/database",
+      permission: "visit",
+    },
+    { icon: faUser, label: "Enquiry", link: "/enquiry", permission: "enquiry" },
     {
       icon: faFaceLaughBeam,
       label: "Offers",
@@ -82,8 +81,6 @@ const Sidebar = () => {
         );
 
         const userPermissions = response.data?.basicField?.permissions || [];
-        console.log(userPermissions.includes("client"));
-
         setPermissions(userPermissions);
       } catch (error) {
         console.error("Error fetching employee details:", error);
@@ -94,14 +91,13 @@ const Sidebar = () => {
     fetchEmployeeDetails();
   }, [router]);
 
-  // Handle Logout function
   const handleLogout = () => {
     localStorage.removeItem("token");
     router.push("/auth");
   };
 
   return (
-    <div className="h-screen p-4 absolute bg-white w-[20%] flex flex-col">
+    <div className="h-screen p-0 lg:p-4 absolute bg-white w-[20%] flex flex-col">
       <div className="flex justify-center cursor-pointer pb-4">
         <img
           src={"https://europassimmigration.s3.amazonaws.com/europass.logo.png"}
@@ -111,13 +107,12 @@ const Sidebar = () => {
       </div>
       <div className="flex-grow">
         {adminNavigations.map((nav) => {
-          // Check if the permission exists for the current user or if the nav item is always visible
           const hasPermission =
             nav.permission === "profile" ||
             nav.permission === "dashboard" ||
             permissions.includes(nav.permission);
 
-          if (!hasPermission) return null; // Skip rendering if no permission
+          if (!hasPermission) return null;
 
           return (
             <div
@@ -130,12 +125,15 @@ const Sidebar = () => {
             >
               <Link
                 href={nav.link}
-                className="flex items-center w-11/12 h-16 px-8"
+                className="flex items-center w-11/12 h-16 lg:px-8 px-4"
               >
                 <div className="pr-5 flex">
-                  <FontAwesomeIcon icon={nav.icon} />
+                  <FontAwesomeIcon icon={nav.icon} className="text-xl" />
                 </div>
-                <div className="text-m font-semibold">{nav.label}</div>
+                {/* Show label text only on medium screens and above */}
+                <div className="text-m font-semibold hidden md:block">
+                  {nav.label}
+                </div>
               </Link>
             </div>
           );
@@ -146,11 +144,12 @@ const Sidebar = () => {
         onClick={handleLogout}
         className="my-1 rounded-lg cursor-pointer text-gray-600 hover:bg-deepblue hover:text-white mt-auto"
       >
-        <div className="flex items-center w-11/12 h-16 pl-8">
+        <div className="flex items-center w-11/12 h-16 pl-2">
           <div className="pr-5 flex">
-            <FontAwesomeIcon icon={faSignOut} />
+            <FontAwesomeIcon icon={faSignOut} className="text-xl" />
           </div>
-          <span className="text-lg font-semibold">Logout</span>
+          {/* Show label text only on medium screens and above */}
+          <span className="text-lg font-semibold hidden md:block">Logout</span>
         </div>
       </div>
     </div>

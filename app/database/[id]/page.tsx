@@ -1,0 +1,205 @@
+"use client";
+import { useEffect, useState } from "react";
+import axios from "axios";
+import Papa from "papaparse"; // CSV parsing library
+import * as XLSX from "xlsx"; // XLSX parsing library
+import Table from "../../components/table";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import DeleteModal from "../../components/deletemodel";
+import StatusModal from "../../components/statusModal";
+
+const columns = [
+  { header: "Name", accessor: "name", type: "text" },
+  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  { header: "Email", accessor: "email", type: "text" },
+  { header: "State", accessor: "state", type: "text" },
+  { header: "Date", accessor: "date", type: "text" },
+  { header: "Time", accessor: "time", type: "text" },
+  { header: "Status", accessor: "status", type: "status" },
+];
+
+const DatabasePage = () => {
+  const router = useRouter();
+  const [contacts, setContacts] = useState<any[]>([]);
+  const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [showModal, setShowModal] = useState<boolean>(false);
+  const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
+
+  const fetchDatabase = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get("/api/database/student-database");
+      setContacts(response.data);
+      setFilteredContacts(response.data);
+    } catch (err) {
+      setError("Failed to load student database.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDatabase();
+  }, []);
+
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(
+          `/api/database/student-database?id=${selectedItem._id}`
+        );
+        setContacts((prevContacts) =>
+          prevContacts.filter((contact) => contact._id !== selectedItem._id)
+        );
+        setShowModal(false);
+      } catch (error) {
+        console.error("Error deleting student data:", error);
+        setError("Failed to delete student data.");
+      } finally {
+        await fetchDatabase();
+      }
+    }
+  };
+
+  const handleStatus = async (status: string) => {
+    if (selectedItem) {
+      const payload = { ...selectedItem, status: status };
+      try {
+        const response = await axios.put(
+          `/api/databse/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchDatabase();
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+
+  const openDeleteModal = (item: any) => {
+    setSelectedItem(item);
+    setShowModal(true);
+  };
+
+  const openStatusModal = (item: any) => {
+    setSelectedItem(item);
+    setShowStatusModal(true);
+  };
+
+  const renderActions = (item: any) => (
+    <>
+      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
+        <FontAwesomeIcon icon={faTrashCan} />
+      </button>
+      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
+        <FontAwesomeIcon icon={faPhone} />
+      </button>
+    </>
+  );
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Check if the file is a CSV or Excel file
+      if (file.name.endsWith(".csv")) {
+        Papa.parse(file, {
+          header: true,
+          complete: (results: any) => {
+            const importedData = results.data;
+            importContacts(importedData);
+          },
+          error: (error: any) => {
+            console.error("Error parsing CSV file:", error);
+          },
+        });
+      } else if (file.name.endsWith(".xlsx")) {
+        const reader = new FileReader();
+        reader.onload = (event: any) => {
+          const data = event.target.result;
+          const workbook = XLSX.read(data, { type: "binary" });
+
+          // Assuming you want to parse the first sheet
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const sheetData = XLSX.utils.sheet_to_json(sheet);
+
+          importContacts(sheetData);
+        };
+        reader.readAsBinaryString(file);
+      }
+    }
+  };
+
+  const importContacts = async (data: any[]) => {
+    try {
+      // Send the array directly without the "data" key
+      await axios.post("/api/student-database/import", data);
+      fetchDatabase(); // Refresh data after import
+    } catch (error) {
+      console.error("Error importing contacts:", error);
+    }
+  };
+
+  if (loading) {
+    return <div>Loading contacts...</div>;
+  }
+
+  return (
+    <div className="container">
+      <button
+        className="text-blue-500 underline hover:text-deepblue"
+        onClick={() => router.back()}
+      >
+        Back
+      </button>
+      <div className="flex items-center justify-between px-4 mt-10">
+        <div className="lg:text-3xl text-deepblue">Student Database</div>
+        <div className="flex items-center w-full justify-end pr-4">
+          <label className="ml-4 bg-deepblue text-white p-2 lg:px-6 lg:py-4 rounded-xl hover:bg-parrotgreen cursor-pointer">
+            + Import
+            <input
+              type="file"
+              accept=".csv,.xlsx"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </label>
+        </div>
+      </div>
+
+      <div className="my-10 px-2">
+        <Table
+          data={filteredContacts}
+          //@ts-ignore
+          columns={columns}
+          actions={renderActions}
+          onStatusChangeClick={openStatusModal}
+        />
+      </div>
+
+      {/* Delete Modal */}
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      />
+      <StatusModal
+        show={showStatusModal}
+        onClose={() => setShowStatusModal(false)}
+        //@ts-ignore
+        onStatusChange={handleStatus}
+      />
+    </div>
+  );
+};
+
+export default DatabasePage;

@@ -80,28 +80,40 @@ const Table: React.FC<TableProps> = ({
   };
 
   return (
-    <div className="mx-auto p-4">
+    <div className="mx-auto lg:p-2 overflow-x-auto">
       <table className="min-w-full bg-white border-collapse">
         <thead>
           <tr className="text-left border-b text-deepblue">
-            <th className="py-2 px-4">Sl No.</th>
+            <th className="py-2 px-2 sm:px-4 text-sm sm:text-base">Sl No.</th>
             {columns.map((col) => (
-              <th key={col.accessor} className="py-2 px-4">
+              <th
+                key={col.accessor}
+                className="py-2 px-2 sm:px-4 text-sm sm:text-base"
+              >
                 {col.header}
               </th>
             ))}
-            {actions && <th className="py-2 px-4">Actions</th>}
+            {actions && (
+              <th className="py-2 px-2 sm:px-4 text-sm sm:text-base">
+                Actions
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
           {paginatedData.map((item, index) => (
             <tr key={item.id} className="border-b">
-              <td className="py-2 px-4">{startIndex + index + 1}.</td>
+              <td className="py-2 px-2 sm:px-4 text-sm sm:text-base">
+                {startIndex + index + 1}.
+              </td>
               {columns.map((col) => (
-                <td key={col.accessor} className="py-2 px-4">
+                <td
+                  key={col.accessor}
+                  className="py-2 px-2 sm:px-4 text-sm sm:text-base"
+                >
                   {col.type === "status" && onStatusChangeClick ? (
                     <button
-                      className={`px-4 py-2 rounded-md text-deepblue ${
+                      className={`px-2 sm:px-4 py-1 sm:py-2 rounded-md text-deepblue text-xs sm:text-base ${
                         getNestedValue(item, col.accessor, col.type) === "-"
                           ? "bg-gray-300 text-gray-700" // Grey button for "UPDATE"
                           : getNestedValue(item, col.accessor, col.type) ===
@@ -127,7 +139,9 @@ const Table: React.FC<TableProps> = ({
                 </td>
               ))}
               {actions && (
-                <td className="py-2 px-4 flex space-x-4">{actions(item)}</td>
+                <td className="py-2 px-2 sm:px-4 flex flex-row sm:flex-row sm:space-x-4 text-xs sm:text-base items-center">
+                  {actions(item)}
+                </td>
               )}
             </tr>
           ))}
@@ -135,11 +149,11 @@ const Table: React.FC<TableProps> = ({
       </table>
 
       {data?.length > 10 && (
-        <div className="flex justify-between items-center mt-4">
+        <div className="flex flex-row sm:flex-row justify-between items-center mt-2 lg:mt-4 space-y-2 sm:space-y-0">
           <button
             onClick={goToPreviousPage}
             disabled={currentPage === 1}
-            className={`px-4 py-2 bg-deepblue text-white rounded-md ${
+            className={`px-4 py-2 bg-deepblue text-white rounded-md text-sm sm:text-base ${
               currentPage === 1
                 ? "opacity-50 cursor-not-allowed"
                 : "hover:bg-parrotgreen"
@@ -147,13 +161,13 @@ const Table: React.FC<TableProps> = ({
           >
             Previous
           </button>
-          <span>
+          <span className="text-sm sm:text-base">
             Page {currentPage} of {totalPages}
           </span>
           <button
             onClick={goToNextPage}
             disabled={currentPage === totalPages}
-            className={`px-4 py-2 bg-deepblue text-white rounded-md ${
+            className={`px-4 py-2 bg-deepblue text-white rounded-md text-sm sm:text-base ${
               currentPage === totalPages
                 ? "opacity-50 cursor-not-allowed"
                 : "hover:bg-parrotgreen"
