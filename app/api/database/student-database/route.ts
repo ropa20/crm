@@ -77,6 +77,12 @@ export async function PUT(request: Request) {
       time: string;
       status: string;
     }> = {};
+    if (name) updates.name = name;
+    if (email) updates.email = email;
+    if (phoneNumber) updates.phoneNumber = phoneNumber;
+    if (state) updates.state = state;
+    if (date) updates.date = date;
+    if (time) updates.time = time;
     if (status) updates.status = status;
 
     if (Object.keys(updates).length === 0) {

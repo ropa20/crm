@@ -5,7 +5,7 @@ import Papa from "papaparse"; // CSV parsing library
 import * as XLSX from "xlsx"; // XLSX parsing library
 import Table from "../../components/table";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
@@ -23,6 +23,8 @@ const columns = [
 
 const DatabasePage = () => {
   const router = useRouter();
+  const params = useParams();
+  const { id } = params;
   const [contacts, setContacts] = useState<any[]>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -95,14 +97,20 @@ const DatabasePage = () => {
     setSelectedItem(item);
     setShowStatusModal(true);
   };
+  const handleView = (item: any) => {
+    router.push(`/database/${id}/${item._id}`);
+  };
 
   const renderActions = (item: any) => (
     <>
       <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
-        <FontAwesomeIcon icon={faTrashCan} />
+        <FontAwesomeIcon icon={faPhone} />
+      </button>
+      <button className="h-5 w-5" onClick={() => handleView(item)}>
+        <FontAwesomeIcon icon={faEye} />
       </button>
       <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
-        <FontAwesomeIcon icon={faPhone} />
+        <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
   );
@@ -142,7 +150,7 @@ const DatabasePage = () => {
   const importContacts = async (data: any[]) => {
     try {
       // Send the array directly without the "data" key
-      await axios.post("/api/student-database/import", data);
+      await axios.post("/api/database/student-database/import", data);
       fetchDatabase(); // Refresh data after import
     } catch (error) {
       console.error("Error importing contacts:", error);
