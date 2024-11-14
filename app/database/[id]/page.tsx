@@ -4,12 +4,12 @@ import axios from "axios";
 import Papa from "papaparse"; // CSV parsing library
 import * as XLSX from "xlsx"; // XLSX parsing library
 import Table from "../../components/table";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import StatusModal from "../../components/statusModal";
+import CallModal from "@/app/components/callModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -34,6 +34,7 @@ const DatabasePage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
+  const [showCallModal, setShowCallModal] = useState<boolean>(false);
 
   const fetchStudentDatabasebyDatabaseId = async () => {
     setLoading(true);
@@ -93,6 +94,15 @@ const DatabasePage = () => {
       }
     }
   };
+  const handleCalling = async () => {
+    if (selectedItem) {
+      // Replace this with your own calling logic (e.g., integration with an API or dialer)
+      const phoneNumber = selectedItem.phoneNumber;
+      console.log("Dialing:", phoneNumber);
+      // Example: open a phone dialer (only works for devices with phone capabilities)
+      window.open(`tel:${phoneNumber}`);
+    }
+  };
 
   const handleStatus = async (status: string) => {
     if (selectedItem) {
@@ -121,13 +131,17 @@ const DatabasePage = () => {
     setSelectedItem(item);
     setShowStatusModal(true);
   };
+  const openCallModal = (item: any) => {
+    setSelectedItem(item);
+    setShowCallModal(true);
+  };
   const handleView = (item: any) => {
     router.push(`/database/${id}/${item._id}`);
   };
 
   const renderActions = (item: any) => (
     <>
-      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
+      <button className="h-4 w-4" onClick={() => openCallModal(item)}>
         <FontAwesomeIcon icon={faPhone} />
       </button>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -229,6 +243,12 @@ const DatabasePage = () => {
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
+      />
+      <CallModal
+        show={showCallModal}
+        onClose={() => setShowCallModal(false)}
+        onCall={handleCalling}
+        phoneNumber={selectedItem?.phoneNumber}
       />
     </div>
   );
