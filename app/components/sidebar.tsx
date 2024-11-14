@@ -103,7 +103,7 @@ const Sidebar = () => {
   };
 
   return (
-    <div className="h-screen p-0 lg:p-4 absolute bg-white w-[20%] flex flex-col">
+    <div className="h-screen p-0 lg:p-4 absolute bg-white md:w-[20%] w-[12%] flex flex-col">
       <div className="flex justify-center cursor-pointer pb-4 hidden md:block">
         <img
           src={"https://europassimmigration.s3.amazonaws.com/europass.logo.png"}
