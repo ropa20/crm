@@ -97,11 +97,11 @@ const EmployeePage = () => {
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Employees</div>
-        <div className="flex items-center w-full justify-end pr-4">
+        <div className="md:text-3xl text-lg text-deepblue">Employees</div>
+        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
           <Link
             href={`/employee/add`}
-            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+            className="ml-2 md:ml-4 bg-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
           >
             + Add Employee
           </Link>
@@ -109,12 +109,12 @@ const EmployeePage = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-4 mt-20 px-4 gap-5">
+      <div className="flex space-x-4 md:mt-20 mt-10 px-4 md:gap-5">
         {options.map((location) => (
           <div
             key={location.value}
             onClick={() => setActiveTab(location.value)}
-            className={`cursor-pointer px-3 pr-6 py-3 rounded-lg shadow-md transition-colors duration-200 ${
+            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
                 ? "bg-deepblue text-white border border-deepblue"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
@@ -127,7 +127,7 @@ const EmployeePage = () => {
               </div>
 
               {/* Tab Label */}
-              <div className="text-sm font-semibold text-center">
+              <div className="lg:text-sm text-[10px] font-semibold text-center">
                 {location.value}
               </div>
             </div>

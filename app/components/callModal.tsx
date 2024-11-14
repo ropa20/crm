@@ -19,10 +19,10 @@ const CallModal: React.FC<CallModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-96">
-        <h2 className="text-lg font-semibold text-center mb-4">
+      <div className="bg-white rounded-lg md:p-6 p-2 w-96">
+        <h2 className="md:text-lg font-semibold text-center md:mb-4">
           Do you want to call {contact?.name} ?
-          <div className="text-3xl mt-2">{contact?.phoneNumber}</div>
+          <div className="md:text-2xl mt-2">{contact?.phoneNumber}</div>
         </h2>
         <div className="flex justify-between">
           <button

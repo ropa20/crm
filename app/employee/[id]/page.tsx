@@ -252,18 +252,20 @@ const EmployeeViewPage = () => {
       >
         Back
       </button>
-      <div className="flex items-center gap-5 pt-5 bg-deepblue text-white px-5 rounded-lg">
+      <div className="flex items-center lg:gap-5 gap-1 pt-5 bg-deepblue text-white px-5 rounded-lg pb-4">
         <img
           src={selectedItem?.basicField?.profilePic}
           alt={selectedItem?.basicField?.name}
-          className="w-32 h-32 rounded-full border-4 border-deepblue mb-4"
+          className="lg:w-32 lg:h-32 w-14 h-14 rounded-full border-4 border-deepblue"
         />
 
         <div className="">
-          <h2 className="text-2xl text-white font-semibold mb-2">
+          <h2 className="lg:text-2xl text-white font-semibold mb-2">
             {selectedItem?.basicField?.name}
           </h2>
-          <p className="text-gray-300">{selectedItem?.basicField?.role}</p>
+          <p className="text-gray-300 lg:text-lg text-[10px]">
+            {selectedItem?.basicField?.role}
+          </p>
         </div>
       </div>
       {selectedItem ? (

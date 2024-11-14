@@ -96,10 +96,12 @@ const DatabasePage = () => {
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Student Database</div>
-        <div className="flex items-center w-full justify-end pr-4">
+        <div className="md:text-3xl text-lg text-deepblue">
+          Student Database
+        </div>
+        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
           <button
-            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+            className="ml-2 md:ml-4 bg-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
             onClick={() => setShowDatabaseModal(true)}
           >
             + Add Database

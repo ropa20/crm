@@ -63,18 +63,18 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 mb-6">
+      <div className="grid md:grid-cols-3 grid-cols-1 gap-2 md:mb-6">
         {fields
           .filter((field) => field.type !== "file")
           .map((field, index) => {
             const fieldValue = getNestedObjectValue(item, field.value);
             return (
-              <div className="flex flex-col my-2" key={index}>
-                <label className="text-gray-400 font-medium my-2">
+              <div className="flex flex-col md:my-2" key={index}>
+                <label className="text-gray-400 md:font-medium font-[10px] md:my-2 my-1">
                   {field.label}
                 </label>
                 {field.type === "boolean" ? (
-                  <p className="text-deepblue">
+                  <p className="text-deepblue md:font-medium font:">
                     {fieldValue ? (
                       <FontAwesomeIcon
                         icon={faCheck}
@@ -88,20 +88,22 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                     )}
                   </p>
                 ) : field.type === "array" ? (
-                  <p className="text-deepblue">
+                  <p className="text-deepblue md:font-medium font-xs">
                     {Array.isArray(fieldValue)
                       ? fieldValue.join(", ") // Join the array values with commas
                       : "N/A"}
                   </p>
                 ) : (
-                  <p className="text-deepblue">{fieldValue || "N/A"}</p>
+                  <p className="text-deepblue md:font-medium font-[10px]">
+                    {fieldValue || "N/A"}
+                  </p>
                 )}
               </div>
             );
           })}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 mt-6">
+      <div className="grid md:grid-cols-3 grid-cols-1 gap-2 mt-6">
         {fields
           .filter((field) => field.type === "file")
           .map((field, index) => {
@@ -109,7 +111,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
             return (
               fileUrl?.length > 0 && (
                 <div className="flex flex-col my-2" key={index}>
-                  <label className="text-gray-400 font-medium my-2">
+                  <label className="text-gray-400 md:font-medium font-sm my-2">
                     {field.label}
                   </label>
                   <img

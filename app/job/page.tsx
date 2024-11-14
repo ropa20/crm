@@ -62,7 +62,7 @@ const JobPage = () => {
   const router = useRouter();
 
   const [selectedItem, setSelectedItem] = useState<any>(null);
-   
+
   const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
   const handleView = (item: any) => {
     console.log(item);
@@ -98,36 +98,42 @@ const JobPage = () => {
     </>
   );
 
- 
-
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Jobs</div>
-        <div className="flex items-center w-full justify-end pr-4">
+        <div className="md:text-3xl text-lg text-deepblue">Jobs</div>
+        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
           <Link
             href={`/job/add`}
-            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+            className="ml-2 md:ml-4 bg-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
           >
             + Add Job
           </Link>
         </div>
       </div>
-      <div className="my-20 px-2">
+      <div className="md:my-20 my-10 px-2">
         <Table data={data} columns={columns} actions={renderActions} />
       </div>
-    {/* Delete Modal */}
-    <DeleteModal
+      {/* Delete Modal */}
+      <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
-      /> 
+      />
     </div>
   );
 };
 
 export default JobPage;
-function setJob(arg0: { id: number; title: string; company: string; location: string; salary: string; action: string; }[]) {
+function setJob(
+  arg0: {
+    id: number;
+    title: string;
+    company: string;
+    location: string;
+    salary: string;
+    action: string;
+  }[]
+) {
   throw new Error("Function not implemented.");
 }
-

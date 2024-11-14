@@ -16,7 +16,7 @@ const columns = [
   { header: "Status", accessor: "action", type: "status" },
 ];
 const options = [
-  { value: "FREE COUNSELLING", label: "BOOK FREE COUNSELLING", url: "contact" },
+  { value: "FREE COUNSELLING", label: "FREE COUNSELLING", url: "contact" },
   { value: "EXPERT", label: "TALK TO EXPERT", url: "checkout" },
   { value: "VISIT", label: "VISIT US", url: "visit" },
   { value: "CONTACT", label: "CONTACT US", url: "contact" },
@@ -146,36 +146,39 @@ const EnquiryPage = () => {
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Enquiries</div>
+        <div className="md:text-3xl text-lg text-deepblue">Enquiries</div>
       </div>
-      <div className="flex justify-start mt-5 px-4">
+      <div className="flex justify-start mt-5 md:px-4 px-2">
         <input
           type="date"
           value={filterDate}
           onChange={(e) => setFilterDate(e.target.value)}
-          className="px-4 py-2 border rounded-md"
+          className="md:px-4 md:py-2 p-2 border rounded-md"
         />
       </div>
-      <div className="flex space-x-4 mt-5 px-4 gap-5">
+      <div className="flex overflow-x-auto space-x-4 mt-5 px-2 md:px-4 gap-3 md:gap-5 scrollbar-hide">
         {options.map((tab) => (
           <div
             key={tab.value}
             onClick={() => setActiveTab(tab)}
-            className={`my-1 rounded-lg cursor-pointer text-gray-600 w-[200px] p-2 ${
+            className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
               activeTab.label === tab.label
                 ? "bg-deepblue text-white"
                 : "bg-gray-200"
             }`}
           >
-            <div className="flex gap-2 items-center w-11/12 h-16 px-2">
-              <div className="flex border border-white rounded-full p-5">
+            <div className="flex gap-2 items-center px-2">
+              <div className="flex border border-white rounded-full p-2 md:p-5">
                 <FontAwesomeIcon icon={faStore} />
               </div>
-              <div className="text-sm font-semibold">{tab.label}</div>
+              <div className="text-xs md:text-sm font-semibold">
+                {tab.label}
+              </div>
             </div>
           </div>
         ))}
       </div>
+
       <div className="my-10 px-2">
         <Table
           data={filteredEnquiries}

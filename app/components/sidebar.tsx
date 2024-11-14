@@ -47,7 +47,12 @@ const Sidebar = () => {
       link: "/database",
       permission: "visit",
     },
-    { icon: faUser, label: "Enquiry", link: "/enquiry", permission: "enquiry" },
+    {
+      icon: faPhone,
+      label: "Enquiry",
+      link: "/enquiry",
+      permission: "enquiry",
+    },
     {
       icon: faFaceLaughBeam,
       label: "Offers",
@@ -99,7 +104,7 @@ const Sidebar = () => {
 
   return (
     <div className="h-screen p-0 lg:p-4 absolute bg-white w-[20%] flex flex-col">
-      <div className="flex justify-center cursor-pointer pb-4">
+      <div className="flex justify-center cursor-pointer pb-4 hidden md:block">
         <img
           src={"https://europassimmigration.s3.amazonaws.com/europass.logo.png"}
           className="app_logo_image my-4"
@@ -126,9 +131,9 @@ const Sidebar = () => {
             >
               <Link
                 href={nav.link}
-                className="flex items-center w-11/12 h-16 lg:px-8 px-4"
+                className="flex items-center md:justify-start justify-center h-16 lg:px-8 px-4"
               >
-                <div className="pr-5 flex">
+                <div className="md:pr-5 flex">
                   <FontAwesomeIcon icon={nav.icon} className="text-xl" />
                 </div>
                 {/* Show label text only on medium screens and above */}
@@ -145,7 +150,7 @@ const Sidebar = () => {
         onClick={handleLogout}
         className="my-1 rounded-lg cursor-pointer text-gray-600 hover:bg-deepblue hover:text-white mt-auto"
       >
-        <div className="flex items-center w-11/12 h-16 pl-2">
+        <div className="flex items-center h-16 pl-2">
           <div className="pr-5 flex">
             <FontAwesomeIcon icon={faSignOut} className="text-xl" />
           </div>

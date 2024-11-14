@@ -303,7 +303,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                       <label className="text-sm font-semibold text-deepblue p-b py-4">
                         {field.label}
                       </label>
-                      <div className="flex gap-5 my-5">
+                      <div className="flex flex-col md:flex-row gap-5 my-5">
                         {field.options?.map((option) => {
                           const isSelected = selectedValues.includes(
                             option.value

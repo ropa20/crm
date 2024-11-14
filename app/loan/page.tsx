@@ -77,17 +77,17 @@ const LoanPage = () => {
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Loan Enquiries</div>
-        <div className="flex items-center w-full justify-end pr-4">
+        <div className="md:text-3xl text-lg text-deepblue">Loan Enquiries</div>
+        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
           <Link
             href={`/loan/add`}
-            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+            className="ml-2 md:ml-4 bg-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
           >
             + Add Loan Enquiries
           </Link>
         </div>
       </div>
-      <div className="my-20 px-2">
+      <div className="md:my-20 my-10 px-2">
         <Table data={data} columns={columns} actions={renderActions} />
       </div>
       {/* Delete Modal */}
