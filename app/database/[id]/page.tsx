@@ -248,7 +248,7 @@ const DatabasePage = () => {
         show={showCallModal}
         onClose={() => setShowCallModal(false)}
         onCall={handleCalling}
-        phoneNumber={selectedItem?.phoneNumber}
+        contact={selectedItem}
       />
     </div>
   );

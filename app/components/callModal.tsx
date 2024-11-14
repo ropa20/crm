@@ -6,14 +6,14 @@ interface CallModalProps {
   show: boolean;
   onClose: () => void;
   onCall: () => void;
-  phoneNumber: string;
+  contact: any;
 }
 
 const CallModal: React.FC<CallModalProps> = ({
   show,
   onClose,
   onCall,
-  phoneNumber,
+  contact,
 }) => {
   if (!show) return null;
 
@@ -21,18 +21,18 @@ const CallModal: React.FC<CallModalProps> = ({
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 w-96">
         <h2 className="text-lg font-semibold text-center mb-4">
-          Call this number?
-          <div className="text-3xl mt-2">{phoneNumber}</div>
+          Do you want to call {contact?.name} ?
+          <div className="text-3xl mt-2">{contact?.phoneNumber}</div>
         </h2>
         <div className="flex justify-between">
           <button
-            className="bg-indigo-900 text-white py-2 px-4 rounded-lg"
+            className="bg-bloodred text-white py-2 px-4 rounded-lg"
             onClick={onClose}
           >
             <FontAwesomeIcon icon={faTimes} />
           </button>
           <button
-            className="bg-gray-200 text-gray-700 py-2 px-4 rounded-full"
+            className="bg-parrotgreen text-deepblue py-3 px-4 rounded-full"
             onClick={onCall}
           >
             <FontAwesomeIcon icon={faPhone} />
