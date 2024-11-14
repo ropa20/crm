@@ -8,6 +8,17 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("student-database");
 
+    // Extract the contact ID from the request URL if provided
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "Missing 'id' parameter." },
+        { status: 400 }
+      );
+    }
+
     const students = await request.json();
 
     // Basic validation to check if students data is an array and contains required fields
@@ -18,18 +29,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Validate each student object to ensure required fields are present
-    // for (const student of students) {
-    //   if (!student.name || !student.email || !student.phoneNumber) {
-    //     return NextResponse.json(
-    //       { error: "Each student must have a name, email, and phone number." },
-    //       { status: 400 }
-    //     );
-    //   }
-    // }
+    // Iterate through the students array and add the databaseId field to each student
+    const updatedStudents = students.map((student) => ({
+      ...student,
+      databaseId: id, // Add the 'databaseId' field with the value of the id from the URL params
+    }));
 
     // Insert multiple documents in bulk
-    const result = await collection.insertMany(students);
+    const result = await collection.insertMany(updatedStudents);
 
     return NextResponse.json({
       message: "Data imported successfully",

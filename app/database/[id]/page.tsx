@@ -25,21 +25,25 @@ const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
+
   const [contacts, setContacts] = useState<any[]>([]);
-  const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
+  const [database, setDatabase] = useState<any>([]);
+
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
 
-  const fetchDatabase = async () => {
+  const fetchStudentDatabasebyDatabaseId = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/database/student-database");
-      setContacts(response.data);
-      setFilteredContacts(response.data);
+      const response = await axios.get(
+        `/api/database/student-database?databaseId=${id}`
+      );
+      setContacts(response?.data);
+      console.log(response?.data);
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
@@ -48,8 +52,28 @@ const DatabasePage = () => {
   };
 
   useEffect(() => {
-    fetchDatabase();
+    fetchStudentDatabasebyDatabaseId();
   }, []);
+
+  const fetchDatabase = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get(`/api/database?id=${id}`);
+      setDatabase(response?.data);
+      console.log("database", response?.data);
+    } catch (err) {
+      setError("Failed to load student database.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (id) {
+      fetchDatabase();
+    }
+  }, [id]);
 
   const handleDelete = async () => {
     if (selectedItem) {
@@ -65,7 +89,7 @@ const DatabasePage = () => {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchDatabase();
+        await fetchStudentDatabasebyDatabaseId();
       }
     }
   };
@@ -75,11 +99,11 @@ const DatabasePage = () => {
       const payload = { ...selectedItem, status: status };
       try {
         const response = await axios.put(
-          `/api/databse/student-database?id=${selectedItem._id}`,
+          `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
-          fetchDatabase();
+          fetchStudentDatabasebyDatabaseId();
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -149,9 +173,9 @@ const DatabasePage = () => {
 
   const importContacts = async (data: any[]) => {
     try {
-      // Send the array directly without the "data" key
-      await axios.post("/api/database/student-database/import", data);
-      fetchDatabase(); // Refresh data after import
+      // Send the array with the id in the request
+      await axios.post(`/api/database/student-database/import?id=${id}`, data);
+      fetchStudentDatabasebyDatabaseId(); // Refresh data after import
     } catch (error) {
       console.error("Error importing contacts:", error);
     }
@@ -170,7 +194,7 @@ const DatabasePage = () => {
         Back
       </button>
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="lg:text-3xl text-deepblue">Student Database</div>
+        <div className="lg:text-3xl text-deepblue">{database?.name}</div>
         <div className="flex items-center w-full justify-end pr-4">
           <label className="ml-4 bg-deepblue text-white p-2 lg:px-6 lg:py-4 rounded-xl hover:bg-parrotgreen cursor-pointer">
             + Import
@@ -186,7 +210,7 @@ const DatabasePage = () => {
 
       <div className="my-10 px-2">
         <Table
-          data={filteredContacts}
+          data={contacts}
           //@ts-ignore
           columns={columns}
           actions={renderActions}

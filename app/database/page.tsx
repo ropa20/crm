@@ -8,7 +8,10 @@ import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import DatabaseModal from "../components/databaseModal";
 
-const columns = [{ header: "Name", accessor: "name", type: "text" }];
+const columns = [
+  { header: "Name", accessor: "name", type: "text" },
+  { header: "Created At", accessor: "createdAt", type: "dateTime" },
+];
 
 const DatabasePage = () => {
   const router = useRouter();

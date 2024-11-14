@@ -9,10 +9,12 @@ export async function GET(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("student-database");
 
-    // Extract the student ID from the request URL if provided
+    // Extract the query parameters from the request URL
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
+    const databaseId = url.searchParams.get("databaseId");
 
+    // Fetch student by ID if it's provided
     if (id) {
       // Validate if the id is a valid ObjectId before querying the database
       if (!ObjectId.isValid(id)) {
@@ -22,7 +24,6 @@ export async function GET(request: Request) {
         );
       }
 
-      // Fetch a single student by ID
       const student = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!student) {
@@ -33,8 +34,23 @@ export async function GET(request: Request) {
       }
 
       return NextResponse.json(student);
-    } else {
-      // Fetch all students if no ID is provided
+    }
+    // Fetch all students by databaseId if it's provided
+    else if (databaseId) {
+      // Assuming "databaseId" is a field in the collection
+      const students = await collection.find({ databaseId }).toArray();
+
+      if (students.length === 0) {
+        return NextResponse.json(
+          { error: "No students found with that databaseId" },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json(students);
+    }
+    // Fetch all students if neither id nor databaseId is provided
+    else {
       const students = await collection.find({}).toArray();
       return NextResponse.json(students);
     }

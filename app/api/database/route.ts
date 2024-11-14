@@ -9,12 +9,10 @@ export async function GET(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("database");
 
-    // Extract the student ID from the request URL if provided
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
 
     if (id) {
-      // Validate if the id is a valid ObjectId before querying the database
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -22,7 +20,6 @@ export async function GET(request: Request) {
         );
       }
 
-      // Fetch a single student by ID
       const student = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!student) {
@@ -32,11 +29,10 @@ export async function GET(request: Request) {
         );
       }
 
-      return NextResponse.json(student);
+      return NextResponse.json(student, { status: 200 });
     } else {
-      // Fetch all students if no ID is provided
       const students = await collection.find({}).toArray();
-      return NextResponse.json(students);
+      return NextResponse.json(students, { status: 200 });
     }
   } catch (e) {
     console.error(e);
@@ -46,6 +42,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 // Handle POST requests to CREATE a new database
 export async function POST(request: Request) {
   try {
@@ -55,18 +52,26 @@ export async function POST(request: Request) {
 
     const { name } = await request.json();
 
-    // Basic validation
     if (!name) {
       return NextResponse.json({ error: "Name is required." }, { status: 400 });
     }
+
+    const now = new Date();
+    const createdAt = new Date(
+      now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
+    ); // Use native JS for timezone handling
     const result = await collection.insertOne({
       name,
+      createdAt,
     });
 
-    return NextResponse.json({
-      message: "Database saved successfully",
-      result,
-    });
+    return NextResponse.json(
+      {
+        message: "Database saved successfully",
+        result,
+      },
+      { status: 201 }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(
@@ -75,14 +80,14 @@ export async function POST(request: Request) {
     );
   }
 }
+
 // Handle DELETE requests to delete a database record by ID
 export async function DELETE(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database");
+    const collection = db.collection("database");
 
-    // Extract the student ID from the request URL
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
 
@@ -93,7 +98,6 @@ export async function DELETE(request: Request) {
       );
     }
 
-    // Perform the deletion
     const result = await collection.deleteOne({ _id: new ObjectId(id) });
 
     if (result.deletedCount === 0) {
@@ -103,9 +107,12 @@ export async function DELETE(request: Request) {
       );
     }
 
-    return NextResponse.json({
-      message: "Student record deleted successfully",
-    });
+    return NextResponse.json(
+      {
+        message: "Student record deleted successfully",
+      },
+      { status: 200 }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(
