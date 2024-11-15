@@ -324,7 +324,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           </div>
                         ))}
 
-                      <div className="flex flex-col mt-2">
+                      <div className="flex flex-col mt-5">
                         <label className="text-sm font-semibold text-deepblue">
                           UG Provisional degree
                         </label>
@@ -350,7 +350,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="text-red-500 text-xs mt-1"
                         />
                       </div>
-                      <div className="flex flex-col mt-2">
+                      <div className="flex flex-col mt-5">
                         <label className="text-sm font-semibold text-deepblue">
                           UG Complete degree
                         </label>
@@ -376,7 +376,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="text-red-500 text-xs mt-1"
                         />
                       </div>
-                      <div className="flex flex-col mt-2">
+                      <div className="flex flex-col mt-5">
                         <label className="text-sm font-semibold text-deepblue">
                           UG Transcript
                         </label>
