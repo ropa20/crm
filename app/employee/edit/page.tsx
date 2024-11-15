@@ -234,6 +234,48 @@ const EmployeeEditPageContent = () => {
       type: "file",
       required: true,
     },
+    {
+      label: "Europass Email address",
+      name: "companyField.email",
+      type: "text",
+      required: true,
+    },
+    {
+      label: "Europass Contract",
+      name: "companyField.contract",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Offer letter",
+      name: "companyField.offerLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass ID",
+      name: "companyField.idCard",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Relieving letter",
+      name: "companyField.relievingLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Experience letter",
+      name: "companyField.expLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Salary slip",
+      name: "companyField.salarySlip",
+      type: "file",
+      required: true,
+    },
   ];
 
   useEffect(() => {

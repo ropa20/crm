@@ -117,7 +117,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                   <img
                     src={fileUrl}
                     alt={field.label}
-                    className="w-full h-auto mb-2"
+                    className="w-full md:h-[250px] h-[250px] mb-2"
                   />
                   <button
                     onClick={() => handleDownload(fileUrl, field.label)}

@@ -5,55 +5,6 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 
-/* const fields = [
-  // Basic fields
-  { label: "Email", value: "personalInfo.email", type: "email" },
-  { label: "Mobile", value: "personalInfo.phoneNumber", type: "text" },
-  { label: "Job Role", value: "personalInfo.jobRole", type: "text" },
-  { label: "CTC", value: "personalInfo.ctc", type: "text" },
-  { label: "Joining date", value: "personalInfo.doj", type: "date" },
-  { label: "Status", value: "personalInfo.status", type: "string" },
-  {
-    label: "Last Working Date(if applicable)",
-    value: "personalInfo.lwd",
-    type: "date",
-  },
-  { label: "PAN Card Number", value: "personalInfo.pan", type: "text" },
-  { label: "Aadhar Card Number", value: "personalInfo.aadhar", type: "text" },
-  { label: "Address", value: "personalInfo.address", type: "textarea" },
-  { label: "Gender", value: "personalInfo.gender", type: "select" },
-  { label: "Username", value: "personalInfo.username", type: "text" },
-  { label: "Password", value: "personalInfo.password", type: "password" },
-
-  // Bank fields
-  { label: "Bank Account Name", value: "bankInfo.bankName", type: "text" },
-  {
-    label: "Bank Account Number",
-    value: "bankInfo.bankAccountNumber",
-    type: "text",
-  },
-  { label: "IFSC Code", value: "bankInfo.ifscCode", type: "text" },
-
-  // Document fields
-  { label: "Aadhar Document", value: "documents.adharDocument", type: "file" },
-  { label: "PAN Document", value: "documents.panDocument", type: "file" },
-  { label: "10th Marksheet", value: "documents.tenthMarksheet", type: "file" },
-  {
-    label: "12th Marksheet",
-    value: "documents.twelvethMarksheet",
-    type: "file",
-  },
-  { label: "UG Marksheet", value: "documents.ugMarksheet", type: "file" },
-  { label: "PG Marksheet", value: "documents.pgMarksheet", type: "file" },
-  {
-    label: "Last Company Salary Slip",
-    value: "documents.salarySlip",
-    type: "file",
-  },
-  { label: "Experience Letter", value: "documents.expLetter", type: "file" },
-  { label: "Resume", value: "documents.resume", type: "file" },
-]; */
-
 const employeeFields = [
   {
     label: "Name",
@@ -203,6 +154,41 @@ const employeeFields = [
   {
     label: "Resume ",
     value: "docField.resume",
+    type: "file",
+  },
+  {
+    label: "Europass Email address",
+    value: "companyField.email",
+    type: "text",
+  },
+  {
+    label: "Europass Contract",
+    value: "companyField.contract",
+    type: "file",
+  },
+  {
+    label: "Europass Offer letter",
+    value: "companyField.offerLetter",
+    type: "file",
+  },
+  {
+    label: "Europass ID",
+    value: "companyField.idCard",
+    type: "file",
+  },
+  {
+    label: "Europass Relieving letter",
+    value: "companyField.relievingLetter",
+    type: "file",
+  },
+  {
+    label: "Europass Experience letter",
+    value: "companyField.expLetter",
+    type: "file",
+  },
+  {
+    label: "Europass Salary slip",
+    value: "companyField.salarySlip",
     type: "file",
   },
 ];

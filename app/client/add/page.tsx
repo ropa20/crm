@@ -64,6 +64,16 @@ const ClientAddPage = () => {
       required: true,
     },
     {
+      label: "Registration Office",
+      name: "studentReg.regOffice",
+      type: "select",
+      options: [
+        { value: "BIHAR", label: "BIHAR" },
+        { value: "DEHRADUN", label: "DEHRADUN" },
+      ],
+      required: true,
+    },
+    {
       label: "Country Applying For",
       name: "studentReg.countryApplyingFor",
       type: "select",
@@ -457,7 +467,8 @@ const ClientAddPage = () => {
         body: JSON.stringify(data),
       });
       if (response.ok) {
-        console.log("Bank form updated successfully");
+        alert("Bank form updated successfully");
+        setActiveAccordion(null);
       } else {
         console.log("Failed to update bank form");
       }
@@ -476,7 +487,8 @@ const ClientAddPage = () => {
         body: JSON.stringify(data),
       });
       if (response.ok) {
-        console.log("Documents form updated successfully");
+        alert("Documents form updated successfully");
+        setActiveAccordion(null);
       } else {
         console.log("Failed to update documents form");
       }

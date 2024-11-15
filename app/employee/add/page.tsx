@@ -164,7 +164,6 @@ const EmployeeAddPage = () => {
       required: true,
     },
   ];
-
   const bankFields = [
     {
       label: "Bank Account name",
@@ -185,7 +184,6 @@ const EmployeeAddPage = () => {
       required: true,
     },
   ];
-
   const docFields = [
     {
       label: "Aadhar Document ",
@@ -242,6 +240,50 @@ const EmployeeAddPage = () => {
       required: true,
     },
   ];
+  const companyFields = [
+    {
+      label: "Email address",
+      name: "companyField.email",
+      type: "text",
+      required: true,
+    },
+    {
+      label: "Company Contract",
+      name: "companyField.contract",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Company Offer letter",
+      name: "companyField.offerLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Company ID",
+      name: "companyField.idCard",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Relieving letter",
+      name: "companyField.relievingLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Experience letter",
+      name: "companyField.expLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Salary slip",
+      name: "companyField.salarySlip",
+      type: "file",
+      required: true,
+    },
+  ];
   // Setup react-hook-form with Yup validation
   const {
     register,
@@ -262,6 +304,7 @@ const EmployeeAddPage = () => {
     };
     fetchContactData();
   }, [employeeId, reset]);
+
   // API call for personal details using POST
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     console.log("student");
@@ -330,6 +373,26 @@ const EmployeeAddPage = () => {
     }
   };
 
+  // API call for company document details using PUT
+  const handleCompDocFormSubmit = async (data: { [key: string]: any }) => {
+    data.id = employeeId;
+    try {
+      const response = await fetch("/api/employees", {
+        method: employeeId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        console.log("Company documents form updated successfully");
+        alert("Company documents form updated successfully");
+        setActiveAccordion(null);
+      } else {
+        console.log("Failed to update documents form");
+      }
+    } catch (error) {
+      console.error("Error updating documents form:", error);
+    }
+  };
   const toggleAccordion = (index: number) => {
     setActiveAccordion(activeAccordion === index ? null : index);
   };
@@ -397,6 +460,26 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={docFields}
               onSubmit={handleDocFormSubmit}
+              initialData={null}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 4: Company Documents */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => toggleAccordion(4)}
+        >
+          <span>4. Company Info</span>
+          <span>{activeAccordion === 4 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion === 4 && (
+          <div className="p-4">
+            <AddEdit
+              fields={companyFields}
+              onSubmit={handleCompDocFormSubmit}
               initialData={null}
             />
           </div>
