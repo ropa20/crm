@@ -99,6 +99,7 @@ const ClientAddPage = () => {
       options: [
         { value: "UG", label: "UG" },
         { value: "PG", label: "PG" },
+        { value: "PHD", label: "PHD" },
       ],
     },
     {

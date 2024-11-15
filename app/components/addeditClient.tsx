@@ -34,6 +34,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
   const [stream, setStream] = useState("");
   const [testas, setTestas] = useState("");
+  const [pgDuration, setPgDuration] = useState<number | null>(null);
+  const [ugDuration, setUgDuration] = useState<number | null>(null);
 
   useEffect(() => {
     if (initialData) {
@@ -259,34 +261,293 @@ const AddEditClient: React.FC<AddEditProps> = ({
                   );
                 })}
                 {/* Conditional rendering for nested fields */}
-                {stream === "PG" && (
+                {(stream === "PG" || stream === "PHD") && (
+                  <>
+                    <div className="flex flex-col">
+                      {/* UG Duration Selector */}
+                      <label
+                        htmlFor="ugDuration"
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        UG Duration
+                      </label>
+                      <Field
+                        as="select"
+                        name="academicField.ugDuration"
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                          const selectedValue = Number(e.target.value);
+                          setUgDuration(selectedValue);
+                          setFieldValue(
+                            "academicField.ugDuration",
+                            selectedValue
+                          ); // Update Formik's value
+                        }}
+                      >
+                        <option value="">Select UG Duration</option>
+                        <option value="2">2 Years</option>
+                        <option value="3">3 Years</option>
+                        <option value="4">4 Years</option>
+                      </Field>
+
+                      {/* Dynamic File Upload Inputs */}
+                      {ugDuration &&
+                        Array.from({
+                          length:
+                            ugDuration === 2 ? 4 : ugDuration === 3 ? 6 : 8,
+                        }).map((_, idx) => (
+                          <div key={`ug-upload-${idx}`} className="mt-4">
+                            <label className="text-sm font-semibold text-deepblue mb-2">
+                              UG Semester {idx + 1}
+                            </label>
+                            <input
+                              type="file"
+                              name={`academicField.ugFile${idx + 1}`}
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (file) {
+                                  handleFileUpload(
+                                    file,
+                                    `academicField.ugFile${idx + 1}`,
+                                    setFieldValue
+                                  );
+                                }
+                              }}
+                              accept=".pdf, .jpg, .jpeg, .png"
+                              className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                            />
+                            <ErrorMessage
+                              name={`academicField.ugFile${idx + 1}`}
+                              component="div"
+                              className="text-red-500 text-xs mt-1"
+                            />
+                          </div>
+                        ))}
+
+                      <div className="flex flex-col mt-2">
+                        <label className="text-sm font-semibold text-deepblue">
+                          UG Provisional degree
+                        </label>
+                        <input
+                          type="file"
+                          name="academicField.ug_provisionalDegree"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) {
+                              handleFileUpload(
+                                file,
+                                "academicField.ug_provisionalDegree",
+                                setFieldValue
+                              );
+                            }
+                          }}
+                          accept=".pdf, .jpg, .jpeg, .png"
+                          className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                        />
+                        <ErrorMessage
+                          name="academicField.ug-provisionalDegree"
+                          component="div"
+                          className="text-red-500 text-xs mt-1"
+                        />
+                      </div>
+                      <div className="flex flex-col mt-2">
+                        <label className="text-sm font-semibold text-deepblue">
+                          UG Complete degree
+                        </label>
+                        <input
+                          type="file"
+                          name="academicField.ug_completeDegree"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) {
+                              handleFileUpload(
+                                file,
+                                "academicField.ug_completeDegree",
+                                setFieldValue
+                              );
+                            }
+                          }}
+                          accept=".pdf, .jpg, .jpeg, .png"
+                          className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                        />
+                        <ErrorMessage
+                          name="academicField.ug_completeDegree"
+                          component="div"
+                          className="text-red-500 text-xs mt-1"
+                        />
+                      </div>
+                      <div className="flex flex-col mt-2">
+                        <label className="text-sm font-semibold text-deepblue">
+                          UG Transcript
+                        </label>
+                        <input
+                          type="file"
+                          name="academicField.ug_transcript"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) {
+                              handleFileUpload(
+                                file,
+                                "academicField.ug_transcript",
+                                setFieldValue
+                              );
+                            }
+                          }}
+                          accept=".pdf, .jpg, .jpeg, .png"
+                          className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                        />
+                        <ErrorMessage
+                          name="academicField.ug_transcript"
+                          component="div"
+                          className="text-red-500 text-xs mt-1"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+                {/* Conditional rendering for PHD stream */}
+                {stream === "PHD" && (
                   <div className="flex flex-col">
-                    <label className="text-sm font-semibold text-deepblue">
-                      Upload UG PDF
+                    {/* PG Duration Selector */}
+                    <label
+                      htmlFor="pgDuration"
+                      className="text-sm font-semibold text-deepblue"
+                    >
+                      PG Duration
                     </label>
-                    <input
-                      type="file"
-                      name="academicField.ugPdf"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) {
-                          handleFileUpload(
-                            file,
-                            "academicField.ugPdf",
-                            setFieldValue
-                          );
-                        }
+                    <Field
+                      as="select"
+                      name="academicField.pgDuration"
+                      className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                        const selectedValue = Number(e.target.value);
+                        setPgDuration(selectedValue);
+                        setFieldValue(
+                          "academicField.pgDuration",
+                          selectedValue
+                        ); // Update Formik's state
                       }}
-                      accept=".pdf, .jpg, .jpeg, .png"
-                      className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                    />
-                    <ErrorMessage
-                      name="academicField.ugPdf"
-                      component="div"
-                      className="text-red-500 text-xs mt-1"
-                    />
+                    >
+                      <option value="">Select PG Duration</option>
+                      <option value="1">1 Year</option>
+                      <option value="2">2 Years</option>
+                      <option value="3">3 Years</option>
+                    </Field>
+
+                    {/* Dynamic File Upload Inputs */}
+                    {pgDuration &&
+                      Array.from({
+                        length: pgDuration === 1 ? 2 : pgDuration === 2 ? 4 : 6,
+                      }).map((_, idx) => (
+                        <div key={`pg-upload-${idx}`} className="mt-4">
+                          <label className="text-sm font-semibold text-deepblue mb-2">
+                            PG Semester {idx + 1}
+                          </label>
+                          <input
+                            type="file"
+                            name={`academicField.pgFile${idx + 1}`}
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              if (file) {
+                                handleFileUpload(
+                                  file,
+                                  `academicField.pgFile${idx + 1}`,
+                                  setFieldValue
+                                );
+                              }
+                            }}
+                            accept=".pdf, .jpg, .jpeg, .png"
+                            className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                          />
+                          <ErrorMessage
+                            name={`academicField.pgFile${idx + 1}`}
+                            component="div"
+                            className="text-red-500 text-xs mt-1"
+                          />
+                        </div>
+                      ))}
+
+                    <div className="flex flex-col mt-5">
+                      <label className="text-sm font-semibold text-deepblue">
+                        PG Provisional degree
+                      </label>
+                      <input
+                        type="file"
+                        name="academicField.pg_provisionalDegree"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            handleFileUpload(
+                              file,
+                              "academicField.pg_provisionalDegree",
+                              setFieldValue
+                            );
+                          }
+                        }}
+                        accept=".pdf, .jpg, .jpeg, .png"
+                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                      />
+                      <ErrorMessage
+                        name="academicField.pg_provisionalDegree"
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                    <div className="flex flex-col mt-5">
+                      <label className="text-sm font-semibold text-deepblue">
+                        PG Complete degree
+                      </label>
+                      <input
+                        type="file"
+                        name="academicField.pg_completeDegree"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            handleFileUpload(
+                              file,
+                              "academicField.pg_completeDegree",
+                              setFieldValue
+                            );
+                          }
+                        }}
+                        accept=".pdf, .jpg, .jpeg, .png"
+                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                      />
+                      <ErrorMessage
+                        name="academicField.pg_completeDegree"
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                    <div className="flex flex-col mt-5">
+                      <label className="text-sm font-semibold text-deepblue">
+                        PG Transcript
+                      </label>
+                      <input
+                        type="file"
+                        name="academicField.pg_transcript"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            handleFileUpload(
+                              file,
+                              "academicField.pg_transcript",
+                              setFieldValue
+                            );
+                          }
+                        }}
+                        accept=".pdf, .jpg, .jpeg, .png"
+                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                      />
+                      <ErrorMessage
+                        name="academicField.pg_transcript"
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
                   </div>
                 )}
+
                 {/* Conditional rendering for TESTAS fields based on testas selection */}
                 {testas === "REQUIRED" && (
                   <>

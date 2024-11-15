@@ -144,17 +144,14 @@ const Table: React.FC<TableProps> = ({
         <tbody>
           {paginatedData.map((item, index) => (
             <tr key={item.id} className="border-b">
-              <td className="py-2 px-2 sm:px-4 text-sm sm:text-base">
+              <td className="py-2 px-2 sm:px-4 text-sm">
                 {startIndex + index + 1}
               </td>
               {columns.map((col) => (
-                <td
-                  key={col.accessor}
-                  className="py-2 px-2 sm:px-4 text-sm sm:text-base"
-                >
+                <td key={col.accessor} className="py-2 px-2 sm:px-4 text-sm">
                   {col.type === "status" && onStatusChangeClick ? (
                     <button
-                      className={`px-2 sm:px-4 py-1 sm:py-2 rounded-md text-deepblue text-xs sm:text-base ${getStatusClass(
+                      className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
                         getNestedValue(item, col.accessor, col.type)
                       )}`}
                       onClick={() => onStatusChangeClick(item)}
@@ -165,7 +162,7 @@ const Table: React.FC<TableProps> = ({
                     </button>
                   ) : col.type === "course" && onCourseChangeClick ? (
                     <button
-                      className={`px-2 sm:px-4 py-1 sm:py-2 rounded-md text-deepblue text-xs sm:text-base ${getCourseClass(
+                      className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
                         getNestedValue(item, col.accessor, col.type)
                       )}`}
                       onClick={() => onCourseChangeClick(item)}

@@ -133,6 +133,11 @@ const ClientViewPage = () => {
     },
     {
       label: "10th Marksheet",
+      value: "academicField.ug_transcript",
+      type: "file",
+    },
+    {
+      label: "10th Marksheet",
       value: "academicField.tenthMarksheet",
       type: "file",
     },
