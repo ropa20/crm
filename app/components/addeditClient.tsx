@@ -9,7 +9,6 @@ import {
   FormikValues,
 } from "formik";
 import axios from "axios";
-import { nanoid } from "nanoid";
 
 interface FieldConfig {
   label: string;
@@ -94,9 +93,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
       >
         {({ setFieldValue, values }) => {
           useEffect(() => {
-            setStream(values.stream || "");
-            setTestas(values.testas || "");
-          }, [values.stream, values.testas]);
+            setStream(values?.studentReg?.stream || "");
+            setTestas(values?.docField?.testas || "");
+          }, [values?.studentReg?.stream, values?.docField?.testas]);
 
           return (
             <Form className="space-y-6">
