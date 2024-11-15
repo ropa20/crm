@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
-import DatabaseModal from "../components/databaseModal";
+import DatabaseModal from "../components/createdatabaseModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },

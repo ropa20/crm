@@ -8,7 +8,7 @@ interface Item {
 interface Column {
   header: string;
   accessor: string;
-  type?: "text" | "date" | "dateTime" | "status";
+  type?: "text" | "date" | "dateTime" | "status" | "course" | "remark"; // Added remark type
 }
 
 interface TableProps {
@@ -16,6 +16,8 @@ interface TableProps {
   columns: Column[];
   actions?: (item: Item) => React.ReactNode;
   onStatusChangeClick?: (item: Item) => void; // Added prop to handle the modal trigger
+  onCourseChangeClick?: (item: Item) => void;
+  onRemarkChangeClick?: (item: Item) => void; // Added remarkChange prop
 }
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
@@ -53,6 +55,8 @@ const Table: React.FC<TableProps> = ({
   columns,
   actions,
   onStatusChangeClick,
+  onCourseChangeClick,
+  onRemarkChangeClick,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -76,6 +80,43 @@ const Table: React.FC<TableProps> = ({
   const goToNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const getStatusClass = (status: string) => {
+    switch (status) {
+      case "PENDING":
+        return "bg-yellow-500 text-white hover:bg-yellow-700";
+      case "CONTACTED":
+        return "bg-green-500 text-white hover:bg-green-700";
+      case "SPAM":
+        return "bg-red-500 text-white hover:bg-red-700";
+      case "INTERESTED":
+        return "bg-green-500 text-green-900 hover:bg-green-700";
+      case "NOT INTERESTED":
+        return "bg-red-500 text-red-900 hover:bg-red-700";
+      case "DNP":
+        return "bg-orange-400 text-orange-900 hover:bg-orange-600";
+      case "FOLLOW UP":
+        return "bg-red-200 text-bloodred hover:bg-red-400";
+      case "SWITCH OFF":
+        return "bg-blue-400 text-deepblue hover:bg-blue-600";
+      case "CALL DISCONNECTED":
+        return "bg-purple-400 text-purple-700 hover:bg-purple-600";
+      case "OTHERS":
+      default:
+        return "bg-gray-300 text-gray-700 hover:bg-gray-500";
+    }
+  };
+
+  const getCourseClass = (course: string) => {
+    switch (course) {
+      case "UG":
+        return "bg-green-300 text-green-900 hover:bg-green-500";
+      case "PG":
+        return "bg-yellow-300 text-red-900 hover:bg-yellow-500";
+      default:
+        return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }
   };
 
@@ -104,7 +145,7 @@ const Table: React.FC<TableProps> = ({
           {paginatedData.map((item, index) => (
             <tr key={item.id} className="border-b">
               <td className="py-2 px-2 sm:px-4 text-sm sm:text-base">
-                {startIndex + index + 1}.
+                {startIndex + index + 1}
               </td>
               {columns.map((col) => (
                 <td
@@ -113,24 +154,33 @@ const Table: React.FC<TableProps> = ({
                 >
                   {col.type === "status" && onStatusChangeClick ? (
                     <button
-                      className={`px-2 sm:px-4 py-1 sm:py-2 rounded-md text-deepblue text-xs sm:text-base ${
-                        getNestedValue(item, col.accessor, col.type) === "-"
-                          ? "bg-gray-300 text-gray-700" // Grey button for "UPDATE"
-                          : getNestedValue(item, col.accessor, col.type) ===
-                            "PENDING"
-                          ? "bg-yellow-500 text-white"
-                          : getNestedValue(item, col.accessor, col.type) ===
-                            "CONTACTED"
-                          ? "bg-green-500 text-white"
-                          : getNestedValue(item, col.accessor, col.type) ===
-                            "SPAM"
-                          ? "bg-red-500 text-white"
-                          : "bg-parrotgreen"
-                      }`}
+                      className={`px-2 sm:px-4 py-1 sm:py-2 rounded-md text-deepblue text-xs sm:text-base ${getStatusClass(
+                        getNestedValue(item, col.accessor, col.type)
+                      )}`}
                       onClick={() => onStatusChangeClick(item)}
                     >
                       {getNestedValue(item, col.accessor, col.type) === "-"
                         ? "UPDATE"
+                        : getNestedValue(item, col.accessor, col.type)}
+                    </button>
+                  ) : col.type === "course" && onCourseChangeClick ? (
+                    <button
+                      className={`px-2 sm:px-4 py-1 sm:py-2 rounded-md text-deepblue text-xs sm:text-base ${getCourseClass(
+                        getNestedValue(item, col.accessor, col.type)
+                      )}`}
+                      onClick={() => onCourseChangeClick(item)}
+                    >
+                      {getNestedValue(item, col.accessor, col.type) === "-"
+                        ? "UPDATE"
+                        : getNestedValue(item, col.accessor, col.type)}
+                    </button>
+                  ) : col.type === "remark" && onRemarkChangeClick ? (
+                    <button
+                      className="text-deepblue underline"
+                      onClick={() => onRemarkChangeClick(item)}
+                    >
+                      {getNestedValue(item, col.accessor, col.type) === "-"
+                        ? "ADD REMARK"
                         : getNestedValue(item, col.accessor, col.type)}
                     </button>
                   ) : (
@@ -148,7 +198,7 @@ const Table: React.FC<TableProps> = ({
         </tbody>
       </table>
 
-      {data?.length > 10 && (
+      {data.length > 10 && (
         <div className="flex flex-row sm:flex-row justify-between items-center mt-2 lg:mt-4 space-y-2 sm:space-y-0">
           <button
             onClick={goToPreviousPage}

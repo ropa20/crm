@@ -63,11 +63,30 @@ const ContactAddPageContent = () => {
       name: "status",
       type: "select",
       options: [
-        { value: "CONTACTED", label: "Contacted" },
-        { value: "PENDING", label: "Pending" },
-        { value: "SPAM", label: "Spam" },
+        { label: "INTERESTED", value: "INTERESTED" },
+        { label: "NOT INTERESTED", value: "NOT_INTERESTED" },
+        { label: "DNP", value: "DNP" },
+        { label: "FOLLOW UP", value: "FOLLOW_UP" },
+        { label: "SWITCH OFF", value: "SWITCH_OFF" },
+        { label: "CALL DISCONNECTED", value: "CALL_DISCONNECTED" },
+        { label: "OTHERS", value: "OTHERS" },
       ],
       required: true,
+    },
+    {
+      label: "Looking for",
+      name: "course",
+      type: "select",
+      options: [
+        { label: "UG", value: "UG" },
+        { label: "PG", value: "PG" },
+      ],
+    },
+    {
+      label: "Remark",
+      name: "remark",
+      type: "textarea",
+      placeholder: "Remark",
     },
   ];
 

@@ -8,17 +8,21 @@ import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
-import StatusModal from "../../components/statusModal";
 import CallModal from "@/app/components/callModal";
+import DbStatusModal from "@/app/components/dbStatusModal";
+import CourseModal from "@/app/components/courseModal";
+import RemarkModal from "@/app/components/remarkModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  { header: "Email", accessor: "email", type: "text" },
+  // { header: "Email", accessor: "email", type: "text" },
   { header: "State", accessor: "state", type: "text" },
   { header: "Date", accessor: "date", type: "text" },
   { header: "Time", accessor: "time", type: "text" },
   { header: "Status", accessor: "status", type: "status" },
+  { header: "Looking for", accessor: "course", type: "course" },
+  { header: "Remark", accessor: "remark", type: "remark" },
 ];
 
 const DatabasePage = () => {
@@ -35,6 +39,8 @@ const DatabasePage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
+  const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
+  const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
 
   const fetchStudentDatabasebyDatabaseId = async () => {
     setLoading(true);
@@ -121,6 +127,42 @@ const DatabasePage = () => {
       }
     }
   };
+  const handleCourse = async (course: string) => {
+    if (selectedItem) {
+      const payload = { ...selectedItem, course: course };
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchStudentDatabasebyDatabaseId();
+          setShowCourseModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleRemark = async (remark: string) => {
+    console.log("in");
+
+    if (selectedItem) {
+      const payload = { ...selectedItem, remark: remark };
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchStudentDatabasebyDatabaseId();
+          setShowRemarkModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
 
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -130,6 +172,15 @@ const DatabasePage = () => {
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
+  };
+  const openCourseModal = (item: any) => {
+    setSelectedItem(item);
+    setShowCourseModal(true);
+  };
+  const openRemarkModal = (item: any) => {
+    console.log("remark modal");
+    setSelectedItem(item);
+    setShowRemarkModal(true);
   };
   const openCallModal = (item: any) => {
     setSelectedItem(item);
@@ -229,6 +280,8 @@ const DatabasePage = () => {
           columns={columns}
           actions={renderActions}
           onStatusChangeClick={openStatusModal}
+          onCourseChangeClick={openCourseModal}
+          onRemarkChangeClick={openRemarkModal}
         />
       </div>
 
@@ -238,11 +291,22 @@ const DatabasePage = () => {
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
       />
-      <StatusModal
+      <CourseModal
+        show={showCourseModal}
+        onClose={() => setShowCourseModal(false)}
+        //@ts-ignore
+        onCourseChange={handleCourse}
+      />
+      <DbStatusModal
         show={showStatusModal}
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
+      />
+      <RemarkModal
+        show={showRemarkModal}
+        onClose={() => setShowRemarkModal(false)}
+        onSave={handleRemark}
       />
       <CallModal
         show={showCallModal}

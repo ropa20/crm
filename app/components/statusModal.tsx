@@ -3,7 +3,7 @@ import React from "react";
 interface StatusModalProps {
   show: boolean;
   onClose: () => void;
-  onStatusChange: (item: string) => void;
+  onStatusChange: (item: String) => void;
 }
 
 const StatusModal: React.FC<StatusModalProps> = ({

@@ -80,8 +80,17 @@ export async function PUT(request: Request) {
       );
     }
 
-    const { name, email, phoneNumber, status, state, date, time } =
-      await request.json();
+    const {
+      name,
+      email,
+      phoneNumber,
+      status,
+      state,
+      date,
+      time,
+      course,
+      remark,
+    } = await request.json();
 
     // Create updates object
     const updates: Partial<{
@@ -92,6 +101,8 @@ export async function PUT(request: Request) {
       date: string;
       time: string;
       status: string;
+      course: string;
+      remark: string;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
@@ -100,7 +111,8 @@ export async function PUT(request: Request) {
     if (date) updates.date = date;
     if (time) updates.time = time;
     if (status) updates.status = status;
-
+    if (course) updates.course = course;
+    if (remark) updates.remark = remark;
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "No fields to update" },

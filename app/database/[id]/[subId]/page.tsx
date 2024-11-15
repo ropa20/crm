@@ -40,11 +40,14 @@ const ContactViewPage = () => {
     {
       label: "Status",
       value: "status",
-      options: [
-        { value: "CONTACTED", label: "Contacted" },
-        { value: "PENDING", label: "Pending" },
-        { value: "SPAM", label: "Spam" },
-      ],
+    },
+    {
+      label: "Looking for",
+      value: "course",
+    },
+    {
+      label: "Remark",
+      value: "remark",
     },
   ];
 
