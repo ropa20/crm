@@ -28,6 +28,7 @@ const AddEdit: React.FC<AddEditProps> = ({
   onSubmit,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
+  const [loading, setLoading] = useState(false); // Loading state
 
   useEffect(() => {
     if (initialData) {
@@ -55,6 +56,7 @@ const AddEdit: React.FC<AddEditProps> = ({
     fieldName: string,
     setFieldValue: (field: string, value: any) => void
   ) => {
+    setLoading(true); // Activate loading state
     try {
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
@@ -67,12 +69,14 @@ const AddEdit: React.FC<AddEditProps> = ({
       });
 
       setFieldValue(fieldName, fileURL);
-      /* alert("File URL successfully generated!"); */
     } catch (error) {
       console.error("Error uploading file:", error);
       alert("File upload failed. Please try again.");
+    } finally {
+      setLoading(false); // Deactivate loading state
     }
   };
+
 
   // Reorder fields to keep file inputs at the bottom
   const orderedFields = [
@@ -104,6 +108,13 @@ const AddEdit: React.FC<AddEditProps> = ({
   };
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
+
+      {loading && (
+        <div className="absolute inset-0 bg-gray-800 bg-opacity-50 flex items-center justify-center z-10">
+          <div className="loader" />
+          <p className="text-white mt-2 ">Uploading...</p>
+        </div>
+      )}
       <Formik
         initialValues={formValues}
         enableReinitialize
@@ -368,6 +379,8 @@ const AddEdit: React.FC<AddEditProps> = ({
             <button
               type="submit"
               className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 hover:bg-deepblue-dark focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
+              disabled={loading} // Disable submit button during upload
+            
             >
               Submit
             </button>
