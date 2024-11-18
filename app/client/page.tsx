@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import Link from "next/link";
@@ -12,48 +12,73 @@ const columns = [
   { header: "Name", accessor: "studentReg.studentName" },
   { header: "Reg No.", accessor: "studentReg.regNo" },
   { header: "RM", accessor: "studentReg.rm" },
+  { header: "Email", accessor: "studentReg.studentEmail" },
   { header: "Contact", accessor: "studentReg.contact" },
 ];
+
 const options = [
   { value: "BIHAR", label: "BIHAR" },
   { value: "DEHRADUN", label: "DEHRADUN" },
 ];
+
 const ClientPage = () => {
   const router = useRouter();
   const [clients, setClients] = useState<any[]>([]);
+  const [filteredClients, setFilteredClients] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<string>("BIHAR"); // Default tab
-  const [filteredClients, setFilteredClients] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<string>("BIHAR");
+  const [searchTerm, setSearchTerm] = useState<string>("");
 
-  const fetchContacts = async () => {
+  const fetchContacts = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get("/api/client");
-      setClients(response.data);
-      filterClientsByTab(response.data, activeTab); // Initial filtering
+      const data = response.data;
+      setClients(data);
+      filterClients(data, activeTab, "");
     } catch (err) {
       setError("Failed to load clients.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     fetchContacts();
-  }, []);
-  useEffect(() => {
-    filterClientsByTab(clients, activeTab);
-  }, [activeTab, clients]);
+  }, [fetchContacts]);
 
-  const filterClientsByTab = (allClients: any[], office: any) => {
-    const filtered = allClients.filter(
+  useEffect(() => {
+    filterClients(clients, activeTab, searchTerm);
+  }, [searchTerm, activeTab, clients]);
+
+  const filterClients = (allClients: any[], office: string, term: string) => {
+    let filtered = allClients.filter(
       (client) => client.studentReg.regOffice === office
     );
+
+    if (term) {
+      filtered = filtered.filter((client) => {
+        const { studentReg } = client;
+        return (
+          studentReg.studentName?.toLowerCase().includes(term.toLowerCase()) ||
+          studentReg.studentEmail?.toLowerCase().includes(term.toLowerCase()) ||
+          studentReg.contact?.toLowerCase().includes(term.toLowerCase())
+        );
+      });
+    }
     setFilteredClients(filtered);
+  };
+
+  const handleSearch = (term: string) => {
+    setSearchTerm(term);
+  };
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
   };
 
   const handleView = (item: any) => {
@@ -71,8 +96,6 @@ const ClientPage = () => {
       } catch (error) {
         console.error("Error deleting client:", error);
         setError("Failed to delete client.");
-      } finally {
-        await fetchContacts();
       }
     }
   };
@@ -110,12 +133,20 @@ const ClientPage = () => {
           </Link>
         </div>
       </div>
-      {/* Tabs */}
-      <div className="flex space-x-4 md:mt-20 mt-10 px-4 md:gap-5">
+      <div className="my-5 px-4">
+        <input
+          type="text"
+          placeholder="Search by name, email, or contact"
+          value={searchTerm}
+          onChange={(e) => handleSearch(e.target.value)}
+          className="w-full p-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-deepblue"
+        />
+      </div>
+      <div className="flex space-x-4 md:mt-10 mt-5 px-4 md:gap-5">
         {options.map((location) => (
           <div
             key={location.value}
-            onClick={() => setActiveTab(location.value)}
+            onClick={() => handleTabChange(location.value)}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
                 ? "bg-deepblue text-white border border-deepblue"
@@ -123,12 +154,9 @@ const ClientPage = () => {
             }`}
           >
             <div className="flex items-center justify-start gap-2">
-              {/* Icon */}
               <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
                 <FontAwesomeIcon icon={faHome} className="text-deepblue" />
               </div>
-
-              {/* Tab Label */}
               <div className="lg:text-sm text-[10px] font-semibold text-center">
                 {location.value}
               </div>
@@ -143,7 +171,6 @@ const ClientPage = () => {
           actions={renderActions}
         />
       </div>
-      {/* Delete Modal */}
       <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}

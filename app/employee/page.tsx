@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan, faHome } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
-import apiRequest from "../api";
 
 const columns = [
   { header: "Name", accessor: "basicField.name" },
@@ -16,14 +15,17 @@ const columns = [
   { header: "Email", accessor: "basicField.email" },
   { header: "Gender", accessor: "basicField.gender" },
 ];
+
 const options = [
   { value: "BIHAR", label: "BIHAR" },
   { value: "DEHRADUN", label: "DEHRADUN" },
 ];
+
 const EmployeePage = () => {
   const router = useRouter();
   const [employees, setEmployees] = useState<any[]>([]);
   const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
@@ -50,10 +52,27 @@ const EmployeePage = () => {
     filterEmployeesByTab(employees, activeTab); // Filter on tab change
   }, [activeTab, employees]);
 
-  const filterEmployeesByTab = (allEmployees: any[], location: any) => {
+  useEffect(() => {
+    handleSearch(searchQuery); // Filter based on search query
+  }, [searchQuery, activeTab, employees]);
+
+  const filterEmployeesByTab = (allEmployees: any[], location: string) => {
     const filtered = allEmployees.filter(
       (employee) => employee.basicField.jobLocation === location
     );
+    setFilteredEmployees(filtered);
+  };
+
+  const handleSearch = (query: string) => {
+    const lowercasedQuery = query.toLowerCase();
+    const filtered = employees
+      .filter((employee) => employee.basicField.jobLocation === activeTab)
+      .filter(
+        (employee) =>
+          employee.basicField.name.toLowerCase().includes(lowercasedQuery) ||
+          employee.basicField.phoneNumber.includes(lowercasedQuery) ||
+          employee.basicField.email.toLowerCase().includes(lowercasedQuery)
+      );
     setFilteredEmployees(filtered);
   };
 
@@ -106,6 +125,17 @@ const EmployeePage = () => {
             + Add Employee
           </Link>
         </div>
+      </div>
+
+      {/* Search */}
+      <div className="mt-6 px-4">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search by name, phone, or email"
+          className="w-full md:w-1/2 p-2 border border-gray-300 rounded-md"
+        />
       </div>
 
       {/* Tabs */}

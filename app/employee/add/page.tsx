@@ -158,7 +158,7 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
-      label: "Profile picture ",
+      label: "Profile picture (Size must be < 30 KB)",
       name: "basicField.profilePic",
       type: "file",
       required: true,

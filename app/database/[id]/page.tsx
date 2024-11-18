@@ -32,6 +32,8 @@ const DatabasePage = () => {
 
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
+  const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +52,7 @@ const DatabasePage = () => {
         `/api/database/student-database?databaseId=${id}`
       );
       setContacts(response?.data);
+      setFilteredContacts(response?.data);
       console.log(response?.data);
     } catch (err) {
       setError("Failed to load student database.");
@@ -57,7 +60,22 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    const lowerCaseQuery = query.toLowerCase();
+    console.log(contacts);
 
+    const filtered = contacts.filter(
+      (contact) =>
+        contact.name?.toLowerCase().includes(lowerCaseQuery) ||
+        contact.phoneNumber
+          ?.toString()
+          .toLowerCase()
+          .includes(lowerCaseQuery) ||
+        contact.email?.toLowerCase().includes(lowerCaseQuery)
+    );
+    setFilteredContacts(filtered);
+  };
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
   }, []);
@@ -272,10 +290,18 @@ const DatabasePage = () => {
           </label>
         </div>
       </div>
-
+      <div className="my-4">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => handleSearch(e.target.value)}
+          placeholder="Search by name, phone, or email"
+          className="border p-2 w-full lg:w-1/3 rounded-lg"
+        />
+      </div>
       <div className="my-10 px-2">
         <Table
-          data={contacts}
+          data={filteredContacts}
           //@ts-ignore
           columns={columns}
           actions={renderActions}
