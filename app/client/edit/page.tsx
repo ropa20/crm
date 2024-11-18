@@ -216,36 +216,36 @@ const ClientEditPageContent = () => {
         { value: "NOT REQUIRED", label: "NOT REQUIRED" },
       ],
     },
-    {
-      label: "TestAS Registration",
-      name: "docField.testasRegistration",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-        { value: "DONE", label: "DONE" },
-      ],
-    },
-    {
-      label: "TestAS Admit Card",
-      name: "docField.testasAdmitCard",
-      type: "select",
-      options: [
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-        { value: "SENT", label: "SENT" },
-        { value: "NOT YET", label: "NOT YET" },
-      ],
-    },
-    {
-      label: "TestAS Certificate",
-      name: "docField.testasCertificate",
-      type: "select",
-      options: [
-        { value: "WAITING", label: "WAITING" },
-        { value: "RECEIVED", label: "RECEIVED" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-      ],
-    },
+    // {
+    //   label: "TestAS Registration",
+    //   name: "docField.testasRegistration",
+    //   type: "select",
+    //   options: [
+    //     { value: "PENDING", label: "PENDING" },
+    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    //     { value: "DONE", label: "DONE" },
+    //   ],
+    // },
+    // {
+    //   label: "TestAS Admit Card",
+    //   name: "docField.testasAdmitCard",
+    //   type: "select",
+    //   options: [
+    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    //     { value: "SENT", label: "SENT" },
+    //     { value: "NOT YET", label: "NOT YET" },
+    //   ],
+    // },
+    // {
+    //   label: "TestAS Certificate",
+    //   name: "docField.testasCertificate",
+    //   type: "select",
+    //   options: [
+    //     { value: "WAITING", label: "WAITING" },
+    //     { value: "RECEIVED", label: "RECEIVED" },
+    //     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    //   ],
+    // },
     {
       label: "APS Document",
       name: "docField.apsDocument",
