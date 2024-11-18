@@ -9,6 +9,8 @@ import {
   FormikValues,
 } from "formik";
 import axios from "axios";
+import { nanoid } from "nanoid";
+import {contacts} from "@/app/utils/validation.utils";
 
 interface FieldConfig {
   label: string;
@@ -88,10 +90,12 @@ const AddEditClient: React.FC<AddEditProps> = ({
       <Formik
         initialValues={formValues}
         enableReinitialize
+        validationSchema={contacts} // Apply the validation schema here
         onSubmit={(values) => {
           console.log("Submitting:", values);
           onSubmit(values);
         }}
+        
       >
         {({ setFieldValue, values }) => {
           useEffect(() => {

@@ -3,6 +3,7 @@ import { ErrorMessage, Field, Form, Formik } from "formik";
 import axios from "axios";
 import dynamic from "next/dynamic";
 import "react-quill/dist/quill.snow.css";
+import {contacts} from "@/app/utils/validation.utils";
 import Select from "react-select";
 // Dynamically import ReactQuill to avoid SSR issues
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
@@ -123,6 +124,7 @@ const AddEdit: React.FC<AddEditProps> = ({
       )}
       <Formik
         initialValues={formValues}
+        validationSchema={contacts}
         enableReinitialize
         onSubmit={(values) => onSubmit(values)}
       >
