@@ -1,17 +1,21 @@
-import React from 'react';
+import React from "react";
 
 interface DeleteModalProps {
-  show: boolean; // Ensure `show` is of boolean type
-  onClose: () => void; // onClose is a function to close the modal
-  onDelete: () => void; // onDelete is a function to confirm the deletion
+  show: boolean;
+  onClose: () => void;
+  onDelete: () => void;
 }
 
-const DeleteModal: React.FC<DeleteModalProps> = ({ show, onClose, onDelete }) => {
-  if (!show) return null; // The modal won't render if `show` is false
+const DeleteModal: React.FC<DeleteModalProps> = ({
+  show,
+  onClose,
+  onDelete,
+}) => {
+  if (!show) return null;
 
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-96"> 
+      <div className="bg-white rounded-lg p-6 w-96">
         <h2 className="text-lg font-semibold text-center mb-4">
           Are you sure you want to delete this?
         </h2>

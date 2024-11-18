@@ -5,9 +5,9 @@ import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faEye, faTrashCan, faHome } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
-import apiRequest from "../api";
+
 const columns = [
   { header: "Name", accessor: "basicField.name" },
   { header: "Role", accessor: "basicField.jobRole" },
@@ -16,23 +16,28 @@ const columns = [
   { header: "Gender", accessor: "basicField.gender" },
 ];
 
+const options = [
+  { value: "BIHAR", label: "BIHAR" },
+  { value: "DEHRADUN", label: "DEHRADUN" },
+];
+
 const EmployeePage = () => {
   const router = useRouter();
   const [employees, setEmployees] = useState<any[]>([]);
+  const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<string>("BIHAR"); // Default tab
 
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        // const response = await apiRequest("/api/employees", "GET");
         const response = await axios.get("/api/employees");
-        console.log("employees", response.data);
-
         setEmployees(response.data);
+        filterEmployeesByTab(response.data, activeTab); // Initial filtering
         setLoading(false);
       } catch (error: any) {
         setError(error.message);
@@ -42,6 +47,34 @@ const EmployeePage = () => {
 
     fetchEmployees();
   }, []);
+
+  useEffect(() => {
+    filterEmployeesByTab(employees, activeTab); // Filter on tab change
+  }, [activeTab, employees]);
+
+  useEffect(() => {
+    handleSearch(searchQuery); // Filter based on search query
+  }, [searchQuery, activeTab, employees]);
+
+  const filterEmployeesByTab = (allEmployees: any[], location: string) => {
+    const filtered = allEmployees.filter(
+      (employee) => employee.basicField.jobLocation === location
+    );
+    setFilteredEmployees(filtered);
+  };
+
+  const handleSearch = (query: string) => {
+    const lowercasedQuery = query.toLowerCase();
+    const filtered = employees
+      .filter((employee) => employee.basicField.jobLocation === activeTab)
+      .filter(
+        (employee) =>
+          employee.basicField.name.toLowerCase().includes(lowercasedQuery) ||
+          employee.basicField.phoneNumber.includes(lowercasedQuery) ||
+          employee.basicField.email.toLowerCase().includes(lowercasedQuery)
+      );
+    setFilteredEmployees(filtered);
+  };
 
   const handleView = (item: any) => {
     setSelectedItem(item);
@@ -76,7 +109,6 @@ const EmployeePage = () => {
     </>
   );
 
-  // Loading state
   if (loading) {
     return <div>Loading employees...</div>;
   }
@@ -84,18 +116,61 @@ const EmployeePage = () => {
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Employees</div>
-        <div className="flex items-center w-full justify-end pr-4">
+        <div className="md:text-3xl text-lg text-deepblue">Employees</div>
+        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
           <Link
             href={`/employee/add`}
-            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+            className="ml-2 md:ml-4 bg-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
           >
             + Add Employee
           </Link>
         </div>
       </div>
-      <div className="my-20 px-2">
-        <Table data={employees} columns={columns} actions={renderActions} />
+
+      {/* Search */}
+      <div className="mt-6 px-4">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search by name, phone, or email"
+          className="w-full md:w-1/2 p-2 border border-gray-300 rounded-md"
+        />
+      </div>
+
+      {/* Tabs */}
+      <div className="flex space-x-4 md:mt-20 mt-10 px-4 md:gap-5">
+        {options.map((location) => (
+          <div
+            key={location.value}
+            onClick={() => setActiveTab(location.value)}
+            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
+              activeTab === location.value
+                ? "bg-deepblue text-white border border-deepblue"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+            }`}
+          >
+            <div className="flex items-center justify-start gap-2">
+              {/* Icon */}
+              <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                <FontAwesomeIcon icon={faHome} className="text-deepblue" />
+              </div>
+
+              {/* Tab Label */}
+              <div className="lg:text-sm text-[10px] font-semibold text-center">
+                {location.value}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="my-8 px-2">
+        <Table
+          data={filteredEmployees}
+          columns={columns}
+          actions={renderActions}
+        />
       </div>
 
       {/* Delete Modal */}

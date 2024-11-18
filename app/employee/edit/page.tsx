@@ -39,8 +39,8 @@ const EmployeeEditPageContent = () => {
       options: [
         { value: "employee", label: "Employees" },
         { value: "client", label: "Clients" },
-        { value: "contact", label: "Contacts" },
-        { value: "visit", label: "Visit Us" },
+        { value: "enquiry", label: "Enquiries" },
+        { value: "database", label: "Database" },
         { value: "offer", label: "Offers" },
         { value: "job", label: "Jobs" },
         { value: "forex", label: "Forex" },
@@ -55,6 +55,17 @@ const EmployeeEditPageContent = () => {
       name: "basicField.jobRole",
       type: "text",
       placeholder: "Job Role",
+      required: true,
+    },
+    {
+      label: "Job Location",
+      name: "basicField.jobLocation",
+      type: "select",
+      placeholder: "Job Location",
+      options: [
+        { value: "BIHAR", label: "BIHAR" },
+        { value: "DEHRADUN", label: "DEHRADUN" },
+      ],
       required: true,
     },
     {
@@ -220,6 +231,48 @@ const EmployeeEditPageContent = () => {
     {
       label: "Resume ",
       name: "docField.resume",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Email address",
+      name: "companyField.email",
+      type: "text",
+      required: true,
+    },
+    {
+      label: "Europass Contract",
+      name: "companyField.contract",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Offer letter",
+      name: "companyField.offerLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass ID",
+      name: "companyField.idCard",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Relieving letter",
+      name: "companyField.relievingLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Experience letter",
+      name: "companyField.expLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Europass Salary slip",
+      name: "companyField.salarySlip",
       type: "file",
       required: true,
     },

@@ -75,3 +75,100 @@ export async function POST(request: Request) {
     );
   }
 }
+// Handle DELETE requests to delete a checkout by ID
+export async function DELETE(request: Request) {
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("payments");
+
+    // Extract the contact ID from the request URL
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
+
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { error: "Invalid or missing ID" },
+        { status: 400 }
+      );
+    }
+
+    // Perform the deletion
+    const result = await collection.deleteOne({ _id: new ObjectId(id) });
+
+    if (result.deletedCount === 0) {
+      return NextResponse.json(
+        { error: "No document found with that ID" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ message: "Deleted successfully" });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+}
+// Handle PUT requests to UPDATE an existing checkout
+export async function PUT(request: Request) {
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("payments");
+
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
+
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { error: "Invalid or missing ID" },
+        { status: 400 }
+      );
+    }
+
+    const { name, email, phoneNumber, action } = await request.json();
+
+    // Create updates object
+    const updates: Partial<{
+      name: string;
+      email: string;
+      phoneNumber: string;
+      action: string;
+    }> = {};
+    if (name) updates.name = name;
+    if (email) updates.email = email;
+    if (phoneNumber) updates.phoneNumber = phoneNumber;
+    if (action) updates.action = action;
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json(
+        { error: "No fields to update" },
+        { status: 400 }
+      );
+    }
+
+    // Perform the update
+    const result = await collection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updates }
+    );
+
+    if (result.matchedCount === 0) {
+      return NextResponse.json(
+        { error: "No document found with that ID" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ message: "Contact updated successfully" });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+}

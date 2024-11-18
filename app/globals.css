@@ -32,3 +32,11 @@ body {
   float: right;
   background-color: #f7fafc;
 }
+
+/* Apply padding 0 on screens smaller than 768px */
+@media (max-width: 768px) {
+  .container {
+    padding: 0;
+    width: 88%;
+  }
+}

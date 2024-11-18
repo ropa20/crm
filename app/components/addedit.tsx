@@ -29,6 +29,7 @@ const AddEdit: React.FC<AddEditProps> = ({
   onSubmit,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
+  const [loading, setLoading] = useState(false); // Loading state
 
   useEffect(() => {
     if (initialData) {
@@ -56,6 +57,13 @@ const AddEdit: React.FC<AddEditProps> = ({
     fieldName: string,
     setFieldValue: (field: string, value: any) => void
   ) => {
+    setLoading(true); // Activate loading state
+    // Check if the field is 'profilePic' and if the file size is greater than 30KB
+    if (fieldName === "basicField.profilePic" && file.size > 30 * 1024) {
+      // 30KB in bytes
+      alert("File size exceeds 30KB. Please select a smaller image.");
+      return;
+    }
     try {
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
@@ -68,12 +76,14 @@ const AddEdit: React.FC<AddEditProps> = ({
       });
 
       setFieldValue(fieldName, fileURL);
-      /* alert("File URL successfully generated!"); */
     } catch (error) {
       console.error("Error uploading file:", error);
       alert("File upload failed. Please try again.");
+    } finally {
+      setLoading(false); // Deactivate loading state
     }
   };
+
 
   // Reorder fields to keep file inputs at the bottom
   const orderedFields = [
@@ -105,6 +115,13 @@ const AddEdit: React.FC<AddEditProps> = ({
   };
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
+
+      {loading && (
+        <div className="absolute inset-0 bg-gray-800 bg-opacity-50 flex items-center justify-center z-10">
+          <div className="loader" />
+          <p className="text-white mt-2 ">Uploading...</p>
+        </div>
+      )}
       <Formik
         initialValues={formValues}
         validationSchema={contacts}
@@ -258,7 +275,11 @@ const AddEdit: React.FC<AddEditProps> = ({
                             handleFileUpload(file, field.name, setFieldValue);
                           }
                         }}
-                        accept=".pdf, .jpg, .jpeg, .png"
+                        accept={
+                          field.name === "profilePic"
+                            ? ".jpg, .jpeg, .png"
+                            : ".pdf, .jpg, .jpeg, .png"
+                        }
                         className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                       />
                       <ErrorMessage
@@ -305,7 +326,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                       <label className="text-sm font-semibold text-deepblue p-b py-4">
                         {field.label}
                       </label>
-                      <div className="flex gap-5 my-5">
+                      <div className="flex flex-col md:flex-row gap-5 my-5">
                         {field.options?.map((option) => {
                           const isSelected = selectedValues.includes(
                             option.value
@@ -370,6 +391,8 @@ const AddEdit: React.FC<AddEditProps> = ({
             <button
               type="submit"
               className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 hover:bg-deepblue-dark focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
+              disabled={loading} // Disable submit button during upload
+            
             >
               Submit
             </button>

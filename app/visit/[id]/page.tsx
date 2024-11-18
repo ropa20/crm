@@ -19,7 +19,7 @@ const VisitViewPage = () => {
     },
     {
       label: "Email",
-      value: "text",
+      value: "email",
     },
     {
       label: "Mobile",
@@ -72,11 +72,6 @@ const VisitViewPage = () => {
     }
   }, [id]);
 
-  const handleEdit = (item: any) => {
-    setSelectedItem(item);
-    router.push(`/visit/add?id=${item._id}`);
-  };
-
   // Show a loading message while fetching data
   if (loading) {
     return <p>Loading visit data...</p>;
@@ -93,7 +88,7 @@ const VisitViewPage = () => {
         Back
       </button>
       {selectedItem ? (
-        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+        <View item={selectedItem} fields={fields} />
       ) : (
         <p>No visit found</p>
       )}

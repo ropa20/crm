@@ -132,6 +132,61 @@ const ClientViewPage = () => {
       type: "text",
     },
     {
+      label: "UG Transcript",
+      value: "academicField.ug_transcript",
+      type: "file",
+    },
+    {
+      label: "UG Provisional Degree",
+      value: "academicField.ug_provisionalDegree",
+      type: "file",
+    },
+    {
+      label: "UG Complete Degree",
+      value: "academicField.ug_completeDegree",
+      type: "file",
+    },
+    {
+      label: "UG Duration",
+      value: "academicField.ugDuration",
+      type: "text",
+    },
+
+    { label: "UG Semester 1", value: "academicField.ugFile1", type: "file" },
+    { label: "UG Semester 2", value: "academicField.ugFile2", type: "file" },
+    { label: "UG Semester 3", value: "academicField.ugFile3", type: "file" },
+    { label: "UG Semester 4", value: "academicField.ugFile4", type: "file" },
+    { label: "UG Semester 5", value: "academicField.ugFile5", type: "file" },
+    { label: "UG Semester 6", value: "academicField.ugFile6", type: "file" },
+    { label: "UG Semester 7", value: "academicField.ugFile7", type: "file" },
+    { label: "UG Semester 8", value: "academicField.ugFile8", type: "file" },
+    {
+      label: "PG Transcript",
+      value: "academicField.pg_transcript",
+      type: "file",
+    },
+    {
+      label: "PG Provisional Degree",
+      value: "academicField.pg_provisionalDegree",
+      type: "file",
+    },
+    {
+      label: "PG Complete Degree",
+      value: "academicField.pg_completeDegree",
+      type: "file",
+    },
+    {
+      label: "PG Duration",
+      value: "academicField.pgDuration",
+      type: "text",
+    },
+    { label: "PG Semester 1", value: "academicField.pgFile1", type: "file" },
+    { label: "PG Semester 2", value: "academicField.pgFile2", type: "file" },
+    { label: "PG Semester 3", value: "academicField.pgFile3", type: "file" },
+    { label: "PG Semester 4", value: "academicField.pgFile4", type: "file" },
+    { label: "PG Semester 5", value: "academicField.pgFile5", type: "file" },
+    { label: "PG Semester 6", value: "academicField.pgFile6", type: "file" },
+    {
       label: "10th Marksheet",
       value: "academicField.tenthMarksheet",
       type: "file",
@@ -216,32 +271,17 @@ const ClientViewPage = () => {
     {
       label: "TestAS Registration",
       value: "docField.testasRegistration",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-        { value: "DONE", label: "DONE" },
-      ],
+      type: "file",
     },
     {
       label: "TestAS Admit Card",
       value: "docField.testasAdmitCard",
-      type: "select",
-      options: [
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-        { value: "SENT", label: "SENT" },
-        { value: "NOT YET", label: "NOT YET" },
-      ],
+      type: "file",
     },
     {
       label: "TestAS Certificate",
       value: "docField.testasCertificate",
-      type: "select",
-      options: [
-        { value: "WAITING", label: "WAITING" },
-        { value: "RECEIVED", label: "RECEIVED" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-      ],
+      type: "file",
     },
     {
       label: "APS Document",

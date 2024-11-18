@@ -76,25 +76,26 @@ const Profile = () => {
   // Render the profile details once they are fetched successfully
   return (
     <div className="container">
-      <div className="bg-white shadow-md rounded-lg p-8 w-full">
+      <div className="bg-white shadow-md rounded-lg md:p-8 p-2 w-full my-4 mx-1">
         <div className="flex items-center gap-5">
           <img
             src={userDetails?.basicField?.profilePic || "/default-profile.png"}
             alt="Profile Picture"
-            className="w-32 h-32 rounded-full border-4 border-deepblue mb-4"
+            className="md:w-32 md:h-32 w-12 h-12 rounded-full border-4 border-deepblue mb-4"
           />
           <div>
-            <h2 className="text-2xl font-semibold mb-2">
+            <h2 className="md:text-2xl font-semibold md:mb-2">
               {userDetails?.basicField?.name}
             </h2>
-            <p className="text-gray-600">{userDetails?.basicField?.role}</p>
+            <p className="text-gray-600 md:text-lg text-[12px]">
+              {userDetails?.basicField?.role}
+            </p>
           </div>
         </div>
-
         <div className="border border-1-gray"></div>
 
         <div className="mt-6">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col">
               <strong>Email</strong>
               <span className="text-gray-600">
