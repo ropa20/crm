@@ -1,6 +1,16 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb"; // Adjust the path if necessary
 
+// Define the required headers for the student data
+const REQUIRED_HEADERS = [
+  "name",
+  "email",
+  "phoneNumber",
+  "state",
+  "date",
+  "time",
+]; // Update these as needed
+
 // Handle POST requests to import data into the student-database collection
 export async function POST(request: Request) {
   try {
@@ -21,10 +31,22 @@ export async function POST(request: Request) {
 
     const students = await request.json();
 
-    // Basic validation to check if students data is an array and contains required fields
+    // Basic validation to check if students data is an array
     if (!Array.isArray(students) || students.length === 0) {
       return NextResponse.json(
         { error: "Invalid data format. Expected an array of student records." },
+        { status: 400 }
+      );
+    }
+
+    // Check if all required headers are present in the first student object
+    const missingHeaders = REQUIRED_HEADERS.filter(
+      (header) => !(header in students[0])
+    );
+
+    if (missingHeaders.length > 0) {
+      return NextResponse.json(
+        { error: `Missing required headers: ${missingHeaders.join(", ")}` },
         { status: 400 }
       );
     }

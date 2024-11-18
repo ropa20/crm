@@ -261,6 +261,9 @@ const DatabasePage = () => {
       fetchStudentDatabasebyDatabaseId(); // Refresh data after import
     } catch (error) {
       console.error("Error importing contacts:", error);
+      alert(
+        "Missing required headers: name, email, phoneNumber, state, date, time"
+      );
     }
   };
 
