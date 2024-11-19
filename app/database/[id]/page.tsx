@@ -24,7 +24,16 @@ const columns = [
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
-
+const statusOptions = [
+  "ALL",
+  "INTERESTED",
+  "NOT INTERESTED",
+  "DNP",
+  "FOLLOW UP",
+  "SWITCH OFF",
+  "CALL DISCONNECTED",
+  "OTHERS",
+];
 const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
@@ -34,6 +43,7 @@ const DatabasePage = () => {
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -120,10 +130,8 @@ const DatabasePage = () => {
   };
   const handleCalling = async () => {
     if (selectedItem) {
-      // Replace this with your own calling logic (e.g., integration with an API or dialer)
       const phoneNumber = selectedItem.phoneNumber;
       console.log("Dialing:", phoneNumber);
-      // Example: open a phone dialer (only works for devices with phone capabilities)
       window.open(`tel:${phoneNumber}`);
     }
   };
@@ -181,7 +189,15 @@ const DatabasePage = () => {
       }
     }
   };
-
+  const handleStatusFilter = (status: string) => {
+    setStatusFilter(status);
+    if (status === "ALL") {
+      setFilteredContacts(contacts);
+    } else {
+      const filtered = contacts.filter((contact) => contact.status === status);
+      setFilteredContacts(filtered);
+    }
+  };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -213,9 +229,9 @@ const DatabasePage = () => {
       <button className="h-4 w-4" onClick={() => openCallModal(item)}>
         <FontAwesomeIcon icon={faPhone} />
       </button>
-      {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
+      <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
-      </button> */}
+      </button>
       <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
@@ -302,7 +318,50 @@ const DatabasePage = () => {
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
-      <div className="my-10 px-2">
+      {/* Status Filter */}
+      <div className="flex space-x-4">
+        {statusOptions.map((status) => {
+          // Determine the color for each status
+          let statusColor = "bg-gray-300"; // Default color
+          if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+          if (status === "INTERESTED")
+            statusColor =
+              "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+          if (status === "NOT INTERESTED")
+            statusColor =
+              "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+          if (status === "DNP")
+            statusColor =
+              "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+          if (status === "FOLLOW UP")
+            statusColor =
+              "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+          if (status === "SWITCH OFF")
+            statusColor =
+              "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+          if (status === "CALL DISCONNECTED")
+            statusColor =
+              "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+          if (status === "OTHERS")
+            statusColor =
+              "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+          return (
+            <button
+              key={status}
+              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                statusFilter === status
+                  ? "ring-2 ring-offset-1 ring-deepblue"
+                  : ""
+              }`}
+              onClick={() => handleStatusFilter(status)}
+            >
+              {status}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="my-10">
         <Table
           data={filteredContacts}
           //@ts-ignore
@@ -311,7 +370,7 @@ const DatabasePage = () => {
           onStatusChangeClick={openStatusModal}
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
-          handleView={handleView}
+          // handleView={handleView}
         />
       </div>
 

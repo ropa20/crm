@@ -139,9 +139,7 @@ const Table: React.FC<TableProps> = ({
               </th>
             ))}
             {actions && (
-              <th className="py-2 px-2 sm:px-4 text-sm sm:text-base">
-                Actions
-              </th>
+              <th className="py-2 px-2 sm:px-4 text-sm sm:text-base"></th>
             )}
           </tr>
         </thead>
@@ -149,7 +147,7 @@ const Table: React.FC<TableProps> = ({
           {paginatedData.map((item, index) => (
             <tr
               key={item.id}
-              className="border-b"
+              className="border-b cursor-pointer"
               onClick={() => handleView && handleView(item)}
             >
               <td className="py-2 px-2 sm:px-4 text-sm">
