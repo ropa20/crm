@@ -1,12 +1,7 @@
 "use client";
 import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faEdit,
-  faDownload,
-  faCheck,
-  faTimes,
-} from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faDownload, faCheck, faTimes, faEye } from "@fortawesome/free-solid-svg-icons";
 
 interface Field {
   label: string;
@@ -46,6 +41,14 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
       window.URL.revokeObjectURL(blobUrl);
     } catch (error) {
       console.error("Error downloading the file", error);
+    }
+  };
+
+  // Function to open the PDF in a new window
+  const openPDF = (url: string) => {
+    const pdfWindow = window.open(url, "_blank");
+    if (!pdfWindow) {
+      console.error("Failed to open PDF in a new window.");
     }
   };
 
@@ -114,18 +117,40 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                   <label className="text-gray-400 md:font-medium font-sm my-2">
                     {field.label}
                   </label>
-                  <img
-                    src={fileUrl}
-                    alt={field.label}
-                    className="w-full md:h-[250px] h-[250px] mb-2"
-                  />
-                  <button
-                    onClick={() => handleDownload(fileUrl, field.label)}
-                    className="text-blue-500 hover:text-blue-700 flex items-center"
-                  >
-                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                    Download
-                  </button>
+                  {/* Check if file is a PDF */}
+                  {fileUrl.endsWith(".pdf") ? (
+                    <div className="flex flex-col items-center">
+                      {/* Dummy Image */}
+                      <img
+                        src="\dummy.png" // Replace with actual dummy image path
+                        alt="Dummy PDF Thumbnail"
+                        className="w-full md:h-[250px] h-[250px] mb-2"
+                      />
+                      {/* View PDF and Download buttons */}
+                      <div className="flex space-x-4 mt-2">
+                      <button
+                          onClick={() => openPDF(fileUrl)}
+                          className="text-blue-500 hover:text-blue-700 flex items-center"
+                        >
+                          <FontAwesomeIcon icon={faEye} className="mr-2" />
+                          View PDF
+                        </button>
+                        <button
+                          onClick={() => handleDownload(fileUrl, field.label)}
+                          className="text-blue-500 hover:text-blue-700 flex items-center"
+                        >
+                          <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                          Download
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <img
+                      src={fileUrl}
+                      alt={field.label}
+                      className="w-full md:h-[250px] h-[250px] mb-2"
+                    />
+                  )}
                 </div>
               )
             );
