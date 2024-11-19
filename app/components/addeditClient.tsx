@@ -36,7 +36,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [testas, setTestas] = useState("");
   const [pgDuration, setPgDuration] = useState<number | null>(null);
   const [ugDuration, setUgDuration] = useState<number | null>(null);
-
+  const [loading, setLoading] = useState(false); // Loading state
   useEffect(() => {
     if (initialData) {
       const filteredInitialData = Object.fromEntries(
@@ -56,6 +56,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
     fieldName: string,
     setFieldValue: (field: string, value: any) => void
   ) => {
+    setLoading(true); // Activate loading state
     try {
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
@@ -74,6 +75,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
     } catch (error) {
       console.error("Error uploading file:", error);
       alert("File upload failed. Please try again.");
+    }finally {
+      setLoading(false); // Deactivate loading state
     }
   };
   const orderedFields = [
@@ -85,6 +88,12 @@ const AddEditClient: React.FC<AddEditProps> = ({
   ];
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
+       {loading && (
+      <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white border-opacity-75"></div>
+        <p className="text-white text-lg mt-4 absolute top-2/3">Uploading...</p>
+      </div>
+    )}
       <Formik
         initialValues={formValues}
         enableReinitialize
@@ -101,7 +110,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
 
           return (
             <Form className="space-y-6">
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
                 {orderedFields.map((field) => {
                   const fieldName = field.name;
 
