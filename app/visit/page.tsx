@@ -65,9 +65,9 @@ const VisitPage = () => {
 
   const renderActions = (item: any) => (
     <>
-      <button className="h-5 w-5" onClick={() => handleView(item)}>
+      {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
-      </button>
+      </button> */}
       <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
@@ -96,7 +96,12 @@ const VisitPage = () => {
         </div>
       </div>
       <div className="my-20 px-2">
-        <Table data={data} columns={columns} actions={renderActions} />
+        <Table
+          data={data}
+          columns={columns}
+          actions={renderActions}
+          handleView={handleView}
+        />
       </div>
 
       {/* Delete Modal */}

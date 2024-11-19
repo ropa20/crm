@@ -18,6 +18,7 @@ interface TableProps {
   onStatusChangeClick?: (item: Item) => void; // Added prop to handle the modal trigger
   onCourseChangeClick?: (item: Item) => void;
   onRemarkChangeClick?: (item: Item) => void; // Added remarkChange prop
+  handleView?: (item: Item) => void;
 }
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
@@ -57,6 +58,7 @@ const Table: React.FC<TableProps> = ({
   onStatusChangeClick,
   onCourseChangeClick,
   onRemarkChangeClick,
+  handleView,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -120,6 +122,8 @@ const Table: React.FC<TableProps> = ({
     }
   };
 
+  console.log(actions);
+
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
       <table className="min-w-full bg-white border-collapse">
@@ -143,7 +147,11 @@ const Table: React.FC<TableProps> = ({
         </thead>
         <tbody>
           {paginatedData.map((item, index) => (
-            <tr key={item.id} className="border-b">
+            <tr
+              key={item.id}
+              className="border-b"
+              onClick={() => handleView && handleView(item)}
+            >
               <td className="py-2 px-2 sm:px-4 text-sm">
                 {startIndex + index + 1}
               </td>
@@ -186,7 +194,7 @@ const Table: React.FC<TableProps> = ({
                 </td>
               ))}
               {actions && (
-                <td className="py-2 px-2 sm:px-4 flex flex-row sm:flex-row sm:space-x-4 text-xs sm:text-base items-center">
+                <td className="py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base items-center">
                   {actions(item)}
                 </td>
               )}

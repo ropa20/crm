@@ -30,7 +30,7 @@ const OfferPage = () => {
       console.error("Error fetching offers:", error);
       setError("Failed to load offers.");
     } finally {
-      setLoading(false); 
+      setLoading(false);
     }
   };
 
@@ -59,13 +59,12 @@ const OfferPage = () => {
     setShowModal(true); // Show modal
   };
 
-
   const renderActions = (item: any) => (
     <>
-      <button className="h-5 w-5" onClick={() => handleView(item)}>
+      {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
-      </button>
-      <button className="h-4 w-4" onClick={()=> openDeleteModal(item)}>
+      </button> */}
+      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
@@ -89,10 +88,15 @@ const OfferPage = () => {
         </div>
       </div>
       <div className="my-20 px-2">
-        <Table data={data} columns={columns} actions={renderActions} />
+        <Table
+          data={data}
+          columns={columns}
+          actions={renderActions}
+          handleView={handleView}
+        />
       </div>
-    {/* Delete Modal */}
-    <DeleteModal
+      {/* Delete Modal */}
+      <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
