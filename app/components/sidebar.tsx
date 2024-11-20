@@ -132,8 +132,8 @@ const Sidebar = () => {
               key={nav.label}
               className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
                 pathname.includes(nav.link)
-                  ? "bg-deepblue text-white"
-                  : "hover:bg-deepblue hover:text-white"
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
               }`}
             >
               <Link

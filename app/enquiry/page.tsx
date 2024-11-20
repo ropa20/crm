@@ -166,7 +166,7 @@ const EnquiryPage = () => {
             onClick={() => setActiveTab(tab)}
             className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
               activeTab.label === tab.label
-                ? "bg-deepblue text-white"
+                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
                 : "bg-gray-200"
             }`}
           >

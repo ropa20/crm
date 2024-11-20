@@ -152,7 +152,7 @@ const ClientPage = () => {
             onClick={() => handleTabChange(location.value)}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
-                ? "bg-deepblue text-white border border-deepblue"
+                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white border border-deepblue"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
             }`}
           >
