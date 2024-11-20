@@ -42,7 +42,25 @@ const Dashboard = () => {
     { header: "Email", accessor: "studentReg.studentEmail" },
     { header: "Contact", accessor: "studentReg.contact" },
   ];
-
+  const dummyData = [
+    { label: "Employees", value: "15" },
+    { label: "Enqueries", value: "3" },
+    { label: "Clients", value: "10" },
+    { label: "Databases", value: "5" },
+  ];
+  const dummyData2 = [
+    { label: "Total Employees", value: "15", icon: faPeopleGroup },
+    { label: "Total Enqueries", value: "3", icon: faPhone },
+    { label: "Total Clients", value: "10", icon: faStore },
+  ];
+  const dummyData3 = [
+    { label: "Total Employees", value: "15" },
+    { label: "Total Enqueries", value: "3" },
+    { label: "Total Clients", value: "10" },
+    { label: "Total Employees", value: "15" },
+    // { label: "Total Enqueries", value: "3" },
+    // { label: "Total Clients", value: "10" },
+  ];
   const handleButtonClick = async (id: string) => {
     setIsModalOpen(true);
     setLoading(true);
@@ -101,8 +119,8 @@ const Dashboard = () => {
     <div className="container">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Section 1: Today's Achievement */}
-        <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-deepblue via-blue-50 to-white">
-          <h2 className="text-xl font-bold text-deepblue mb-4 border-b pb-2">
+        <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
+          <h2 className="text-lg mb-4 border-b pb-2 text-white">
             Today's Achievement
           </h2>
           <div className="space-y-2">
@@ -123,20 +141,20 @@ const Dashboard = () => {
           </div>
         </div>
         {/* Section 2: Total Achievement */}
-        <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-100 via-green-50 to-white">
-          <h2 className="text-xl font-bold text-deepblue mb-4 border-b pb-2">
+        <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-900 to-parrotgreen">
+          <h2 className="text-lg text-white mb-4 border-b pb-2">
             Total Achievement
           </h2>
           <div className="space-y-2">
             <button
-              onClick={() => handleButtonClick("total-interested")}
+              onClick={() => handleButtonClick("INTERESTED")}
               className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
             >
               Interested Clients
             </button>
             <div>
               <button
-                onClick={() => handleButtonClick("total-followup")}
+                onClick={() => handleButtonClick("FOLLOW UP")}
                 className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
               >
                 Follow-up Clients
@@ -145,7 +163,81 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+      <div className="flex items-center px-4 mt-5 text-2xl text-deepblue">
+        Current status
+      </div>
 
+      <div className="flex flex-col md:flex-row px-4 w-full justify-start gap-5 mt-5">
+        {dummyData2.map((item, index) => (
+          <div
+            key={index}
+            className="flex items-center bg-white p-5 rounded-xl"
+          >
+            <div className="flex flex-col pr-5">
+              <div className="text-lg text-gray-400">{item.label}</div>
+              <div className="text-3xl">{item.value}</div>
+            </div>
+            <CircularProgressBar size={60} strokeWidth={5} percentage={75} />
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
+        Overall info
+      </div>
+
+      <div className="flex flex-col md:flex-row justify-start gap-10">
+        <div className="flex flex-col w-2/5">
+          {dummyData2.slice(0, 3).map((item, index) => (
+            <div
+              key={index}
+              className="flex items-center bg-white p-5 rounded-xl gap-10 mb-5 w-full justify-start"
+            >
+              <FontAwesomeIcon
+                icon={item.icon}
+                size="xl"
+                className="text-deepblue"
+              />
+              <div className="flex flex-col pr-5">
+                <div className="text-lg text-gray-400">{item.label}</div>
+                <div className="text-3xl">{item.value}</div>
+              </div>
+              <div className="ml-16">
+                <FontAwesomeIcon
+                  icon={faArrowRight}
+                  size="xl"
+                  className="text-deepblue"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col w-2/5">
+          {dummyData2.slice(0, 3).map((item, index) => (
+            <div
+              key={index}
+              className="flex items-center bg-white p-5 rounded-xl gap-10 mb-5 w-full justify-start"
+            >
+              <FontAwesomeIcon
+                icon={item.icon}
+                size="xl"
+                className="text-deepblue"
+              />
+              <div className="flex flex-col pr-5">
+                <div className="text-lg text-gray-400">{item.label}</div>
+                <div className="text-3xl">{item.value}</div>
+              </div>
+              <div className="ml-18">
+                <FontAwesomeIcon
+                  icon={faArrowRight}
+                  size="xl"
+                  className="text-deepblue"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
       {/* Table Section */}
 
       {/* Modal */}
