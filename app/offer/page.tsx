@@ -64,7 +64,10 @@ const OfferPage = () => {
       {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button> */}
-      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
+      <button
+        className="h-4 w-4 text-bloodred"
+        onClick={() => openDeleteModal(item)}
+      >
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
@@ -81,7 +84,7 @@ const OfferPage = () => {
         <div className="flex items-center w-full justify-end pr-4">
           <Link
             href={`/offer/add`}
-            className="ml-4 bg-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+            className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
           >
             + Add Offer
           </Link>

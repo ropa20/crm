@@ -92,7 +92,10 @@ const JobPage = () => {
       {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button> */}
-      <button className="h-4 w-4" onClick={() => openDeleteModal(item)}>
+      <button
+        className="h-4 w-4 text-bloodred"
+        onClick={() => openDeleteModal(item)}
+      >
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
@@ -105,7 +108,7 @@ const JobPage = () => {
         <div className="flex items-center w-full justify-end pr-2 md:pr-4">
           <Link
             href={`/job/add`}
-            className="ml-2 md:ml-4 bg-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
+            className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
           >
             + Add Job
           </Link>
