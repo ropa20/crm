@@ -96,7 +96,7 @@ const DatabasePage = () => {
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="md:text-3xl text-lg text-deepblue">
+        <div className="md:text-3xl text-lg text-deepblue w-full">
           Student Database
         </div>
         <div className="flex items-center w-full justify-end pr-2 md:pr-4">

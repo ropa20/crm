@@ -60,7 +60,6 @@
     useEffect(() => {
       dashboard();
     }, []);
-
     const handleButtonClick = async (id: string) => {
       setIsModalOpen(true);
       setLoading(true);
@@ -149,8 +148,7 @@
           </button>
           </div>
         </div>
-      </div>
-      
+      </div>      
       {/* Section 2: Total Achievement */}
       <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-100 via-green-50 to-white">
         <h2 className="text-xl font-bold text-deepblue mb-4 border-b pb-2">
@@ -213,7 +211,6 @@
           </div>
         ))}
       </div>
-
       <div className="flex flex-col w-2/5">
         {dummyData2.slice(0, 3).map((item, index) => (
           <div key={index} className="flex items-center bg-white p-5 rounded-xl gap-10 mb-5 w-full justify-start">

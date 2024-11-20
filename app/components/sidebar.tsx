@@ -14,6 +14,7 @@ import {
   faStore,
   faDatabase,
   faUser,
+  faBook,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -45,6 +46,12 @@ const Sidebar = () => {
       icon: faDatabase,
       label: "Database",
       link: "/database",
+      permission: "visit",
+    },
+    {
+      icon: faBook,
+      label: "Counselling",
+      link: "/counselling",
       permission: "visit",
     },
     {

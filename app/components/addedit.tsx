@@ -3,7 +3,7 @@ import { ErrorMessage, Field, Form, Formik } from "formik";
 import axios from "axios";
 import dynamic from "next/dynamic";
 import "react-quill/dist/quill.snow.css";
-import {contacts} from "@/app/utils/validation.utils";
+import { contacts } from "@/app/utils/validation.utils";
 import Select from "react-select";
 // Dynamically import ReactQuill to avoid SSR issues
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
@@ -84,7 +84,6 @@ const AddEdit: React.FC<AddEditProps> = ({
     }
   };
 
-
   // Reorder fields to keep file inputs at the bottom
   const orderedFields = [
     ...fields.filter(
@@ -115,7 +114,6 @@ const AddEdit: React.FC<AddEditProps> = ({
   };
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
-
       {loading && (
         <div className="absolute inset-0 bg-gray-800 bg-opacity-50 flex items-center justify-center z-10">
           <div className="loader" />
@@ -124,7 +122,7 @@ const AddEdit: React.FC<AddEditProps> = ({
       )}
       <Formik
         initialValues={formValues}
-        validationSchema={contacts}
+        // validationSchema={contacts}
         enableReinitialize
         onSubmit={(values) => onSubmit(values)}
       >
@@ -392,7 +390,6 @@ const AddEdit: React.FC<AddEditProps> = ({
               type="submit"
               className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 hover:bg-deepblue-dark focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
               disabled={loading} // Disable submit button during upload
-            
             >
               Submit
             </button>
