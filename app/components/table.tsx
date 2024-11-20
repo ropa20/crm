@@ -147,7 +147,7 @@ const Table: React.FC<TableProps> = ({
           {paginatedData.map((item, index) => (
             <tr
               key={item.id}
-              className="border-b cursor-pointer"
+              className="border-b cursor-pointer hover:text-bloodred"
               onClick={() => handleView && handleView(item)}
             >
               <td className="py-2 px-2 sm:px-4 text-sm">
