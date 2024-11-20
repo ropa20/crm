@@ -148,13 +148,16 @@ const Table: React.FC<TableProps> = ({
             <tr
               key={item.id}
               className="border-b cursor-pointer hover:text-bloodred"
-              onClick={() => handleView && handleView(item)}
             >
               <td className="py-2 px-2 sm:px-4 text-sm">
                 {startIndex + index + 1}
               </td>
               {columns.map((col) => (
-                <td key={col.accessor} className="py-2 px-2 sm:px-4 text-sm">
+                <td
+                  key={col.accessor}
+                  className="py-2 px-2 sm:px-4 text-sm"
+                  onClick={() => handleView && handleView(item)}
+                >
                   {col.type === "status" && onStatusChangeClick ? (
                     <button
                       className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(

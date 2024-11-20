@@ -296,7 +296,7 @@ const DatabasePage = () => {
         Back
       </button>
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="lg:text-3xl text-deepblue">{database?.name}</div>
+        <div className="lg:text-3xl text-deepblue w-full">{database?.name}</div>
         <div className="flex items-center w-full justify-end pr-4">
           <label className="ml-4 bg-deepblue text-white p-2 lg:px-6 lg:py-4 rounded-xl hover:bg-parrotgreen cursor-pointer">
             + Import
