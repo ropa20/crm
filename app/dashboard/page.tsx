@@ -3,7 +3,15 @@ import React, { useEffect, useState } from "react";
 import ListComponent from "../components/listComponent";
 import CircularProgressBar from "../components/circularProgressBar";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan, faHome, faPeopleGroup, faPhone, faStore, faArrowRight } from "@fortawesome/free-solid-svg-icons";
+import {
+  faEye,
+  faTrashCan,
+  faHome,
+  faPeopleGroup,
+  faPhone,
+  faStore,
+  faArrowRight,
+} from "@fortawesome/free-solid-svg-icons";
 interface IUserDetails {
   email: string;
   name: string;
@@ -22,7 +30,7 @@ const Dashboard = () => {
   const dummyData2 = [
     { label: "Total Employees", value: "15", icon: faPeopleGroup },
     { label: "Total Enqueries", value: "3", icon: faPhone },
-    { label: "Total Clients", value: "10", icon: faStore},
+    { label: "Total Clients", value: "10", icon: faStore },
   ];
   const dummyData3 = [
     { label: "Total Employees", value: "15" },
@@ -61,7 +69,7 @@ const Dashboard = () => {
       <div className="flex items-center px-4 mt-5 text-2xl text-deepblue">
         Current status
       </div>
-      <div className="flex px-4 w-full justify-start gap-5 mt-5">
+      <div className="flex flex-col md:flex-row px-4 w-full justify-start gap-5 mt-5">
         {dummyData2.map((item, index) => (
           <div
             key={index}
@@ -78,40 +86,54 @@ const Dashboard = () => {
       <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
         Overall info
       </div>
-      <div className="flex flex-row justify-start gap-10">
+      <div className="flex flex-col md:flex-row justify-start gap-10">
         <div className="flex flex-col w-2/5">
-          {dummyData2.slice(0,3).map((item, index) => (
+          {dummyData2.slice(0, 3).map((item, index) => (
             <div
               key={index}
               className="flex items-center bg-white p-5 rounded-xl gap-10 mb-5 w-full justify-start"
             >
-             
-              <FontAwesomeIcon icon={item.icon} size="xl" className="text-deepblue" />
+              <FontAwesomeIcon
+                icon={item.icon}
+                size="xl"
+                className="text-deepblue"
+              />
               <div className="flex flex-col pr-5">
                 <div className="text-lg text-gray-400">{item.label}</div>
                 <div className="text-3xl">{item.value}</div>
-                
               </div>
               <div className="ml-16">
-                <FontAwesomeIcon icon={faArrowRight} size="xl" className="text-deepblue" />
+                <FontAwesomeIcon
+                  icon={faArrowRight}
+                  size="xl"
+                  className="text-deepblue"
+                />
               </div>
             </div>
           ))}
         </div>
         <div className="flex flex-col w-2/5">
-          {dummyData2.slice(0,3).map((item, index) => (
+          {dummyData2.slice(0, 3).map((item, index) => (
             <div
               key={index}
               className="flex items-center bg-white p-5 rounded-xl gap-10 mb-5 w-full justify-start"
             >
               {/* <CircularProgressBar size={60} strokeWidth={5} percentage={75} /> */}
-              <FontAwesomeIcon icon={item.icon} size="xl" className="text-deepblue" />
+              <FontAwesomeIcon
+                icon={item.icon}
+                size="xl"
+                className="text-deepblue"
+              />
               <div className="flex flex-col pr-5">
                 <div className="text-lg text-gray-400">{item.label}</div>
                 <div className="text-3xl">{item.value}</div>
               </div>
               <div className="ml-18">
-                <FontAwesomeIcon icon={faArrowRight} size="xl" className="text-deepblue" />
+                <FontAwesomeIcon
+                  icon={faArrowRight}
+                  size="xl"
+                  className="text-deepblue"
+                />
               </div>
             </div>
           ))}
