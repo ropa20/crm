@@ -127,8 +127,8 @@ const Table: React.FC<TableProps> = ({
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
       <table className="min-w-full bg-white border-collapse">
-        <thead>
-          <tr className="text-left border-b text-deepblue">
+        <thead className="bg-gradient-to-r from-blue-900 to-deepblue text-white">
+          <tr className="text-left border-b text-white">
             <th className="py-2 px-2 sm:px-4 text-sm sm:text-base">Sl No.</th>
             {columns.map((col) => (
               <th
@@ -147,7 +147,9 @@ const Table: React.FC<TableProps> = ({
           {paginatedData.map((item, index) => (
             <tr
               key={item.id}
-              className="border-b cursor-pointer hover:text-bloodred"
+              className={`${
+                index % 2 === 0 ? "bg-gray-50" : "bg-white"
+              } border-b cursor-pointer hover:text-bloodred`}
             >
               <td className="py-2 px-2 sm:px-4 text-sm">
                 {startIndex + index + 1}
