@@ -6,6 +6,8 @@ import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
+import Table from "../components/table";
+import router from "next/router";
 
 const FormatPage = () => {
   const [formats, setFormats] = useState<any[]>([]);
@@ -15,13 +17,16 @@ const FormatPage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
 
+  const [modalData, setModalData] = useState<any | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+
   const fetchFormats = async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get("/api/format");
       setFormats(response.data);
-      setFilteredFormats(response.data); // Initialize with all formats
+      setFilteredFormats(response.data);
     } catch (err) {
       setError("Failed to load formats.");
     } finally {
@@ -29,9 +34,30 @@ const FormatPage = () => {
     }
   };
 
+  const columns = [
+    { key: "name", label: "Name" },
+    { key: "driveLink", label: "Drive Link" },
+    { key: "pdf", label: "PDF" },
+    { key: "actions", label: "Actions" },
+  ];
+
   useEffect(() => {
     fetchFormats();
   }, []);
+
+  const renderActions = (item: any) => (
+    <>
+      <button
+        className="h-4 w-4 text-bloodred hover:text-red-700 transition"
+        onClick={() => {
+          setSelectedItem(item); // Set the selected item to delete
+          setShowModal(true); // Open the delete confirmation modal
+        }}
+      >
+        <FontAwesomeIcon icon={faTrashCan} />
+      </button>
+    </>
+  );
 
   const handleDelete = async () => {
     if (selectedItem) {
@@ -50,25 +76,34 @@ const FormatPage = () => {
     }
   };
 
-  const openDeleteModal = (item: any) => {
-    setSelectedItem(item);
-    setShowModal(true);
+  const openModal = (data: any) => {
+    if (data && data.name && data.driveLink) {
+      setModalData(data);
+      setIsModalOpen(true);
+    } else {
+      console.error("Invalid modal data:", data);
+    }
   };
 
-  if (loading) {
-    return <div>Loading formats...</div>;
-  }
+  const closeModal = () => {
+    setModalData(null);
+    setIsModalOpen(false);
+  };
 
-  // Table headers will be fixed as "Name", "Drive Link", "PDF", "Actions"
-  const tableHeaders = ["Name", "Drive Link", "PDF", "Actions"];
-
-  // Function to generate drive link and pdf link for each type dynamically
-  const generateLinks = (links: { [key: string]: string }) => {
+  const generateLinks = (links: { [key: string]: string }, format: any) => {
     return Object.entries(links).map(([key, link]) => (
-      <tr key={key}>
-        <td className="border border-gray-300 px-4 py-2">
-          {key.replace(/([A-Z])/g, " $1").trim()} {/* Display the key */}
+      <tr
+        key={key}
+        className="hover:bg-gray-200 transition duration-200"
+      >
+        {/* Name Column */}
+        <td
+          className="border border-gray-300 px-4 py-2 text-black hover:bloodred cursor-pointer"
+          onClick={() => openModal({ name: key, driveLink: link })}
+        >
+          {key.replace(/([A-Z])/g, " $1").trim()}
         </td>
+        {/* Drive Link Column */}
         <td className="border border-gray-300 px-4 py-2">
           <a
             href={link}
@@ -79,8 +114,8 @@ const FormatPage = () => {
             View Link
           </a>
         </td>
+        {/* PDF Link Column */}
         <td className="border border-gray-300 px-4 py-2">
-          {/* PDF link if it exists */}
           {key.includes("Link") && (
             <a
               href={link}
@@ -92,21 +127,22 @@ const FormatPage = () => {
             </a>
           )}
         </td>
+        {/* Actions Column */}
         <td className="border border-gray-300 px-4 py-2">
-          {renderActions(selectedItem)} {/* Render delete button */}
+          <button
+            className="h-4 w-4 text-bloodred"
+            onClick={() => setSelectedItem(format)}
+          >
+            <FontAwesomeIcon icon={faTrashCan} />
+          </button>
         </td>
       </tr>
     ));
   };
 
-  const renderActions = (item: any) => (
-    <button
-      className="h-4 w-4 text-bloodred"
-      onClick={() => openDeleteModal(item)}
-    >
-      <FontAwesomeIcon icon={faTrashCan} />
-    </button>
-  );
+  if (loading) {
+    return <div>Loading formats...</div>;
+  }
 
   return (
     <div className="container mx-auto px-4">
@@ -121,24 +157,23 @@ const FormatPage = () => {
       </div>
       <div className="my-10">
         {error && <div className="text-red-500">{error}</div>}
-        <table className="table-auto border-collapse border border-gray-300 w-full">
+        <table className="min-w-full border border-gray-300 rounded-lg overflow-hidden">
           <thead>
-            <tr>
-              {tableHeaders.map((header) => (
+            <tr className="bg-gradient-to-r from-blue-900 to-deepblue text-white">
+              {columns.map((col) => (
                 <th
-                  key={header}
-                  className="border border-gray-300 px-4 py-2 text-left"
+                  key={col.key}
+                  className="px-6 py-3 text-left font-medium text-sm uppercase tracking-wider border-b border-gray-300"
                 >
-                  {header}
+                  {col.label}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {filteredFormats.map((format) => (
-              <div className="w-full" key={format._id}>
-                {/* Generate drive links dynamically for each row */}
-                {generateLinks({
+            {filteredFormats.map((format) =>
+              generateLinks(
+                {
                   contractLink: format.contractLink,
                   offerLetterLink: format.offerLetterLink,
                   experienceLetterLink: format.experienceLetterLink,
@@ -157,9 +192,10 @@ const FormatPage = () => {
                   marketingDocumentsLink: format.marketingDocumentsLink,
                   mouFormatLink: format.mouFormatLink,
                   packageLink: format.packageLink,
-                })}
-              </div>
-            ))}
+                },
+                format
+              )
+            )}
           </tbody>
         </table>
       </div>
@@ -170,6 +206,75 @@ const FormatPage = () => {
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
       />
+
+      {/* Details Modal */}
+      {isModalOpen && modalData && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+          <div className="bg-white rounded-lg shadow-lg w-11/12 md:w-1/2 max-w-lg">
+            {/* Modal Header */}
+            <div className="flex justify-between items-center p-4 border-b border-gray-300">
+              <h2 className="text-lg font-bold text-deepblue">Details</h2>
+              <button
+                onClick={closeModal}
+                className="text-bloodred hover:text-red-700 transition"
+              >
+                ✕
+              </button>
+            </div>
+      
+            {/* Modal Body */}
+            <div className="p-6">
+              <div className="grid grid-cols-1 gap-4">
+                {/* Name */}
+                <div>
+                  <span className="block font-semibold text-gray-700">Name:</span>
+                  <span className="text-gray-900">{modalData.name}</span>
+                </div>
+      
+                {/* Drive Link */}
+                <div>
+                  <span className="block font-semibold text-gray-700">
+                    Drive Link:
+                  </span>
+                  <a
+                    href={modalData.driveLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-500 hover:underline"
+                  >
+                    {modalData.driveLink}
+                  </a>
+                </div>
+      
+                {/* PDF Link */}
+                {modalData.pdfLink && (
+                  <div>
+                    <span className="block font-semibold text-gray-700">PDF:</span>
+                    <a
+                      href={modalData.pdfLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-500 hover:underline"
+                    >
+                      View PDF
+                    </a>
+                  </div>
+                )}
+              </div>
+            </div>
+      
+            {/* Modal Footer */}
+            <div className="flex justify-end items-center p-4 border-t border-gray-300">
+              <button
+                onClick={closeModal}
+                className="bg-bloodred text-white py-2 px-4 rounded-lg shadow-md hover:bg-red-700 transition"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
