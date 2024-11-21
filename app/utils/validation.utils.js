@@ -156,91 +156,106 @@ export const contacts = yup.object({
     }),
 
      
-      basicField: yup.object({
-        name: yup
-          .string()
-          .required("Name is required"),
-        email: yup
-          .string()
-          .email("Please enter a valid email")
-          .required("Email is required"),
-        phoneNumber: yup
-          .string()
-          .matches(/^[0-9]{10}$/, "Please enter a valid 10-digit phone number")
-          .required("Mobile is required"),
-        jobRole: yup
-          .string()
-          .required("Job Role is required"),
-        ctc: yup
-          .string()
-          .required("CTC is required"),
-        pan: yup
-          .string()
-          .length(10, "PAN Card number must be 10 characters")
-          .matches(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, "Invalid PAN number format")
-          .required("PAN Card Number is required"),
-        aadhar: yup
-          .string()
-          .length(12, "Aadhar Card number must be 12 digits")
-          .matches(/^[0-9]{12}$/, "Invalid Aadhar number format")
-          .required("Aadhar Card Number is required"),
-        address: yup
-          .string()
-          .required("Address is required"),
-        gender: yup
-          .string()
-          .oneOf(["Male", "Female", "Other"], "Please select a valid gender")
-          .required("Gender is required"),
-        status: yup
-          .string()
-          .oneOf(["ACTIVE", "INACTIVE"], "Please select a valid status")
-          .required("Status is required"),
-        doj: yup
-          .date()
-          .required("Joining Date is required"),
-        lwd: yup
-          .date()
-          .nullable().when("status", {
-            is: "INACTIVE",
-            then: yup.date().required("Last Working Date is required when status is inactive")}),
-        username: yup
-          .string()
-          .required("Username is required"),
-        password: yup
-          .string()
-          .min(6, "Password should be at least 6 characters")
-          .required("Password is required"),
-        role: yup
-          .string()
-          .oneOf(["ADMIN", "EMPLOYEE"], "Role must be either admin or employee")
-          .required("Role is required"),
-        permissions: yup
-          .array()
-          .min(1, "At least one permission must be selected")
-          .required("Permissions are required"),
-        profilePic: yup
-          .mixed()
-          .required("Profile picture is required")
-          .test("fileSize", "File size is too large", value => value && value.size <= 5000000)
-          .test("fileType", "Unsupported file type", value => value && ["image/jpeg", "image/png"].includes(value.type)),
+    basicField: yup.object().shape({
+      name: yup.string().required("Name is required"),
+      email: yup.string().email("Invalid email").required("Email is required"),
+      phoneNumber: yup.string().required("Phone number is required"),
+      jobRole: yup.string().required("Job role is required"),
+      jobLocation: yup.string().required("Job location is required"),
+      ctc: yup.string().required("CTC is required"),
+      pan: yup.string().required("PAN is required"),
+      aadhar: yup.string().required("Aadhar is required"),
+      address: yup.string().required("Address is required"),
+      gender: yup.string().required("Gender is required"),
+      status: yup.string().required("Status is required"),
+      doj: yup.date().required("Joining date is required"),
+      lwd: yup.date().nullable(),
+      username: yup.string().required("Username is required"),
+      password: yup.string().required("Password is required"),
+      role: yup.string().required("Role is required"),
+      permissions: yup.array().of(yup.string()).required("Permissions are required"),
+      profilePic: yup.mixed().required("Profile picture is required"),
+    }),
+
+
+    bankField: yup.object().shape({
+      bankName: yup.string().required("Bank name is required"),
+      bankAccountNumber: yup.string().required("Account number is required"),
+      ifscCode: yup.string().required("IFSC code is required"),
+    }),
+    docField: yup.object().shape({
+      adharDocument: yup.mixed().required("Aadhar document is required"),
+      panDocument: yup.mixed().required("PAN document is required"),
+      tenthMarksheet: yup.mixed().required("10th marksheet is required"),
+      twelvethMarksheet: yup.mixed().required("12th marksheet is required"),
+      ugMarksheet: yup.mixed().required("UG marksheet is required"),
+      pgMarksheet: yup.mixed().required("PG marksheet is required"),
+      salarySlip: yup.mixed().required("Salary slip is required"),
+      expLetter: yup.mixed().required("Experience letter is required"),
+      resume: yup.mixed().required("Resume is required"),
+    }),
+    companyField: yup.object().shape({
+      email: yup.string().email("Invalid email").required("Email is required"),
+      contract: yup.mixed().required("Company contract is required"),
+      offerLetter: yup.mixed().required("Offer letter is required"),
+      idCard: yup.mixed().required("ID card is required"),
+      relievingLetter: yup.mixed().required("Relieving letter is required"),
+      expLetter: yup.mixed().required("Experience letter is required"),
+      salarySlip: yup.mixed().required("Salary slip is required"),
+    }),
+
+    studentId: yup.string().required("Student ID is required."),
+    studentEur: yup.string().required("Student EUR is required."),
+   /*  name: yup.string().required("Name is required."),
+    date: yup.date().required("Date is required."), */
+    applyFor: yup.string().required("Application details are required."),
+    aadharNo: yup.string()
+      .matches(/^\d{12}$/, "Aadhar number must be 12 digits.")
+      .required("Aadhar number is required."),
+    phoneNumber: yup.string()
+      .matches(/^[6-9]\d{9}$/, "Enter a valid mobile number.")
+      .required("Mobile number is required."),
+   /*  email: yup.string()
+      .email("Enter a valid email address.")
+      .required("Email is required."), */
+    gradMarksheet: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Graduation marksheet status is required."),
+    gradPercent: yup.number()
+      .typeError("Enter a valid percentage.")
+      .min(0, "Percentage cannot be negative.")
+      .max(100, "Percentage cannot exceed 100.")
+      .required("Graduation percentage is required."),
+    gradStream: yup.string().required("Graduation stream is required."),
+    intergradMarksheet: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Intermediate marksheet status is required."),
+    intergradPercent: yup.number()
+      .typeError("Enter a valid percentage.")
+      .min(0, "Percentage cannot be negative.")
+      .max(100, "Percentage cannot exceed 100.")
+      .required("Intermediate percentage is required."),
+    intergradStream: yup.string().required("Intermediate stream is required."),
+    matriMarksheet: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Matriculation marksheet status is required."),
+    matriPercent: yup.number()
+      .typeError("Enter a valid percentage.")
+      .min(0, "Percentage cannot be negative.")
+      .max(100, "Percentage cannot exceed 100.")
+      .required("Matriculation percentage is required."),
+    passport: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Passport status is required."),
+    aadhar: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Aadhar card status is required."),
+    birthCert: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Birth certificate status is required."),
+    photos: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Photographs status is required."),
+    letterOfRec: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Letter of recommendation status is required."),
+    curVeuro: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Curriculum Vitae status is required."),
+    regStatus: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Registration status is required."),
+    appFeeStatus: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Application fee status is required."),
+    installMentStatus1: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("1st installment status is required."),
+    installMentStatus2: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("2nd installment status is required."),
+    installMentStatus3: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("3rd installment status is required."),
+    again: yup.string().oneOf(["YES", "NO"], "Select YES or NO.").required("Follow-up status is required."),
+    remark: yup.string().required("Remark is required."),
+    profilePic: yup.mixed()
+      .required("Profile picture is required.")
+      .test("fileSize", "File size must be less than 30KB.", (value) => {
+        return value && value.size <= 30 * 1024;
       }),
-
-
-  bankField: yup.object({
-    bankName: yup
-      .string()
-      .required("Bank Account name is required"),
-    bankAccountNumber: yup
-      .string()
-      .matches(/^[0-9]{9,18}$/, "Please enter a valid bank account number")
-      .required("Bank Account number is required"),
-    ifscCode: yup
-      .string()
-      .length(11, "IFSC code must be 11 characters")
-      .matches(/^[A-Z]{4}[0][A-Z0-9]{6}$/, "Invalid IFSC code format")
-      .required("IFSC code is required"),
- 
-})
-
-    
-  });
+    studentSig: yup.mixed().required("Student signature is required."),
+    parentSig: yup.mixed().required("Parent's signature is required."),
+  })
