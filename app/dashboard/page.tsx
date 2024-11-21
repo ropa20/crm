@@ -103,6 +103,20 @@ const Dashboard = () => {
   useEffect(() => {
     fetchAndSetData();
   }, []);
+  useEffect(() => {
+    if (isModalOpen) {
+      // Disable body scrolling when modal is open
+      document.body.style.overflow = "hidden";
+    } else {
+      // Enable body scrolling when modal is closed
+      document.body.style.overflow = "auto";
+    }
+
+    // Cleanup: Ensure that the body overflow is reset when the component unmounts
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, [isModalOpen]);
   const fetchAndSetData = async () => {
     try {
       const response = await axios.get("/api/database/student-database"); // Replace with your actual API endpoint
@@ -119,8 +133,6 @@ const Dashboard = () => {
           .split("T")[0];
         return statusDate === todayDate;
       });
-      console.log(todayData);
-
       // Set the state values based on the filtered data
       setTodayInterested(
         todayData.filter((item: any) => item.status === "INTERESTED").length
