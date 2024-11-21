@@ -186,6 +186,7 @@ const BlogAddPageContent = () => {
         Back
       </button>
       <AddEdit
+        //@ts-ignore
         fields={blogFields}
         initialData={initialData}
         onSubmit={handleFormSubmit}

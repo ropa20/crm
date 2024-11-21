@@ -1,71 +1,58 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { ErrorMessage, Field, Form, Formik } from "formik";
 import axios from "axios";
-import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import DeleteModal from "../components/deletemodel";
-import Table from "../components/table";
-import router from "next/router";
+import dynamic from "next/dynamic";
+import "react-quill/dist/quill.snow.css";
+import { contacts } from "@/app/utils/validation.utils";
+import Select from "react-select";
+// Dynamically import ReactQuill to avoid SSR issues
+const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
-const FormatPage = () => {
-  const [formats, setFormats] = useState<any[]>([]);
-  const [filteredFormats, setFilteredFormats] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+interface FieldConfig {
+  label: string;
+  name: string;
+  type: string;
+  placeholder?: string;
+  options?: { value: string; label: string }[];
+  required?: boolean;
+}
 
-  const [modalData, setModalData] = useState<any | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+interface AddEditProps {
+  fields: FieldConfig[];
+  initialData?: { [key: string]: any } | null;
+  onSubmit: (data: { [key: string]: any }) => void;
+  grid?: string;
+}
 
-  const fetchFormats = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get("/api/format");
-      setFormats(response.data);
-      setFilteredFormats(response.data);
-    } catch (err) {
-      setError("Failed to load formats.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const columns = [
-    { key: "name", label: "Name" },
-    { key: "driveLink", label: "Drive Link" },
-    { key: "pdf", label: "PDF" },
-    { key: "actions", label: "Actions" },
-  ];
+const AddEdit: React.FC<AddEditProps> = ({
+  fields,
+  initialData = {},
+  onSubmit,
+  grid,
+}) => {
+  const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
+  const [loading, setLoading] = useState(false); // Loading state
 
   useEffect(() => {
-    fetchFormats();
-  }, []);
-
-  const openModal = (data: any) => {
-    if (data && data.name && data.driveLink) {
-      setModalData(data);
-      setIsModalOpen(true);
+    if (initialData) {
+      const filteredInitialData = Object.fromEntries(
+        Object.entries(initialData).filter(
+          ([key]) =>
+            !fields.find((field) => field.name === key && field.type === "file")
+        )
+      );
+      setFormValues(filteredInitialData);
     } else {
-      console.error("Invalid modal data:", data);
+      setFormValues({});
     }
-  };
+  }, [initialData, fields]);
 
-  const closeModal = () => {
-    setModalData(null);
-    setIsModalOpen(false);
-    setPdfFile(null); // Reset PDF file on modal close
-  };
-
-  const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files ? e.target.files[0] : null;
-    if (file) {
-      setPdfFile(file);
+  useEffect(() => {
+    if (ReactQuill && document.querySelector(".ql-editor")) {
+      //@ts-ignore
+      document.querySelector(".ql-editor")?.focus();
     }
-  };
+  }, []);
 
   const handleFileUpload = async (
     file: File,
@@ -73,6 +60,12 @@ const FormatPage = () => {
     setFieldValue: (field: string, value: any) => void
   ) => {
     setLoading(true); // Activate loading state
+    // Check if the field is 'profilePic' and if the file size is greater than 30KB
+    if (fieldName === "basicField.profilePic" && file.size > 30 * 1024) {
+      // 30KB in bytes
+      alert("File size exceeds 30KB. Please select a smaller image.");
+      return;
+    }
     try {
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
@@ -93,198 +86,315 @@ const FormatPage = () => {
     }
   };
 
-  const handleSave = async () => {
-    if (modalData && pdfFile) {
-      const name = modalData.name;
-      const link = modalData.driveLink;
-      const pdfKey = name.replace("Link", "File"); // dynamically replace "Link" with "File"
-
-      try {
-        // Upload the PDF first
-        await handleFileUpload(pdfFile, pdfKey, (fieldName, fileURL) => {
-          const payload = {
-            [name]: link, // Using modalData.name as the key for the link
-            [pdfKey]: fileURL, // Using the processed name as the key for the uploaded PDF file URL
-          };
-
-          // Send the updated payload
-          axios
-            .put(`/api/format?id=${modalData._id}`, payload)
-            .then(() => {
-              setIsModalOpen(false);
-              fetchFormats();
-            })
-            .catch((error) => {
-              console.error("Error saving format:", error);
-              setError("Failed to save format.");
-            });
-        });
-      } catch (error) {
-        console.error("Error uploading file:", error);
-        setError("File upload failed.");
-      }
-    }
+  // Reorder fields to keep file inputs at the bottom
+  const orderedFields = [
+    ...fields.filter(
+      (field) =>
+        field.type !== "file" &&
+        field.type !== "editor" &&
+        field.type !== "multiselect"
+    ),
+    ...fields.filter((field) => field.type === "editor"),
+    ...fields.filter((field) => field.type === "file"),
+  ];
+  const getNestedValue = (obj: Record<string, any>, path: string) => {
+    return path.split(".").reduce((acc, key) => acc && acc[key], obj);
   };
 
-  const generateLinks = (links: { [key: string]: string }, format: any) => {
-    return Object.entries(links).map(([key, link]) => (
-      <tr key={key} className="hover:bg-gray-200 transition duration-200">
-        <td className="border border-gray-300 px-4 py-2 text-black hover:bloodred cursor-pointer">
-          {key.replace(/([A-Z])/g, " $1").trim()}
-        </td>
-        <td className="border border-gray-300 px-4 py-2">
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-500 hover:underline"
-          >
-            View Link
-          </a>
-        </td>
-        <td className="border border-gray-300 px-4 py-2">
-          {key.includes("Link") && (
-            <a
-              href={link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-500 hover:underline"
-            >
-              View PDF
-            </a>
-          )}
-        </td>
-        <td className="border border-gray-300 px-4 py-2">
-          <button
-            className="h-4 w-4 text-bloodred"
-            onClick={() => {
-              setSelectedItem(format);
-              openModal({ name: key, driveLink: link });
-            }}
-          >
-            <FontAwesomeIcon icon={faEdit} />
-          </button>
-        </td>
-      </tr>
-    ));
+  const setNestedValue = (
+    obj: Record<string, any>,
+    path: string,
+    value: any
+  ) => {
+    const keys = path.split(".");
+    const lastKey = keys.pop()!;
+    const nestedObj = keys.reduce(
+      (acc, part) => (acc[part] = acc[part] || {}),
+      obj
+    );
+    nestedObj[lastKey] = value;
   };
-
-  if (loading) {
-    return <div>Loading formats...</div>;
-  }
-
   return (
-    <div className="container mx-auto px-4">
-      <div className="flex items-center justify-between mt-10">
-        <h1 className="text-3xl font-bold text-deepblue">Formats</h1>
-      </div>
-      <div className="my-10">
-        {error && <div className="text-red-500">{error}</div>}
-        <table className="min-w-full border border-gray-300 rounded-lg overflow-hidden">
-          <thead>
-            <tr className="bg-gradient-to-r from-blue-900 to-deepblue text-white">
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className="px-6 py-3 text-left font-medium text-sm uppercase tracking-wider border-b border-gray-300"
-                >
-                  {col.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredFormats.map((format) =>
-              generateLinks(
-                {
-                  contractLink: format.contractLink,
-                  offerLetterLink: format.offerLetterLink,
-                  experienceLetterLink: format.experienceLetterLink,
-                  relievingLetterLink: format.relievingLetterLink,
-                  invoiceLink: format.invoiceLink,
-                  internshipCertificateLink: format.internshipCertificateLink,
-                  letterHeadLink: format.letterHeadLink,
-                  idCardLink: format.idCardLink,
-                  salarySlipLink: format.salarySlipLink,
-                  termsAndConditionsLink: format.termsAndConditionsLink,
-                  refundPolicyLink: format.refundPolicyLink,
-                  policyGuidelinesLink: format.policyGuidelinesLink,
-                  admissionProcessLink: format.admissionProcessLink,
-                  bookletLink: format.bookletLink,
-                  brochuresLink: format.brochuresLink,
-                  marketingDocumentsLink: format.marketingDocumentsLink,
-                  mouFormatLink: format.mouFormatLink,
-                  packageLink: format.packageLink,
-                },
-                format
-              )
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {isModalOpen && modalData && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
-          <div className="bg-white rounded-lg shadow-lg w-11/12 md:w-1/2 max-w-lg">
-            <div className="flex justify-between items-center p-4 border-b border-gray-300">
-              <h2 className="text-lg font-bold text-deepblue">Details</h2>
-              <button
-                onClick={closeModal}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                &times;
-              </button>
-            </div>
-            <div className="p-6">
-              <div>
-                <strong>Name:</strong>
-                {modalData.name}
-              </div>
-              <div className="mt-2">
-                <strong>Drive Link:</strong>
-                <a
-                  href={modalData.driveLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-500 hover:underline"
-                >
-                  {modalData.driveLink}
-                </a>
-              </div>
-
-              <div className="mt-4">
-                <label htmlFor="pdf" className="block mb-2">
-                  Upload PDF:
-                </label>
-                <input
-                  type="file"
-                  id="pdf"
-                  accept="application/pdf"
-                  onChange={handlePdfChange}
-                  className="border p-2 w-full"
-                />
-              </div>
-
-              <div className="mt-4 flex justify-between">
-                <button
-                  onClick={handleSave}
-                  className="bg-blue-600 text-white py-2 px-4 rounded"
-                >
-                  Save
-                </button>
-                <button
-                  onClick={closeModal}
-                  className="bg-gray-600 text-white py-2 px-4 rounded"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
+    <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
+      {loading && (
+        <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white border-opacity-75"></div>
+          <p className="text-white text-lg mt-4 absolute top-2/3">
+            Uploading...
+          </p>
         </div>
       )}
+      <Formik
+        initialValues={formValues}
+        validationSchema={contacts}
+        enableReinitialize
+        onSubmit={(values) => onSubmit(values)}
+      >
+        {({ setFieldValue, values }) => (
+          <Form className="space-y-6">
+            <div
+              className={`grid grid-cols-1 md:grid-cols-${grid ? 2 : 3} gap-6`}
+            >
+              {orderedFields.map((field) => {
+                if (field.type === "textarea") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label className="text-sm font-semibold text-deepblue">
+                        {field.label}
+                      </label>
+                      <Field
+                        as="textarea"
+                        name={field.name}
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+                if (field.type === "select") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label className="text-sm font-semibold text-deepblue">
+                        {field.label}
+                      </label>
+                      <Field
+                        as="select"
+                        name={field.name}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                      >
+                        <option value="">Select an option</option>
+                        {field.options?.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Field>
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+                if (field.type === "editor") {
+                  return (
+                    <div key={field.name} className="flex flex-col w-full">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <ReactQuill
+                        value={formValues[field.name] || ""}
+                        onChange={(value) => {
+                          setFormValues((prev) => ({
+                            ...prev,
+                            [field.name]: value,
+                          }));
+                          setFieldValue(field.name, value);
+                        }}
+                        modules={{
+                          toolbar: [
+                            [{ font: [] }],
+                            [{ header: [1, 2, false] }],
+                            ["bold", "italic", "underline", "strike"],
+                            [{ color: [] }, { background: [] }],
+                            [{ script: "sub" }, { script: "super" }],
+                            [{ list: "ordered" }, { list: "bullet" }],
+                            ["blockquote", "code-block"],
+                            [{ align: [] }],
+                            ["link", "image"],
+                            ["clean"],
+                          ],
+                        }}
+                        formats={[
+                          "header",
+                          "font",
+                          "size",
+                          "bold",
+                          "italic",
+                          "underline",
+                          "strike",
+                          "blockquote",
+                          "list",
+                          "bullet",
+                          "script",
+                          "indent",
+                          "align",
+                          "color",
+                          "background",
+                          "link",
+                          "image",
+                        ]}
+                        className="border border-gray-300 rounded-lg mt-1 w-full h-64 focus:ring focus:ring-deepblue focus:outline-none"
+                        style={{ minHeight: "400px" }} // Make editor larger
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+                if (field.type === "file") {
+                  const getValue = (name: any) => {
+                    // Access the nested field value
+                    const fieldParts = name.split("."); // Split the nested field name into parts
+                    return fieldParts.reduce(
+                      (acc: any, part: any) => acc?.[part],
+                      formValues
+                    ); // Access the nested value
+                  };
+
+                  return (
+                    <div key={field.name} className="w-full">
+                      <label className="block mb-2 text-sm font-semibold text-deepblue">
+                        {field.label}
+                      </label>
+                      {getValue(field.name) && (
+                        <img
+                          src={getValue(field.name) || ""}
+                          alt={field.label}
+                          className="w-60 h-auto mb-2"
+                        />
+                      )}
+                      <input
+                        type="file"
+                        name={field.name}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            // Handle the file upload and update the nested field
+                            handleFileUpload(file, field.name, setFieldValue);
+                          }
+                        }}
+                        accept={
+                          field.name === "profilePic"
+                            ? ".jpg, .jpeg, .png"
+                            : ".pdf, .jpg, .jpeg, .png"
+                        }
+                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+                return (
+                  <div key={field.name} className="flex flex-col">
+                    <label className="text-sm font-semibold text-deepblue">
+                      {field.label}
+                    </label>
+                    <Field
+                      name={field.name}
+                      type={field.type}
+                      placeholder={field.placeholder}
+                      className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                      required={field.required}
+                    />
+                    <ErrorMessage
+                      name={field.name}
+                      component="div"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            {/* Move multiselect field outside of the grid */}
+            {fields
+              .filter((field) => field.type === "multiselect") // Filtering by multiselect type
+              .map((field) => {
+                const fieldName = field.name;
+                const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
+
+                return (
+                  <div key={fieldName}>
+                    <label className="text-sm font-semibold text-deepblue p-b py-4">
+                      {field.label}
+                    </label>
+                    <div className="flex flex-col md:flex-row gap-5 my-5">
+                      {field.options?.map((option) => {
+                        const isSelected = selectedValues.includes(
+                          option.value
+                        );
+
+                        return (
+                          <div key={option.value} className="flex items-center">
+                            <input
+                              type="checkbox"
+                              name={fieldName}
+                              value={option.value}
+                              className="mr-1"
+                              onChange={(
+                                e: React.ChangeEvent<HTMLInputElement>
+                              ) => {
+                                const updatedSelectedValues = new Set<string>(
+                                  //@ts-ignore
+                                  selectedValues
+                                ); // Create a Set to avoid duplicates
+                                if (e.target.checked) {
+                                  updatedSelectedValues.add(option.value); // Add the selected value
+                                } else {
+                                  updatedSelectedValues.delete(option.value); // Remove the unselected value
+                                }
+
+                                // Update Formik values (ensure it's set to the correct nested field)
+                                setNestedValue(
+                                  values,
+                                  fieldName,
+                                  Array.from(updatedSelectedValues)
+                                ); // Set the nested value
+                                setFieldValue(
+                                  fieldName,
+                                  Array.from(updatedSelectedValues)
+                                ); // Update Formik field value
+                              }}
+                              checked={isSelected} // Ensure the checkbox is checked based on selected values
+                            />
+                            <label
+                              htmlFor={option.value}
+                              className="text-sm text-gray-700"
+                            >
+                              {option.label}
+                            </label>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <ErrorMessage
+                      name={fieldName}
+                      component="div"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
+                );
+              })}
+            <button
+              type="submit"
+              className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 hover:bg-deepblue-dark focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
+              disabled={loading} // Disable submit button during upload
+            >
+              Submit
+            </button>
+          </Form>
+        )}
+      </Formik>
     </div>
   );
 };
 
-export default FormatPage;
+export default AddEdit;

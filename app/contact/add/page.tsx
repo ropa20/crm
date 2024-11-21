@@ -114,6 +114,7 @@ const ContactAddPageContent = () => {
 
       {/* Form component (AddEdit) */}
       <AddEdit
+        //@ts-ignore
         fields={contactFields}
         initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form

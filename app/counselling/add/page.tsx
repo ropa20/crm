@@ -195,6 +195,7 @@ const CounsellingAddPageContent = () => {
 
       {/* Form component (AddEdit) */}
       <AddEdit
+        //@ts-ignore
         fields={counsellingFields}
         initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form

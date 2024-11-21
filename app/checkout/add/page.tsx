@@ -114,6 +114,7 @@ const CheckoutAddPageContent = () => {
 
       {/* Form component (AddEdit) */}
       <AddEdit
+        //@ts-ignore
         fields={checkoutFields}
         initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
