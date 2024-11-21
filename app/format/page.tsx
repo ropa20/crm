@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import {
+  faDownload,
+  faEdit,
+  faEye,
+  faTrashCan,
+} from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import Table from "../components/table";
 import router from "next/router";
@@ -97,14 +102,14 @@ const FormatPage = () => {
     if (modalData && pdfFile) {
       const name = modalData.name;
       const link = modalData.driveLink;
-      const pdfKey = name.replace("Link", "File"); // dynamically replace "Link" with "File"
+      const pdfKey = name.replace("Link", "File");
 
       try {
         // Upload the PDF first
         await handleFileUpload(pdfFile, pdfKey, (fieldName, fileURL) => {
           const payload = {
-            [name]: link, // Using modalData.name as the key for the link
-            [pdfKey]: fileURL, // Using the processed name as the key for the uploaded PDF file URL
+            [name]: link,
+            [pdfKey]: fileURL,
           };
 
           // Send the updated payload
@@ -132,7 +137,13 @@ const FormatPage = () => {
     return Object.entries(links).map(([key, link]) => (
       <tr key={key} className="hover:bg-gray-200 transition duration-200">
         <td className="border border-gray-300 px-4 py-2 text-black hover:bloodred cursor-pointer">
-          {key.replace(/([A-Z])/g, " $1").trim()}
+          {key
+            .replace(/([A-Z])/g, " $1")
+            .trim()
+            .replace(/\b\w/g, (char: any) => char.toUpperCase())
+            .split(" ")
+            .slice(0, -1)
+            .join(" ")}{" "}
         </td>
         <td className="border border-gray-300 px-4 py-2">
           <a
@@ -144,7 +155,7 @@ const FormatPage = () => {
             {link}
           </a>
         </td>
-        <td className="border border-gray-300 px-4 py-2">
+        <td className="border border-gray-300 px-4 py-2 flex gap-5">
           {key.includes("Link") && (
             <a
               href={link}
@@ -152,19 +163,20 @@ const FormatPage = () => {
               rel="noopener noreferrer"
               className="text-blue-500 hover:underline"
             >
-              View PDF
+              <FontAwesomeIcon className="text-deepblue" icon={faEye} />
             </a>
           )}
+          <FontAwesomeIcon icon={faDownload} />
         </td>
         <td className="border border-gray-300 px-4 py-2">
           <button
-            className="h-4 w-4 text-bloodred"
+            className="h-4 w-4"
             onClick={() => {
               setSelectedItem(format);
               openModal({ name: key, driveLink: link });
             }}
           >
-            <FontAwesomeIcon icon={faEdit} />
+            <FontAwesomeIcon className="text-green-800" icon={faEdit} />
           </button>
         </td>
       </tr>
