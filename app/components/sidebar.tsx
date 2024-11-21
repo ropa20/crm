@@ -15,6 +15,7 @@ import {
   faDatabase,
   faUser,
   faBook,
+  faFile,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -52,13 +53,19 @@ const Sidebar = () => {
       icon: faBook,
       label: "Counselling",
       link: "/counselling",
-      permission: "visit",
+      permission: "counselling",
     },
     {
       icon: faPhone,
       label: "Enquiry",
       link: "/enquiry",
       permission: "enquiry",
+    },
+    {
+      icon: faFile,
+      label: "Europass Document Format",
+      link: "/format",
+      permission: "counselling",
     },
     {
       icon: faFaceLaughBeam,

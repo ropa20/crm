@@ -297,8 +297,8 @@ const EmployeeAddPage = () => {
   useEffect(() => {
     const fetchContactData = async () => {
       if (employeeId) {
-        const response = await axios.get(`/api/emplooyees?id=${employeeId}`);
-        
+        const response = await axios.get(`/api/employees?id=${employeeId}`);
+
         reset(response.data); // Reset form with initial data
       }
     };

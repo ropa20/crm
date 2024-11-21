@@ -21,12 +21,14 @@ interface AddEditProps {
   fields: FieldConfig[];
   initialData?: { [key: string]: any } | null;
   onSubmit: (data: { [key: string]: any }) => void;
+  grid?: string;
 }
 
 const AddEdit: React.FC<AddEditProps> = ({
   fields,
   initialData = {},
   onSubmit,
+  grid,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
   const [loading, setLoading] = useState(false); // Loading state
@@ -128,7 +130,9 @@ const AddEdit: React.FC<AddEditProps> = ({
       >
         {({ setFieldValue, values }) => (
           <Form className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div
+              className={`grid grid-cols-1 md:grid-cols-${grid ? 2 : 3} gap-6`}
+            >
               {orderedFields.map((field) => {
                 if (field.type === "textarea") {
                   return (
