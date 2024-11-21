@@ -34,6 +34,10 @@ const Dashboard = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [todayInterested, setTodayInterested] = useState<number>(0);
+  const [totalFollow, setTotalFollow] = useState<number>(0);
+  const [todayFollow, setTodayFollow] = useState<number>(0);
+  const [totalInterested, setTotalInterested] = useState<number>(0);
 
   const columns = [
     { header: "Name", accessor: "name", type: "text" },
@@ -96,7 +100,44 @@ const Dashboard = () => {
       setLoading(false);
     }
   };
+  useEffect(() => {
+    fetchAndSetData();
+  }, []);
+  const fetchAndSetData = async () => {
+    try {
+      const response = await axios.get("/api/database/student-database"); // Replace with your actual API endpoint
+      const data = response.data;
 
+      // Get today's date in 'YYYY-MM-DD' format
+      const todayDate = new Date().toISOString().split("T")[0];
+
+      // Filter data based on today's date and status
+      const todayData = data.filter((item: any) => {
+        if (!item.statusUpdatedAt) return false; // Check if `statusUpdatedAt` exists
+        const statusDate = new Date(item.statusUpdatedAt)
+          .toISOString()
+          .split("T")[0];
+        return statusDate === todayDate;
+      });
+      console.log(todayData);
+
+      // Set the state values based on the filtered data
+      setTodayInterested(
+        todayData.filter((item: any) => item.status === "INTERESTED").length
+      );
+      setTotalFollow(
+        data.filter((item: any) => item.status === "FOLLOW UP").length
+      );
+      setTodayFollow(
+        todayData.filter((item: any) => item.status === "FOLLOW UP").length
+      );
+      setTotalInterested(
+        data.filter((item: any) => item.status === "INTERESTED").length
+      );
+    } catch (error) {
+      console.error("Error fetching data:", error);
+    }
+  };
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -145,19 +186,24 @@ const Dashboard = () => {
             Today's Achievement
           </h2>
           <div className="space-y-2">
-            <button
-              onClick={() => handleButtonClick("INTERESTED", "TODAY")}
-              className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
-            >
-              Interested Clients
-            </button>
-            <div>
+            <div className="flex justify-between">
+              <button
+                onClick={() => handleButtonClick("INTERESTED", "TODAY")}
+                className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+              >
+                Interested Clients
+              </button>
+              <div className="text-white">{todayInterested} </div>
+            </div>
+
+            <div className="flex justify-between">
               <button
                 onClick={() => handleButtonClick("FOLLOW UP", "TODAY")}
                 className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
               >
                 Follow-up Clients
               </button>
+              <div className="text-white">{todayFollow} </div>
             </div>
           </div>
         </div>
@@ -167,19 +213,24 @@ const Dashboard = () => {
             Total Achievement
           </h2>
           <div className="space-y-2">
-            <button
-              onClick={() => handleButtonClick("INTERESTED")}
-              className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
-            >
-              Interested Clients
-            </button>
-            <div>
+            <div className="flex justify-between">
+              <button
+                onClick={() => handleButtonClick("INTERESTED")}
+                className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+              >
+                Interested Clients
+              </button>
+              <div className="text-white">{totalInterested} </div>
+            </div>
+
+            <div className="flex justify-between">
               <button
                 onClick={() => handleButtonClick("FOLLOW UP")}
                 className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
               >
                 Follow-up Clients
               </button>
+              <div className="text-white">{totalFollow} </div>
             </div>
           </div>
         </div>

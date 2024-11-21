@@ -9,11 +9,11 @@ import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 
 const columns = [
-  { header: "ID", accessor: "studentId", type: "text" },
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Email", accessor: "email", type: "text" },
   { header: "Date", accessor: "date", type: "date" },
+  { header: "Counsellor", accessor: "counsellorName", type: "text" },
 ];
 
 const CounsellingPage = () => {
@@ -119,16 +119,6 @@ const CounsellingPage = () => {
             + Add Student
           </Link>
         </div>
-      </div>
-
-      {/* Filter by Date */}
-      <div className="flex justify-start mt-5 px-4">
-        <input
-          type="date"
-          value={filterDate}
-          onChange={(e) => setFilterDate(e.target.value)}
-          className="px-4 py-2 border rounded-md"
-        />
       </div>
 
       <div className="my-10 px-2">
