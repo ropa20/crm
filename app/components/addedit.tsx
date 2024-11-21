@@ -117,11 +117,11 @@ const AddEdit: React.FC<AddEditProps> = ({
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       {loading && (
-        <div className="absolute inset-0 bg-gray-800 bg-opacity-50 flex items-center justify-center z-10">
-          <div className="loader" />
-          <p className="text-white mt-2 ">Uploading...</p>
-        </div>
-      )}
+      <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white border-opacity-75"></div>
+        <p className="text-white text-lg mt-4 absolute top-2/3">Uploading...</p>
+      </div>
+    )}
       <Formik
         initialValues={formValues}
          validationSchema={contacts}
