@@ -138,7 +138,14 @@ const DatabasePage = () => {
 
   const handleStatus = async (status: string) => {
     if (selectedItem) {
-      const payload = { ...selectedItem, status: status };
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      const payload = {
+        ...selectedItem,
+        status: status,
+        statusUpdatedAt: createdAt,
+      };
       try {
         const response = await axios.put(
           `/api/database/student-database?id=${selectedItem._id}`,

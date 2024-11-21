@@ -122,8 +122,6 @@ const Table: React.FC<TableProps> = ({
     }
   };
 
-  console.log(actions);
-
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
       <table className="min-w-full bg-white border-collapse">

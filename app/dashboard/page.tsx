@@ -36,11 +36,15 @@ const Dashboard = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
 
   const columns = [
-    { header: "Name", accessor: "studentReg.studentName" },
-    { header: "Reg No.", accessor: "studentReg.regNo" },
-    { header: "RM", accessor: "studentReg.rm" },
-    { header: "Email", accessor: "studentReg.studentEmail" },
-    { header: "Contact", accessor: "studentReg.contact" },
+    { header: "Name", accessor: "name", type: "text" },
+    { header: "Mobile", accessor: "phoneNumber", type: "text" },
+    // { header: "Email", accessor: "email", type: "text" },
+    { header: "State", accessor: "state", type: "text" },
+    { header: "Date", accessor: "date", type: "text" },
+    { header: "Time", accessor: "time", type: "text" },
+    { header: "Status", accessor: "status", type: "status" },
+    { header: "Looking for", accessor: "course", type: "course" },
+    { header: "Remark", accessor: "remark", type: "remark" },
   ];
   const dummyData = [
     { label: "Employees", value: "15" },
@@ -61,14 +65,29 @@ const Dashboard = () => {
     // { label: "Total Enqueries", value: "3" },
     // { label: "Total Clients", value: "10" },
   ];
-  const handleButtonClick = async (id: string) => {
+  const handleButtonClick = async (status: string, today?: string) => {
     setIsModalOpen(true);
     setLoading(true);
     setError(null);
 
     try {
-      const response = await axios.get(`/api/client`);
-      const data = response.data;
+      const response = await axios.get(
+        `/api/database/student-database?status=${status}`
+      );
+      let data = response.data;
+
+      // If `today` is present, filter data by `statusUpdatedAt` for today's date
+      if (today) {
+        const todayDate = new Date().toISOString().split("T")[0]; // Get today's date in YYYY-MM-DD format
+        data = data.filter((item: any) => {
+          if (!item.statusUpdatedAt) return false; // Check if `statusUpdatedAt` exists
+          const statusDate = new Date(item.statusUpdatedAt)
+            .toISOString()
+            .split("T")[0];
+          return statusDate === todayDate;
+        });
+      }
+
       setFilteredClients(data);
     } catch (err) {
       console.error(err);
@@ -82,7 +101,9 @@ const Dashboard = () => {
     if (selectedItem) {
       try {
         console.log("Deleting item:", selectedItem);
-        await axios.delete(`/api/client?id=${selectedItem._id}`);
+        await axios.delete(
+          `/api/database/student-database?id=${selectedItem._id}`
+        );
         setFilteredClients((prevClients) =>
           prevClients.filter((client) => client._id !== selectedItem._id)
         );
@@ -94,7 +115,7 @@ const Dashboard = () => {
     }
   };
   const handleView = (item: any) => {
-    router.push(`/client/${item._id}`);
+    router.push(`/database/${item.databaseId}/${item._id}`);
   };
   const closeModal = () => {
     setIsModalOpen(false);
@@ -125,14 +146,14 @@ const Dashboard = () => {
           </h2>
           <div className="space-y-2">
             <button
-              onClick={() => handleButtonClick("today-interested")}
+              onClick={() => handleButtonClick("INTERESTED", "TODAY")}
               className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
             >
               Interested Clients
             </button>
             <div>
               <button
-                onClick={() => handleButtonClick("today-followup")}
+                onClick={() => handleButtonClick("FOLLOW UP", "TODAY")}
                 className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
               >
                 Follow-up Clients
@@ -258,6 +279,7 @@ const Dashboard = () => {
             <div className="overflow-x-auto">
               <Table
                 data={filteredClients}
+                //@ts-ignore
                 columns={columns}
                 actions={renderActions}
                 handleView={handleView}

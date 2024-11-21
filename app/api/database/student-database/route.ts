@@ -13,10 +13,11 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
     const databaseId = url.searchParams.get("databaseId");
+    const status = url.searchParams.get("status");
 
-    // Fetch student by ID if it's provided
+    // Fetch a single student by ID if provided
     if (id) {
-      // Validate if the id is a valid ObjectId before querying the database
+      // Validate the ID format
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
 
       return NextResponse.json(student);
     }
-    // Fetch all students by databaseId if it's provided
+    // Fetch all students by databaseId if provided
     else if (databaseId) {
       // Assuming "databaseId" is a field in the collection
       const students = await collection.find({ databaseId }).toArray();
@@ -49,7 +50,21 @@ export async function GET(request: Request) {
 
       return NextResponse.json(students);
     }
-    // Fetch all students if neither id nor databaseId is provided
+    // Fetch students by status if provided
+    else if (status) {
+      // Assuming "status" is a field in the collection
+      const students = await collection.find({ status }).toArray();
+
+      if (students.length === 0) {
+        return NextResponse.json(
+          { error: "No students found with that status" },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json(students);
+    }
+    // Fetch all students when no query parameters are provided
     else {
       const students = await collection.find({}).toArray();
       return NextResponse.json(students);
@@ -85,6 +100,7 @@ export async function PUT(request: Request) {
       email,
       phoneNumber,
       status,
+      statusUpdatedAt,
       state,
       date,
       time,
@@ -103,6 +119,7 @@ export async function PUT(request: Request) {
       status: string;
       course: string;
       remark: string;
+      statusUpdatedAt: string;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
@@ -113,6 +130,7 @@ export async function PUT(request: Request) {
     if (status) updates.status = status;
     if (course) updates.course = course;
     if (remark) updates.remark = remark;
+    if (statusUpdatedAt) updates.statusUpdatedAt = statusUpdatedAt;
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "No fields to update" },

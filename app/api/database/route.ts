@@ -86,11 +86,13 @@ export async function DELETE(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("database");
+    const databaseCollection = db.collection("database");
+    const studentCollection = db.collection("student-database");
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
 
+    // Validate the ID
     if (!id || !ObjectId.isValid(id)) {
       return NextResponse.json(
         { error: "Invalid or missing ID" },
@@ -98,18 +100,41 @@ export async function DELETE(request: Request) {
       );
     }
 
-    const result = await collection.deleteOne({ _id: new ObjectId(id) });
+    // Find the database document to get its databaseId
+    const databaseDoc = await databaseCollection.findOne({
+      _id: new ObjectId(id),
+    });
 
-    if (result.deletedCount === 0) {
+    if (!databaseDoc) {
       return NextResponse.json(
         { error: "No document found with that ID" },
         { status: 404 }
       );
     }
 
+    const databaseId = databaseDoc.databaseId;
+
+    // Delete the database document
+    const deleteDatabaseResult = await databaseCollection.deleteOne({
+      _id: new ObjectId(id),
+    });
+
+    if (deleteDatabaseResult.deletedCount === 0) {
+      return NextResponse.json(
+        { error: "Failed to delete the database document" },
+        { status: 500 }
+      );
+    }
+
+    // Delete related student records
+    const deleteStudentsResult = await studentCollection.deleteMany({
+      databaseId,
+    });
+
     return NextResponse.json(
       {
-        message: "Student record deleted successfully",
+        message: "Database and associated student records deleted successfully",
+        deletedStudents: deleteStudentsResult.deletedCount,
       },
       { status: 200 }
     );
