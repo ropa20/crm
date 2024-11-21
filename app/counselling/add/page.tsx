@@ -122,7 +122,7 @@ const CounsellingAddPageContent = () => {
       placeholder: "Remark",
     },
     {
-      label: "Profile picture (Size must be < 30 KB)",
+      label: "Profile picture",
       name: "profilePic",
       type: "file",
       required: true,
