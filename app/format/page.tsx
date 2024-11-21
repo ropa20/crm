@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import Table from "../components/table";
 import router from "next/router";
@@ -15,10 +15,10 @@ const FormatPage = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [showModal, setShowModal] = useState<boolean>(false);
 
   const [modalData, setModalData] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
 
   const fetchFormats = async () => {
     setLoading(true);
@@ -45,37 +45,6 @@ const FormatPage = () => {
     fetchFormats();
   }, []);
 
-  const renderActions = (item: any) => (
-    <>
-      <button
-        className="h-4 w-4 text-bloodred hover:text-red-700 transition"
-        onClick={() => {
-          setSelectedItem(item); // Set the selected item to delete
-          setShowModal(true); // Open the delete confirmation modal
-        }}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
-    </>
-  );
-
-  const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await axios.delete(`/api/format?id=${selectedItem._id}`);
-        setFormats((prevFormats) =>
-          prevFormats.filter((format) => format._id !== selectedItem._id)
-        );
-        setShowModal(false);
-      } catch (error) {
-        console.error("Error deleting format:", error);
-        setError("Failed to delete format.");
-      } finally {
-        await fetchFormats();
-      }
-    }
-  };
-
   const openModal = (data: any) => {
     if (data && data.name && data.driveLink) {
       setModalData(data);
@@ -88,22 +57,83 @@ const FormatPage = () => {
   const closeModal = () => {
     setModalData(null);
     setIsModalOpen(false);
+    setPdfFile(null); // Reset PDF file on modal close
+  };
+
+  const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files ? e.target.files[0] : null;
+    if (file) {
+      setPdfFile(file);
+    }
+  };
+
+  const handleFileUpload = async (
+    file: File,
+    fieldName: string,
+    setFieldValue: (field: string, value: any) => void
+  ) => {
+    setLoading(true); // Activate loading state
+    try {
+      const response = await axios.post("/api/auth/sign_s3", {
+        fileName: file.name,
+        fileType: file.type,
+      });
+      const { uploadURL, fileURL } = response.data;
+
+      await axios.put(uploadURL, file, {
+        headers: { "Content-Type": file.type },
+      });
+
+      setFieldValue(fieldName, fileURL);
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      alert("File upload failed. Please try again.");
+    } finally {
+      setLoading(false); // Deactivate loading state
+    }
+  };
+
+  const handleSave = async () => {
+    if (modalData && pdfFile) {
+      const name = modalData.name;
+      const link = modalData.driveLink;
+      const pdfKey = name.replace("Link", "File"); // dynamically replace "Link" with "File"
+
+      try {
+        // Upload the PDF first
+        await handleFileUpload(pdfFile, pdfKey, (fieldName, fileURL) => {
+          const payload = {
+            [name]: link, // Using modalData.name as the key for the link
+            [pdfKey]: fileURL, // Using the processed name as the key for the uploaded PDF file URL
+          };
+
+          // Send the updated payload
+          axios
+            .put(`/api/format?id=${modalData._id}`, payload)
+            .then(() => {
+              setIsModalOpen(false);
+              fetchFormats();
+            })
+            .catch((error) => {
+              console.error("Error saving format:", error);
+              setError("Failed to save format.");
+            });
+        });
+      } catch (error) {
+        console.error("Error uploading file:", error);
+        setError("File upload failed.");
+      }
+    }
   };
 
   const generateLinks = (links: { [key: string]: string }, format: any) => {
+    console.log(format, links);
+
     return Object.entries(links).map(([key, link]) => (
-      <tr
-        key={key}
-        className="hover:bg-gray-200 transition duration-200"
-      >
-        {/* Name Column */}
-        <td
-          className="border border-gray-300 px-4 py-2 text-black hover:bloodred cursor-pointer"
-          onClick={() => openModal({ name: key, driveLink: link })}
-        >
+      <tr key={key} className="hover:bg-gray-200 transition duration-200">
+        <td className="border border-gray-300 px-4 py-2 text-black hover:bloodred cursor-pointer">
           {key.replace(/([A-Z])/g, " $1").trim()}
         </td>
-        {/* Drive Link Column */}
         <td className="border border-gray-300 px-4 py-2">
           <a
             href={link}
@@ -111,10 +141,9 @@ const FormatPage = () => {
             rel="noopener noreferrer"
             className="text-blue-500 hover:underline"
           >
-            View Link
+            {link}
           </a>
         </td>
-        {/* PDF Link Column */}
         <td className="border border-gray-300 px-4 py-2">
           {key.includes("Link") && (
             <a
@@ -127,13 +156,15 @@ const FormatPage = () => {
             </a>
           )}
         </td>
-        {/* Actions Column */}
         <td className="border border-gray-300 px-4 py-2">
           <button
             className="h-4 w-4 text-bloodred"
-            onClick={() => setSelectedItem(format)}
+            onClick={() => {
+              setSelectedItem(format);
+              openModal({ name: key, driveLink: link });
+            }}
           >
-            <FontAwesomeIcon icon={faTrashCan} />
+            <FontAwesomeIcon icon={faEdit} />
           </button>
         </td>
       </tr>
@@ -148,12 +179,6 @@ const FormatPage = () => {
     <div className="container mx-auto px-4">
       <div className="flex items-center justify-between mt-10">
         <h1 className="text-3xl font-bold text-deepblue">Formats</h1>
-        <Link
-          href={`/format/add`}
-          className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
-        >
-          + Add Format
-        </Link>
       </div>
       <div className="my-10">
         {error && <div className="text-red-500">{error}</div>}
@@ -200,77 +225,68 @@ const FormatPage = () => {
         </table>
       </div>
 
-      {/* Delete Modal */}
-      <DeleteModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        onDelete={handleDelete}
-      />
-
-      {/* Details Modal */}
       {isModalOpen && modalData && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
           <div className="bg-white rounded-lg shadow-lg w-11/12 md:w-1/2 max-w-lg">
-            {/* Modal Header */}
             <div className="flex justify-between items-center p-4 border-b border-gray-300">
               <h2 className="text-lg font-bold text-deepblue">Details</h2>
               <button
                 onClick={closeModal}
-                className="text-bloodred hover:text-red-700 transition"
+                className="text-gray-500 hover:text-gray-700"
               >
-                ✕
+                &times;
               </button>
             </div>
-      
-            {/* Modal Body */}
             <div className="p-6">
-              <div className="grid grid-cols-1 gap-4">
-                {/* Name */}
-                <div>
-                  <span className="block font-semibold text-gray-700">Name:</span>
-                  <span className="text-gray-900">{modalData.name}</span>
-                </div>
-      
-                {/* Drive Link */}
-                <div>
-                  <span className="block font-semibold text-gray-700">
-                    Drive Link:
-                  </span>
-                  <a
-                    href={modalData.driveLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-500 hover:underline"
-                  >
-                    {modalData.driveLink}
-                  </a>
-                </div>
-      
-                {/* PDF Link */}
-                {modalData.pdfLink && (
-                  <div>
-                    <span className="block font-semibold text-gray-700">PDF:</span>
-                    <a
-                      href={modalData.pdfLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-500 hover:underline"
-                    >
-                      View PDF
-                    </a>
-                  </div>
-                )}
+              <div className="mb-5">
+                <strong>Name: </strong>
+                {modalData.name
+                  .replace(/([A-Z])/g, " $1") // Insert space before capital letters
+                  .trim() // Remove leading/trailing spaces
+                  .replace(/\b\w/g, (char: any) => char.toUpperCase()) // Capitalize first letter of each word
+                  .split(" ") // Split into words
+                  .slice(0, -1) // Remove the last word
+                  .join(" ")}{" "}
               </div>
-            </div>
-      
-            {/* Modal Footer */}
-            <div className="flex justify-end items-center p-4 border-t border-gray-300">
-              <button
-                onClick={closeModal}
-                className="bg-bloodred text-white py-2 px-4 rounded-lg shadow-md hover:bg-red-700 transition"
-              >
-                Close
-              </button>
+              <div className="mt-2">
+                <strong>Drive Link:</strong>
+                <input
+                  type="text"
+                  value={modalData.driveLink}
+                  onChange={(e) =>
+                    setModalData({ ...modalData, driveLink: e.target.value })
+                  }
+                  className="mt-2 p-2 border border-gray-300 rounded-md w-full"
+                />
+              </div>
+
+              <div className="mt-4">
+                <label htmlFor="pdf" className="block mb-2">
+                  Upload PDF:
+                </label>
+                <input
+                  type="file"
+                  id="pdf"
+                  accept="application/pdf"
+                  onChange={handlePdfChange}
+                  className="border p-2 w-full"
+                />
+              </div>
+
+              <div className="mt-4 flex justify-between">
+                <button
+                  onClick={handleSave}
+                  className="bg-gradient-to-r from-blue-900 to-deepblue text-white py-2 px-4 rounded"
+                >
+                  Save
+                </button>
+                <button
+                  onClick={closeModal}
+                  className="bg-gray-300 text-gray-700 py-2 px-4 rounded"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           </div>
         </div>

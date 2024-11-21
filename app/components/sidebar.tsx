@@ -63,7 +63,7 @@ const Sidebar = () => {
     },
     {
       icon: faFile,
-      label: "Europass Document Format",
+      label: "Document Format",
       link: "/format",
       permission: "counselling",
     },
