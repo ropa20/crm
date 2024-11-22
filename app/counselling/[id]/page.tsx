@@ -28,7 +28,7 @@ const CounsellingViewPage = () => {
     { label: "Address", value: "address" },
     { label: "Remark", value: "remark" },
     {
-      label: "Profile Picture (Size must be < 30 KB)",
+      label: "Profile Picture",
       value: "profilePic",
       type: "file",
     },
