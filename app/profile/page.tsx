@@ -9,8 +9,18 @@ const Profile = () => {
   const [loading, setLoading] = useState<boolean>(true); // To manage loading state
   const [error, setError] = useState<string | null>(null); // To manage error state
   const router = useRouter();
-  const token = localStorage.getItem("token");
-  const role = localStorage.getItem("role");
+  const [token, setToken] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Ensure localStorage access happens on the client side
+    if (typeof window !== "undefined") {
+      setToken(localStorage.getItem("token"));
+      setRole(localStorage.getItem("role"));
+      setEmail(localStorage.getItem("email"));
+    }
+  }, []);
 
   useEffect(() => {
     const fetchEmployeeDetails = async () => {
@@ -20,8 +30,6 @@ const Profile = () => {
       }
 
       try {
-        const email = localStorage.getItem("email");
-
         if (email && role === "EMPLOYEE") {
           const response = await axios.get(`/api/employees?email=${email}`, {
             headers: {
