@@ -9,20 +9,11 @@ const Profile = () => {
   const [loading, setLoading] = useState<boolean>(true); // To manage loading state
   const [error, setError] = useState<string | null>(null); // To manage error state
   const router = useRouter();
-  const [token, setToken] = useState<string | null>(null);
-  const [role, setRole] = useState<string | null>(null);
-  const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    // Ensure localStorage access happens on the client side
-    if (typeof window !== "undefined") {
-      setToken(localStorage.getItem("token"));
-      setRole(localStorage.getItem("role"));
-      setEmail(localStorage.getItem("email"));
-    }
-  }, []);
-
-  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const email = localStorage.getItem("email");
+    const role = localStorage.getItem("role");
     const fetchEmployeeDetails = async () => {
       if (!token) {
         router.push("/auth");
@@ -86,12 +77,15 @@ const Profile = () => {
             <h2 className="md:text-2xl font-semibold md:mb-2">
               {userDetails?.basicField?.name || userDetails?.email}
             </h2>
-            <p className="text-gray-600 md:text-lg text-[12px]">{role}</p>
+            <p className="text-gray-600 md:text-lg text-[12px]">
+              {" "}
+              {userDetails?.basicField?.role || "ADMIN"}
+            </p>
           </div>
         </div>
         <div className="border border-1-gray"></div>
 
-        {role === "EMPLOYEE" && (
+        {userDetails?.basicField?.role === "EMPLOYEE" && (
           <div className="mt-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex flex-col">
