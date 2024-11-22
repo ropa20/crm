@@ -108,6 +108,8 @@ const Sidebar = () => {
             },
           });
           const userPermissions = response.data?.basicField?.permissions || [];
+          setPermissions(userPermissions);
+
           // setUserDetails(response.data);
         } else if (email && role === "ADMIN") {
           const response = await axios.get(
