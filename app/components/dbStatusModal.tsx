@@ -15,7 +15,7 @@ const DbStatusModal: React.FC<StatusModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-96 shadow-lg">
+      <div className="bg-white rounded-lg p-4 sm:p-6 w-full sm:w-96 max-w-xs sm:max-w-md shadow-lg">
         <h2 className="text-lg font-semibold text-center mb-6 text-gray-800">
           Change status to:
         </h2>

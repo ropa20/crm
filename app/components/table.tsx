@@ -9,6 +9,7 @@ interface Column {
   header: string;
   accessor: string;
   type?: "text" | "date" | "dateTime" | "status" | "course" | "remark" | "link"; // Added remark type
+  hideOnMobile?: boolean;
 }
 
 interface TableProps {
@@ -124,20 +125,20 @@ const Table: React.FC<TableProps> = ({
 
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
-      <table className="min-w-full bg-white border-collapse">
+      <table className="min-w-full bg-white border-collapse hidden sm:table">
         <thead className="bg-gradient-to-r from-blue-900 to-deepblue text-white">
           <tr className="text-left border-b text-white">
             <th className="py-2 px-2 sm:px-4 text-sm sm:text-base">Sl No.</th>
             {columns.map((col) => (
               <th
                 key={col.accessor}
-                className="py-2 px-2 sm:px-4 text-sm sm:text-base"
+                className={`py-2 px-2 sm:px-4 text-sm sm:text-base`}
               >
                 {col.header}
               </th>
             ))}
             {actions && (
-              <th className="py-2 px-2 sm:px-4 text-sm sm:text-base"></th>
+              <th className={`py-2 px-2 sm:px-4 text-sm sm:text-base`}></th>
             )}
           </tr>
         </thead>
@@ -155,7 +156,7 @@ const Table: React.FC<TableProps> = ({
               {columns.map((col) => (
                 <td
                   key={col.accessor}
-                  className="py-2 px-2 sm:px-4 text-sm"
+                  className={`py-2 px-2 sm:px-4 text-sm`}
                   onClick={() => handleView && handleView(item)}
                 >
                   {col.type === "status" && onStatusChangeClick ? (
@@ -205,7 +206,7 @@ const Table: React.FC<TableProps> = ({
               ))}
 
               {actions && (
-                <td className="py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base items-center">
+                <td className="w-full py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base items-center">
                   {actions(item)}
                 </td>
               )}
@@ -214,35 +215,92 @@ const Table: React.FC<TableProps> = ({
         </tbody>
       </table>
 
-      {data.length > 10 && (
-        <div className="flex flex-row sm:flex-row justify-between items-center mt-2 lg:mt-4 space-y-2 sm:space-y-0">
-          <button
-            onClick={goToPreviousPage}
-            disabled={currentPage === 1}
-            className={`px-4 py-2 bg-deepblue text-white rounded-md text-sm sm:text-base ${
-              currentPage === 1
-                ? "opacity-50 cursor-not-allowed"
-                : "hover:bg-parrotgreen"
-            }`}
+      {/* Mobile View Box Structure */}
+      <div className="sm:hidden">
+        {paginatedData.map((item, index) => (
+          <div
+            key={item.id}
+            className={`bg-white shadow-md rounded-lg p-4 mb-4`}
+            onClick={() => handleView && handleView(item)}
           >
-            Previous
-          </button>
-          <span className="text-sm sm:text-base">
-            Page {currentPage} of {totalPages}
-          </span>
-          <button
-            onClick={goToNextPage}
-            disabled={currentPage === totalPages}
-            className={`px-4 py-2 bg-deepblue text-white rounded-md text-sm sm:text-base ${
-              currentPage === totalPages
-                ? "opacity-50 cursor-not-allowed"
-                : "hover:bg-parrotgreen"
-            }`}
-          >
-            Next
-          </button>
+            <div className="mb-2">
+              <strong>Sl No.: </strong>
+              {startIndex + index + 1}
+            </div>
+            {columns.map((col) => (
+              <div
+                key={col.accessor}
+                className={`mb-2 ${col?.hideOnMobile ? "hidden" : ""}`}
+              >
+                <strong>{col.header}: </strong>
+                {col.type === "status" && onStatusChangeClick ? (
+                  <button
+                    className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
+                      getNestedValue(item, col.accessor, col.type)
+                    )}`}
+                    onClick={() => onStatusChangeClick(item)}
+                  >
+                    {getNestedValue(item, col.accessor, col.type) === "-"
+                      ? "UPDATE"
+                      : getNestedValue(item, col.accessor, col.type)}
+                  </button>
+                ) : col.type === "course" && onCourseChangeClick ? (
+                  <button
+                    className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
+                      getNestedValue(item, col.accessor, col.type)
+                    )}`}
+                    onClick={() => onCourseChangeClick(item)}
+                  >
+                    {getNestedValue(item, col.accessor, col.type) === "-"
+                      ? "UPDATE"
+                      : getNestedValue(item, col.accessor, col.type)}
+                  </button>
+                ) : col.type === "remark" && onRemarkChangeClick ? (
+                  <button
+                    className="text-deepblue underline"
+                    onClick={() => onRemarkChangeClick(item)}
+                  >
+                    {getNestedValue(item, col.accessor, col.type) === "-"
+                      ? "ADD REMARK"
+                      : getNestedValue(item, col.accessor, col.type)}
+                  </button>
+                ) : col.type === "link" ? (
+                  <a
+                    href={getNestedValue(item, col.accessor, col.type)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-500 underline hover:text-blue-700"
+                  >
+                    {getNestedValue(item, col.accessor, col.type)}
+                  </a>
+                ) : (
+                  getNestedValue(item, col.accessor, col.type)
+                )}
+              </div>
+            ))}
+            {actions && <div className="mt-4 flex gap-5">{actions(item)}</div>}
+          </div>
+        ))}
+      </div>
+
+      {/* Pagination Controls */}
+      <div className="flex justify-between py-4">
+        <button
+          onClick={goToPreviousPage}
+          className="bg-deepblue text-white py-1 px-3 rounded hover:bg-blue-700"
+        >
+          Previous
+        </button>
+        <div>
+          Page {currentPage} of {totalPages}
         </div>
-      )}
+        <button
+          onClick={goToNextPage}
+          className="bg-deepblue text-white py-1 px-3 rounded hover:bg-blue-700"
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 };

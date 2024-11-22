@@ -17,9 +17,9 @@ const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
-  { header: "State", accessor: "state", type: "text" },
-  { header: "Date", accessor: "date", type: "text" },
-  { header: "Time", accessor: "time", type: "text" },
+  { header: "State", accessor: "state", type: "text", hideOnMobile: true },
+  { header: "Date", accessor: "date", type: "text", hideOnMobile: true },
+  { header: "Time", accessor: "time", type: "text", hideOnMobile: true },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
@@ -329,7 +329,7 @@ const DatabasePage = () => {
         />
       </div>
       {/* Status Filter */}
-      <div className="flex space-x-4">
+      <div className="flex space-x-4 overflow-x-auto p-2">
         {statusOptions.map((status) => {
           // Determine the color for each status
           let statusColor = "bg-gray-300"; // Default color
