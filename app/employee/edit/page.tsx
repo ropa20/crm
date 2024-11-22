@@ -48,6 +48,7 @@ const EmployeeEditPageContent = () => {
         { value: "paid", label: "Paid" },
         { value: "blog", label: "Blogs" },
         { value: "counselling", label: "Counselling" },
+        { value: "format", label: "Formats" },
       ],
       required: true,
     },

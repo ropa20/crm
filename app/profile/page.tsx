@@ -27,6 +27,7 @@ const Profile = () => {
   useEffect(() => {
     const fetchEmployeeDetails = async () => {
       const token = localStorage.getItem("token");
+      const role = localStorage.getItem("role");
 
       if (!token) {
         router.push("/auth");
@@ -34,23 +35,32 @@ const Profile = () => {
       }
 
       try {
-        const employeeEmail = localStorage.getItem("employeeEmail");
+        const email = localStorage.getItem("email");
 
-        if (!employeeEmail) {
+        if (email && role === "EMPLOYEE") {
+          const response = await axios.get(`/api/employees?email=${email}`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          setUserDetails(response.data);
+        } else if (email && role === "ADMIN") {
+          const response = await axios.get(
+            `/api/auth/admin/login?email=${email}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+          setUserDetails(response.data);
+        }
+        if (!email) {
           setError("No employee email found in local storage.");
           return;
         }
 
-        const response = await axios.get(
-          `/api/employees?email=${employeeEmail}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        setUserDetails(response.data);
         setLoading(false); // Stop loading once data is fetched
       } catch (error) {
         console.error("Error fetching employee details:", error);

@@ -154,6 +154,7 @@ const EmployeeAddPage = () => {
         { value: "loan", label: "Loan" },
         { value: "paid", label: "Paid" },
         { value: "blog", label: "Blogs" },
+        { value: "format", label: "Formats" },
       ],
       required: true,
     },

@@ -36,19 +36,15 @@ export default function Auth() {
 
       const data = await response.json();
       if (response.ok) {
-        // Assuming the token is sent in the response
         const token = data.token;
         const employeeEmail = data.employeeEmail;
-        // You can store the token in localStorage or cookies (based on your use case)
         localStorage.setItem("token", token);
-        localStorage.setItem("employeeEmail", employeeEmail);
-
-        // Redirect to the profile page after successful login
-        router.push("/profile");
+        localStorage.setItem("email", employeeEmail);
+        localStorage.setItem("role", "EMPLOYEE");
+        router.push("/dashboard");
       } else {
-        // Handle login failure (e.g., invalid credentials)
         console.error("Login failed:", data.error);
-        alert(data.error); // You can replace this with a better UI error message
+        alert(data.error);
       }
     } catch (error) {
       console.error("An error occurred:", error);

@@ -24,12 +24,32 @@ export default function Auth() {
 
   const handleSubmit = async (values: any) => {
     try {
-      // Replace with your API call
-      console.log(values);
-      router.push("/profile");
+      const response = await fetch("/api/auth/admin/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: values.email,
+          password: values.password,
+        }),
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        const token = data.token;
+        const email = data.email;
+        localStorage.setItem("token", token);
+        localStorage.setItem("email", email);
+        localStorage.setItem("role", "ADMIN");
+        router.push("/dashboard");
+      } else {
+        console.error("Login failed:", data.error);
+        alert(data.error);
+      }
     } catch (error) {
-      console.error(error);
-      // Handle error (e.g., show a toast or error message)
+      console.error("An error occurred:", error);
+      alert("An error occurred. Please try again later.");
     }
   };
   const handleForgotPassword = () => {

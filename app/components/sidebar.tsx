@@ -25,6 +25,8 @@ import axios from "axios";
 
 const Sidebar = () => {
   const [permissions, setPermissions] = useState<string[]>([]);
+  const [loading, setLoading] = useState<boolean>(true); // To manage loading state
+  const [error, setError] = useState<string | null>(null); // To manage error state
   const pathname = usePathname();
   const router = useRouter();
 
@@ -47,7 +49,7 @@ const Sidebar = () => {
       icon: faDatabase,
       label: "Database",
       link: "/database",
-      permission: "visit",
+      permission: "database",
     },
     {
       icon: faBook,
@@ -65,7 +67,7 @@ const Sidebar = () => {
       icon: faFile,
       label: "Document Format",
       link: "/format",
-      permission: "counselling",
+      permission: "format",
     },
     {
       icon: faFaceLaughBeam,
@@ -82,26 +84,46 @@ const Sidebar = () => {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
+    const role = localStorage.getItem("role");
+
     if (!token) {
       router.push("/auth");
       return;
     }
 
     const fetchEmployeeDetails = async () => {
-      const employeeEmail = localStorage.getItem("employeeEmail");
+      const email = localStorage.getItem("email");
 
       try {
-        const response = await axios.get(
-          `/api/employees?email=${employeeEmail}`,
-          {
+        const response = await axios.get(`/api/employees?email=${email}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (email && role === "EMPLOYEE") {
+          const response = await axios.get(`/api/employees?email=${email}`, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
-          }
-        );
+          });
+          const userPermissions = response.data?.basicField?.permissions || [];
+          // setUserDetails(response.data);
+        } else if (email && role === "ADMIN") {
+          const response = await axios.get(
+            `/api/auth/admin/login?email=${email}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+          // setUserDetails(response.data);
+        }
 
-        const userPermissions = response.data?.basicField?.permissions || [];
-        setPermissions(userPermissions);
+        setLoading(false);
+
+        // setPermissions(userPermissions);
       } catch (error) {
         console.error("Error fetching employee details:", error);
         router.push("/auth");
@@ -113,6 +135,8 @@ const Sidebar = () => {
 
   const handleLogout = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("email");
+    localStorage.removeItem("role");
     router.push("/auth");
   };
 
