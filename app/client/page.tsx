@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan, faHome } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
+import RouteGuard from "../components/routegaurd";
 
 const columns = [
   { header: "Name", accessor: "studentReg.studentName" },
@@ -124,63 +125,65 @@ const ClientPage = () => {
   }
 
   return (
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="md:text-3xl text-lg text-deepblue">Clients</div>
-        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-          <Link
-            href={`/client/add`}
-            className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
-          >
-            + Add Client
-          </Link>
+    <RouteGuard requiredPermission="client">
+      <div className="container">
+        <div className="flex items-center justify-between px-4 mt-10">
+          <div className="md:text-3xl text-lg text-deepblue">Clients</div>
+          <div className="flex items-center w-full justify-end pr-2 md:pr-4">
+            <Link
+              href={`/client/add`}
+              className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
+            >
+              + Add Client
+            </Link>
+          </div>
         </div>
-      </div>
-      <div className="my-5 px-4">
-        <input
-          type="text"
-          placeholder="Search by name, email, or contact"
-          value={searchTerm}
-          onChange={(e) => handleSearch(e.target.value)}
-          className="w-full p-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-deepblue"
-        />
-      </div>
-      <div className="flex space-x-4 md:mt-10 mt-5 px-4 md:gap-5">
-        {options.map((location) => (
-          <div
-            key={location.value}
-            onClick={() => handleTabChange(location.value)}
-            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
-              activeTab === location.value
-                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white border border-deepblue"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-            }`}
-          >
-            <div className="flex items-center justify-start gap-2">
-              <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
-                <FontAwesomeIcon icon={faHome} className="text-deepblue" />
-              </div>
-              <div className="lg:text-sm text-[10px] font-semibold text-center">
-                {location.value}
+        <div className="my-5 px-4">
+          <input
+            type="text"
+            placeholder="Search by name, email, or contact"
+            value={searchTerm}
+            onChange={(e) => handleSearch(e.target.value)}
+            className="w-full p-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-deepblue"
+          />
+        </div>
+        <div className="flex space-x-4 md:mt-10 mt-5 px-4 md:gap-5">
+          {options.map((location) => (
+            <div
+              key={location.value}
+              onClick={() => handleTabChange(location.value)}
+              className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
+                activeTab === location.value
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white border border-deepblue"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+              }`}
+            >
+              <div className="flex items-center justify-start gap-2">
+                <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                  <FontAwesomeIcon icon={faHome} className="text-deepblue" />
+                </div>
+                <div className="lg:text-sm text-[10px] font-semibold text-center">
+                  {location.value}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
-      <div className="md:my-20 my-10 px-2">
-        <Table
-          data={filteredClients}
-          columns={columns}
-          actions={renderActions}
-          handleView={handleView}
+          ))}
+        </div>
+        <div className="md:my-20 my-10 px-2">
+          <Table
+            data={filteredClients}
+            columns={columns}
+            actions={renderActions}
+            handleView={handleView}
+          />
+        </div>
+        <DeleteModal
+          show={showModal}
+          onClose={() => setShowModal(false)}
+          onDelete={handleDelete}
         />
       </div>
-      <DeleteModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        onDelete={handleDelete}
-      />
-    </div>
+    </RouteGuard>
   );
 };
 

@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import DatabaseModal from "../components/createdatabaseModal";
+import RouteGuard from "../components/routegaurd";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -97,45 +98,47 @@ const DatabasePage = () => {
   }
 
   return (
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="md:text-3xl text-lg text-deepblue w-full">
-          Student Database
+    <RouteGuard requiredPermission="database">
+      <div className="container">
+        <div className="flex items-center justify-between px-4 mt-10">
+          <div className="md:text-3xl text-lg text-deepblue w-full">
+            Student Database
+          </div>
+          <div className="flex items-center w-full justify-end pr-2 md:pr-4">
+            <button
+              className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
+              onClick={() => setShowDatabaseModal(true)}
+            >
+              + Add Database
+            </button>
+          </div>
         </div>
-        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-          <button
-            className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
-            onClick={() => setShowDatabaseModal(true)}
-          >
-            + Add Database
-          </button>
-        </div>
-      </div>
 
-      <div className="my-10 px-2">
-        <Table
-          data={filteredDatabase}
-          //@ts-ignore
-          columns={columns}
-          actions={renderActions}
-          handleView={handleView}
+        <div className="my-10 px-2">
+          <Table
+            data={filteredDatabase}
+            //@ts-ignore
+            columns={columns}
+            actions={renderActions}
+            handleView={handleView}
+          />
+        </div>
+
+        {/* Delete Modal */}
+        <DeleteModal
+          show={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          onDelete={handleDelete}
+        />
+
+        {/* Database Modal */}
+        <DatabaseModal
+          show={showDatabaseModal}
+          onClose={() => setShowDatabaseModal(false)}
+          onSave={handleAddDatabase} // Pass handleAddDatabase as the save function
         />
       </div>
-
-      {/* Delete Modal */}
-      <DeleteModal
-        show={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
-        onDelete={handleDelete}
-      />
-
-      {/* Database Modal */}
-      <DatabaseModal
-        show={showDatabaseModal}
-        onClose={() => setShowDatabaseModal(false)}
-        onSave={handleAddDatabase} // Pass handleAddDatabase as the save function
-      />
-    </div>
+    </RouteGuard>
   );
 };
 

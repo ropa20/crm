@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan, faStore } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import StatusModal from "../components/statusModal";
+import RouteGuard from "../components/routegaurd";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -147,63 +148,65 @@ const EnquiryPage = () => {
   }
 
   return (
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="md:text-3xl text-lg text-deepblue">Enquiries</div>
-      </div>
-      <div className="flex justify-start mt-5 md:px-4 px-2">
-        <input
-          type="date"
-          value={filterDate}
-          onChange={(e) => setFilterDate(e.target.value)}
-          className="md:px-4 md:py-2 p-2 border rounded-md"
-        />
-      </div>
-      <div className="flex overflow-x-auto space-x-4 mt-5 px-2 md:px-4 gap-3 md:gap-5 scrollbar-hide">
-        {options.map((tab) => (
-          <div
-            key={tab.value}
-            onClick={() => setActiveTab(tab)}
-            className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
-              activeTab.label === tab.label
-                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                : "bg-gray-200"
-            }`}
-          >
-            <div className="flex gap-2 items-center px-2">
-              <div className="flex border border-white rounded-full p-2 md:p-5">
-                <FontAwesomeIcon icon={faStore} />
-              </div>
-              <div className="text-xs md:text-sm font-semibold">
-                {tab.label}
+    <RouteGuard requiredPermission="enquiry">
+      <div className="container">
+        <div className="flex items-center justify-between px-4 mt-10">
+          <div className="md:text-3xl text-lg text-deepblue">Enquiries</div>
+        </div>
+        <div className="flex justify-start mt-5 md:px-4 px-2">
+          <input
+            type="date"
+            value={filterDate}
+            onChange={(e) => setFilterDate(e.target.value)}
+            className="md:px-4 md:py-2 p-2 border rounded-md"
+          />
+        </div>
+        <div className="flex overflow-x-auto space-x-4 mt-5 px-2 md:px-4 gap-3 md:gap-5 scrollbar-hide">
+          {options.map((tab) => (
+            <div
+              key={tab.value}
+              onClick={() => setActiveTab(tab)}
+              className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
+                activeTab.label === tab.label
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                  : "bg-gray-200"
+              }`}
+            >
+              <div className="flex gap-2 items-center px-2">
+                <div className="flex border border-white rounded-full p-2 md:p-5">
+                  <FontAwesomeIcon icon={faStore} />
+                </div>
+                <div className="text-xs md:text-sm font-semibold">
+                  {tab.label}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      <div className="my-10 px-2">
-        <Table
-          data={filteredEnquiries}
+        <div className="my-10 px-2">
+          <Table
+            data={filteredEnquiries}
+            //@ts-ignore
+            columns={columns}
+            actions={renderActions}
+            onStatusChangeClick={openStatusModal}
+            // handleView={handleView}
+          />
+        </div>
+        <DeleteModal
+          show={showModal}
+          onClose={() => setShowModal(false)}
+          onDelete={handleDelete}
+        />
+        <StatusModal
+          show={showStatusModal}
+          onClose={() => setShowStatusModal(false)}
           //@ts-ignore
-          columns={columns}
-          actions={renderActions}
-          onStatusChangeClick={openStatusModal}
-          // handleView={handleView}
+          onStatusChange={handleStatus}
         />
       </div>
-      <DeleteModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        onDelete={handleDelete}
-      />
-      <StatusModal
-        show={showStatusModal}
-        onClose={() => setShowStatusModal(false)}
-        //@ts-ignore
-        onStatusChange={handleStatus}
-      />
-    </div>
+    </RouteGuard>
   );
 };
 

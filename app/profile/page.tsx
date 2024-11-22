@@ -4,31 +4,16 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 
-// Define TypeScript interface for the user details
-interface UserDetails {
-  basicField: {
-    name: string;
-    email: string;
-    role: string;
-    phoneNumber: string;
-    username: string;
-    profilePic: string;
-    jobRole: string;
-    permissions: [];
-  };
-}
-
 const Profile = () => {
-  const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
+  const [userDetails, setUserDetails] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(true); // To manage loading state
   const [error, setError] = useState<string | null>(null); // To manage error state
   const router = useRouter();
+  const token = localStorage.getItem("token");
+  const role = localStorage.getItem("role");
 
   useEffect(() => {
     const fetchEmployeeDetails = async () => {
-      const token = localStorage.getItem("token");
-      const role = localStorage.getItem("role");
-
       if (!token) {
         router.push("/auth");
         return;
@@ -54,13 +39,8 @@ const Profile = () => {
               },
             }
           );
-          setUserDetails(response.data);
+          setUserDetails(response.data.admin);
         }
-        if (!email) {
-          setError("No employee email found in local storage.");
-          return;
-        }
-
         setLoading(false); // Stop loading once data is fetched
       } catch (error) {
         console.error("Error fetching employee details:", error);
@@ -82,6 +62,7 @@ const Profile = () => {
   if (error) {
     return <div>{error}</div>;
   }
+  console.log(userDetails);
 
   // Render the profile details once they are fetched successfully
   return (
@@ -95,52 +76,52 @@ const Profile = () => {
           />
           <div>
             <h2 className="md:text-2xl font-semibold md:mb-2">
-              {userDetails?.basicField?.name}
+              {userDetails?.basicField?.name || userDetails?.email}
             </h2>
-            <p className="text-gray-600 md:text-lg text-[12px]">
-              {userDetails?.basicField?.role}
-            </p>
+            <p className="text-gray-600 md:text-lg text-[12px]">{role}</p>
           </div>
         </div>
         <div className="border border-1-gray"></div>
 
-        <div className="mt-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex flex-col">
-              <strong>Email</strong>
-              <span className="text-gray-600">
-                {userDetails?.basicField?.email}
-              </span>
+        {role === "EMPLOYEE" && (
+          <div className="mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex flex-col">
+                <strong>Email</strong>
+                <span className="text-gray-600">
+                  {userDetails?.basicField?.email}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <strong>Mobile</strong>
+                <span className="text-gray-600">
+                  {userDetails?.basicField?.phoneNumber}
+                </span>
+              </div>
             </div>
-            <div className="flex flex-col">
-              <strong>Mobile</strong>
-              <span className="text-gray-600">
-                {userDetails?.basicField?.phoneNumber}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-4">
-            <div className="flex flex-col">
-              <strong>Job Role</strong>
-              <span className="text-gray-600">
-                {userDetails?.basicField?.jobRole}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <strong>Username</strong>
-              <span className="text-gray-600">
-                {userDetails?.basicField?.username}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <strong>Permissions</strong>
-              <span className="text-gray-600">
-                {userDetails?.basicField?.permissions?.join(", ") ||
-                  "No permissions"}
-              </span>
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              <div className="flex flex-col">
+                <strong>Job Role</strong>
+                <span className="text-gray-600">
+                  {userDetails?.basicField?.jobRole}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <strong>Username</strong>
+                <span className="text-gray-600">
+                  {userDetails?.basicField?.username}
+                </span>
+              </div>
             </div>
           </div>
+        )}
+        <div className="flex flex-col">
+          <strong>Permissions</strong>
+          <span className="text-gray-600">
+            {userDetails?.basicField?.permissions?.join(", ") ||
+              userDetails?.permissions ||
+              "No permissions"}
+          </span>
         </div>
       </div>
     </div>

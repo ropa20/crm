@@ -3,6 +3,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import "./globals.css";
 import Sidebar from "./components/sidebar";
+import { PermissionsProvider } from "./contexts/permissionContext";
 
 export default function RootLayout({
   children,
@@ -12,12 +13,14 @@ export default function RootLayout({
   const pathname = usePathname();
 
   return (
-    <html lang="en">
-      <head>{/* You can add meta tags, links, etc. here */}</head>
-      <body>
-        {!pathname.includes("/auth") && <Sidebar />}
-        {children}
-      </body>
-    </html>
+    <PermissionsProvider>
+      <html lang="en">
+        <head>{/* You can add meta tags, links, etc. here */}</head>
+        <body>
+          {!pathname.includes("/auth") && <Sidebar />}
+          {children}
+        </body>
+      </html>
+    </PermissionsProvider>
   );
 }

@@ -24,7 +24,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 const Sidebar = () => {
-  const [permissions, setPermissions] = useState<string[]>([]);
+  const [permissions, setPermissions] = useState<any>([]);
   const [loading, setLoading] = useState<boolean>(true); // To manage loading state
   const [error, setError] = useState<string | null>(null); // To manage error state
   const pathname = usePathname();
@@ -95,12 +95,6 @@ const Sidebar = () => {
       const email = localStorage.getItem("email");
 
       try {
-        const response = await axios.get(`/api/employees?email=${email}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
         if (email && role === "EMPLOYEE") {
           const response = await axios.get(`/api/employees?email=${email}`, {
             headers: {
@@ -109,8 +103,6 @@ const Sidebar = () => {
           });
           const userPermissions = response.data?.basicField?.permissions || [];
           setPermissions(userPermissions);
-
-          // setUserDetails(response.data);
         } else if (email && role === "ADMIN") {
           const response = await axios.get(
             `/api/auth/admin/login?email=${email}`,
@@ -120,12 +112,11 @@ const Sidebar = () => {
               },
             }
           );
-          // setUserDetails(response.data);
+          const userPermissions = response?.data?.admin?.permissions;
+          setPermissions(userPermissions);
         }
 
         setLoading(false);
-
-        // setPermissions(userPermissions);
       } catch (error) {
         console.error("Error fetching employee details:", error);
         router.push("/auth");
@@ -141,6 +132,7 @@ const Sidebar = () => {
     localStorage.removeItem("role");
     router.push("/auth");
   };
+  console.log(permissions);
 
   return (
     <div className="h-screen p-0 lg:p-4 absolute bg-white md:w-[20%] w-[12%] flex flex-col">
@@ -156,8 +148,8 @@ const Sidebar = () => {
           const hasPermission =
             nav.permission === "profile" ||
             nav.permission === "dashboard" ||
-            permissions.includes(nav.permission);
-
+            permissions?.includes(nav.permission) ||
+            permissions === "all";
           if (!hasPermission) return null;
 
           return (

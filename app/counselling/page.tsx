@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
+import RouteGuard from "../components/routegaurd";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -108,36 +109,38 @@ const CounsellingPage = () => {
   }
 
   return (
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue w-full">Counselling</div>
-        <div className="flex items-center w-full justify-end pr-4">
-          <Link
-            href={`/counselling/add`}
-            className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
-          >
-            + Add Student
-          </Link>
+    <RouteGuard requiredPermission="counselling">
+      <div className="container">
+        <div className="flex items-center justify-between px-4 mt-10">
+          <div className="text-3xl text-deepblue w-full">Counselling</div>
+          <div className="flex items-center w-full justify-end pr-4">
+            <Link
+              href={`/counselling/add`}
+              className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+            >
+              + Add Student
+            </Link>
+          </div>
         </div>
-      </div>
 
-      <div className="my-10 px-2">
-        <Table
-          data={filteredCounselling}
-          //@ts-ignore
-          columns={columns}
-          actions={renderActions}
-          handleView={handleView}
+        <div className="my-10 px-2">
+          <Table
+            data={filteredCounselling}
+            //@ts-ignore
+            columns={columns}
+            actions={renderActions}
+            handleView={handleView}
+          />
+        </div>
+
+        {/* Delete Modal */}
+        <DeleteModal
+          show={showModal}
+          onClose={() => setShowModal(false)}
+          onDelete={handleDelete}
         />
       </div>
-
-      {/* Delete Modal */}
-      <DeleteModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        onDelete={handleDelete}
-      />
-    </div>
+    </RouteGuard>
   );
 };
 

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
+import RouteGuard from "../components/routegaurd";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Mobile", accessor: "phoneNumber" },
@@ -82,33 +83,35 @@ const ForexPage = () => {
   }
 
   return (
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="md:text-3xl text-lg text-deepblue">Forex</div>
-        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-          <Link
-            href={`/forex/add`}
-            className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
-          >
-            + Add Forex Enqueries
-          </Link>
+    <RouteGuard requiredPermission="forex">
+      <div className="container">
+        <div className="flex items-center justify-between px-4 mt-10">
+          <div className="md:text-3xl text-lg text-deepblue">Forex</div>
+          <div className="flex items-center w-full justify-end pr-2 md:pr-4">
+            <Link
+              href={`/forex/add`}
+              className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
+            >
+              + Add Forex Enqueries
+            </Link>
+          </div>
         </div>
-      </div>
-      <div className="md:my-20 my-10 px-2">
-        <Table
-          data={data}
-          columns={columns}
-          actions={renderActions}
-          handleView={handleView}
+        <div className="md:my-20 my-10 px-2">
+          <Table
+            data={data}
+            columns={columns}
+            actions={renderActions}
+            handleView={handleView}
+          />
+        </div>
+        {/* Delete Modal */}
+        <DeleteModal
+          show={showModal}
+          onClose={() => setShowModal(false)}
+          onDelete={handleDelete}
         />
       </div>
-      {/* Delete Modal */}
-      <DeleteModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        onDelete={handleDelete}
-      />
-    </div>
+    </RouteGuard>
   );
 };
 

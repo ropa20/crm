@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
+import RouteGuard from "../components/routegaurd";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -108,46 +109,48 @@ const ContactPage = () => {
   }
 
   return (
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="text-3xl text-deepblue">Contacts</div>
-        <div className="flex items-center w-full justify-end pr-4">
-          <Link
-            href={`/contact/add`}
-            className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
-          >
-            + Add Contact
-          </Link>
+    <RouteGuard requiredPermission="contact">
+      <div className="container">
+        <div className="flex items-center justify-between px-4 mt-10">
+          <div className="text-3xl text-deepblue">Contacts</div>
+          <div className="flex items-center w-full justify-end pr-4">
+            <Link
+              href={`/contact/add`}
+              className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+            >
+              + Add Contact
+            </Link>
+          </div>
         </div>
-      </div>
 
-      {/* Filter by Date */}
-      <div className="flex justify-start mt-5 px-4">
-        <input
-          type="date"
-          value={filterDate}
-          onChange={(e) => setFilterDate(e.target.value)}
-          className="px-4 py-2 border rounded-md"
+        {/* Filter by Date */}
+        <div className="flex justify-start mt-5 px-4">
+          <input
+            type="date"
+            value={filterDate}
+            onChange={(e) => setFilterDate(e.target.value)}
+            className="px-4 py-2 border rounded-md"
+          />
+        </div>
+
+        <div className="my-10 px-2">
+          <Table
+            data={filteredContacts}
+            //@ts-ignore
+            columns={columns}
+            actions={renderActions}
+            handleView={handleView}
+          />
+        </div>
+
+        {/* Delete Modal */}
+        <DeleteModal
+          show={showModal}
+          onClose={() => setShowModal(false)}
+          onDelete={handleDelete}
         />
       </div>
-
-      <div className="my-10 px-2">
-        <Table
-          data={filteredContacts}
-          //@ts-ignore
-          columns={columns}
-          actions={renderActions}
-          handleView={handleView}
-        />
-      </div>
-
-      {/* Delete Modal */}
-      <DeleteModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        onDelete={handleDelete}
-      />
-    </div>
+    </RouteGuard>
   );
 };
 

@@ -36,6 +36,7 @@ export async function POST(request: Request) {
       email,
       password: hashedPassword,
       createdAt: new Date(),
+      permissions: "all",
     });
 
     return NextResponse.json(
