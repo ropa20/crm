@@ -126,7 +126,7 @@ const AddEdit: React.FC<AddEditProps> = ({
       )}
       <Formik
         initialValues={formValues}
-        validationSchema={contacts}
+        // validationSchema={contacts}
         enableReinitialize
         onSubmit={(values) => onSubmit(values)}
       >
