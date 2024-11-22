@@ -71,7 +71,7 @@ const LoanViewPage = () => {
   return (
     <div className="container">
       <button
-        className="text-blue-500 underline hover:text-deepblue"
+        className="text-blue-500 underline hover:text-deepblue cursor-pointer"
         onClick={() => {
           router.back();
         }}

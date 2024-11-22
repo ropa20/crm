@@ -407,7 +407,7 @@ const ClientEditPageContent = () => {
   return (
     <div className="container">
       <button
-        className="text-blue-500 underline hover:text-deepblue mb-4"
+        className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
         onClick={() => router.back()}
       >
         Back

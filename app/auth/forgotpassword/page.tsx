@@ -13,6 +13,7 @@ export default function ForgotPasswordPage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
 
   const validationSchema = yup.object().shape({
+    email: yup.string().required("Email is required"),
     oldpass: yup.string().required("Old password is required"),
     newpass: yup
       .string()
@@ -48,8 +49,16 @@ export default function ForgotPasswordPage() {
             width={500}
           />
         </div>
-
         {/* Right Container */}
+        <div
+          className="h-[50px] text-blue-500 underline hover:text-deepblue p-5 cursor-pointer"
+          onClick={() => {
+            router.back();
+          }}
+        >
+          Back
+        </div>
+
         <div className="flex-1 flex justify-center items-center text-deepblue">
           <div className="w-full max-w-md mx-auto mt-10">
             <h1 className="text-2xl font-bold my-5">Forgot Password</h1>
@@ -61,6 +70,19 @@ export default function ForgotPasswordPage() {
             >
               {({ isSubmitting }) => (
                 <Form className="space-y-6 mt-4">
+                  <div className="relative">
+                    <Field
+                      type="email"
+                      name="email"
+                      placeholder="Email"
+                      className="w-full p-2 md:p-4 border border-gray-300 rounded-full focus:outline-none focus:ring focus:ring-deepblue"
+                    />
+                    <ErrorMessage
+                      name="email"
+                      component="div"
+                      className="text-bloodred text-sm"
+                    />
+                  </div>
                   <div className="relative">
                     <Field
                       type={showOldPassword ? "text" : "password"}

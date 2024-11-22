@@ -51,6 +51,14 @@ export default function Auth() {
       </div>
 
       {/* Right Container */}
+      <div
+        className="h-[50px] text-blue-500 underline hover:text-deepblue p-5 cursor-pointer"
+        onClick={() => {
+          router.back();
+        }}
+      >
+        Back
+      </div>
       <div className="flex flex-[1] h-full justify-center items-center text-deepblue px-4 md:px-0 py-8 md:py-0 relative">
         {/* Logo in the top-right corner for mobile */}
         <div className="absolute top-4 left-2 md:hidden">
@@ -65,13 +73,6 @@ export default function Auth() {
           <h1 className="text-xl md:text-2xl font-bold my-3 md:my-5">
             Log In As Admin
           </h1>
-          <p className="text-gray-600 text-sm md:text-base">
-            Don't have an account?
-            <Link href="/auth/adminsignup" className="underline font-bold">
-              Sign Up
-            </Link>
-          </p>
-
           <Formik
             initialValues={{ email: "", password: "" }}
             validationSchema={validationSchema}

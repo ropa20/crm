@@ -4,7 +4,7 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
-import { contacts } from "@/app/utils/validation.utils"; 
+import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
@@ -58,15 +58,15 @@ const LoanAddPageContent = () => {
       required: true,
     },
   ];
-//  react-hook-form with Yup validation
-const {
-  register,
-  handleSubmit,
-  formState: { errors },
-  reset,
-} = useForm({
-  resolver: yupResolver(contacts), // Use the Yup schema
-});
+  //  react-hook-form with Yup validation
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: yupResolver(contacts), // Use the Yup schema
+  });
   useEffect(() => {
     const fetchLoanData = async () => {
       if (id) {
@@ -111,7 +111,7 @@ const {
   return (
     <div className="container">
       <button
-        className="text-blue-500 underline hover:text-deepblue mb-4"
+        className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
         onClick={() => router.back()}
       >
         Back

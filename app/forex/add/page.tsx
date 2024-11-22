@@ -4,10 +4,9 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
-import {useForm} from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { contacts } from "@/app/utils/validation.utils";
 import { yupResolver } from "@hookform/resolvers/yup";
-
 
 const ForedAddPageContent = () => {
   const router = useRouter();
@@ -49,15 +48,15 @@ const ForedAddPageContent = () => {
       required: true,
     },
   ];
-//react-hook-form
-const{
-  register,
-  handleSubmit,
-  formState: { errors},
-  reset,
-} = useForm({
-  resolver : yupResolver(contacts),
-});
+  //react-hook-form
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: yupResolver(contacts),
+  });
 
   useEffect(() => {
     const fetchForexData = async () => {
@@ -103,7 +102,7 @@ const{
   return (
     <div className="container">
       <button
-        className="text-blue-500 underline hover:text-deepblue mb-4"
+        className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
         onClick={() => router.back()}
       >
         Back

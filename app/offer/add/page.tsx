@@ -45,15 +45,15 @@ const OfferAddPageContent = () => {
       required: true,
     },
   ];
-// Setup react-hook-form with Yup validation
-const {
-  register,
-  handleSubmit,
-  formState: { errors },
-  reset,
-} = useForm({
-  resolver: yupResolver(contacts), // Use the Yup schema
-});
+  // Setup react-hook-form with Yup validation
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: yupResolver(contacts), // Use the Yup schema
+  });
 
   // Fetch offer data if editing an existing offer
   useEffect(() => {
@@ -61,7 +61,7 @@ const {
       if (id) {
         const response = await axios.get(`/api/offers?id=${id}`);
         setInitialData(response.data);
-        reset(response.data) // Pre-fill the form with existing offer data
+        reset(response.data); // Pre-fill the form with existing offer data
       }
     };
     fetchOfferData();
@@ -101,7 +101,7 @@ const {
   return (
     <div className="container">
       <button
-        className="text-blue-500 underline hover:text-deepblue mb-4"
+        className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
         onClick={() => router.back()}
       >
         Back
