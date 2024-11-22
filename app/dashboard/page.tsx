@@ -38,6 +38,7 @@ const Dashboard = () => {
   const [totalFollow, setTotalFollow] = useState<number>(0);
   const [todayFollow, setTodayFollow] = useState<number>(0);
   const [totalInterested, setTotalInterested] = useState<number>(0);
+  const [summary, setSummary] = useState(null);
 
   const columns = [
     { header: "Name", accessor: "name", type: "text" },
@@ -100,6 +101,26 @@ const Dashboard = () => {
       setLoading(false);
     }
   };
+  useEffect(() => {
+    const fetchSummary = async () => {
+      try {
+        const response = await fetch("/api/dashboard/summary");
+        const data = await response.json();
+        if (response.ok) {
+          setSummary(data);
+        } else {
+          setError(data.error);
+        }
+      } catch (error) {
+        setError("Failed to fetch summary.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSummary();
+  }, []);
+
   useEffect(() => {
     fetchAndSetData();
   }, []);
@@ -251,19 +272,28 @@ const Dashboard = () => {
         Current status
       </div>
 
-      <div className="flex flex-col md:flex-row px-4 w-full justify-start gap-5 mt-5">
-        {dummyData2.map((item, index) => (
-          <div
-            key={index}
-            className="flex items-center bg-white p-5 rounded-xl"
-          >
-            <div className="flex flex-col pr-5">
-              <div className="text-lg text-gray-400">{item.label}</div>
-              <div className="text-3xl">{item.value}</div>
+      <div className="flex flex-col md:flex-row px-4 w-full justify-start gap-5 my-5">
+        {summary &&
+          Object.entries(summary).map(([label, value], index) => (
+            <div
+              key={index}
+              className="flex items-center justify-between bg-white p-5 rounded-xl md:w-1/3 w-full bg-blue-100"
+            >
+              <div className="flex flex-col pr-5">
+                <div className="lg:text-2xl text-deepblue">
+                  {label.charAt(0).toUpperCase() + label.slice(1)}
+                </div>
+                {/* @ts-ignore */}
+                <div className="text-3xl text-deepblue">{value}</div>
+              </div>
+              <CircularProgressBar
+                size={60}
+                strokeWidth={5}
+                //@ts-ignore
+                percentage={value?.toString()}
+              />
             </div>
-            <CircularProgressBar size={60} strokeWidth={5} percentage={75} />
-          </div>
-        ))}
+          ))}
       </div>
 
       <div className="flex items-center px-4 my-5 text-2xl text-deepblue">

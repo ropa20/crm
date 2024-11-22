@@ -5,22 +5,41 @@ import axios from "axios";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import router from "next/router";
+import { useRouter } from "next/navigation";
+import Table from "../components/table";
 
 const FormatPage = () => {
+  const router = useRouter();
   const [formats, setFormats] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
 
+  const columns = [
+    { header: "Name", accessor: "name", type: "text" },
+    { header: "Drive Link", accessor: "link", type: "link" },
+  ];
   const fetchFormats = async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get("/api/format");
-      setFormats(response.data);
+      console.log("API Response:", response.data); // Check the response format
+
+      // Ensure response.data is an array
+      if (!Array.isArray(response.data)) {
+        throw new Error("Response data is not an array");
+      }
+
+      // Sort the data by the 'name' key in reverse alphabetical order
+      const sortedFormats = response.data.sort((a: any, b: any) =>
+        String(b.name || "").localeCompare(String(a.name || ""))
+      );
+
+      setFormats(sortedFormats); // Update the state with sorted data
     } catch (err) {
+      console.error("Error fetching formats:", err); // Log for debugging
       setError("Failed to load formats.");
     } finally {
       setLoading(false);
@@ -35,7 +54,9 @@ const FormatPage = () => {
     setSelectedItem(item);
     setShowModal(true);
   };
-
+  const handleView = (item: any) => {
+    router.push(`/format/${item._id}`);
+  };
   const renderActions = (item: any) => (
     <button
       className="h-4 w-4 text-bloodred"
@@ -67,43 +88,13 @@ const FormatPage = () => {
         </div>
       </div>
       <div className="my-10 px-2">
-        <table className="min-w-full border-collapse border border-gray-200">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="border border-gray-200 px-4 py-2 text-left">
-                Name
-              </th>
-              <th className="border border-gray-200 px-4 py-2 text-left">
-                Drive Link
-              </th>
-              <th className="border border-gray-200 px-4 py-2 text-left">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {formats.map((format) => (
-              <tr key={format._id} className="hover:bg-gray-50">
-                <td className="border border-gray-200 px-4 py-2">
-                  {format.name || "N/A"}
-                </td>
-                <td className="border border-gray-200 px-4 py-2">
-                  <a
-                    href={format.driveLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-500 hover:underline"
-                  >
-                    View Link
-                  </a>
-                </td>
-                <td className="border border-gray-200 px-4 py-2">
-                  {renderActions(format)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table
+          data={formats}
+          //@ts-ignore
+          columns={columns}
+          actions={renderActions}
+          handleView={handleView}
+        />
       </div>
     </div>
   );

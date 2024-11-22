@@ -13,8 +13,8 @@ const CircularProgressBar: React.FC<CircularProgressBarProps> = ({
   size,
   strokeWidth,
   percentage,
-  color = "#4caf50",
-  trackColor = "#e6e6e6",
+  color = "#0F0440",
+  trackColor = "#ffffff",
 }) => {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;

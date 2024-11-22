@@ -1,12 +1,18 @@
 "use client";
 import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit, faDownload, faCheck, faTimes, faEye } from "@fortawesome/free-solid-svg-icons";
+import {
+  faEdit,
+  faDownload,
+  faCheck,
+  faTimes,
+  faEye,
+} from "@fortawesome/free-solid-svg-icons";
 
 interface Field {
   label: string;
   value: string; // Should match the field name in `item`, e.g., "basic.name"
-  type?: "text" | "number" | "file" | "select" | "boolean" | "array";
+  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link";
 }
 
 interface ViewProps {
@@ -77,7 +83,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                   {field.label}
                 </label>
                 {field.type === "boolean" ? (
-                  <p className="text-deepblue md:font-medium font:">
+                  <p className="text-deepblue md:font-medium">
                     {fieldValue ? (
                       <FontAwesomeIcon
                         icon={faCheck}
@@ -92,10 +98,17 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                   </p>
                 ) : field.type === "array" ? (
                   <p className="text-deepblue md:font-medium font-xs">
-                    {Array.isArray(fieldValue)
-                      ? fieldValue.join(", ") // Join the array values with commas
-                      : "N/A"}
+                    {Array.isArray(fieldValue) ? fieldValue.join(", ") : "N/A"}
                   </p>
+                ) : field.type === "link" ? (
+                  <a
+                    href={fieldValue}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-500 underline hover:text-blue-700"
+                  >
+                    {fieldValue || "Open Link"}
+                  </a>
                 ) : (
                   <p className="text-deepblue md:font-medium font-[10px]">
                     {fieldValue || "N/A"}
@@ -128,7 +141,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                       />
                       {/* View PDF and Download buttons */}
                       <div className="flex space-x-4 mt-2">
-                      <button
+                        <button
                           onClick={() => openPDF(fileUrl)}
                           className="text-blue-500 hover:text-blue-700 flex items-center"
                         >

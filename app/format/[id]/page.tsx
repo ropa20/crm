@@ -5,56 +5,52 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 
-const ContactViewPage = () => {
+const FormatViewPage = () => {
   const params = useParams();
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true); // Loading state
 
-  const contactFields = [
+  const formatFields = [
     {
       label: "Name",
       value: "name",
     },
     {
-      label: "Email",
-      value: "email",
+      label: "Drive Link",
+      value: "link",
+      type: "link",
     },
     {
-      label: "Mobile",
-      value: "phoneNumber",
-    },
-    {
-      label: "Action taken",
-      value: "action",
-      options: [
-        { value: "CONTACTED", label: "Contacted" },
-        { value: "PENDING", label: "Pending" },
-        { value: "SPAM", label: "Spam" },
-      ],
+      label: "Pdf format",
+      value: "pdf",
+      type: "file",
     },
   ];
 
-  const fetchContact = async (id: any) => {
+  const fetchFormat = async (id: any) => {
     try {
-      const response = await axios.get(`/api/contact?id=${id}`);
+      const response = await axios.get(`/api/format?id=${id}`);
       setSelectedItem(response.data);
     } catch (error) {
-      console.error("Error fetching contact data:", error);
+      console.error("Error fetching formatdata:", error);
     } finally {
       setLoading(false);
     }
   };
-
+  const handleEdit = (item: any) => {
+    setSelectedItem(item);
+    router.push(`/format/add?id=${item._id}`);
+  };
   useEffect(() => {
     if (id) {
-      fetchContact(id);
+      fetchFormat(id);
     }
   }, [id]);
 
   if (loading) {
-    return <p>Loading contact data...</p>;
+    return <p>Loading formatdata...</p>;
   }
 
   return (
@@ -68,12 +64,17 @@ const ContactViewPage = () => {
         Back
       </button>
       {selectedItem ? (
-        <View item={selectedItem} fields={contactFields} />
+        <View
+          item={selectedItem}
+          //@ts-ignore
+          fields={formatFields}
+          handleEdit={handleEdit}
+        />
       ) : (
-        <p>No contact found</p>
+        <p>No formatfound</p>
       )}
     </div>
   );
 };
 
-export default ContactViewPage;
+export default FormatViewPage;

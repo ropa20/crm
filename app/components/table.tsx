@@ -8,7 +8,7 @@ interface Item {
 interface Column {
   header: string;
   accessor: string;
-  type?: "text" | "date" | "dateTime" | "status" | "course" | "remark"; // Added remark type
+  type?: "text" | "date" | "dateTime" | "status" | "course" | "remark" | "link"; // Added remark type
 }
 
 interface TableProps {
@@ -189,11 +189,21 @@ const Table: React.FC<TableProps> = ({
                         ? "ADD REMARK"
                         : getNestedValue(item, col.accessor, col.type)}
                     </button>
+                  ) : col.type === "link" ? (
+                    <a
+                      href={getNestedValue(item, col.accessor, col.type)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-500 underline hover:text-blue-700"
+                    >
+                      {getNestedValue(item, col.accessor, col.type)}
+                    </a>
                   ) : (
                     getNestedValue(item, col.accessor, col.type)
                   )}
                 </td>
               ))}
+
               {actions && (
                 <td className="py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base items-center">
                   {actions(item)}
