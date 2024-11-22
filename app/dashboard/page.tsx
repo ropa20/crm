@@ -277,7 +277,7 @@ const Dashboard = () => {
           Object.entries(summary).map(([label, value], index) => (
             <div
               key={index}
-              className="flex items-center justify-between bg-white p-5 rounded-xl md:w-1/3 w-full bg-blue-100"
+              className="flex items-center justify-between bg-white p-5 rounded-xl md:w-1/3 w-full bg-gradient-to-r from-blue-300 to-blue-100"
             >
               <div className="flex flex-col pr-5">
                 <div className="lg:text-2xl text-deepblue">
@@ -305,7 +305,7 @@ const Dashboard = () => {
           {dummyData2.slice(0, 3).map((item, index) => (
             <div
               key={index}
-              className="flex items-center bg-white p-5 rounded-xl gap-10 mb-5 w-full justify-start"
+              className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
             >
               <FontAwesomeIcon
                 icon={item.icon}
@@ -313,7 +313,7 @@ const Dashboard = () => {
                 className="text-deepblue"
               />
               <div className="flex flex-col pr-5">
-                <div className="text-lg text-gray-400">{item.label}</div>
+                <div className="text-lg text-deepblue">{item.label}</div>
                 <div className="text-3xl">{item.value}</div>
               </div>
               <div className="ml-16">
@@ -330,7 +330,7 @@ const Dashboard = () => {
           {dummyData2.slice(0, 3).map((item, index) => (
             <div
               key={index}
-              className="flex items-center bg-white p-5 rounded-xl gap-10 mb-5 w-full justify-start"
+              className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
             >
               <FontAwesomeIcon
                 icon={item.icon}
@@ -338,7 +338,7 @@ const Dashboard = () => {
                 className="text-deepblue"
               />
               <div className="flex flex-col pr-5">
-                <div className="text-lg text-gray-400">{item.label}</div>
+                <div className="text-lg text-deepblue">{item.label}</div>
                 <div className="text-3xl">{item.value}</div>
               </div>
               <div className="ml-18">
