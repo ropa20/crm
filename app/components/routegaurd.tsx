@@ -20,7 +20,7 @@ const RouteGuard = ({ children, requiredPermission }: RouteGuardProps) => {
       error ||
       (!permissions?.includes(requiredPermission) && permissions !== "all")
     ) {
-      router.push("/dashboard");
+      router.push("/profile");
     }
   }, [permissions, requiredPermission, loading, error, router]);
 

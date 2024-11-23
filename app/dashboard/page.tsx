@@ -16,6 +16,7 @@ import axios from "axios";
 import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
 import { useRouter } from "next/navigation";
+import RouteGuard from "../components/routegaurd";
 
 interface IUserDetails {
   studentReg: any;
@@ -211,182 +212,184 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="container">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Section 1: Today's Achievement */}
-        <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
-          <h2 className="text-lg mb-4 border-b pb-2 text-white">
-            Today's Achievement
-          </h2>
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <button
-                onClick={() => handleButtonClick("INTERESTED", "TODAY")}
-                className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
-              >
-                Interested Clients
-              </button>
-              <div className="text-white">{todayInterested} </div>
-            </div>
+    <RouteGuard requiredPermission="dashboard">
+      <div className="container">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Section 1: Today's Achievement */}
+          <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
+            <h2 className="text-lg mb-4 border-b pb-2 text-white">
+              Today's Achievement
+            </h2>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <button
+                  onClick={() => handleButtonClick("INTERESTED", "TODAY")}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+                >
+                  Interested Clients
+                </button>
+                <div className="text-white">{todayInterested} </div>
+              </div>
 
-            <div className="flex justify-between">
-              <button
-                onClick={() => handleButtonClick("FOLLOW UP", "TODAY")}
-                className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
-              >
-                Follow-up Clients
-              </button>
-              <div className="text-white">{todayFollow} </div>
+              <div className="flex justify-between">
+                <button
+                  onClick={() => handleButtonClick("FOLLOW UP", "TODAY")}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
+                >
+                  Follow-up Clients
+                </button>
+                <div className="text-white">{todayFollow} </div>
+              </div>
+            </div>
+          </div>
+          {/* Section 2: Total Achievement */}
+          <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-900 to-parrotgreen">
+            <h2 className="text-lg text-white mb-4 border-b pb-2">
+              Total Achievement
+            </h2>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <button
+                  onClick={() => handleButtonClick("INTERESTED")}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+                >
+                  Interested Clients
+                </button>
+                <div className="text-white">{totalInterested} </div>
+              </div>
+
+              <div className="flex justify-between">
+                <button
+                  onClick={() => handleButtonClick("FOLLOW UP")}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
+                >
+                  Follow-up Clients
+                </button>
+                <div className="text-white">{totalFollow} </div>
+              </div>
             </div>
           </div>
         </div>
-        {/* Section 2: Total Achievement */}
-        <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-900 to-parrotgreen">
-          <h2 className="text-lg text-white mb-4 border-b pb-2">
-            Total Achievement
-          </h2>
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <button
-                onClick={() => handleButtonClick("INTERESTED")}
-                className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
-              >
-                Interested Clients
-              </button>
-              <div className="text-white">{totalInterested} </div>
-            </div>
-
-            <div className="flex justify-between">
-              <button
-                onClick={() => handleButtonClick("FOLLOW UP")}
-                className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
-              >
-                Follow-up Clients
-              </button>
-              <div className="text-white">{totalFollow} </div>
-            </div>
-          </div>
+        <div className="flex items-center px-4 mt-5 text-2xl text-deepblue">
+          Current status
         </div>
-      </div>
-      <div className="flex items-center px-4 mt-5 text-2xl text-deepblue">
-        Current status
-      </div>
 
-      <div className="flex flex-col md:flex-row px-4 w-full justify-start gap-5 my-5">
-        {summary &&
-          Object.entries(summary).map(([label, value], index) => (
-            <div
-              key={index}
-              className="flex items-center justify-between bg-white p-5 rounded-xl md:w-1/3 w-full bg-gradient-to-r from-blue-300 to-blue-100"
-            >
-              <div className="flex flex-col pr-5">
-                <div className="lg:text-2xl text-deepblue">
-                  {label.charAt(0).toUpperCase() + label.slice(1)}
+        <div className="flex flex-col md:flex-row px-4 w-full justify-start gap-5 my-5">
+          {summary &&
+            Object.entries(summary).map(([label, value], index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between bg-white p-5 rounded-xl md:w-1/3 w-full bg-gradient-to-r from-blue-300 to-blue-100"
+              >
+                <div className="flex flex-col pr-5">
+                  <div className="lg:text-2xl text-deepblue">
+                    {label.charAt(0).toUpperCase() + label.slice(1)}
+                  </div>
+                  {/* @ts-ignore */}
+                  <div className="text-3xl text-deepblue">{value}</div>
                 </div>
-                {/* @ts-ignore */}
-                <div className="text-3xl text-deepblue">{value}</div>
-              </div>
-              <CircularProgressBar
-                size={60}
-                strokeWidth={5}
-                //@ts-ignore
-                percentage={value?.toString()}
-              />
-            </div>
-          ))}
-      </div>
-
-      <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
-        Overall info
-      </div>
-
-      <div className="flex flex-col md:flex-row justify-start gap-10">
-        <div className="flex flex-col w-2/5">
-          {dummyData2.slice(0, 3).map((item, index) => (
-            <div
-              key={index}
-              className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
-            >
-              <FontAwesomeIcon
-                icon={item.icon}
-                size="xl"
-                className="text-deepblue"
-              />
-              <div className="flex flex-col pr-5">
-                <div className="text-lg text-deepblue">{item.label}</div>
-                <div className="text-3xl">{item.value}</div>
-              </div>
-              <div className="ml-16">
-                <FontAwesomeIcon
-                  icon={faArrowRight}
-                  size="xl"
-                  className="text-deepblue"
+                <CircularProgressBar
+                  size={60}
+                  strokeWidth={5}
+                  //@ts-ignore
+                  percentage={value?.toString()}
                 />
               </div>
-            </div>
-          ))}
+            ))}
         </div>
-        <div className="flex flex-col w-2/5">
-          {dummyData2.slice(0, 3).map((item, index) => (
-            <div
-              key={index}
-              className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
-            >
-              <FontAwesomeIcon
-                icon={item.icon}
-                size="xl"
-                className="text-deepblue"
-              />
-              <div className="flex flex-col pr-5">
-                <div className="text-lg text-deepblue">{item.label}</div>
-                <div className="text-3xl">{item.value}</div>
-              </div>
-              <div className="ml-18">
-                <FontAwesomeIcon
-                  icon={faArrowRight}
-                  size="xl"
-                  className="text-deepblue"
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      {/* Table Section */}
 
-      {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-deepblue">
-                Clients Table
-              </h2>
-              <button
-                onClick={closeModal}
-                className="text-bloodred hover:text-red-700 transition"
+        <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
+          Overall info
+        </div>
+
+        <div className="flex flex-col md:flex-row justify-start gap-10">
+          <div className="flex flex-col w-2/5">
+            {dummyData2.slice(0, 3).map((item, index) => (
+              <div
+                key={index}
+                className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
               >
-                Close
-              </button>
-            </div>
-            <div className="overflow-x-auto">
-              <Table
-                data={filteredClients}
-                //@ts-ignore
-                columns={columns}
-                actions={renderActions}
-                handleView={handleView}
-              />
-            </div>
-            <DeleteModal
-              show={showModal}
-              onClose={() => setShowModal(false)}
-              onDelete={handleDelete}
-            />
+                <FontAwesomeIcon
+                  icon={item.icon}
+                  size="xl"
+                  className="text-deepblue"
+                />
+                <div className="flex flex-col pr-5">
+                  <div className="text-lg text-deepblue">{item.label}</div>
+                  <div className="text-3xl">{item.value}</div>
+                </div>
+                <div className="ml-16">
+                  <FontAwesomeIcon
+                    icon={faArrowRight}
+                    size="xl"
+                    className="text-deepblue"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col w-2/5">
+            {dummyData2.slice(0, 3).map((item, index) => (
+              <div
+                key={index}
+                className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
+              >
+                <FontAwesomeIcon
+                  icon={item.icon}
+                  size="xl"
+                  className="text-deepblue"
+                />
+                <div className="flex flex-col pr-5">
+                  <div className="text-lg text-deepblue">{item.label}</div>
+                  <div className="text-3xl">{item.value}</div>
+                </div>
+                <div className="ml-18">
+                  <FontAwesomeIcon
+                    icon={faArrowRight}
+                    size="xl"
+                    className="text-deepblue"
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-      )}
-    </div>
+        {/* Table Section */}
+
+        {/* Modal */}
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+            <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-deepblue">
+                  Clients Table
+                </h2>
+                <button
+                  onClick={closeModal}
+                  className="text-bloodred hover:text-red-700 transition"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <Table
+                  data={filteredClients}
+                  //@ts-ignore
+                  columns={columns}
+                  actions={renderActions}
+                  handleView={handleView}
+                />
+              </div>
+              <DeleteModal
+                show={showModal}
+                onClose={() => setShowModal(false)}
+                onDelete={handleDelete}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </RouteGuard>
   );
 };
 

@@ -41,7 +41,7 @@ export default function Auth() {
         localStorage.setItem("token", token);
         localStorage.setItem("email", employeeEmail);
         localStorage.setItem("role", "EMPLOYEE");
-        router.push("/dashboard");
+        router.push("/profile");
       } else {
         console.error("Login failed:", data.error);
         alert(data.error);

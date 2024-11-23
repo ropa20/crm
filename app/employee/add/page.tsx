@@ -144,6 +144,7 @@ const EmployeeAddPage = () => {
       name: "basicField.permissions",
       type: "multiselect",
       options: [
+        { value: "dashboard", label: "Dashboard" },
         { value: "employee", label: "Employees" },
         { value: "enquiry", label: "Enquiries" },
         { value: "client", label: "Clients" },

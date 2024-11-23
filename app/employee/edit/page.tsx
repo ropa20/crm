@@ -37,6 +37,7 @@ const EmployeeEditPageContent = () => {
       name: "basicField.permissions",
       type: "multiselect",
       options: [
+        { value: "dashboard", label: "Dashboard" },
         { value: "employee", label: "Employees" },
         { value: "client", label: "Clients" },
         { value: "enquiry", label: "Enquiries" },

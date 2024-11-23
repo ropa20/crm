@@ -147,7 +147,6 @@ const Sidebar = () => {
         {adminNavigations.map((nav) => {
           const hasPermission =
             nav.permission === "profile" ||
-            nav.permission === "dashboard" ||
             permissions?.includes(nav.permission) ||
             permissions === "all";
           if (!hasPermission) return null;

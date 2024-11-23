@@ -42,7 +42,7 @@ export default function Auth() {
         localStorage.setItem("token", token);
         localStorage.setItem("email", email);
         localStorage.setItem("role", "ADMIN");
-        router.push("/dashboard");
+        router.push("/profile");
       } else {
         console.error("Login failed:", data.error);
         alert(data.error);
