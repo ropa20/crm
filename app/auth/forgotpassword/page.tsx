@@ -25,11 +25,26 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (values: any) => {
     try {
-      // Replace with your API call
-      console.log(values);
-      // Simulate successful submission
-      alert("Password reset successful!");
-      router.push("/auth");
+      const response = await fetch("/api/auth/admin/forgot_password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: values.email,
+          oldPassword: values.oldpass,
+          newPassword: values.newpass,
+        }),
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        alert("Password changed successfully");
+        router.back();
+      } else {
+        console.error("Login failed:", data.error);
+        alert(data.error);
+      }
     } catch (error) {
       console.error(error);
       // Handle error (e.g., show a toast or error message)

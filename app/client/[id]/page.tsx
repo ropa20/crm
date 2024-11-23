@@ -132,6 +132,31 @@ const ClientViewPage = () => {
       type: "text",
     },
     {
+      label: "D.O.B",
+      value: "academicField.dob",
+      type: "date",
+    },
+    {
+      label: "10th Percentage",
+      value: "academicField.tenthPercent",
+      type: "text",
+    },
+    {
+      label: "12th Percentage",
+      value: "academicField.twelfthPercent",
+      type: "text",
+    },
+    {
+      label: "UG Percentage",
+      value: "academicField.ugPercent",
+      type: "text",
+    },
+    {
+      label: "PG Percentage",
+      value: "academicField.pgPercent",
+      type: "text",
+    },
+    {
       label: "UG Transcript",
       value: "academicField.ug_transcript",
       type: "file",
