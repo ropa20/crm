@@ -116,13 +116,6 @@ const EmployeeAddPage = () => {
       required: false,
     },
     {
-      label: "Username",
-      name: "basicField.username",
-      type: "text",
-      placeholder: "Username",
-      required: true,
-    },
-    {
       label: "Password",
       name: "basicField.password",
       type: "text",

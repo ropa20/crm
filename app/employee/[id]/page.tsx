@@ -77,11 +77,6 @@ const employeeFields = [
     type: "text",
   },
   {
-    label: "Username",
-    value: "basicField.username",
-    type: "text",
-  },
-  {
     label: "Password",
     value: "basicField.password",
     type: "text",
