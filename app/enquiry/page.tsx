@@ -8,6 +8,8 @@ import { faEye, faTrashCan, faStore } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import StatusModal from "../components/statusModal";
 import RouteGuard from "../components/routegaurd";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -25,6 +27,8 @@ const options = [
 
 const EnquiryPage = () => {
   const router = useRouter();
+  const { permissions } = usePermissions();
+
   const [enquiries, setEnquiries] = useState<any[]>([]);
   const [filteredEnquiries, setFilteredEnquiries] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -127,15 +131,19 @@ const EnquiryPage = () => {
 
   const renderActions = (item: any) => (
     <>
-      <button className="h-5 w-5" onClick={() => handleView(item)}>
-        <FontAwesomeIcon icon={faEye} />
-      </button>
-      <button
-        className="h-4 w-4 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      {checkButtonVisibility(permissions, "enquiry", "edit") && (
+        <button className="h-5 w-5" onClick={() => handleView(item)}>
+          <FontAwesomeIcon icon={faEye} />
+        </button>
+      )}
+      {checkButtonVisibility(permissions, "enquiry", "delete") && (
+        <button
+          className="h-4 w-4 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
     </>
   );
 
@@ -168,7 +176,7 @@ const EnquiryPage = () => {
               onClick={() => setActiveTab(tab)}
               className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
                 activeTab.label === tab.label
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white"
                   : "bg-gray-200"
               }`}
             >
@@ -191,7 +199,7 @@ const EnquiryPage = () => {
             columns={columns}
             actions={renderActions}
             onStatusChangeClick={openStatusModal}
-            // handleView={handleView}
+            handleView={handleView}
           />
         </div>
         <DeleteModal

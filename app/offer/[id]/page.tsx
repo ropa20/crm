@@ -4,9 +4,13 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { usePermissions } from "@/app/contexts/permissionContext";
 
 const OfferViewPage = () => {
   const params = useParams();
+  const { permissions } = usePermissions();
+
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
@@ -69,7 +73,15 @@ const OfferViewPage = () => {
         Back
       </button>
       {selectedItem ? (
-        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+        <View
+          item={selectedItem}
+          fields={fields}
+          handleEdit={
+            checkButtonVisibility(permissions, "offer", "edit")
+              ? handleEdit
+              : undefined
+          }
+        />
       ) : (
         <p>No offer found</p>
       )}

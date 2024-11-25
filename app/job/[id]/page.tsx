@@ -3,6 +3,8 @@ import View from "@/app/components/view";
 import { useParams } from "next/navigation";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { usePermissions } from "@/app/contexts/permissionContext";
 const fields = [
   {
     label: "Job Title",
@@ -79,6 +81,7 @@ const data = [
   // Add more jobs data here if necessary
 ];
 const JobViewPage = () => {
+  const { permissions } = usePermissions();
   const params = useParams();
   const { id } = params;
   const router = useRouter();
@@ -98,7 +101,15 @@ const JobViewPage = () => {
       >
         Back
       </button>
-      <View item={data[0]} fields={fields} handleEdit={handleEdit} />
+      <View
+        item={data[0]}
+        fields={fields}
+        handleEdit={
+          checkButtonVisibility(permissions, "job", "edit")
+            ? handleEdit
+            : undefined
+        }
+      />
     </div>
   );
 };

@@ -140,7 +140,7 @@ export default function Auth() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-deepblue text-white py-2 md:py-4 rounded-full hover:bg-parrotgreen hover:text-deepblue transition duration-200"
+                    className="w-full bg-gradient-to-r from-blue-900 to-deepblue text-white py-2 md:py-4 rounded-full hover:bg-parrotgreen transition duration-200"
                   >
                     LogIn
                   </button>

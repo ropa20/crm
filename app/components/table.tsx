@@ -148,7 +148,7 @@ const Table: React.FC<TableProps> = ({
               key={item.id}
               className={`${
                 index % 2 === 0 ? "bg-gray-50" : "bg-white"
-              } border-b cursor-pointer hover:text-bloodred`}
+              } border-b cursor-pointer hover:text-green-700`}
             >
               <td className="py-2 px-2 sm:px-4 text-sm">
                 {startIndex + index + 1}
@@ -287,7 +287,7 @@ const Table: React.FC<TableProps> = ({
       <div className="flex justify-between py-4">
         <button
           onClick={goToPreviousPage}
-          className="bg-deepblue text-white py-1 px-3 rounded hover:bg-blue-700"
+          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
         >
           Previous
         </button>
@@ -296,7 +296,7 @@ const Table: React.FC<TableProps> = ({
         </div>
         <button
           onClick={goToNextPage}
-          className="bg-deepblue text-white py-1 px-3 rounded hover:bg-blue-700"
+          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
         >
           Next
         </button>

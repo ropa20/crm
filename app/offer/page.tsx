@@ -5,9 +5,11 @@ import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Off", accessor: "off" },
@@ -17,16 +19,18 @@ const columns = [
 
 const OfferPage = () => {
   const router = useRouter();
-  const [data, setData] = useState<any[]>([]); // State to hold offer data
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
-  const [error, setError] = useState<string | null>(null); // Error state
-  const [selectedItem, setSelectedItem] = useState<any>(null); // Selected visit for deletion
-  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
+  const { permissions } = usePermissions();
+
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [showModal, setShowModal] = useState<boolean>(false);
   // Fetch the offer data from the API
   const fetchOffers = async () => {
     try {
-      const response = await axios.get("/api/offers"); // Replace with your API endpoint
-      setData(response.data); // Assuming response contains an array of offers
+      const response = await axios.get("/api/offers");
+      setData(response.data);
     } catch (error) {
       console.error("Error fetching offers:", error);
       setError("Failed to load offers.");
@@ -35,7 +39,6 @@ const OfferPage = () => {
     }
   };
 
-  // Fetch data when the component mounts
   useEffect(() => {
     fetchOffers();
   }, []);
@@ -65,12 +68,14 @@ const OfferPage = () => {
       {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button> */}
-      <button
-        className="h-4 w-4 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      {checkButtonVisibility(permissions, "offer", "delete") && (
+        <button
+          className="h-4 w-4 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
     </>
   );
 
@@ -84,12 +89,14 @@ const OfferPage = () => {
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="text-3xl text-deepblue">Offers</div>
           <div className="flex items-center w-full justify-end pr-4">
-            <Link
-              href={`/offer/add`}
-              className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
-            >
-              + Add Offer
-            </Link>
+            {checkButtonVisibility(permissions, "offer", "add") && (
+              <Link
+                href={`/offer/add`}
+                className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+              >
+                + Add Offer
+              </Link>
+            )}
           </div>
         </div>
         <div className="my-20 px-2">

@@ -8,6 +8,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -19,6 +21,8 @@ const columns = [
 
 const CounsellingPage = () => {
   const router = useRouter();
+  const { permissions } = usePermissions();
+
   const [counselling, setCounselling] = useState<any[]>([]);
   const [filteredCounselling, setFilteredCounselling] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -95,12 +99,14 @@ const CounsellingPage = () => {
       {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button> */}
-      <button
-        className="h-4 w-4 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      {checkButtonVisibility(permissions, "counselling", "delete") && (
+        <button
+          className="h-4 w-4 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
     </>
   );
 
@@ -114,12 +120,14 @@ const CounsellingPage = () => {
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="text-3xl text-deepblue w-full">Counselling</div>
           <div className="flex items-center w-full justify-end pr-4">
-            <Link
-              href={`/counselling/add`}
-              className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
-            >
-              + Add Student
-            </Link>
+            {checkButtonVisibility(permissions, "counselling", "add") && (
+              <Link
+                href={`/counselling/add`}
+                className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
+              >
+                + Add Student
+              </Link>
+            )}
           </div>
         </div>
 

@@ -24,9 +24,9 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 const Sidebar = () => {
-  const [permissions, setPermissions] = useState<any>([]);
-  const [loading, setLoading] = useState<boolean>(true); // To manage loading state
-  const [error, setError] = useState<string | null>(null); // To manage error state
+  const [permissions, setPermissions] = useState<any>({});
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -73,7 +73,7 @@ const Sidebar = () => {
       icon: faFaceLaughBeam,
       label: "Offers",
       link: "/offer",
-      permission: "offers",
+      permission: "offer",
     },
     { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job" },
     { icon: faSync, label: "Forex", link: "/forex", permission: "forex" },
@@ -101,7 +101,7 @@ const Sidebar = () => {
               Authorization: `Bearer ${token}`,
             },
           });
-          const userPermissions = response.data?.basicField?.permissions || [];
+          const userPermissions = response.data?.permissions || {};
           setPermissions(userPermissions);
         } else if (email && role === "ADMIN") {
           const response = await axios.get(
@@ -112,7 +112,7 @@ const Sidebar = () => {
               },
             }
           );
-          const userPermissions = response?.data?.admin?.permissions;
+          const userPermissions = response?.data?.admin?.permissions || {};
           setPermissions(userPermissions);
         }
 
@@ -132,7 +132,6 @@ const Sidebar = () => {
     localStorage.removeItem("role");
     router.push("/auth");
   };
-  console.log(permissions);
 
   return (
     <div className="h-screen p-0 lg:p-4 absolute bg-white md:w-[20%] w-[12%] flex flex-col">
@@ -146,9 +145,10 @@ const Sidebar = () => {
       <div className="flex-grow">
         {adminNavigations.map((nav) => {
           const hasPermission =
-            nav.permission === "profile" ||
-            permissions?.includes(nav.permission) ||
-            permissions === "all";
+            nav.permission === "profile" || // Always allow Profile
+            permissions[nav.permission]?.includes("view") || // Check "view" permission
+            permissions === "all"; // If "all" is granted
+
           if (!hasPermission) return null;
 
           return (
@@ -167,7 +167,6 @@ const Sidebar = () => {
                 <div className="md:pr-5 flex">
                   <FontAwesomeIcon icon={nav.icon} className="text-xl" />
                 </div>
-                {/* Show label text only on medium screens and above */}
                 <div className="text-m font-semibold hidden md:block">
                   {nav.label}
                 </div>
@@ -185,7 +184,6 @@ const Sidebar = () => {
           <div className="pr-5 flex">
             <FontAwesomeIcon icon={faSignOut} className="text-xl" />
           </div>
-          {/* Show label text only on medium screens and above */}
           <span className="text-lg font-semibold hidden md:block">Logout</span>
         </div>
       </div>

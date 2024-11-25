@@ -1,49 +1,54 @@
-// contexts/PermissionsContext.tsx
-"use client";
-
 import React, { createContext, useContext, useEffect, useState } from "react";
 import axios from "axios";
 
-interface PermissionsContextType {
-  permissions: any;
+export type PermissionsContextType = {
+  permissions: Record<string, string[]> | "all";
+  role: string; // Add role property here
   loading: boolean;
   error: string | null;
-}
+};
 
-const PermissionsContext = createContext<PermissionsContextType | undefined>(
-  undefined
-);
+const PermissionsContext = createContext<PermissionsContextType>({
+  permissions: {},
+  role: "",
+  loading: true,
+  error: null,
+});
 
 export const PermissionsProvider = ({
   children,
 }: {
   children: React.ReactNode;
 }) => {
-  const [permissions, setPermissions] = useState<string[]>([]);
+  const [permissions, setPermissions] = useState<
+    PermissionsContextType["permissions"]
+  >({});
+  const [role, setRole] = useState<string>(""); // Track the role
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPermissions = async () => {
-      const email = localStorage.getItem("email");
       const token = localStorage.getItem("token");
-      const role = localStorage.getItem("role");
+      const userRole = localStorage.getItem("role");
 
-      if (!email || !token) {
-        setError("Unauthorized");
+      if (!token || !userRole) {
+        setError("No token or role found");
         setLoading(false);
         return;
       }
 
       try {
-        if (role === "EMPLOYEE") {
+        const email = localStorage.getItem("email");
+
+        if (userRole === "EMPLOYEE" && email) {
           const response = await axios.get(`/api/employees?email=${email}`, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           });
-          setPermissions(response.data?.basicField?.permissions || []);
-        } else if (role === "ADMIN") {
+          setPermissions(response.data?.permissions || {});
+        } else if (userRole === "ADMIN" && email) {
           const response = await axios.get(
             `/api/auth/admin/login?email=${email}`,
             {
@@ -52,12 +57,14 @@ export const PermissionsProvider = ({
               },
             }
           );
-          setPermissions(response?.data?.admin?.permissions || []);
+          setPermissions(response?.data?.admin?.permissions || "all");
         }
-      } catch (error) {
-        console.error("Error fetching permissions:", error);
-        setError("Failed to load permissions");
-      } finally {
+
+        setRole(userRole); // Set the role from local storage
+        setLoading(false);
+      } catch (err) {
+        console.error("Error fetching permissions:", err);
+        setError("Failed to fetch permissions");
         setLoading(false);
       }
     };
@@ -66,16 +73,10 @@ export const PermissionsProvider = ({
   }, []);
 
   return (
-    <PermissionsContext.Provider value={{ permissions, loading, error }}>
+    <PermissionsContext.Provider value={{ permissions, role, loading, error }}>
       {children}
     </PermissionsContext.Provider>
   );
 };
 
-export const usePermissions = () => {
-  const context = useContext(PermissionsContext);
-  if (context === undefined) {
-    throw new Error("usePermissions must be used within a PermissionsProvider");
-  }
-  return context;
-};
+export const usePermissions = () => useContext(PermissionsContext);

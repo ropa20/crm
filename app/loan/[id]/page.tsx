@@ -4,6 +4,8 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { usePermissions } from "@/app/contexts/permissionContext";
 
 const fields = [
   {
@@ -30,7 +32,8 @@ const fields = [
 
 const LoanViewPage = () => {
   const params = useParams();
-  const { id } = params; // Extract the ID from the URL
+  const { id } = params;
+  const { permissions } = usePermissions();
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +83,15 @@ const LoanViewPage = () => {
       </button>
 
       {selectedItem && (
-        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+        <View
+          item={selectedItem}
+          fields={fields}
+          handleEdit={
+            checkButtonVisibility(permissions, "loan", "edit")
+              ? handleEdit
+              : undefined
+          }
+        />
       )}
     </div>
   );

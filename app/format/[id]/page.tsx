@@ -4,10 +4,13 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { usePermissions } from "@/app/contexts/permissionContext";
 
 const FormatViewPage = () => {
   const params = useParams();
   const { id } = params;
+  const { permissions } = usePermissions();
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true); // Loading state
@@ -68,7 +71,11 @@ const FormatViewPage = () => {
           item={selectedItem}
           //@ts-ignore
           fields={formatFields}
-          handleEdit={handleEdit}
+          handleEdit={
+            checkButtonVisibility(permissions, "format", "edit")
+              ? handleEdit
+              : undefined
+          }
         />
       ) : (
         <p>No formatfound</p>

@@ -4,6 +4,8 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { usePermissions } from "@/app/contexts/permissionContext";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
 
 const fields = [
   {
@@ -26,7 +28,8 @@ const fields = [
 
 const ForexViewPage = () => {
   const params = useParams();
-  const { id } = params; // Extract the ID from the URL
+  const { id } = params;
+  const { permissions } = usePermissions();
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -76,7 +79,15 @@ const ForexViewPage = () => {
       </button>
 
       {selectedItem && (
-        <View item={selectedItem} fields={fields} handleEdit={handleEdit} />
+        <View
+          item={selectedItem}
+          fields={fields}
+          handleEdit={
+            checkButtonVisibility(permissions, "blog", "edit")
+              ? handleEdit
+              : undefined
+          }
+        />
       )}
     </div>
   );

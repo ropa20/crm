@@ -8,6 +8,8 @@ import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import DatabaseModal from "../components/createdatabaseModal";
 import RouteGuard from "../components/routegaurd";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -16,6 +18,8 @@ const columns = [
 
 const DatabasePage = () => {
   const router = useRouter();
+  const { permissions } = usePermissions();
+
   const [database, setDatabase] = useState<any[]>([]);
   const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -73,12 +77,14 @@ const DatabasePage = () => {
       {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button> */}
-      <button
-        className="h-4 w-4 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      {checkButtonVisibility(permissions, "database", "delete") && (
+        <button
+          className="h-4 w-4 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
     </>
   );
 
@@ -105,12 +111,14 @@ const DatabasePage = () => {
             Student Database
           </div>
           <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-            <button
-              className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
-              onClick={() => setShowDatabaseModal(true)}
-            >
-              + Add Database
-            </button>
+            {checkButtonVisibility(permissions, "employee", "add") && (
+              <button
+                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
+                onClick={() => setShowDatabaseModal(true)}
+              >
+                + Add Database
+              </button>
+            )}
           </div>
         </div>
 

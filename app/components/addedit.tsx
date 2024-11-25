@@ -385,7 +385,7 @@ const AddEdit: React.FC<AddEditProps> = ({
               })}
             <button
               type="submit"
-              className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 hover:bg-deepblue-dark focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
+              className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
               disabled={loading} // Disable submit button during upload
             >
               Submit

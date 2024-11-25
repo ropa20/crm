@@ -4,9 +4,12 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { usePermissions } from "@/app/contexts/permissionContext";
 
 const CounsellingViewPage = () => {
   const params = useParams();
+  const { permissions } = usePermissions();
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
@@ -73,7 +76,11 @@ const CounsellingViewPage = () => {
           item={selectedItem}
           //@ts-ignore
           fields={counsellingFields}
-          handleEdit={handleEdit}
+          handleEdit={
+            checkButtonVisibility(permissions, "counselling", "edit")
+              ? handleEdit
+              : undefined
+          }
         />
       ) : (
         <p>No counselling found</p>

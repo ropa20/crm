@@ -1,28 +1,43 @@
-// components/RouteGuard.tsx
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { usePermissions } from "../contexts/permissionContext";
 
 type RouteGuardProps = {
-  children: React.ReactNode;
-  requiredPermission: string;
+  children?: React.ReactNode;
+  requiredPermission?: string;
+  allowedRoles?: string[]; // Optional array of roles allowed access
 };
 
-const RouteGuard = ({ children, requiredPermission }: RouteGuardProps) => {
-  const { permissions, loading, error } = usePermissions();
+const RouteGuard = ({
+  children,
+  requiredPermission,
+  allowedRoles,
+}: RouteGuardProps) => {
+  const { permissions, role, loading, error } = usePermissions(); // Role now exists
   const router = useRouter();
 
   useEffect(() => {
     if (loading) return;
 
-    if (
-      error ||
-      (!permissions?.includes(requiredPermission) && permissions !== "all")
-    ) {
-      router.push("/profile");
+    const hasRoleAccess = allowedRoles ? allowedRoles.includes(role) : true;
+    const hasPermissionAccess =
+      permissions === "all" ||
+      (requiredPermission && permissions?.[requiredPermission]?.length > 0) ||
+      requiredPermission === undefined;
+
+    if (error || !hasRoleAccess || !hasPermissionAccess) {
+      router.push("/profile"); // Redirect to profile if access is denied
     }
-  }, [permissions, requiredPermission, loading, error, router]);
+  }, [
+    permissions,
+    role,
+    requiredPermission,
+    allowedRoles,
+    loading,
+    error,
+    router,
+  ]);
 
   if (loading) {
     return <div>Loading...</div>;

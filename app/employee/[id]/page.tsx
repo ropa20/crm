@@ -4,6 +4,8 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { usePermissions } from "@/app/contexts/permissionContext";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
 
 const employeeFields = [
   {
@@ -191,6 +193,7 @@ const employeeFields = [
 const EmployeeViewPage = () => {
   const params = useParams();
   const { id } = params;
+  const { permissions } = usePermissions();
 
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
@@ -250,12 +253,68 @@ const EmployeeViewPage = () => {
         </div>
       </div>
       {selectedItem ? (
-        <View
-          item={selectedItem}
-          // @ts-ignore
-          fields={employeeFields}
-          handleEdit={handleEdit}
-        />
+        <>
+          <View
+            item={selectedItem}
+            // @ts-ignore
+            fields={employeeFields}
+            handleEdit={
+              checkButtonVisibility(permissions, "employee", "edit")
+                ? handleEdit
+                : undefined
+            }
+          />
+          <div className="overflow-x-auto my-5 bg-white flex justify-center py-5">
+            <strong className="text-lg my-5">Permissions :</strong>
+            <table className="table-auto border-collapse border border-gray-300 w-4/5 text-left mt-5 mx-5">
+              <thead>
+                <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
+                  <th className="border border-gray-300 px-2 py-2">Tab</th>
+                  <th className="border border-gray-300 px-2 py-2 text-center">
+                    View
+                  </th>
+                  <th className="border border-gray-300 px-2 py-2 text-center">
+                    Add
+                  </th>
+                  <th className="border border-gray-300 px-2 py-2 text-center">
+                    Edit
+                  </th>
+                  <th className="border border-gray-300 px-2 py-2 text-center">
+                    Delete
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {selectedItem?.permissions &&
+                  Object.entries(selectedItem.permissions).map(
+                    ([tab, actions]) => (
+                      <tr key={tab}>
+                        <td className="border border-gray-300 px-2 py-2 capitalize">
+                          {tab}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">
+                          {/* @ts-ignore */}
+                          {actions.includes("view") ? "✔️" : "❌"}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">
+                          {/* @ts-ignore */}
+                          {actions.includes("add") ? "✔️" : "❌"}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">
+                          {/* @ts-ignore */}
+                          {actions.includes("edit") ? "✔️" : "❌"}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">
+                          {/* @ts-ignore */}
+                          {actions.includes("delete") ? "✔️" : "❌"}
+                        </td>
+                      </tr>
+                    )
+                  )}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : (
         <p>No employee found</p>
       )}

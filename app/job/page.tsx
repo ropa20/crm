@@ -4,10 +4,13 @@ import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import axios from "axios";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
+
 const data = [
   {
     id: 1,
@@ -61,6 +64,7 @@ const columns = [
 
 const JobPage = () => {
   const router = useRouter();
+  const { permissions } = usePermissions();
 
   const [selectedItem, setSelectedItem] = useState<any>(null);
 
@@ -93,12 +97,14 @@ const JobPage = () => {
       {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button> */}
-      <button
-        className="h-4 w-4 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      {checkButtonVisibility(permissions, "job", "delete") && (
+        <button
+          className="h-4 w-4 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
     </>
   );
 
@@ -108,12 +114,14 @@ const JobPage = () => {
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="md:text-3xl text-lg text-deepblue">Jobs</div>
           <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-            <Link
-              href={`/job/add`}
-              className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
-            >
-              + Add Job
-            </Link>
+            {checkButtonVisibility(permissions, "employee", "add") && (
+              <Link
+                href={`/job/add`}
+                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
+              >
+                + Add Job
+              </Link>
+            )}
           </div>
         </div>
         <div className="md:my-20 my-10 px-2">

@@ -108,22 +108,58 @@ const Profile = () => {
                   {userDetails?.basicField?.jobRole}
                 </span>
               </div>
-              <div className="flex flex-col">
-                <strong>Username</strong>
-                <span className="text-gray-600">
-                  {userDetails?.basicField?.username}
-                </span>
-              </div>
             </div>
           </div>
         )}
-        <div className="flex flex-col">
+        <div className="overflow-x-auto my-5">
           <strong>Permissions</strong>
-          <span className="text-gray-600">
-            {userDetails?.basicField?.permissions?.join(", ") ||
-              userDetails?.permissions ||
-              "No permissions"}
-          </span>
+          <table className="table-auto border-collapse border border-gray-300 w-full text-left mt-5">
+            <thead>
+              <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
+                <th className="border border-gray-300 px-4 py-2">Tab</th>
+                <th className="border border-gray-300 px-4 py-2 text-center">
+                  View
+                </th>
+                <th className="border border-gray-300 px-4 py-2 text-center">
+                  Add
+                </th>
+                <th className="border border-gray-300 px-4 py-2 text-center">
+                  Edit
+                </th>
+                <th className="border border-gray-300 px-4 py-2 text-center">
+                  Delete
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {userDetails?.permissions &&
+                Object.entries(userDetails.permissions).map(
+                  ([tab, actions]) => (
+                    <tr key={tab}>
+                      <td className="border border-gray-300 px-4 py-2 capitalize">
+                        {tab}
+                      </td>
+                      <td className="border border-gray-300 px-4 py-2 text-center">
+                        {/* @ts-ignore */}
+                        {actions.includes("view") ? "✔️" : "❌"}
+                      </td>
+                      <td className="border border-gray-300 px-4 py-2 text-center">
+                        {/* @ts-ignore */}
+                        {actions.includes("add") ? "✔️" : "❌"}
+                      </td>
+                      <td className="border border-gray-300 px-4 py-2 text-center">
+                        {/* @ts-ignore */}
+                        {actions.includes("edit") ? "✔️" : "❌"}
+                      </td>
+                      <td className="border border-gray-300 px-4 py-2 text-center">
+                        {/* @ts-ignore */}
+                        {actions.includes("delete") ? "✔️" : "❌"}
+                      </td>
+                    </tr>
+                  )
+                )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
