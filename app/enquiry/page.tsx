@@ -199,7 +199,7 @@ const EnquiryPage = () => {
             columns={columns}
             actions={renderActions}
             onStatusChangeClick={openStatusModal}
-            handleView={handleView}
+            // handleView={handleView}
           />
         </div>
         <DeleteModal

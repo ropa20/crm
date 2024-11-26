@@ -8,7 +8,15 @@ interface Item {
 interface Column {
   header: string;
   accessor: string;
-  type?: "text" | "date" | "dateTime" | "status" | "course" | "remark" | "link"; // Added remark type
+  type?:
+    | "text"
+    | "date"
+    | "dateTime"
+    | "status"
+    | "course"
+    | "remark"
+    | "link"
+    | "employee";
   hideOnMobile?: boolean;
 }
 
@@ -20,6 +28,7 @@ interface TableProps {
   onCourseChangeClick?: (item: Item) => void;
   onRemarkChangeClick?: (item: Item) => void; // Added remarkChange prop
   handleView?: (item: Item) => void;
+  onEmployeeSelect?: (item: Item) => void;
 }
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
@@ -60,6 +69,7 @@ const Table: React.FC<TableProps> = ({
   onCourseChangeClick,
   onRemarkChangeClick,
   handleView,
+  onEmployeeSelect,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -122,6 +132,11 @@ const Table: React.FC<TableProps> = ({
         return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }
   };
+  console.log(
+    getNestedValue(data[0], "employeeId", "employee") === "-"
+      ? "UPDATE"
+      : getNestedValue(data[0], "employeeId", "employee")
+  );
 
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
@@ -153,57 +168,95 @@ const Table: React.FC<TableProps> = ({
               <td className="py-2 px-2 sm:px-4 text-sm">
                 {startIndex + index + 1}
               </td>
-              {columns.map((col) => (
-                <td
-                  key={col.accessor}
-                  className={`py-2 px-2 sm:px-4 text-sm`}
-                  onClick={() => handleView && handleView(item)}
-                >
-                  {col.type === "status" && onStatusChangeClick ? (
-                    <button
-                      className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
-                        getNestedValue(item, col.accessor, col.type)
-                      )}`}
-                      onClick={() => onStatusChangeClick(item)}
-                    >
-                      {getNestedValue(item, col.accessor, col.type) === "-"
-                        ? "UPDATE"
-                        : getNestedValue(item, col.accessor, col.type)}
-                    </button>
-                  ) : col.type === "course" && onCourseChangeClick ? (
-                    <button
-                      className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
-                        getNestedValue(item, col.accessor, col.type)
-                      )}`}
-                      onClick={() => onCourseChangeClick(item)}
-                    >
-                      {getNestedValue(item, col.accessor, col.type) === "-"
-                        ? "UPDATE"
-                        : getNestedValue(item, col.accessor, col.type)}
-                    </button>
-                  ) : col.type === "remark" && onRemarkChangeClick ? (
-                    <button
-                      className="text-deepblue underline"
-                      onClick={() => onRemarkChangeClick(item)}
-                    >
-                      {getNestedValue(item, col.accessor, col.type) === "-"
-                        ? "ADD REMARK"
-                        : getNestedValue(item, col.accessor, col.type)}
-                    </button>
-                  ) : col.type === "link" ? (
-                    <a
-                      href={getNestedValue(item, col.accessor, col.type)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-500 underline hover:text-blue-700"
-                    >
-                      {getNestedValue(item, col.accessor, col.type)}
-                    </a>
-                  ) : (
-                    getNestedValue(item, col.accessor, col.type)
-                  )}
-                </td>
-              ))}
+              {columns.map((col) => {
+                const value = getNestedValue(item, col.accessor, col.type);
+                console.log(
+                  getNestedValue(item, "employee.name", "employee").length
+                );
+
+                const renderColumnContent = () => {
+                  if (col.type === "status" && onStatusChangeClick) {
+                    return (
+                      <button
+                        className={`relative z-10 px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
+                          value
+                        )}`}
+                        onClick={(e) => {
+                          e.stopPropagation(); // Prevent row-level click
+                          onStatusChangeClick(item);
+                        }}
+                      >
+                        {value === "-" ? "UPDATE" : value}
+                      </button>
+                    );
+                  }
+
+                  if (col.type === "course" && onCourseChangeClick) {
+                    return (
+                      <button
+                        className={`relative z-10 px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
+                          value
+                        )}`}
+                        onClick={(e) => {
+                          e.stopPropagation(); // Prevent row-level click
+                          onCourseChangeClick(item);
+                        }}
+                      >
+                        {value === "-" ? "UPDATE" : value}
+                      </button>
+                    );
+                  }
+                  if (col.type === "employee" && onEmployeeSelect) {
+                    return (
+                      <button
+                        className="px-2 py-1 bg-deepblue rounded-md text-white text-[12px]"
+                        onClick={() => onEmployeeSelect(item)}
+                      >
+                        {value.length > 2 ? value : "Assign"}
+                      </button>
+                    );
+                  }
+                  if (col.type === "remark" && onRemarkChangeClick) {
+                    return (
+                      <button
+                        className="relative z-10 text-deepblue underline"
+                        onClick={(e) => {
+                          e.stopPropagation(); // Prevent row-level click
+                          onRemarkChangeClick(item);
+                        }}
+                      >
+                        {value === "-" ? "ADD REMARK" : value}
+                      </button>
+                    );
+                  }
+
+                  if (col.type === "link") {
+                    return (
+                      <a
+                        href={value}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative z-10 text-blue-500 underline hover:text-blue-700"
+                      >
+                        {value}
+                      </a>
+                    );
+                  }
+
+                  // Default content
+                  return value;
+                };
+
+                return (
+                  <td
+                    key={col.accessor}
+                    className="py-2 px-2 sm:px-4 text-sm relative"
+                    onClick={() => handleView && handleView(item)}
+                  >
+                    {renderColumnContent()}
+                  </td>
+                );
+              })}
 
               {actions && (
                 <td className="w-full py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base items-center">
@@ -227,57 +280,86 @@ const Table: React.FC<TableProps> = ({
               <strong>Sl No.: </strong>
               {startIndex + index + 1}
             </div>
-            {columns.map((col) => (
-              <div
-                key={col.accessor}
-                className={`mb-2 ${col?.hideOnMobile ? "hidden" : ""}`}
-              >
-                <strong>{col.header}: </strong>
-                {col.type === "status" && onStatusChangeClick ? (
-                  <button
-                    className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
-                      getNestedValue(item, col.accessor, col.type)
-                    )}`}
-                    onClick={() => onStatusChangeClick(item)}
-                  >
-                    {getNestedValue(item, col.accessor, col.type) === "-"
-                      ? "UPDATE"
-                      : getNestedValue(item, col.accessor, col.type)}
-                  </button>
-                ) : col.type === "course" && onCourseChangeClick ? (
-                  <button
-                    className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
-                      getNestedValue(item, col.accessor, col.type)
-                    )}`}
-                    onClick={() => onCourseChangeClick(item)}
-                  >
-                    {getNestedValue(item, col.accessor, col.type) === "-"
-                      ? "UPDATE"
-                      : getNestedValue(item, col.accessor, col.type)}
-                  </button>
-                ) : col.type === "remark" && onRemarkChangeClick ? (
-                  <button
-                    className="text-deepblue underline"
-                    onClick={() => onRemarkChangeClick(item)}
-                  >
-                    {getNestedValue(item, col.accessor, col.type) === "-"
-                      ? "ADD REMARK"
-                      : getNestedValue(item, col.accessor, col.type)}
-                  </button>
-                ) : col.type === "link" ? (
-                  <a
-                    href={getNestedValue(item, col.accessor, col.type)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-500 underline hover:text-blue-700"
-                  >
-                    {getNestedValue(item, col.accessor, col.type)}
-                  </a>
-                ) : (
-                  getNestedValue(item, col.accessor, col.type)
-                )}
-              </div>
-            ))}
+            {columns.map((col) => {
+              const value = getNestedValue(item, col.accessor, col.type);
+
+              const renderContent = () => {
+                if (col.type === "status" && onStatusChangeClick) {
+                  return (
+                    <button
+                      className={`px-2 py-1 rounded-md text-deepblue text-[12px] relative z-10 ${getStatusClass(
+                        value
+                      )}`}
+                      onClick={() => onStatusChangeClick(item)}
+                    >
+                      {value === "-" ? "UPDATE" : value}
+                    </button>
+                  );
+                }
+
+                if (col.type === "course" && onCourseChangeClick) {
+                  return (
+                    <button
+                      className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
+                        value
+                      )}`}
+                      onClick={() => onCourseChangeClick(item)}
+                    >
+                      {value === "-" ? "UPDATE" : value}
+                    </button>
+                  );
+                }
+
+                if (col.type === "employee" && onEmployeeSelect) {
+                  return (
+                    <button
+                      className="px-2 py-1 rounded-md text-deepblue text-[12px]"
+                      onClick={() => onEmployeeSelect(item)}
+                    >
+                      {value ? "UPDATE" : value}
+                    </button>
+                  );
+                }
+
+                if (col.type === "remark" && onRemarkChangeClick) {
+                  return (
+                    <button
+                      className="text-deepblue underline"
+                      onClick={() => onRemarkChangeClick(item)}
+                    >
+                      {value === "-" ? "ADD REMARK" : value}
+                    </button>
+                  );
+                }
+
+                if (col.type === "link") {
+                  return (
+                    <a
+                      href={value}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-500 underline hover:text-blue-700"
+                    >
+                      {value}
+                    </a>
+                  );
+                }
+
+                // Default case
+                return value;
+              };
+
+              return (
+                <div
+                  key={col.accessor}
+                  className={`mb-2 ${col?.hideOnMobile ? "hidden" : ""}`}
+                >
+                  <strong>{col.header}: </strong>
+                  {renderContent()}
+                </div>
+              );
+            })}
+
             {actions && <div className="mt-4 flex gap-5">{actions(item)}</div>}
           </div>
         ))}

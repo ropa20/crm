@@ -16,6 +16,7 @@ import {
   faUser,
   faBook,
   faFile,
+  faSyncAlt,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -47,9 +48,15 @@ const Sidebar = () => {
     { icon: faStore, label: "Clients", link: "/client", permission: "client" },
     {
       icon: faDatabase,
-      label: "Database",
+      label: "Database Management",
       link: "/database",
       permission: "database",
+    },
+    {
+      icon: faSyncAlt,
+      label: "My Database",
+      link: "/mydatabase",
+      permission: "mydatabase",
     },
     {
       icon: faBook,
@@ -149,7 +156,18 @@ const Sidebar = () => {
             permissions[nav.permission]?.includes("view") || // Check "view" permission
             permissions === "all"; // If "all" is granted
 
-          if (!hasPermission) return null;
+          const isEmployeeAndMyDatabase =
+            nav.label === "My Database" &&
+            localStorage.getItem("role") === "EMPLOYEE";
+
+          // Ensure "My Database" is only visible to employees
+          if (
+            (!hasPermission && !isEmployeeAndMyDatabase) ||
+            (nav.label === "My Database" &&
+              localStorage.getItem("role") !== "EMPLOYEE")
+          ) {
+            return null;
+          }
 
           return (
             <div

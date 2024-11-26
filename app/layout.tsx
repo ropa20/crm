@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import "./globals.css";
 import Sidebar from "./components/sidebar";
 import { PermissionsProvider } from "./contexts/permissionContext";
+import { EmployeeProvider } from "./contexts/employeeContext";
 
 export default function RootLayout({
   children,
@@ -13,14 +14,16 @@ export default function RootLayout({
   const pathname = usePathname();
 
   return (
-    <PermissionsProvider>
-      <html lang="en">
-        <head>{/* You can add meta tags, links, etc. here */}</head>
-        <body>
-          {!pathname.includes("/auth") && <Sidebar />}
-          {children}
-        </body>
-      </html>
-    </PermissionsProvider>
+    <EmployeeProvider>
+      <PermissionsProvider>
+        <html lang="en">
+          <head>{/* You can add meta tags, links, etc. here */}</head>
+          <body>
+            {!pathname.includes("/auth") && <Sidebar />}
+            {children}
+          </body>
+        </html>
+      </PermissionsProvider>
+    </EmployeeProvider>
   );
 }

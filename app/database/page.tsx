@@ -10,10 +10,12 @@ import DatabaseModal from "../components/createdatabaseModal";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
+import EmployeeListModal from "../components/employeeModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Created At", accessor: "createdAt", type: "dateTime" },
+  { header: "Assigned to", accessor: "employee.name", type: "employee" },
 ];
 
 const DatabasePage = () => {
@@ -27,6 +29,7 @@ const DatabasePage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
   const [showDatabaseModal, setShowDatabaseModal] = useState<boolean>(false); // State for the DatabaseModal
+  const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
 
   const fetchDatabase = async () => {
     setLoading(true);
@@ -41,7 +44,26 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-
+  const handleEmployee = async (id: string, name: string, permissions: []) => {
+    if (selectedItem) {
+      const payload = {
+        ...selectedItem,
+        employee: { id: id, name: name, permissions: permissions },
+      }; // Set status from the argument
+      try {
+        const response = await axios.put(
+          `/api/database?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          setDatabase(response.data);
+          setShowEmployeeModal(false); // Close the modal
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
   useEffect(() => {
     fetchDatabase();
   }, []);
@@ -71,12 +93,15 @@ const DatabasePage = () => {
     setSelectedItem(item);
     setShowDeleteModal(true);
   };
-
+  const openEmployeeSelectModal = (item: any) => {
+    setSelectedItem(item);
+    setShowEmployeeModal(true);
+  };
   const renderActions = (item: any) => (
     <>
-      {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
+      <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
-      </button> */}
+      </button>
       {checkButtonVisibility(permissions, "database", "delete") && (
         <button
           className="h-4 w-4 text-bloodred"
@@ -111,7 +136,7 @@ const DatabasePage = () => {
             Student Database
           </div>
           <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-            {checkButtonVisibility(permissions, "employee", "add") && (
+            {checkButtonVisibility(permissions, "database", "add") && (
               <button
                 className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
                 onClick={() => setShowDatabaseModal(true)}
@@ -127,8 +152,9 @@ const DatabasePage = () => {
             data={filteredDatabase}
             //@ts-ignore
             columns={columns}
+            onEmployeeSelect={openEmployeeSelectModal}
             actions={renderActions}
-            handleView={handleView}
+            // handleView={handleView}
           />
         </div>
 
@@ -144,6 +170,12 @@ const DatabasePage = () => {
           show={showDatabaseModal}
           onClose={() => setShowDatabaseModal(false)}
           onSave={handleAddDatabase} // Pass handleAddDatabase as the save function
+        />
+        <EmployeeListModal
+          show={showEmployeeModal}
+          onClose={() => setShowEmployeeModal(false)}
+          //@ts-ignore
+          handleEmployee={handleEmployee}
         />
       </div>
     </RouteGuard>
