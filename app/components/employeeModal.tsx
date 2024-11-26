@@ -16,21 +16,21 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
   const [loading, setLoading] = useState(true);
   const [selectedEmployee, setSelectedEmployee] = useState<any | null>(null);
   const [permissions, setPermissions] = useState<{ [key: string]: boolean }>({
-    view: false,
     edit: false,
-    add: false,
     delete: false,
   });
 
+  const [isPermissionsStep, setIsPermissionsStep] = useState(false);
+
   useEffect(() => {
     if (show) {
-      // Simulate API call to fetch employees
       const fetchEmployees = async () => {
         try {
           const response = await axios.get("/api/employees");
           setEmployees(response.data);
           setLoading(false);
         } catch (error: any) {
+          console.error("Failed to fetch employees:", error);
           setLoading(false);
         }
       };
@@ -47,7 +47,12 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
 
   const handleEmployeeSelection = (employee: any) => {
     setSelectedEmployee(employee);
-    setPermissions({ view: false, edit: false, add: false, delete: false }); // Reset permissions
+  };
+
+  const handleContinue = () => {
+    if (selectedEmployee) {
+      setIsPermissionsStep(true);
+    }
   };
 
   const handleSubmit = () => {
@@ -64,40 +69,28 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
     }
   };
 
+  const handleBack = () => {
+    setIsPermissionsStep(false);
+    setSelectedEmployee(null);
+  };
+
   if (!show) return null;
 
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-lg shadow-lg">
-        <h2 className="text-lg font-semibold text-center mb-4 text-gray-800">
-          Select an Employee and Assign Permissions
+      <div className="bg-gradient-to-r from-green-900 to-parrotgreen rounded-lg p-6 w-full max-w-lg shadow-lg">
+        <h2 className="text-lg text-center mb-4 text-white">
+          {isPermissionsStep
+            ? `Assign Permissions to ${selectedEmployee?.basicField.name}`
+            : "Select an Employee"}
         </h2>
 
         {loading ? (
           <div className="text-center text-gray-600">Loading...</div>
-        ) : !selectedEmployee ? (
-          <div className="max-h-80 overflow-y-auto border rounded-lg p-4">
-            <h3 className="text-lg font-medium text-gray-700 mb-4">
-              Choose an Employee
-            </h3>
-            {employees.map((employee) => (
-              <button
-                key={employee._id}
-                className="w-full text-left py-2 px-4 hover:bg-gray-100 rounded-lg text-gray-700 font-medium focus:outline-none focus:bg-gray-200 transition-all duration-200"
-                onClick={() => handleEmployeeSelection(employee)}
-              >
-                {employee.basicField.name} - {employee.basicField.email}
-              </button>
-            ))}
-          </div>
-        ) : (
+        ) : isPermissionsStep ? (
           <div>
-            <h3 className="text-lg font-medium text-gray-700 mb-4">
-              Assign Permissions to {selectedEmployee.basicField.name}
-            </h3>
-
-            <div className="mt-4">
-              {["view", "edit", "add", "delete"].map((permission) => (
+            <div className="mt-4 bg-white rounded-lg p-5">
+              {Object.keys(permissions).map((permission) => (
                 <div key={permission} className="flex items-center">
                   <input
                     type="checkbox"
@@ -106,8 +99,11 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
                     onChange={() => handleCheckboxChange(permission)}
                     className="mr-2"
                   />
-                  <label htmlFor={permission} className="text-gray-700">
-                    {permission.charAt(0).toUpperCase() + permission.slice(1)}
+                  <label
+                    htmlFor={permission}
+                    className="text-gray-700 capitalize"
+                  >
+                    {permission}
                   </label>
                 </div>
               ))}
@@ -115,16 +111,54 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
 
             <div className="flex justify-between mt-6">
               <button
-                className="w-full py-2 px-4 rounded-lg bg-gray-300 text-gray-700 font-medium hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 transition-all duration-200"
-                onClick={onClose}
+                className="py-2 px-4 rounded-lg bg-gray-300 text-gray-700 font-medium hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 transition-all duration-200"
+                onClick={handleBack}
               >
-                Close
+                Back
               </button>
               <button
-                className="w-full py-2 px-4 rounded-lg bg-blue-500 text-white font-medium hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 transition-all duration-200"
+                className="py-2 px-4 rounded-lg bg-gradient-to-r from-blue-900 to-deepblue text-white font-medium hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 transition-all duration-200"
                 onClick={handleSubmit}
               >
                 Save Permissions
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <div className="max-h-80 overflow-y-auto border rounded-lg p-4 bg-white">
+              {employees.map((employee) => (
+                <button
+                  key={employee._id}
+                  className={`w-full text-left py-2 px-4 rounded-lg text-gray-700 font-medium focus:outline-none transition-all duration-200 ${
+                    selectedEmployee?._id === employee._id
+                      ? "bg-gray-200"
+                      : "hover:bg-gray-100"
+                  }`}
+                  onClick={() => handleEmployeeSelection(employee)}
+                >
+                  {employee.basicField.name} - {employee.basicField.email}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex justify-between mt-6">
+              <button
+                className="py-2 px-4 rounded-lg bg-gray-300 text-gray-700 font-medium hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 transition-all duration-200"
+                onClick={onClose}
+              >
+                Cancel
+              </button>
+              <button
+                className={`py-2 px-4 rounded-lg text-white font-medium hover:bg-green focus:outline-none focus:ring-2 transition-all duration-200 ${
+                  selectedEmployee
+                    ? "bg-gradient-to-r from-blue-900 to-deepblue focus:ring-blue-300"
+                    : "bg-gray-300 cursor-not-allowed"
+                }`}
+                onClick={handleContinue}
+                disabled={!selectedEmployee}
+              >
+                Continue
               </button>
             </div>
           </div>

@@ -69,9 +69,9 @@ const Profile = () => {
       <div className="bg-white shadow-md rounded-lg md:p-8 p-2 w-full my-4 mx-1">
         <div className="flex items-center gap-5">
           <img
-            src={userDetails?.basicField?.profilePic || "/default-profile.png"}
+            src={userDetails?.basicField?.profilePic || "/profilepic.png"}
             alt="Profile Picture"
-            className="md:w-32 md:h-32 w-12 h-12 rounded-full border-4 border-deepblue mb-4"
+            className="md:w-32 md:h-32 w-12 h-12 rounded-full mb-4"
           />
           <div>
             <h2 className="md:text-2xl font-semibold md:mb-2">
@@ -111,56 +111,61 @@ const Profile = () => {
             </div>
           </div>
         )}
-        <div className="overflow-x-auto my-5">
-          <strong>Permissions</strong>
-          <table className="table-auto border-collapse border border-gray-300 w-full text-left mt-5">
-            <thead>
-              <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
-                <th className="border border-gray-300 px-4 py-2">Tab</th>
-                <th className="border border-gray-300 px-4 py-2 text-center">
-                  View
-                </th>
-                <th className="border border-gray-300 px-4 py-2 text-center">
-                  Add
-                </th>
-                <th className="border border-gray-300 px-4 py-2 text-center">
-                  Edit
-                </th>
-                <th className="border border-gray-300 px-4 py-2 text-center">
-                  Delete
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {userDetails?.permissions &&
-                Object.entries(userDetails.permissions).map(
-                  ([tab, actions]) => (
-                    <tr key={tab}>
-                      <td className="border border-gray-300 px-4 py-2 capitalize">
-                        {tab}
-                      </td>
-                      <td className="border border-gray-300 px-4 py-2 text-center">
-                        {/* @ts-ignore */}
-                        {actions.includes("view") ? "✔️" : "❌"}
-                      </td>
-                      <td className="border border-gray-300 px-4 py-2 text-center">
-                        {/* @ts-ignore */}
-                        {actions.includes("add") ? "✔️" : "❌"}
-                      </td>
-                      <td className="border border-gray-300 px-4 py-2 text-center">
-                        {/* @ts-ignore */}
-                        {actions.includes("edit") ? "✔️" : "❌"}
-                      </td>
-                      <td className="border border-gray-300 px-4 py-2 text-center">
-                        {/* @ts-ignore */}
-                        {actions.includes("delete") ? "✔️" : "❌"}
-                      </td>
-                    </tr>
-                  )
-                )}
-            </tbody>
-          </table>
-        </div>
+        <strong>Permissions</strong>
+
+        {userDetails?.permissions !== "all" ? (
+          <div className="overflow-x-auto my-5">
+            <table className="table-auto border-collapse border border-gray-300 w-full text-left mt-5">
+              <thead>
+                <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
+                  <th className="border border-gray-300 px-4 py-2">Tab</th>
+                  <th className="border border-gray-300 px-4 py-2 text-center">
+                    View
+                  </th>
+                  <th className="border border-gray-300 px-4 py-2 text-center">
+                    Add
+                  </th>
+                  <th className="border border-gray-300 px-4 py-2 text-center">
+                    Edit
+                  </th>
+                  <th className="border border-gray-300 px-4 py-2 text-center">
+                    Delete
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {userDetails?.permissions &&
+                  Object.entries(userDetails.permissions).map(
+                    ([tab, actions]) => (
+                      <tr key={tab}>
+                        <td className="border border-gray-300 px-4 py-2 capitalize">
+                          {tab}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2 text-center">
+                          {/* @ts-ignore */}
+                          {actions.includes("view") ? "✔️" : "❌"}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2 text-center">
+                          {/* @ts-ignore */}
+                          {actions.includes("add") ? "✔️" : "❌"}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2 text-center">
+                          {/* @ts-ignore */}
+                          {actions.includes("edit") ? "✔️" : "❌"}
+                        </td>
+                        <td className="border border-gray-300 px-4 py-2 text-center">
+                          {/* @ts-ignore */}
+                          {actions.includes("delete") ? "✔️" : "❌"}
+                        </td>
+                      </tr>
+                    )
+                  )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="">All</div>
+        )}
       </div>
     </div>
   );

@@ -41,16 +41,13 @@ const DatabasePage = () => {
     const fetchDatabase = async () => {
       setLoading(true);
       try {
-        const response = await axios.get("/api/database"); // Fetch all data
         if (employeeId) {
-          const filteredData = response.data.filter(
-            (db: any) => db.employee?.id === employeeId // Filter client-side
-          );
-          setDatabase(filteredData);
-          setFilteredDatabase(filteredData);
-        } else {
-          setDatabase(response.data); // Default to all data if no employeeId
-          setFilteredDatabase(response.data);
+          const response = await axios.get(
+            `/api/database?employeeId=${employeeId}`
+          ); // Fetch all data
+
+          setDatabase(response?.data);
+          setFilteredDatabase(response?.data);
         }
       } catch (err) {
         console.error("Error fetching database:", err);
@@ -99,33 +96,31 @@ const DatabasePage = () => {
   if (error) return <div>Error: {error}</div>;
 
   return (
-    <RouteGuard requiredPermission="database">
-      <div className="container">
-        <div className="flex items-center justify-between px-4 mt-10">
-          <div className="md:text-3xl text-lg text-deepblue w-full">
-            Student Database
-          </div>
+    <div className="container">
+      <div className="flex items-center justify-between px-4 mt-10">
+        <div className="md:text-3xl text-lg text-deepblue w-full">
+          My Database
         </div>
+      </div>
 
-        <div className="my-10 px-2">
-          <Table
-            data={database}
-            //@ts-ignore
-            columns={columns}
-            //@ts-ignore
-            actions={renderActions}
-            //@ts-ignore
-            handleView={handleView}
-          />
-        </div>
-
-        <DeleteModal
-          show={showDeleteModal}
-          onClose={() => setShowDeleteModal(false)}
-          onDelete={handleDelete}
+      <div className="my-10 px-2">
+        <Table
+          data={filteredDatabase}
+          //@ts-ignore
+          columns={columns}
+          //@ts-ignore
+          actions={renderActions}
+          //@ts-ignore
+          handleView={handleView}
         />
       </div>
-    </RouteGuard>
+
+      <DeleteModal
+        show={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onDelete={handleDelete}
+      />
+    </div>
   );
 };
 

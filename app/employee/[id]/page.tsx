@@ -24,11 +24,6 @@ const employeeFields = [
     type: "text",
   },
   {
-    label: "Permissions",
-    value: "basicField.permissions",
-    type: "array",
-  },
-  {
     label: "Job Role",
     value: "basicField.jobRole",
     type: "text",
@@ -264,9 +259,9 @@ const EmployeeViewPage = () => {
                 : undefined
             }
           />
-          <div className="overflow-x-auto my-5 bg-white flex justify-center py-5">
-            <strong className="text-lg my-5">Permissions :</strong>
-            <table className="table-auto border-collapse border border-gray-300 w-4/5 text-left mt-5 mx-5">
+          <div className="overflow-x-auto my-5 bg-white flex flex-col justify-center py-5 shadow-lg rounded-lg">
+            <strong className="text-lg m-5">Permissions :</strong>
+            <table className="table-auto border-collapse border border-gray-300 w-4/5 text-left mx-5">
               <thead>
                 <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
                   <th className="border border-gray-300 px-2 py-2">Tab</th>

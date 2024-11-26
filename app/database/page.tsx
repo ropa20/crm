@@ -58,6 +58,7 @@ const DatabasePage = () => {
         if (response.status === 200) {
           setDatabase(response.data);
           setShowEmployeeModal(false); // Close the modal
+          fetchDatabase();
         }
       } catch (error) {
         console.error("Error updating status:", error);

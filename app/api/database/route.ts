@@ -11,7 +11,9 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
+    const employeeId = url.searchParams.get("employeeId");
 
+    // Fetch by document ID
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
@@ -30,10 +32,27 @@ export async function GET(request: Request) {
       }
 
       return NextResponse.json(student, { status: 200 });
-    } else {
-      const students = await collection.find({}).toArray();
+    }
+
+    // Fetch by employeeId
+    if (employeeId) {
+      const students = await collection
+        .find({ "employee.id": employeeId })
+        .toArray();
+
+      if (students.length === 0) {
+        return NextResponse.json(
+          { error: "No documents found for the provided employee ID" },
+          { status: 404 }
+        );
+      }
+
       return NextResponse.json(students, { status: 200 });
     }
+
+    // Fetch all documents
+    const students = await collection.find({}).toArray();
+    return NextResponse.json(students, { status: 200 });
   } catch (e) {
     console.error(e);
     return NextResponse.json(
