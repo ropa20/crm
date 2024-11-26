@@ -27,7 +27,7 @@ import axios from "axios";
 const Sidebar = () => {
   const [permissions, setPermissions] = useState<any>({});
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -92,7 +92,7 @@ const Sidebar = () => {
   useEffect(() => {
     const token = localStorage.getItem("token");
     const role = localStorage.getItem("role");
-
+    setRole(role);
     if (!token) {
       router.push("/auth");
       return;
@@ -157,14 +157,12 @@ const Sidebar = () => {
             permissions === "all"; // If "all" is granted
 
           const isEmployeeAndMyDatabase =
-            nav.label === "My Database" &&
-            localStorage.getItem("role") === "EMPLOYEE";
+            nav.label === "My Database" && role === "EMPLOYEE";
 
           // Ensure "My Database" is only visible to employees
           if (
             (!hasPermission && !isEmployeeAndMyDatabase) ||
-            (nav.label === "My Database" &&
-              localStorage.getItem("role") !== "EMPLOYEE")
+            (nav.label === "My Database" && role !== "EMPLOYEE")
           ) {
             return null;
           }
