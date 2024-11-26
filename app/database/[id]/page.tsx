@@ -6,7 +6,12 @@ import * as XLSX from "xlsx"; // XLSX parsing library
 import Table from "../../components/table";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import {
+  faEye,
+  faPhone,
+  faTrashCan,
+  faDownload,
+} from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import CallModal from "@/app/components/callModal";
 import DbStatusModal from "@/app/components/dbStatusModal";
@@ -135,7 +140,6 @@ const DatabasePage = () => {
       window.open(`tel:${phoneNumber}`);
     }
   };
-
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();
@@ -292,6 +296,25 @@ const DatabasePage = () => {
       );
     }
   };
+  const handleDownload = async () => {
+    const url = "https://example.com/path/to/file"; // Static URL
+    const label = "downloaded-file"; // Static label
+
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = label;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error("Error downloading the file", error);
+    }
+  };
 
   if (loading) {
     return <div>Loading contacts...</div>;
@@ -316,6 +339,13 @@ const DatabasePage = () => {
               onChange={handleFileChange}
               className="hidden"
             />
+          </label>
+          <label
+            className="ml-4 bg-deepblue text-white p-2 lg:px-6 lg:py-4 rounded-xl hover:bg-parrotgreen cursor-pointer"
+            onClick={handleDownload}
+          >
+            <FontAwesomeIcon icon={faDownload} className="text-xl pr-2" />
+            Sample excel sheet
           </label>
         </div>
       </div>
