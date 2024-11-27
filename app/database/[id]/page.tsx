@@ -23,8 +23,11 @@ const columns = [
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
-  { header: "Date", accessor: "date", type: "text", hideOnMobile: true },
-  { header: "Time", accessor: "time", type: "text", hideOnMobile: true },
+  {
+    header: "Called at",
+    accessor: "calledAt",
+    type: "dateTime",
+  },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
@@ -135,11 +138,30 @@ const DatabasePage = () => {
   };
   const handleCalling = async () => {
     if (selectedItem) {
-      const phoneNumber = selectedItem.phoneNumber;
-      console.log("Dialing:", phoneNumber);
-      window.open(`tel:${phoneNumber}`);
+      const now = new Date();
+      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const payload = {
+        ...selectedItem, // Include other fields if needed
+        calledAt: istDate, // Add the full date and time
+      };
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        const phoneNumber = selectedItem.phoneNumber;
+        console.log("Dialing:", phoneNumber);
+        window.open(`tel:${phoneNumber}`);
+        if (response.status === 200) {
+          fetchStudentDatabasebyDatabaseId();
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
     }
   };
+
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();

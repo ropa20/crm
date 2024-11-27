@@ -46,9 +46,16 @@ const DatabasePage = () => {
   };
   const handleEmployee = async (id: string, name: string, permissions: []) => {
     if (selectedItem) {
+      const now = new Date();
+      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
       const payload = {
         ...selectedItem,
-        employee: { id: id, name: name, permissions: permissions },
+        employee: {
+          id: id,
+          name: name,
+          permissions: permissions,
+          assignedAt: istDate,
+        },
       }; // Set status from the argument
       try {
         const response = await axios.put(

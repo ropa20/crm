@@ -293,6 +293,11 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
+      label: "Bank Passbook",
+      name: "bankField.passbook",
+      type: "file",
+    },
+    {
       label: "Aadhar Document ",
       name: "docField.adharDocument",
       type: "file",

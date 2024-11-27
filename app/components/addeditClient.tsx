@@ -9,8 +9,6 @@ import {
   FormikValues,
 } from "formik";
 import axios from "axios";
-import { nanoid } from "nanoid";
-import { contacts } from "@/app/utils/validation.utils";
 
 interface FieldConfig {
   label: string;
@@ -26,12 +24,14 @@ interface AddEditProps {
   fields: FieldConfig[];
   initialData?: { [key: string]: any } | null;
   onSubmit: (data: { [key: string]: any }) => void;
+  validation?: any; // Validation schema(s)
 }
 
 const AddEditClient: React.FC<AddEditProps> = ({
   fields,
   initialData = {},
   onSubmit,
+  validation,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
   const [stream, setStream] = useState("");
@@ -39,6 +39,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [pgDuration, setPgDuration] = useState<number | null>(null);
   const [ugDuration, setUgDuration] = useState<number | null>(null);
   const [loading, setLoading] = useState(false); // Loading state
+
   useEffect(() => {
     if (initialData) {
       const filteredInitialData = Object.fromEntries(
@@ -109,7 +110,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
       <Formik
         initialValues={formValues}
         enableReinitialize
-        validationSchema={contacts} // Apply the validation schema here
+        // validate={validation}
+        // validationSchema={validation}
+        // Apply the validation schema here
         onSubmit={(values) => {
           console.log("Submitting:", values);
           onSubmit(values);

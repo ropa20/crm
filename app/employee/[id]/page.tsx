@@ -104,6 +104,11 @@ const employeeFields = [
     type: "text",
   },
   {
+    label: "Bank Passbook",
+    name: "bankField.passbook",
+    type: "file",
+  },
+  {
     label: "Aadhar Document ",
     value: "docField.adharDocument",
     type: "file",

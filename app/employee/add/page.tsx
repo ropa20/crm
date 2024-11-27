@@ -295,6 +295,11 @@ const EmployeeAddPage = () => {
       type: "text",
       required: true,
     },
+    {
+      label: "Bank Passbook",
+      name: "bankField.passbook",
+      type: "file",
+    },
   ];
   const docFields = [
     {

@@ -178,7 +178,7 @@ const Table: React.FC<TableProps> = ({
                   if (col.type === "status" && onStatusChangeClick) {
                     return (
                       <button
-                        className={`relative z-10 px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
+                        className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
                           value
                         )}`}
                         onClick={(e) => {
@@ -194,7 +194,7 @@ const Table: React.FC<TableProps> = ({
                   if (col.type === "course" && onCourseChangeClick) {
                     return (
                       <button
-                        className={`relative z-10 px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
+                        className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
                           value
                         )}`}
                         onClick={(e) => {
@@ -219,7 +219,7 @@ const Table: React.FC<TableProps> = ({
                   if (col.type === "remark" && onRemarkChangeClick) {
                     return (
                       <button
-                        className="relative z-10 text-deepblue underline"
+                        className="text-deepblue underline"
                         onClick={(e) => {
                           e.stopPropagation(); // Prevent row-level click
                           onRemarkChangeClick(item);
@@ -236,7 +236,7 @@ const Table: React.FC<TableProps> = ({
                         href={value}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="relative z-10 text-blue-500 underline hover:text-blue-700"
+                        className="text-blue-500 underline hover:text-blue-700"
                       >
                         {value}
                       </a>
@@ -287,7 +287,7 @@ const Table: React.FC<TableProps> = ({
                 if (col.type === "status" && onStatusChangeClick) {
                   return (
                     <button
-                      className={`px-2 py-1 rounded-md text-deepblue text-[12px] relative z-10 ${getStatusClass(
+                      className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
                         value
                       )}`}
                       onClick={() => onStatusChangeClick(item)}

@@ -24,6 +24,7 @@ interface DatabaseItem {
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Created At", accessor: "createdAt", type: "dateTime" },
+  { header: "Assigned At", accessor: "employee.assignedAt", type: "dateTime" },
 ];
 
 const DatabasePage = () => {
@@ -37,28 +38,31 @@ const DatabasePage = () => {
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
   const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
 
-  useEffect(() => {
-    const fetchDatabase = async () => {
-      setLoading(true);
-      try {
-        if (employeeId) {
-          const response = await axios.get(
-            `/api/database?employeeId=${employeeId}`
-          ); // Fetch all data
+  const fetchDatabase = async () => {
+    setLoading(true);
+    try {
+      if (employeeId) {
+        const response = await axios.get(
+          `/api/database?employeeId=${employeeId}`
+        ); // Fetch all data
 
-          setDatabase(response?.data);
-          setFilteredDatabase(response?.data);
-        }
-      } catch (err) {
-        console.error("Error fetching database:", err);
-        setError("Failed to fetch database.");
-      } finally {
-        setLoading(false);
+        setDatabase(response?.data);
+        setFilteredDatabase(response?.data);
       }
-    };
-
+    } catch (err) {
+      console.error("Error fetching database:", err);
+      setError("Failed to fetch database.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
     fetchDatabase();
   }, [employeeId]);
+
+  useEffect(() => {
+    fetchDatabase();
+  }, []);
 
   const handleView = (item: DatabaseItem) => {
     router.push(`/mydatabase/${item._id}`);
