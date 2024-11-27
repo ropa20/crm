@@ -13,7 +13,7 @@ import {
   faBook,
   faArrowRight,
   faSyncAlt,
-  faBlog
+  faBlog,
 } from "@fortawesome/free-solid-svg-icons";
 import axios from "axios";
 import Table from "../components/table";
@@ -55,31 +55,49 @@ const Dashboard = () => {
     { header: "Looking for", accessor: "course", type: "course" },
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
-  const dummyData = [
-    { label: "Employees", value: "15" },
-    { label: "Enqueries", value: "3" },
-    { label: "Clients", value: "10" },
-    { label: "Databases", value: "5" },
-  ];
+
   const dummyData2 = [
-    { label: "Total Employees", value: summary?.employees || 0, icon: faPeopleGroup, link:"/employee" },
-    { label: "Total Enqueries", value: summary?.enquiries || 0, icon: faPhone, link:"/enquiry" },
-    { label: "Total Clients", value: summary?.clients || 0, icon: faStore, link: "/client" },
+    {
+      label: "Total Employees",
+      value: summary?.employees || 0,
+      icon: faPeopleGroup,
+      link: "/employee",
+    },
+    {
+      label: "Total Enqueries",
+      value: summary?.enquiry || 0,
+      icon: faPhone,
+      link: "/enquiry",
+    },
+    {
+      label: "Total Clients",
+      value: summary?.clients || 0,
+      icon: faStore,
+      link: "/client",
+    },
   ];
   const dummyData3 = [
-    { label: "My DataBase", value: summary?.mydatabase || 0, icon:faSyncAlt, link: "/mydatabase"},
-    { label: "Counselling", value: summary?.counselling || 0, icon:  faBook, link:"/counselling" },
-    { label: "Blogs", value: summary?.blogs || 0, icon: faBlog, link:"/blog" },
-/*     { label: "Total Employees", value: "15" }, */
+    {
+      label: "My DataBase",
+      value: summary?.mydatabase || 0,
+      icon: faSyncAlt,
+      link: "/mydatabase",
+    },
+    {
+      label: "Counselling",
+      value: summary?.counselling || 0,
+      icon: faBook,
+      link: "/counselling",
+    },
+    { label: "Blogs", value: summary?.blogs || 0, icon: faBlog, link: "/blog" },
+    /*     { label: "Total Employees", value: "15" }, */
     // { label: "Total Enqueries", value: "3" },
     // { label: "Total Clients", value: "10" },
   ];
 
-
   const handleRedirect = (link: string) => {
     router.push(link);
   };
-  
 
   const handleButtonClick = async (status: string, today?: string) => {
     setIsModalOpen(true);
@@ -287,26 +305,28 @@ const Dashboard = () => {
 
         <div className="flex flex-col md:flex-row px-4 w-full justify-start gap-5 my-5">
           {summary &&
-            Object.entries(summary).map(([label, value], index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between bg-white p-5 rounded-xl md:w-1/3 w-full bg-gradient-to-r from-blue-300 to-blue-100"
-              >
-                <div className="flex flex-col pr-5">
-                  <div className="lg:text-2xl text-deepblue">
-                    {label.charAt(0).toUpperCase() + label.slice(1)}
+            Object.entries(summary)
+              .slice(0, 3)
+              .map(([label, value], index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between bg-white p-5 rounded-xl md:w-1/3 w-full bg-gradient-to-r from-blue-300 to-blue-100"
+                >
+                  <div className="flex flex-col pr-5">
+                    <div className="lg:text-2xl text-deepblue">
+                      {label.charAt(0).toUpperCase() + label.slice(1)}
+                    </div>
+                    {/* @ts-ignore */}
+                    <div className="text-3xl text-deepblue">{value}</div>
                   </div>
-                  {/* @ts-ignore */}
-                  <div className="text-3xl text-deepblue">{value}</div>
+                  <CircularProgressBar
+                    size={60}
+                    strokeWidth={6}
+                    //@ts-ignore
+                    percentage={value?.toString()}
+                  />
                 </div>
-                <CircularProgressBar
-                  size={60}
-                  strokeWidth={6}
-                  //@ts-ignore
-                  percentage={value?.toString()}
-                />
-              </div>
-            ))}
+              ))}
         </div>
 
         <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
@@ -324,7 +344,6 @@ const Dashboard = () => {
                   icon={item.icon}
                   size="xl"
                   className="text-deepblue"
-                  
                 />
                 <div className="flex flex-col pr-5">
                   <div className="text-lg text-deepblue">{item.label}</div>
