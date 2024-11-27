@@ -10,6 +10,7 @@ import Table from "../components/table";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
+import DeleteModal from "../components/deletemodel";
 
 const FormatPage = () => {
   const router = useRouter();
@@ -20,6 +21,7 @@ const FormatPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
+  const [data, setData] = useState<any[]>([]); // State to hold forex enqueries data
 
   const columns = [
     { header: "Name", accessor: "name", type: "text" },
@@ -61,6 +63,18 @@ const FormatPage = () => {
   };
   const handleView = (item: any) => {
     router.push(`/format/${item._id}`);
+  };
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(`/api/format?id=${selectedItem._id}`); // Make DELETE request with ID
+        setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
+        setShowModal(false); // Close modal
+        fetchFormats();
+      } catch (error) {
+        console.error("Error deleting forex:", error);
+      }
+    }
   };
   const renderActions = (item: any) => (
     <>
@@ -106,6 +120,12 @@ const FormatPage = () => {
             columns={columns}
             actions={renderActions}
             handleView={handleView}
+          />
+          {/* Delete Modal */}
+          <DeleteModal
+            show={showModal}
+            onClose={() => setShowModal(false)}
+            onDelete={handleDelete}
           />
         </div>
       </div>
