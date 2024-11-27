@@ -16,7 +16,7 @@ import {
   faUser,
   faBook,
   faFile,
-  faSyncAlt,
+  faTable,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -53,7 +53,7 @@ const Sidebar = () => {
       permission: "database",
     },
     {
-      icon: faSyncAlt,
+      icon: faTable,
       label: "My Database",
       link: "/mydatabase",
       permission: "mydatabase",

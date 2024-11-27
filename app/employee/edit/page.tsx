@@ -64,7 +64,7 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
-      label: "Database",
+      label: "Database Management",
       name: "permissions.database",
       type: "multiselect",
       options: [
