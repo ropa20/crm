@@ -40,7 +40,7 @@ const EmployeePage = () => {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const response = await axios.get("/api/employees");
+        const response = await axios.get("/employees");
         setEmployees(response.data);
         filterEmployeesByTab(response.data, activeTab); // Initial filtering
         setLoading(false);

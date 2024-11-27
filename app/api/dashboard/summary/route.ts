@@ -14,6 +14,10 @@ export async function GET() {
     const contactCount = await db.collection("contacts").countDocuments();
     const visitCount = await db.collection("visits").countDocuments();
     const paymentCount = await db.collection("payments").countDocuments();
+    const blogCount = await db.collection("blogs").countDocuments();
+    const counsellingCount = await db.collection("counselling").countDocuments();
+    const mydatabaseCout = await db.collection("database").countDocuments();
+
 
     // Calculate the total sum of enquiries (sum of contacts, visits, and payments)
     const enquiryCount = contactCount + visitCount + paymentCount;
@@ -23,6 +27,10 @@ export async function GET() {
       employees: employeeCount,
       clients: clientCount,
       enquiry: enquiryCount,
+      blogs: blogCount,
+      counselling: contactCount,
+      mydatabase: mydatabaseCout
+      
     });
   } catch (e) {
     console.error(e);
