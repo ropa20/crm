@@ -1,14 +1,14 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-const JobAddPage = () => {
+const JobPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const [initialData, setInitialData] = useState(null);
+  const [initialData, setInitialData] = useState([]);
 
   const jobFields = [
     {
@@ -97,6 +97,14 @@ const JobAddPage = () => {
       </button>
       <AddEdit fields={jobFields} onSubmit={handleFormSubmit} />
     </div>
+  );
+};
+
+const JobAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <JobPage />
+    </Suspense>
   );
 };
 
