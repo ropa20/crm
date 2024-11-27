@@ -23,6 +23,8 @@ export async function GET() {
       employees: employeeCount,
       clients: clientCount,
       enquiry: enquiryCount,
+
+      
     });
   } catch (e) {
     console.error(e);

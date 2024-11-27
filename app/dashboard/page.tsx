@@ -10,7 +10,10 @@ import {
   faPeopleGroup,
   faPhone,
   faStore,
+  faBook,
   faArrowRight,
+  faSyncAlt,
+  faBlog
 } from "@fortawesome/free-solid-svg-icons";
 import axios from "axios";
 import Table from "../components/table";
@@ -39,7 +42,7 @@ const Dashboard = () => {
   const [totalFollow, setTotalFollow] = useState<number>(0);
   const [todayFollow, setTodayFollow] = useState<number>(0);
   const [totalInterested, setTotalInterested] = useState<number>(0);
-  const [summary, setSummary] = useState(null);
+  const [summary, setSummary] = useState<any | null>(null);
 
   const columns = [
     { header: "Name", accessor: "name", type: "text" },
@@ -59,18 +62,25 @@ const Dashboard = () => {
     { label: "Databases", value: "5" },
   ];
   const dummyData2 = [
-    { label: "Total Employees", value: "15", icon: faPeopleGroup },
-    { label: "Total Enqueries", value: "3", icon: faPhone },
-    { label: "Total Clients", value: "10", icon: faStore },
+    { label: "Total Employees", value: summary?.employees || 0, icon: faPeopleGroup, link:"/employee" },
+    { label: "Total Enqueries", value: summary?.enquiries || 0, icon: faPhone, link:"/enquiry" },
+    { label: "Total Clients", value: summary?.clients || 0, icon: faStore, link: "/client" },
   ];
   const dummyData3 = [
-    { label: "Total Employees", value: "15" },
-    { label: "Total Enqueries", value: "3" },
-    { label: "Total Clients", value: "10" },
-    { label: "Total Employees", value: "15" },
+    { label: "My DataBase", value: summary?.mydatabase || 0, icon:faSyncAlt, link: "/mydatabase"},
+    { label: "Counselling", value: summary?.counselling || 0, icon:  faBook, link:"/counselling" },
+    { label: "Blogs", value: summary?.blogs || 0, icon: faBlog, link:"/blog" },
+/*     { label: "Total Employees", value: "15" }, */
     // { label: "Total Enqueries", value: "3" },
     // { label: "Total Clients", value: "10" },
   ];
+
+
+  const handleRedirect = (link: string) => {
+    router.push(link);
+  };
+  
+
   const handleButtonClick = async (status: string, today?: string) => {
     setIsModalOpen(true);
     setLoading(true);
@@ -104,16 +114,17 @@ const Dashboard = () => {
   };
   useEffect(() => {
     const fetchSummary = async () => {
+      setLoading(true);
       try {
-        const response = await fetch("/api/dashboard/summary");
-        const data = await response.json();
-        if (response.ok) {
-          setSummary(data);
+        const response = await axios.get("/api/dashboard/summary");
+        if (response.status === 200) {
+          setSummary(response.data); // Ensure the API response matches the expected structure
         } else {
-          setError(data.error);
+          setError("Failed to fetch summary data.");
         }
-      } catch (error) {
-        setError("Failed to fetch summary.");
+      } catch (err) {
+        console.error("Error fetching summary:", err);
+        setError("An error occurred while fetching summary data.");
       } finally {
         setLoading(false);
       }
@@ -290,7 +301,7 @@ const Dashboard = () => {
                 </div>
                 <CircularProgressBar
                   size={60}
-                  strokeWidth={5}
+                  strokeWidth={6}
                   //@ts-ignore
                   percentage={value?.toString()}
                 />
@@ -304,7 +315,7 @@ const Dashboard = () => {
 
         <div className="flex flex-col md:flex-row justify-start gap-10">
           <div className="flex flex-col w-2/5">
-            {dummyData2.slice(0, 3).map((item, index) => (
+            {dummyData2.map((item, index) => (
               <div
                 key={index}
                 className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
@@ -313,6 +324,7 @@ const Dashboard = () => {
                   icon={item.icon}
                   size="xl"
                   className="text-deepblue"
+                  
                 />
                 <div className="flex flex-col pr-5">
                   <div className="text-lg text-deepblue">{item.label}</div>
@@ -322,14 +334,15 @@ const Dashboard = () => {
                   <FontAwesomeIcon
                     icon={faArrowRight}
                     size="xl"
-                    className="text-deepblue"
+                    className="text-deepblue cursor-pointer"
+                    onClick={() => handleRedirect(item.link)} // Redirect when clicked
                   />
                 </div>
               </div>
             ))}
           </div>
           <div className="flex flex-col w-2/5">
-            {dummyData2.slice(0, 3).map((item, index) => (
+            {dummyData3.map((item, index) => (
               <div
                 key={index}
                 className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
@@ -347,7 +360,8 @@ const Dashboard = () => {
                   <FontAwesomeIcon
                     icon={faArrowRight}
                     size="xl"
-                    className="text-deepblue"
+                    className="text-deepblue cursor-pointer"
+                    onClick={() => handleRedirect(item.link)} // Redirect when clicked
                   />
                 </div>
               </div>
