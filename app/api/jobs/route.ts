@@ -18,9 +18,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const now = new Date();
-    const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
-    const createdAt = new Date(now.getTime() + istOffset);
+
     const result = await collection.insertOne({
       title,
       location,

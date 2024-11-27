@@ -213,14 +213,19 @@ const Sidebar = () => {
       </div>
       <div className="border border-1-gray"></div>
       <div
-        onClick={handleLogout}
-        className="my-1 rounded-lg cursor-pointer text-gray-600 hover:bg-deepblue hover:text-white mt-auto bg-white "
+        onClick={handleLogout} // Trigger the logout function when clicked
+        className="my-1 rounded-lg cursor-pointer text-gray-600 hover:text-white mt-auto bg-white"
       >
-        <div className="flex items-center md:h-16 h-10 md:pl-8 justify-center">
-          <div className="flex">
+        {/* Wrapper for the button content */}
+        <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
+          {/* Icon Section */}
+          <div className="flex w-full gap-2 justify-center items-center">
+            <span className="text-lg font-semibold hidden md:block">
+              Logout
+            </span>
             <FontAwesomeIcon icon={faSignOut} className="text-xl" />
           </div>
-          <span className="text-lg font-semibold hidden md:block">Logout</span>
+          {/* Label Section */}
         </div>
       </div>
     </div>
