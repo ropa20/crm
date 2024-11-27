@@ -26,10 +26,10 @@ export default function Auth() {
   return (
     <div className="w-screen h-screen overflow-hidden flex flex-col md:flex-row">
       {/* Left Container (hidden on mobile) */}
-      <div className="hidden md:flex flex-[0.5] justify-center items-center bg-deepblue h-full">
+      <div className="hidden md:flex flex-[0.5] justify-center items-center bg-gradient-to-r from-blue-900 to-deepblue h-full">
         <div className="pb-24">
           <img
-            src="https://europassimmigration.s3.amazonaws.com/europass.logo.png"
+            src="/europass.logo.png"
             alt="App Logo"
             className="object-contain"
             height={180}
@@ -39,22 +39,18 @@ export default function Auth() {
       </div>
 
       {/* Right Container */}
-      <div className="flex flex-[1] h-full justify-center items-center text-deepblue px-4 md:px-0 py-8 md:py-0 relative">
-        {/* Logo in the top-right corner for mobile */}
+      <div className="flex flex-[0.5] h-full justify-center items-center text-deepblue px-4 md:px-0 py-8 md:py-0 relative">
+        {/* Logo in the top-left corner for mobile */}
         <div className="absolute top-4 left-2 md:hidden">
-          <img
-            src="https://europassimmigration.s3.amazonaws.com/europass.logo.png"
-            alt="App Logo"
-            className="h-12 w-auto"
-          />
+          <img src="/logo.png" alt="App Logo" className="h-12 w-auto" />
         </div>
 
-        <div className="w-full max-w-md mx-auto mt-4 md:mt-10">
+        <div className="w-full max-w-md mx-auto mt-4 md:my-10">
           <h1 className="text-xl md:text-2xl font-bold my-3 md:my-5">
-            Log In As
+            Login As
           </h1>
-          <p className="text-gray-600 text-sm md:text-base">
-            Please select role
+          <p className="text-gray-600 text-sm md:text-base md:mb-5">
+            Please select your role
           </p>
 
           <Formik
@@ -63,12 +59,13 @@ export default function Auth() {
             onSubmit={handleSubmit}
           >
             {({ isSubmitting, values }) => (
-              <Form className="space-y-4 md:space-y-6 mt-4">
-                <div>
+              <Form className="space-y-6">
+                {/* Role Selection */}
+                <div className="relative">
                   <Field
                     as="select"
                     name="role"
-                    className="w-full py-2 md:py-4 border border-gray-300 rounded-full focus:outline-none focus:ring focus:ring-deepblue"
+                    className="w-full py-3 md:py-4 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">Select Role</option>
                     <option value="admin">Admin</option>
@@ -77,14 +74,16 @@ export default function Auth() {
                   <ErrorMessage
                     name="role"
                     component="div"
-                    className="text-bloodred text-sm"
+                    className="text-red-500 text-sm mt-1"
                   />
                 </div>
+
+                {/* Submit Button */}
                 <div>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-gradient-to-r from-blue-900 to-deepblue text-white py-2 md:py-4 rounded-full transition duration-200"
+                    className="w-full py-3 bg-gradient-to-r from-blue-900 to-deepblue text-white font-semibold rounded-md hover:from-green-900 hover:to-parrotgreen transition duration-200"
                   >
                     Continue
                   </button>

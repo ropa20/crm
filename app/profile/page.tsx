@@ -139,7 +139,7 @@ const Profile = () => {
                     ([tab, actions]) => (
                       <tr key={tab}>
                         <td className="border border-gray-300 px-4 py-2 capitalize">
-                          {tab}
+                          {tab === "database" ? "Database Management" : tab}
                         </td>
                         <td className="border border-gray-300 px-4 py-2 text-center">
                           {/* @ts-ignore */}

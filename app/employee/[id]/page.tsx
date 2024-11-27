@@ -104,6 +104,11 @@ const employeeFields = [
     type: "text",
   },
   {
+    label: "Bank Passbook",
+    name: "bankField.passbook",
+    type: "file",
+  },
+  {
     label: "Aadhar Document ",
     value: "docField.adharDocument",
     type: "file",
@@ -231,11 +236,11 @@ const EmployeeViewPage = () => {
       >
         Back
       </button>
-      <div className="flex items-center lg:gap-5 gap-1 pt-5 bg-deepblue text-white px-5 rounded-lg pb-4">
+      <div className="flex items-center lg:gap-5 gap-1 pt-5 bg-gradient-to-r from-blue-900 to-deepblue text-white px-5 rounded-lg pb-4">
         <img
-          src={selectedItem?.basicField?.profilePic}
+          src={selectedItem?.basicField?.profilePic || "/profilepic.png"}
           alt={selectedItem?.basicField?.name}
-          className="lg:w-32 lg:h-32 w-14 h-14 rounded-full border-4 border-deepblue"
+          className="lg:w-32 lg:h-32 w-14 h-14 rounded-full"
         />
 
         <div className="">
@@ -285,7 +290,7 @@ const EmployeeViewPage = () => {
                     ([tab, actions]) => (
                       <tr key={tab}>
                         <td className="border border-gray-300 px-2 py-2 capitalize">
-                          {tab}
+                          {tab === "database" ? "Database Management" : tab}
                         </td>
                         <td className="border border-gray-300 px-2 py-2 text-center">
                           {/* @ts-ignore */}

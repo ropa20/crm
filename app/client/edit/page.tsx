@@ -396,6 +396,11 @@ const ClientEditPageContent = () => {
       ],
     },
     { label: "Release Form", name: "docField.releaseForm", type: "text" },
+    {
+      label: "Other Docs",
+      name: "docField.otherDoc",
+      type: "file",
+    },
   ];
 
   useEffect(() => {

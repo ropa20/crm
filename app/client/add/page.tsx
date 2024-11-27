@@ -467,6 +467,11 @@ const ClientAddPage = () => {
       ],
       required: true,
     },
+    {
+      label: "Other Docs",
+      name: "docField.otherDoc",
+      type: "file",
+    },
   ];
 
   // Setup react-hook-form with Yup validation

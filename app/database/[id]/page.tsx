@@ -23,8 +23,11 @@ const columns = [
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
-  { header: "Date", accessor: "date", type: "text", hideOnMobile: true },
-  { header: "Time", accessor: "time", type: "text", hideOnMobile: true },
+  {
+    header: "Called at",
+    accessor: "calledAt",
+    type: "dateTime",
+  },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
@@ -135,11 +138,30 @@ const DatabasePage = () => {
   };
   const handleCalling = async () => {
     if (selectedItem) {
-      const phoneNumber = selectedItem.phoneNumber;
-      console.log("Dialing:", phoneNumber);
-      window.open(`tel:${phoneNumber}`);
+      const now = new Date();
+      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const payload = {
+        ...selectedItem, // Include other fields if needed
+        calledAt: istDate, // Add the full date and time
+      };
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        const phoneNumber = selectedItem.phoneNumber;
+        console.log("Dialing:", phoneNumber);
+        window.open(`tel:${phoneNumber}`);
+        if (response.status === 200) {
+          fetchStudentDatabasebyDatabaseId();
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
     }
   };
+
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();
@@ -331,7 +353,7 @@ const DatabasePage = () => {
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="lg:text-3xl text-deepblue w-full">{database?.name}</div>
         <div className="flex items-center w-full justify-end pr-4">
-          <label className="ml-4 bg-deepblue text-white p-2 lg:px-6 lg:py-4 rounded-xl hover:bg-parrotgreen cursor-pointer">
+          <label className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer">
             + Import
             <input
               type="file"
@@ -341,7 +363,7 @@ const DatabasePage = () => {
             />
           </label>
           <label
-            className="ml-4 bg-deepblue text-white p-2 lg:px-6 lg:py-4 rounded-xl hover:bg-parrotgreen cursor-pointer"
+            className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer"
             onClick={handleDownload}
           >
             <FontAwesomeIcon icon={faDownload} className="text-xl pr-2" />

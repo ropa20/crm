@@ -428,6 +428,11 @@ const ClientViewPage = () => {
       ],
     },
     { label: "Release Form", value: "docField.releaseForm", type: "text" },
+    {
+      label: "Other Docs",
+      value: "docField.otherDoc",
+      type: "file",
+    },
   ];
 
   const fetchContact = async (id: any) => {

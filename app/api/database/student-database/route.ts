@@ -102,8 +102,7 @@ export async function PUT(request: Request) {
       status,
       statusUpdatedAt,
       state,
-      date,
-      time,
+      calledAt,
       course,
       remark,
     } = await request.json();
@@ -114,8 +113,7 @@ export async function PUT(request: Request) {
       email: string;
       phoneNumber: string;
       state: string;
-      date: string;
-      time: string;
+      calledAt: string;
       status: string;
       course: string;
       remark: string;
@@ -125,8 +123,7 @@ export async function PUT(request: Request) {
     if (email) updates.email = email;
     if (phoneNumber) updates.phoneNumber = phoneNumber;
     if (state) updates.state = state;
-    if (date) updates.date = date;
-    if (time) updates.time = time;
+    if (calledAt) updates.calledAt = calledAt;
     if (status) updates.status = status;
     if (course) updates.course = course;
     if (remark) updates.remark = remark;

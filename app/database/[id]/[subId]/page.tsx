@@ -30,12 +30,12 @@ const ContactViewPage = () => {
       value: "state",
     },
     {
-      label: "Date",
-      value: "date",
+      label: "Called At",
+      value: "calledAt",
     },
     {
-      label: "Time",
-      value: "time",
+      label: "Status Updated At",
+      value: "statusUpdatedAt",
     },
     {
       label: "Status",

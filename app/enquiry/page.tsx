@@ -176,8 +176,8 @@ const EnquiryPage = () => {
               onClick={() => setActiveTab(tab)}
               className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
                 activeTab.label === tab.label
-                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white"
-                  : "bg-gray-200"
+                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+                  : "bg-gray-200 hover:bg-gray-300"
               }`}
             >
               <div className="flex gap-2 items-center px-2">

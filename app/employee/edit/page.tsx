@@ -64,7 +64,7 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
-      label: "Database",
+      label: "Database Management",
       name: "permissions.database",
       type: "multiselect",
       options: [
@@ -291,6 +291,11 @@ const EmployeeEditPageContent = () => {
       name: "bankField.ifscCode",
       type: "text",
       required: true,
+    },
+    {
+      label: "Bank Passbook",
+      name: "bankField.passbook",
+      type: "file",
     },
     {
       label: "Aadhar Document ",
