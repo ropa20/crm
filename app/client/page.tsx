@@ -139,7 +139,7 @@ const ClientPage = () => {
             {checkButtonVisibility(permissions, "client", "add") && (
               <Link
                 href={`/client/add`}
-                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base hover:bg-parrotgreen transition duration-200"
+                className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
               >
                 + Add Client
               </Link>
@@ -152,7 +152,7 @@ const ClientPage = () => {
             placeholder="Search by name, email, or contact"
             value={searchTerm}
             onChange={(e) => handleSearch(e.target.value)}
-            className="w-full p-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-deepblue"
+            className="w-full md:w-1/2 p-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-deepblue"
           />
         </div>
         <div className="flex space-x-4 md:mt-10 mt-5 px-4 md:gap-5">
@@ -162,7 +162,7 @@ const ClientPage = () => {
               onClick={() => handleTabChange(location.value)}
               className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
                 activeTab === location.value
-                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white"
+                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
               }`}
             >
@@ -177,7 +177,7 @@ const ClientPage = () => {
             </div>
           ))}
         </div>
-        <div className="md:my-20 my-10 px-2">
+        <div className="md:my-10 my-10 px-2">
           <Table
             data={filteredClients}
             columns={columns}

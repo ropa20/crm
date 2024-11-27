@@ -100,7 +100,7 @@ const Sidebar = () => {
 
     const fetchEmployeeDetails = async () => {
       const email = localStorage.getItem("email");
-
+      setLoading(true);
       try {
         if (email && role === "EMPLOYEE") {
           const response = await axios.get(`/api/employees?email=${email}`, {
@@ -127,6 +127,8 @@ const Sidebar = () => {
       } catch (error) {
         console.error("Error fetching employee details:", error);
         router.push("/auth");
+      } finally {
+        setLoading(false); // Deactivate loading state
       }
     };
 
@@ -141,15 +143,30 @@ const Sidebar = () => {
   };
 
   return (
-    <div className="h-screen p-0 lg:p-4 absolute bg-white md:w-[20%] w-[12%] flex flex-col">
-      <div className="flex justify-center cursor-pointer pb-4 hidden md:block">
+    <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col">
+      {loading && (
+        <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white border-opacity-75"></div>
+          <p className="text-white text-lg mt-4 absolute top-2/3">
+            Uploading...
+          </p>
+        </div>
+      )}
+      <div className="flex justify-center cursor-pointer pb-1 hidden md:block bg-white">
         <img
-          src={"https://europassimmigration.s3.amazonaws.com/europass.logo.png"}
-          className="app_logo_image my-4"
+          src={"/europass.logo.png"}
+          className="app_logo_image my-4 h-1/2 mx-2"
           alt="app_logo"
         />
       </div>
-      <div className="flex-grow">
+      <div className="flex justify-center cursor-pointer pb-1 md:hidden bg-white">
+        <img
+          src={"/logo.png"}
+          className="app_logo_image my-4 mx-2 w-3/4"
+          alt="app_logo"
+        />
+      </div>
+      <div className="flex-grow bg-white md:px-2 px-1">
         {adminNavigations.map((nav) => {
           const hasPermission =
             nav.permission === "profile" || // Always allow Profile
@@ -178,10 +195,13 @@ const Sidebar = () => {
             >
               <Link
                 href={nav.link}
-                className="flex items-center md:justify-start justify-center h-16 lg:px-8 px-4"
+                className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
               >
                 <div className="md:pr-5 flex">
-                  <FontAwesomeIcon icon={nav.icon} className="text-xl" />
+                  <FontAwesomeIcon
+                    icon={nav.icon}
+                    className="md:text-xl text-m"
+                  />
                 </div>
                 <div className="text-m font-semibold hidden md:block">
                   {nav.label}
@@ -194,10 +214,10 @@ const Sidebar = () => {
       <div className="border border-1-gray"></div>
       <div
         onClick={handleLogout}
-        className="my-1 rounded-lg cursor-pointer text-gray-600 hover:bg-deepblue hover:text-white mt-auto"
+        className="my-1 rounded-lg cursor-pointer text-gray-600 hover:bg-deepblue hover:text-white mt-auto bg-white "
       >
-        <div className="flex items-center h-16 pl-2">
-          <div className="pr-5 flex">
+        <div className="flex items-center md:h-16 h-10 md:pl-8 justify-center">
+          <div className="flex">
             <FontAwesomeIcon icon={faSignOut} className="text-xl" />
           </div>
           <span className="text-lg font-semibold hidden md:block">Logout</span>

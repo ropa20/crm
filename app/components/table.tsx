@@ -366,23 +366,25 @@ const Table: React.FC<TableProps> = ({
       </div>
 
       {/* Pagination Controls */}
-      <div className="flex justify-between py-4">
-        <button
-          onClick={goToPreviousPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-        >
-          Previous
-        </button>
-        <div>
-          Page {currentPage} of {totalPages}
+      {data?.length > 10 && (
+        <div className="flex justify-between py-4">
+          <button
+            onClick={goToPreviousPage}
+            className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+          >
+            Previous
+          </button>
+          <div>
+            Page {currentPage} of {totalPages}
+          </div>
+          <button
+            onClick={goToNextPage}
+            className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+          >
+            Next
+          </button>
         </div>
-        <button
-          onClick={goToNextPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-        >
-          Next
-        </button>
-      </div>
+      )}
     </div>
   );
 };
