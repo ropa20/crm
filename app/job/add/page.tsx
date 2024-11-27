@@ -1,11 +1,14 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React from "react";
-import { useRouter } from "next/navigation";
+import React, { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const JobAddPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+  const [initialData, setInitialData] = useState(null);
 
   const jobFields = [
     {
@@ -16,18 +19,14 @@ const JobAddPage = () => {
       required: true,
     },
     {
-      label: "Company",
-      name: "company",
-      type: "text",
-      placeholder: "Company Name",
-      required: true,
-    },
-    {
       label: "Location",
       name: "location",
-      type: "text",
-      placeholder: "Job Location",
+      type: "select",
       required: true,
+      options: [
+        { value: "BIHAR", label: "BIHAR" },
+        { value: "DEHRADUN", label: "DEHRADUN" },
+      ],
     },
     {
       label: "Salary",
@@ -50,28 +49,40 @@ const JobAddPage = () => {
     },
     {
       label: "Description",
-      name: "description",
+      name: "desc",
       type: "textarea",
       placeholder: "Job Description",
       required: true,
     },
-    {
-      label: "Action Taken",
-      name: "action",
-      type: "select",
-      options: [
-        { value: "OPEN", label: "Open" },
-        { value: "CLOSED", label: "Closed" },
-        { value: "ON_HOLD", label: "On Hold" },
-      ],
-      required: true,
-    },
   ];
 
-  const handleFormSubmit = (data: { [key: string]: any }) => {
-    // Handle form submission
-    console.log("Form Data:", data);
-    // Implement your logic here, like calling an API endpoint
+  const handleFormSubmit = async (data: { [key: string]: any }) => {
+    try {
+      if (id) {
+        delete data._id;
+      }
+      const payload = data;
+      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const url = initialData ? `/api/jobs?id=${id}` : "/api/jobs";
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log("Form Data Submitted Successfully:", result);
+        router.push("/job"); // Redirect after successful submission
+      } else {
+        const errorData = await response.json();
+        console.error("Error submitting form:", errorData.error);
+      }
+    } catch (error) {
+      console.error("Error submitting form:", error);
+    }
   };
 
   return (
