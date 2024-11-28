@@ -33,6 +33,11 @@ const ClientViewPage = () => {
       type: "text",
     },
     {
+      label: "Parent's Number",
+      value: "studentReg.parentContact",
+      type: "text",
+    },
+    {
       label: "Registration Number",
       value: "studentReg.regNo",
       type: "text",
@@ -87,15 +92,21 @@ const ClientViewPage = () => {
     {
       label: "Europass Package",
       value: "studentReg.europassPackage",
-      type: "select",
-      options: [
-        { value: "3.35 Lakh", label: "3.35 Lakh" },
-        { value: "6.5 Lakh", label: "6.5 Lakh" },
-      ],
+      type: "text",
     },
     {
-      label: "Registration",
+      label: "Customise Package",
+      value: "studentReg.customise",
+      type: "text",
+    },
+    {
+      label: "Registration Amount",
       value: "studentReg.registration",
+      type: "text",
+    },
+    {
+      label: "Paid Amount",
+      value: "studentReg.paidAmt",
       type: "text",
     },
     {
@@ -111,12 +122,6 @@ const ClientViewPage = () => {
     {
       label: "Third Installment",
       value: "studentReg.thirdInstallment",
-      type: "text",
-    },
-
-    {
-      label: "Balance Amount",
-      value: "studentReg.balanceAmount",
       type: "text",
     },
     { label: "Block Account", value: "studentReg.blockAccount", type: "text" },
@@ -471,6 +476,29 @@ const ClientViewPage = () => {
       >
         Back
       </button>
+      <div className="flex items-center gap-5 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r rounded-lg">
+        <img
+          src={"/profilepic.png"}
+          alt="Profile Picture"
+          className="md:w-32 md:h-32 w-12 h-12 rounded-full mb-4"
+        />
+        <div className="text-white">
+          <h2 className="md:text-2xl font-semibold md:mb-2">
+            {selectedItem?.studentReg?.studentName}
+          </h2>
+          <p className="md:text-lg text-[12px]">
+            Balance Amount = ₹
+            {selectedItem?.studentReg?.europassPackage === "Others"
+              ? selectedItem?.studentReg?.customise -
+                selectedItem?.studentReg?.paidAmt
+              : selectedItem?.studentReg?.europassPackage -
+                selectedItem?.studentReg?.paidAmt}
+          </p>
+          <p className="text-[10px] text-gray-400">
+            Balance Amount= Package Selected - Amount Paid
+          </p>
+        </div>
+      </div>
       {selectedItem ? (
         <View
           item={selectedItem}

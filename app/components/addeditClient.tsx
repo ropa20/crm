@@ -39,6 +39,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [pgDuration, setPgDuration] = useState<number | null>(null);
   const [ugDuration, setUgDuration] = useState<number | null>(null);
   const [loading, setLoading] = useState(false); // Loading state
+  const [europassPackage, setEuropassPackage] = useState(""); // Loading state
+  const [invoiceFiles, setInvoiceFiles] = useState([{}]);
 
   useEffect(() => {
     if (initialData) {
@@ -124,11 +126,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
             setTestas(values?.docField?.testas || null);
             setUgDuration(values?.academicField?.ugDuration);
             setPgDuration(values?.academicField?.pgDuration);
+            setEuropassPackage(values?.studentReg?.europassPackage || "");
           }, [
             values?.studentReg?.stream,
             values?.docField?.testas,
             values?.academicField?.ugDuration,
             values?.academicField?.pgDuration,
+            values?.studentReg?.europassPackage,
           ]);
 
           return (
@@ -267,6 +271,51 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </div>
                     );
                   }
+                  if (field.type === "invoice") {
+                    return (
+                      <div className="flex flex-col gap-4">
+                        {invoiceFiles.map((_, index) => (
+                          <div key={index} className="flex flex-col">
+                            <label
+                              htmlFor={`invoiceFile${index}`}
+                              className="text-sm font-semibold text-deepblue"
+                            >
+                              Invoice {index + 1}
+                            </label>
+                            <input
+                              type="file"
+                              name={`docField.invoiceFile${index}`}
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (file) {
+                                  handleFileUpload(
+                                    file,
+                                    `docField.invoiceFile${index}`,
+                                    setFieldValue
+                                  );
+                                }
+                              }}
+                              accept=".pdf, .jpg, .jpeg, .png"
+                              className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                            />
+                            <ErrorMessage
+                              name={`docField.invoiceFile${index}`}
+                              component="div"
+                              className="text-red-500 text-xs mt-1"
+                            />
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceFiles([...invoiceFiles, {}])}
+                          className="bg-deepblue text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-300"
+                        >
+                          Add Another Invoice
+                        </button>
+                      </div>
+                    );
+                  }
+
                   return (
                     <div key={fieldName} className="flex flex-col">
                       <label
@@ -919,6 +968,30 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       />
                       <ErrorMessage
                         name="docField.testasCertificate"
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  </>
+                )}
+                {europassPackage === "Others" && (
+                  <>
+                    <div className="flex flex-col">
+                      <label
+                        htmlFor="customise"
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        Customise Package
+                      </label>
+                      <Field
+                        name={"studentReg.customise"}
+                        type={"text"}
+                        placeholder={"Customise package"}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={false}
+                      />
+                      <ErrorMessage
+                        name={"studentReg.customise"}
                         component="div"
                         className="text-red-500 text-xs mt-1"
                       />

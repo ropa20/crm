@@ -27,6 +27,11 @@ const ClientEditPageContent = () => {
       type: "text",
     },
     {
+      label: "Parent's Number",
+      name: "studentReg.parentContact",
+      type: "text",
+    },
+    {
       label: "Registration Number",
       name: "studentReg.regNo",
       type: "text",
@@ -83,13 +88,19 @@ const ClientEditPageContent = () => {
       name: "studentReg.europassPackage",
       type: "select",
       options: [
-        { value: "3.35 Lakh", label: "3.35 Lakh" },
-        { value: "6.5 Lakh", label: "6.5 Lakh" },
+        { value: "335000", label: "3.35 Lakh" },
+        { value: "650000", label: "6.5 Lakh" },
+        { value: "Others", label: "Others" },
       ],
     },
     {
-      label: "Registration",
+      label: "Registration Amount",
       name: "studentReg.registration",
+      type: "text",
+    },
+    {
+      label: "Paid Amount",
+      name: "studentReg.paidAmt",
       type: "text",
     },
     {
@@ -108,12 +119,17 @@ const ClientEditPageContent = () => {
       type: "text",
     },
 
-    {
-      label: "Balance Amount",
-      name: "studentReg.balanceAmount",
-      type: "text",
-    },
+    // {
+    //   label: "Balance Amount",
+    //   name: "studentReg.balanceAmount",
+    //   type: "text",
+    // },
     { label: "Block Account", name: "studentReg.blockAccount", type: "text" },
+    {
+      label: "Invoice",
+      name: "invoice",
+      type: "invoice",
+    },
     {
       label: "Adhaar Number",
       name: "academicField.adhaar",

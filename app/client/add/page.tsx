@@ -31,6 +31,12 @@ const ClientAddPage = () => {
       required: true,
     },
     {
+      label: "Parent's Number",
+      name: "studentReg.parentContact",
+      type: "text",
+      required: true,
+    },
+    {
       label: "Registration Number",
       name: "studentReg.regNo",
       type: "text",
@@ -115,14 +121,21 @@ const ClientAddPage = () => {
       name: "studentReg.europassPackage",
       type: "select",
       options: [
-        { value: "3.35 Lakh", label: "3.35 Lakh" },
-        { value: "6.5 Lakh", label: "6.5 Lakh" },
+        { value: "335000", label: "3.35 Lakh" },
+        { value: "650000", label: "6.5 Lakh" },
+        { value: "Others", label: "Others" },
       ],
       required: true,
     },
     {
-      label: "Registration",
+      label: "Registration Amount",
       name: "studentReg.registration",
+      type: "text",
+      required: true,
+    },
+    {
+      label: "Paid Amount",
+      name: "studentReg.paidAmt",
       type: "text",
       required: true,
     },
@@ -157,7 +170,7 @@ const ClientAddPage = () => {
       required: true,
     },
 
-    { label: "Balance Amount", name: "studentReg.balanceAmount", type: "text" },
+    // { label: "Balance Amount", name: "studentReg.balanceAmount", type: "text" },
     {
       label: "Block Account",
       name: "studentReg.blockAccount",
@@ -168,6 +181,11 @@ const ClientAddPage = () => {
         { value: "PENDING", label: "PENDING" },
       ],
       required: true,
+    },
+    {
+      label: "Invoice",
+      name: "invoice",
+      type: "invoice",
     },
   ];
   const academicFields = [
