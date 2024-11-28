@@ -13,7 +13,7 @@ const CircularProgressBar: React.FC<CircularProgressBarProps> = ({
   size,
   strokeWidth,
   percentage,
-  color = "#0F0440",
+  color = "#55E59A",
   trackColor = "#ffffff",
 }) => {
   const radius = (size - strokeWidth) / 2;
@@ -53,8 +53,8 @@ const CircularProgressBar: React.FC<CircularProgressBarProps> = ({
         y="50%"
         dominantBaseline="middle"
         textAnchor="middle"
-        fontSize="16"
-        fill={color}
+        fontSize="10"
+        fill={"#ffffff"}
       >
         {`${Math.round(percentage)}%`}
       </text>

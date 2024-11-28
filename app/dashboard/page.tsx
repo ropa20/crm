@@ -20,6 +20,7 @@ import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
 import { useRouter } from "next/navigation";
 import RouteGuard from "../components/routegaurd";
+import MyChart from "../components/Chart";
 
 interface IUserDetails {
   studentReg: any;
@@ -44,6 +45,12 @@ const Dashboard = () => {
   const [totalInterested, setTotalInterested] = useState<number>(0);
   const [summary, setSummary] = useState<any | null>(null);
 
+  const columns2 = [
+    { header: "Name", accessor: "name", type: "text" },
+    { header: "Mobile", accessor: "phoneNumber", type: "text" },
+    // { header: "Email", accessor: "email", type: "text" },
+    { header: "State", accessor: "state", type: "text" },
+  ];
   const columns = [
     { header: "Name", accessor: "name", type: "text" },
     { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -55,7 +62,6 @@ const Dashboard = () => {
     { header: "Looking for", accessor: "course", type: "course" },
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
-
   const dummyData2 = [
     {
       label: "Total Employees",
@@ -172,7 +178,7 @@ const Dashboard = () => {
     try {
       const response = await axios.get("/api/database/student-database"); // Replace with your actual API endpoint
       const data = response.data;
-
+      setData(data);
       // Get today's date in 'YYYY-MM-DD' format
       const todayDate = new Date().toISOString().split("T")[0];
 
@@ -228,7 +234,7 @@ const Dashboard = () => {
 
   const renderActions = (item: any) => (
     <>
-      <button
+      {/* <button
         className="h-4 w-4 text-bloodred hover:text-red-700 transition"
         onClick={() => {
           setSelectedItem(item); // Set the selected item to delete
@@ -236,7 +242,7 @@ const Dashboard = () => {
         }}
       >
         <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      </button> */}
     </>
   );
 
@@ -299,37 +305,35 @@ const Dashboard = () => {
             </div>
           </div>
         </div>
-        <div className="flex items-center px-4 mt-5 text-2xl text-deepblue">
+        <div className="flex items-center mt-5 text-2xl text-deepblue">
           Current status
         </div>
 
-        <div className="flex flex-col md:flex-row px-4 w-full justify-start gap-5 my-5">
+        <div className="flex flex-col md:flex-row w-full justify-start gap-5 my-5">
           {summary &&
-            Object.entries(summary)
-              .slice(0, 3)
-              .map(([label, value], index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between bg-white p-5 rounded-xl md:w-1/3 w-full bg-gradient-to-r from-blue-300 to-blue-100"
-                >
-                  <div className="flex flex-col pr-5">
-                    <div className="lg:text-2xl text-deepblue">
-                      {label.charAt(0).toUpperCase() + label.slice(1)}
-                    </div>
-                    {/* @ts-ignore */}
-                    <div className="text-3xl text-deepblue">{value}</div>
+            Object.entries(summary).map(([label, value], index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between bg-white px-5 py-2 rounded-xl w-full bg-gradient-to-r from-blue-500 to-deepblue"
+              >
+                <div className="flex flex-col pr-5">
+                  <div className="lg:text-m text-white">
+                    {label.charAt(0).toUpperCase() + label.slice(1)}
                   </div>
-                  <CircularProgressBar
-                    size={60}
-                    strokeWidth={6}
-                    //@ts-ignore
-                    percentage={value?.toString()}
-                  />
+                  {/* @ts-ignore */}
+                  {/* <div className="text-m text-deepblue">{value}</div> */}
                 </div>
-              ))}
+                <CircularProgressBar
+                  size={35}
+                  strokeWidth={4}
+                  //@ts-ignore
+                  percentage={value?.toString()}
+                />
+              </div>
+            ))}
         </div>
 
-        <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
+        {/* <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
           Overall info
         </div>
 
@@ -386,9 +390,21 @@ const Dashboard = () => {
               </div>
             ))}
           </div>
+        </div> */}
+        <div className="border"></div>
+        <div className="flex justify-between items-center bg-gradient-to-r from-blue-500 to-deepblue shadow-lg h-[550px] w-full p-10 rounded-lg">
+          <div className=""></div>
+          <MyChart />
+          <div className="bg-deepblue w-1/2 h-full rounded-lg">
+            <Table
+              data={data}
+              //@ts-ignore
+              columns={columns2}
+              actions={renderActions}
+              handleView={handleView}
+            />
+          </div>
         </div>
-        {/* Table Section */}
-
         {/* Modal */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
