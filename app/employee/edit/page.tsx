@@ -26,6 +26,13 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
+      label: "Password",
+      name: "basicField.password",
+      type: "text",
+      placeholder: "Password",
+      required: true,
+    },
+    {
       label: "Mobile",
       name: "basicField.phoneNumber",
       type: "text",
@@ -250,13 +257,7 @@ const EmployeeEditPageContent = () => {
       placeholder: "Last Working Date",
       required: false,
     },
-    {
-      label: "Password",
-      name: "basicField.password",
-      type: "text",
-      placeholder: "Password",
-      required: true,
-    },
+
     {
       label: "Role",
       name: "basicField.role",
@@ -346,8 +347,20 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
+      label: "Internship Certificate ",
+      name: "docField.intershipcert",
+      type: "file",
+      required: true,
+    },
+    {
       label: "Resume ",
       name: "docField.resume",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Other Documents ",
+      name: "docField.otherdoc",
       type: "file",
       required: true,
     },
