@@ -19,6 +19,11 @@ const employeeFields = [
     type: "text",
   },
   {
+    label: "Password",
+    value: "basicField.password",
+    type: "text",
+  },
+  {
     label: "Mobile",
     value: "basicField.phoneNumber",
     type: "text",
@@ -71,11 +76,6 @@ const employeeFields = [
   {
     label: "Last Working Date (if application)",
     value: "basicField.lwd",
-    type: "text",
-  },
-  {
-    label: "Password",
-    value: "basicField.password",
     type: "text",
   },
   {
