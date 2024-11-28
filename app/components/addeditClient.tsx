@@ -41,6 +41,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [loading, setLoading] = useState(false); // Loading state
   const [europassPackage, setEuropassPackage] = useState(""); // Loading state
   const [invoiceFiles, setInvoiceFiles] = useState([{}]);
+  const [showModal, setShowModal] = useState(false);
+  const [customPackage, setCustomPackage] = useState("");
+  const [selectedPackage, setSelectedPackage] = useState(""); // State for selected package
 
   useEffect(() => {
     if (initialData) {
@@ -99,6 +102,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
     ...fields.filter((field) => field.type === "editor"),
     ...fields.filter((field) => field.type === "file"),
   ];
+
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       {loading && (
@@ -312,6 +316,86 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         >
                           Add Another Invoice
                         </button>
+                      </div>
+                    );
+                  }
+                  if (field.type === "package") {
+                    return (
+                      <div key={fieldName} className="flex flex-col">
+                        {/* Label */}
+                        <label
+                          htmlFor={fieldName}
+                          className="text-sm font-semibold text-deepblue"
+                        >
+                          {field.label}
+                        </label>
+
+                        {/* Dynamic Field Rendering */}
+                        {(!europassPackage ||
+                          field.options?.some(
+                            (option) => option.value === europassPackage
+                          )) &&
+                        selectedPackage !== "Others" ? (
+                          <Field
+                            as="select"
+                            name={fieldName}
+                            className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
+                            value={selectedPackage || europassPackage || ""} // Retain dropdown value
+                            onChange={(event: any) => {
+                              const selectedValue = event.target.value;
+
+                              // Handle "Others" separately
+                              if (selectedValue === "Others") {
+                                setCustomPackage(""); // Clear custom package value
+                              }
+
+                              setSelectedPackage(selectedValue);
+                              setFieldValue(fieldName, selectedValue);
+                            }}
+                            required={field.required}
+                          >
+                            <option value="">Select an option</option>
+                            {field.options?.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </Field>
+                        ) : (
+                          <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
+                            {/* Input Field for Custom Package */}
+                            <input
+                              type="text"
+                              value={customPackage || europassPackage || ""} // Show custom value for editing
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setCustomPackage(value);
+                                setFieldValue(fieldName, value);
+                              }}
+                              placeholder="Enter custom package"
+                              className="w-full focus:outline-none"
+                            />
+                            {/* Reset Button */}
+                            <p
+                              className="cursor-pointer text-gray-500 ml-2"
+                              onClick={() => {
+                                // Reset to initial dropdown state
+                                setSelectedPackage(""); // Reset dropdown state
+                                setCustomPackage(""); // Clear custom input
+                                setFieldValue(fieldName, ""); // Reset form value
+                              }}
+                            >
+                              X
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Error Message */}
+                        <ErrorMessage
+                          name={fieldName}
+                          component="div"
+                          className="text-red-500 text-xs mt-1"
+                        />
                       </div>
                     );
                   }
@@ -968,30 +1052,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       />
                       <ErrorMessage
                         name="docField.testasCertificate"
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
-                    </div>
-                  </>
-                )}
-                {europassPackage === "Others" && (
-                  <>
-                    <div className="flex flex-col">
-                      <label
-                        htmlFor="customise"
-                        className="text-sm font-semibold text-deepblue"
-                      >
-                        Customise Package
-                      </label>
-                      <Field
-                        name={"studentReg.customise"}
-                        type={"text"}
-                        placeholder={"Customise package"}
-                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                        required={false}
-                      />
-                      <ErrorMessage
-                        name={"studentReg.customise"}
                         component="div"
                         className="text-red-500 text-xs mt-1"
                       />

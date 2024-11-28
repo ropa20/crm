@@ -554,7 +554,7 @@ const EmployeeAddPage = () => {
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(1)}
         >
-          <span>1. Personal Details</span>
+          <span>1. Employee Details</span>
           <span>{activeAccordion === 1 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 1 && (
@@ -594,7 +594,7 @@ const EmployeeAddPage = () => {
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(3)}
         >
-          <span>3. Documents</span>
+          <span>3. Onboarding Documents</span>
           <span>{activeAccordion === 3 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 3 && (
@@ -614,7 +614,7 @@ const EmployeeAddPage = () => {
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(4)}
         >
-          <span>4. Company Info</span>
+          <span>4. Europass Documents</span>
           <span>{activeAccordion === 4 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 4 && (

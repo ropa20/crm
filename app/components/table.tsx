@@ -392,7 +392,7 @@ const Table: React.FC<TableProps> = ({
         </>
       ) : (
         <div className="rounded-lg shadow-lg">
-          <img src="/nodata.jpg" className="w-screen md:h-[700px]" h-auto />
+          <img src="/nodata.jpg" className="w-screen md:h-auto" h-auto />
         </div>
       )}
     </div>

@@ -13,8 +13,8 @@ import { usePermissions } from "../contexts/permissionContext";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Off", accessor: "off" },
-  { header: "Validity from", accessor: "startDate" },
-  { header: "Validity till", accessor: "endDate" },
+  { header: "Validity from", accessor: "startDate", type: "date" },
+  { header: "Validity till", accessor: "endDate", type: "date" },
 ];
 
 const OfferPage = () => {
@@ -102,6 +102,7 @@ const OfferPage = () => {
         <div className="my-20 px-2">
           <Table
             data={data}
+            //@ts-ignore
             columns={columns}
             actions={renderActions}
             handleView={handleView}

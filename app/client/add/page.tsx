@@ -119,13 +119,12 @@ const ClientAddPage = () => {
     {
       label: "Europass Package",
       name: "studentReg.europassPackage",
-      type: "select",
+      type: "package",
       options: [
         { value: "335000", label: "3.35 Lakh" },
         { value: "650000", label: "6.5 Lakh" },
-        { value: "Others", label: "Others" },
+        { value: "Enter Custom Package", label: "Others" },
       ],
-      required: true,
     },
     {
       label: "Registration Amount",
