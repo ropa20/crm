@@ -140,249 +140,259 @@ const Table: React.FC<TableProps> = ({
 
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
-      <table className="min-w-full bg-white border-collapse hidden sm:table">
-        <thead className="bg-gradient-to-r from-blue-900 to-deepblue text-white">
-          <tr className="text-left border-b text-white">
-            <th className="py-2 px-2 sm:px-4 text-sm sm:text-base">Sl No.</th>
-            {columns.map((col) => (
-              <th
-                key={col.accessor}
-                className={`py-2 px-2 sm:px-4 text-sm sm:text-base`}
-              >
-                {col.header}
-              </th>
-            ))}
-            {actions && (
-              <th className={`py-2 px-2 sm:px-4 text-sm sm:text-base`}></th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {paginatedData.map((item, index) => (
-            <tr
-              key={item.id}
-              className={`${
-                index % 2 === 0 ? "bg-gray-50" : "bg-white"
-              } border-b cursor-pointer hover:text-green-700`}
-            >
-              <td className="py-2 px-2 sm:px-4 text-sm">
-                {startIndex + index + 1}
-              </td>
-              {columns.map((col) => {
-                const value = getNestedValue(item, col.accessor, col.type);
-                console.log(
-                  getNestedValue(item, "employee.name", "employee").length
-                );
-
-                const renderColumnContent = () => {
-                  if (col.type === "status" && onStatusChangeClick) {
-                    return (
-                      <button
-                        className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
-                          value
-                        )}`}
-                        onClick={(e) => {
-                          e.stopPropagation(); // Prevent row-level click
-                          onStatusChangeClick(item);
-                        }}
-                      >
-                        {value === "-" ? "UPDATE" : value}
-                      </button>
-                    );
-                  }
-
-                  if (col.type === "course" && onCourseChangeClick) {
-                    return (
-                      <button
-                        className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
-                          value
-                        )}`}
-                        onClick={(e) => {
-                          e.stopPropagation(); // Prevent row-level click
-                          onCourseChangeClick(item);
-                        }}
-                      >
-                        {value === "-" ? "UPDATE" : value}
-                      </button>
-                    );
-                  }
-                  if (col.type === "employee" && onEmployeeSelect) {
-                    return (
-                      <button
-                        className="px-2 py-1 bg-deepblue rounded-md text-white text-[12px]"
-                        onClick={() => onEmployeeSelect(item)}
-                      >
-                        {value.length > 2 ? value : "Assign"}
-                      </button>
-                    );
-                  }
-                  if (col.type === "remark" && onRemarkChangeClick) {
-                    return (
-                      <button
-                        className="text-deepblue underline"
-                        onClick={(e) => {
-                          e.stopPropagation(); // Prevent row-level click
-                          onRemarkChangeClick(item);
-                        }}
-                      >
-                        {value === "-" ? "ADD REMARK" : value}
-                      </button>
-                    );
-                  }
-
-                  if (col.type === "link") {
-                    return (
-                      <a
-                        href={value}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-500 underline hover:text-blue-700"
-                      >
-                        {value}
-                      </a>
-                    );
-                  }
-
-                  // Default content
-                  return value;
-                };
-
-                return (
-                  <td
+      {data?.length > 0 ? (
+        <>
+          <table className="min-w-full bg-white border-collapse hidden sm:table">
+            <thead className="bg-gradient-to-r from-blue-900 to-deepblue text-white">
+              <tr className="text-left border-b text-white">
+                <th className="py-2 px-2 sm:px-4 text-sm sm:text-base">
+                  Sl No.
+                </th>
+                {columns.map((col) => (
+                  <th
                     key={col.accessor}
-                    className="py-2 px-2 sm:px-4 text-sm relative"
-                    onClick={() => handleView && handleView(item)}
+                    className={`py-2 px-2 sm:px-4 text-sm sm:text-base`}
                   >
-                    {renderColumnContent()}
-                  </td>
-                );
-              })}
-
-              {actions && (
-                <td className="w-full py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base items-center">
-                  {actions(item)}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {/* Mobile View Box Structure */}
-      <div className="sm:hidden">
-        {paginatedData.map((item, index) => (
-          <div
-            key={item.id}
-            className={`bg-white shadow-md rounded-lg p-4 mb-4`}
-            onClick={() => handleView && handleView(item)}
-          >
-            <div className="mb-2">
-              <strong>Sl No.: </strong>
-              {startIndex + index + 1}
-            </div>
-            {columns.map((col) => {
-              const value = getNestedValue(item, col.accessor, col.type);
-
-              const renderContent = () => {
-                if (col.type === "status" && onStatusChangeClick) {
-                  return (
-                    <button
-                      className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
-                        value
-                      )}`}
-                      onClick={() => onStatusChangeClick(item)}
-                    >
-                      {value === "-" ? "UPDATE" : value}
-                    </button>
-                  );
-                }
-
-                if (col.type === "course" && onCourseChangeClick) {
-                  return (
-                    <button
-                      className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
-                        value
-                      )}`}
-                      onClick={() => onCourseChangeClick(item)}
-                    >
-                      {value === "-" ? "UPDATE" : value}
-                    </button>
-                  );
-                }
-
-                if (col.type === "employee" && onEmployeeSelect) {
-                  return (
-                    <button
-                      className="px-2 py-1 rounded-md text-deepblue text-[12px]"
-                      onClick={() => onEmployeeSelect(item)}
-                    >
-                      {value ? "UPDATE" : value}
-                    </button>
-                  );
-                }
-
-                if (col.type === "remark" && onRemarkChangeClick) {
-                  return (
-                    <button
-                      className="text-deepblue underline"
-                      onClick={() => onRemarkChangeClick(item)}
-                    >
-                      {value === "-" ? "ADD REMARK" : value}
-                    </button>
-                  );
-                }
-
-                if (col.type === "link") {
-                  return (
-                    <a
-                      href={value}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-500 underline hover:text-blue-700"
-                    >
-                      {value}
-                    </a>
-                  );
-                }
-
-                // Default case
-                return value;
-              };
-
-              return (
-                <div
-                  key={col.accessor}
-                  className={`mb-2 ${col?.hideOnMobile ? "hidden" : ""}`}
+                    {col.header}
+                  </th>
+                ))}
+                {actions && (
+                  <th className={`py-2 px-2 sm:px-4 text-sm sm:text-base`}></th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedData.map((item, index) => (
+                <tr
+                  key={item.id}
+                  className={`${
+                    index % 2 === 0 ? "bg-gray-50" : "bg-white"
+                  } border-b cursor-pointer hover:text-green-700`}
                 >
-                  <strong>{col.header}: </strong>
-                  {renderContent()}
+                  <td className="py-2 px-2 sm:px-4 text-sm">
+                    {startIndex + index + 1}
+                  </td>
+                  {columns.map((col) => {
+                    const value = getNestedValue(item, col.accessor, col.type);
+                    console.log(
+                      getNestedValue(item, "employee.name", "employee").length
+                    );
+
+                    const renderColumnContent = () => {
+                      if (col.type === "status" && onStatusChangeClick) {
+                        return (
+                          <button
+                            className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
+                              value
+                            )}`}
+                            onClick={(e) => {
+                              e.stopPropagation(); // Prevent row-level click
+                              onStatusChangeClick(item);
+                            }}
+                          >
+                            {value === "-" ? "UPDATE" : value}
+                          </button>
+                        );
+                      }
+
+                      if (col.type === "course" && onCourseChangeClick) {
+                        return (
+                          <button
+                            className={`px-2 sm:px-4 py-1 sm:py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
+                              value
+                            )}`}
+                            onClick={(e) => {
+                              e.stopPropagation(); // Prevent row-level click
+                              onCourseChangeClick(item);
+                            }}
+                          >
+                            {value === "-" ? "UPDATE" : value}
+                          </button>
+                        );
+                      }
+                      if (col.type === "employee" && onEmployeeSelect) {
+                        return (
+                          <button
+                            className="px-2 py-1 bg-deepblue rounded-md text-white text-[12px]"
+                            onClick={() => onEmployeeSelect(item)}
+                          >
+                            {value.length > 2 ? value : "Assign"}
+                          </button>
+                        );
+                      }
+                      if (col.type === "remark" && onRemarkChangeClick) {
+                        return (
+                          <button
+                            className="text-deepblue underline"
+                            onClick={(e) => {
+                              e.stopPropagation(); // Prevent row-level click
+                              onRemarkChangeClick(item);
+                            }}
+                          >
+                            {value === "-" ? "ADD REMARK" : value}
+                          </button>
+                        );
+                      }
+
+                      if (col.type === "link") {
+                        return (
+                          <a
+                            href={value}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-500 underline hover:text-blue-700"
+                          >
+                            {value}
+                          </a>
+                        );
+                      }
+
+                      // Default content
+                      return value;
+                    };
+
+                    return (
+                      <td
+                        key={col.accessor}
+                        className="py-2 px-2 sm:px-4 text-sm relative"
+                        onClick={() => handleView && handleView(item)}
+                      >
+                        {renderColumnContent()}
+                      </td>
+                    );
+                  })}
+
+                  {actions && (
+                    <td className="w-full py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base items-center">
+                      {actions(item)}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {/* Mobile View Box Structure */}
+          <div className="sm:hidden">
+            {paginatedData.map((item, index) => (
+              <div
+                key={item.id}
+                className={`bg-white shadow-md rounded-lg p-4 mb-4`}
+                onClick={() => handleView && handleView(item)}
+              >
+                <div className="mb-2">
+                  <strong>Sl No.: </strong>
+                  {startIndex + index + 1}
                 </div>
-              );
-            })}
+                {columns.map((col) => {
+                  const value = getNestedValue(item, col.accessor, col.type);
 
-            {actions && <div className="mt-4 flex gap-5">{actions(item)}</div>}
-          </div>
-        ))}
-      </div>
+                  const renderContent = () => {
+                    if (col.type === "status" && onStatusChangeClick) {
+                      return (
+                        <button
+                          className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getStatusClass(
+                            value
+                          )}`}
+                          onClick={() => onStatusChangeClick(item)}
+                        >
+                          {value === "-" ? "UPDATE" : value}
+                        </button>
+                      );
+                    }
 
-      {/* Pagination Controls */}
-      {data?.length > 10 && (
-        <div className="flex justify-between py-4">
-          <button
-            onClick={goToPreviousPage}
-            className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          >
-            Previous
-          </button>
-          <div>
-            Page {currentPage} of {totalPages}
+                    if (col.type === "course" && onCourseChangeClick) {
+                      return (
+                        <button
+                          className={`px-2 py-1 rounded-md text-deepblue text-[12px] ${getCourseClass(
+                            value
+                          )}`}
+                          onClick={() => onCourseChangeClick(item)}
+                        >
+                          {value === "-" ? "UPDATE" : value}
+                        </button>
+                      );
+                    }
+
+                    if (col.type === "employee" && onEmployeeSelect) {
+                      return (
+                        <button
+                          className="px-2 py-1 rounded-md text-deepblue text-[12px]"
+                          onClick={() => onEmployeeSelect(item)}
+                        >
+                          {value ? "UPDATE" : value}
+                        </button>
+                      );
+                    }
+
+                    if (col.type === "remark" && onRemarkChangeClick) {
+                      return (
+                        <button
+                          className="text-deepblue underline"
+                          onClick={() => onRemarkChangeClick(item)}
+                        >
+                          {value === "-" ? "ADD REMARK" : value}
+                        </button>
+                      );
+                    }
+
+                    if (col.type === "link") {
+                      return (
+                        <a
+                          href={value}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-500 underline hover:text-blue-700"
+                        >
+                          {value}
+                        </a>
+                      );
+                    }
+
+                    // Default case
+                    return value;
+                  };
+
+                  return (
+                    <div
+                      key={col.accessor}
+                      className={`mb-2 ${col?.hideOnMobile ? "hidden" : ""}`}
+                    >
+                      <strong>{col.header}: </strong>
+                      {renderContent()}
+                    </div>
+                  );
+                })}
+
+                {actions && (
+                  <div className="mt-4 flex gap-5">{actions(item)}</div>
+                )}
+              </div>
+            ))}
           </div>
-          <button
-            onClick={goToNextPage}
-            className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          >
-            Next
-          </button>
+          {/* Pagination Controls */}
+          {data?.length > 10 && (
+            <div className="flex justify-between py-4">
+              <button
+                onClick={goToPreviousPage}
+                className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+              >
+                Previous
+              </button>
+              <div>
+                Page {currentPage} of {totalPages}
+              </div>
+              <button
+                onClick={goToNextPage}
+                className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="rounded-lg shadow-lg">
+          <img src="/nodata.jpg" className="w-screen md:h-[700px]" h-auto />
         </div>
       )}
     </div>

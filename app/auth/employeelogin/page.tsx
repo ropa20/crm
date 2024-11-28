@@ -151,16 +151,6 @@ export default function Auth() {
               </Form>
             )}
           </Formik>
-
-          {/* Forgot Password Link */}
-          <div className="mt-6 text-center">
-            <a
-              href="/auth/forgotpassword"
-              className="text-blue-500 hover:text-deepblue text-sm font-semibold"
-            >
-              Forgot your password?
-            </a>
-          </div>
         </div>
       </div>
     </div>
