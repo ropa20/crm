@@ -123,7 +123,6 @@ const ClientAddPage = () => {
       options: [
         { value: "335000", label: "3.35 Lakh" },
         { value: "650000", label: "6.5 Lakh" },
-        { value: "Enter Custom Package", label: "Others" },
       ],
     },
     {

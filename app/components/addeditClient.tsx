@@ -331,22 +331,22 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         </label>
 
                         {/* Dynamic Field Rendering */}
-                        {(!europassPackage ||
+                        {selectedPackage !== "Others" &&
+                        (!europassPackage ||
                           field.options?.some(
                             (option) => option.value === europassPackage
-                          )) &&
-                        selectedPackage !== "Others" ? (
+                          )) ? (
                           <Field
                             as="select"
                             name={fieldName}
                             className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
-                            value={selectedPackage || europassPackage || ""} // Retain dropdown value
+                            value={selectedPackage || europassPackage || ""}
                             onChange={(event: any) => {
                               const selectedValue = event.target.value;
 
-                              // Handle "Others" separately
+                              // Switch to input field if "Others" is selected
                               if (selectedValue === "Others") {
-                                setCustomPackage(""); // Clear custom package value
+                                setCustomPackage(""); // Clear any previous custom input
                               }
 
                               setSelectedPackage(selectedValue);
@@ -360,13 +360,18 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 {option.label}
                               </option>
                             ))}
+                            <option value="Others">Others</option>
                           </Field>
                         ) : (
                           <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
                             {/* Input Field for Custom Package */}
                             <input
                               type="text"
-                              value={customPackage || europassPackage || ""} // Show custom value for editing
+                              value={
+                                customPackage || europassPackage === "Others"
+                                  ? ""
+                                  : europassPackage || ""
+                              }
                               onChange={(e) => {
                                 const value = e.target.value;
                                 setCustomPackage(value);
@@ -380,7 +385,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               className="cursor-pointer text-gray-500 ml-2"
                               onClick={() => {
                                 // Reset to initial dropdown state
-                                setSelectedPackage(""); // Reset dropdown state
+                                setSelectedPackage(""); // Reset dropdown
                                 setCustomPackage(""); // Clear custom input
                                 setFieldValue(fieldName, ""); // Reset form value
                               }}
