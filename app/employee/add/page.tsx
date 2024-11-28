@@ -28,6 +28,13 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Password",
+      name: "basicField.password",
+      type: "text",
+      placeholder: "Password",
+      required: true,
+    },
+    {
       label: "Mobile",
       name: "basicField.phoneNumber",
       type: "text",
@@ -115,13 +122,7 @@ const EmployeeAddPage = () => {
       placeholder: "Last Working Date",
       required: false,
     },
-    {
-      label: "Password",
-      name: "basicField.password",
-      type: "text",
-      placeholder: "Password",
-      required: true,
-    },
+
     {
       label: "Role",
       name: "basicField.role",
@@ -351,8 +352,26 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Internship Certificate ",
+      name: "docField.intershipcert",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Offer Letter ",
+      name: "docField.offerletter",
+      type: "file",
+      required: true,
+    },
+    {
       label: "Resume ",
       name: "docField.resume",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Other Documents ",
+      name: "docField.otherdoc",
       type: "file",
       required: true,
     },
@@ -395,8 +414,20 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Internship Certificate ",
+      name: "docField.intershipcert",
+      type: "file",
+      required: true,
+    },
+    {
       label: "Salary slip",
       name: "companyField.salarySlip",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Other Documents ",
+      name: "docField.otherdoc",
       type: "file",
       required: true,
     },
