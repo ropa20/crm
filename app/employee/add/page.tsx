@@ -340,40 +340,39 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
-      label: "Last Company salary slip ",
-      name: "docField.salarySlip",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "Experience letter ",
-      name: "docField.expLetter",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "Internship Certificate ",
-      name: "docField.intershipcert",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "Offer Letter ",
-      name: "docField.offerletter",
-      type: "file",
-      required: true,
-    },
-    {
       label: "Resume ",
       name: "docField.resume",
       type: "file",
       required: true,
     },
     {
+      label: "Last Company salary slip ",
+      name: "docField.salarySlip",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Last Company Experience letter ",
+      name: "docField.expLetter",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "Last Company Internship Certificate (if applicable) ",
+      name: "docField.intershipcert",
+      type: "file",
+    },
+    {
+      label: "Last Company Offer letter",
+      name: "companyField.offerLetter",
+      type: "file",
+      required: true,
+    },
+
+    {
       label: "Other Documents ",
       name: "docField.otherdoc",
       type: "file",
-      required: true,
     },
   ];
   const companyFields = [
@@ -390,6 +389,11 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Internship Certificate ",
+      name: "docField.intershipcert",
+      type: "file",
+    },
+    {
       label: "Company Offer letter",
       name: "companyField.offerLetter",
       type: "file",
@@ -399,37 +403,27 @@ const EmployeeAddPage = () => {
       label: "Company ID",
       name: "companyField.idCard",
       type: "file",
-      required: true,
     },
     {
       label: "Relieving letter",
       name: "companyField.relievingLetter",
       type: "file",
-      required: true,
     },
     {
       label: "Experience letter",
       name: "companyField.expLetter",
       type: "file",
-      required: true,
     },
-    {
-      label: "Internship Certificate ",
-      name: "docField.intershipcert",
-      type: "file",
-      required: true,
-    },
+
     {
       label: "Salary slip",
       name: "companyField.salarySlip",
       type: "file",
-      required: true,
     },
     {
       label: "Other Documents ",
       name: "docField.otherdoc",
       type: "file",
-      required: true,
     },
   ];
   // Setup react-hook-form with Yup validation

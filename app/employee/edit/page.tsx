@@ -341,16 +341,21 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
-      label: "Experience letter ",
+      label: "Last Company Experience letter ",
       name: "docField.expLetter",
       type: "file",
       required: true,
     },
     {
-      label: "Internship Certificate ",
-      name: "docField.intershipcert",
+      label: "Last Company Offer letter ",
+      name: "docField.offerLetter",
       type: "file",
       required: true,
+    },
+    {
+      label: "Last Company Internship Certificate (if applicable)",
+      name: "docField.intershipcert",
+      type: "file",
     },
     {
       label: "Resume ",

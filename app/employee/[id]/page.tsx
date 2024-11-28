@@ -144,13 +144,28 @@ const employeeFields = [
     type: "file",
   },
   {
-    label: "Experience letter ",
+    label: "Last Company Experience letter ",
     value: "docField.expLetter",
+    type: "file",
+  },
+  {
+    label: "Last Company Offer letter ",
+    value: "docField.offerLetter",
+    type: "file",
+  },
+  {
+    label: "Last Company Internship Cert (if applicable) ",
+    value: "docField.offerLetter",
     type: "file",
   },
   {
     label: "Resume ",
     value: "docField.resume",
+    type: "file",
+  },
+  {
+    label: "Other docs ",
+    value: "docField.otherDoc",
     type: "file",
   },
   {
