@@ -40,6 +40,13 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
+      label: "Personal email id",
+      name: "basicField.personalEmail",
+      type: "text",
+      placeholder: "Email",
+      required: true,
+    },
+    {
       label: "Dashboard",
       name: "permissions.dashboard",
       type: "multiselect",

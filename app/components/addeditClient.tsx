@@ -331,7 +331,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         </label>
 
                         {/* Dynamic Field Rendering */}
-                        {selectedPackage !== "Others" &&
+                        {selectedPackage !== " " &&
                         (!europassPackage ||
                           field.options?.some(
                             (option) => option.value === europassPackage
@@ -345,7 +345,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               const selectedValue = event.target.value;
 
                               // Switch to input field if "Others" is selected
-                              if (selectedValue === "Others") {
+                              if (selectedValue === " ") {
                                 setCustomPackage(""); // Clear any previous custom input
                               }
 
@@ -360,18 +360,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 {option.label}
                               </option>
                             ))}
-                            <option value="Others">Others</option>
+                            <option value=" ">Others</option>
                           </Field>
                         ) : (
                           <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
                             {/* Input Field for Custom Package */}
                             <input
                               type="text"
-                              value={
-                                customPackage || europassPackage === "Others"
-                                  ? ""
-                                  : europassPackage || ""
-                              }
+                              value={customPackage || europassPackage || ""}
                               onChange={(e) => {
                                 const value = e.target.value;
                                 setCustomPackage(value);

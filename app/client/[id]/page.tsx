@@ -105,7 +105,7 @@ const ClientViewPage = () => {
       type: "text",
     },
     {
-      label: "Paid Amount",
+      label: "Total Paid Amount",
       value: "studentReg.paidAmt",
       type: "text",
     },
@@ -125,6 +125,12 @@ const ClientViewPage = () => {
       type: "text",
     },
     { label: "Block Account", value: "studentReg.blockAccount", type: "text" },
+    {
+      label: "Student Agreement",
+      value: "studentReg.studentAgreement",
+      type: "file",
+      required: true,
+    },
     {
       label: "Adhaar Number",
       value: "academicField.adhaar",

@@ -1,16 +1,20 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AddEditClient from "@/app/components/addeditClient";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { contacts } from "@/app/utils/validation.utils";
+import axios from "axios";
 
 const ClientAddPage = () => {
   const router = useRouter();
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
   const [clientId, setClientId] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
+  const [employeeData, setEmployeeData] = useState<any[]>([]);
   const studentReg = [
     {
       label: "Name",
@@ -113,7 +117,8 @@ const ClientAddPage = () => {
     {
       label: "Relationship Manager",
       name: "studentReg.rm",
-      type: "text",
+      type: "select",
+      options: employeeData,
       required: true,
     },
     {
@@ -132,7 +137,7 @@ const ClientAddPage = () => {
       required: true,
     },
     {
-      label: "Paid Amount",
+      label: "Total Paid Amount",
       name: "studentReg.paidAmt",
       type: "text",
       required: true,
@@ -180,6 +185,13 @@ const ClientAddPage = () => {
       ],
       required: true,
     },
+    {
+      label: "Student Agreement",
+      name: "studentReg.studentAgreement",
+      type: "file",
+      required: true,
+    },
+
     {
       label: "Invoice",
       name: "invoice",
@@ -489,7 +501,31 @@ const ClientAddPage = () => {
       type: "file",
     },
   ];
+  const fetchEmployees = async () => {
+    setLoading(true);
+    setError(null);
 
+    try {
+      const response = await axios.get("/api/employees");
+
+      // Transform data into label and value format
+      const transformedData = response.data.map((item: any) => ({
+        value: item?.basicField.email,
+        label: item?.basicField.email,
+      }));
+
+      setEmployeeData(transformedData);
+      console.log(transformedData);
+    } catch (err) {
+      setError("Failed to load contacts.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
   // Setup react-hook-form with Yup validation
   const {
     register,

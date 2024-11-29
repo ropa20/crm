@@ -98,7 +98,7 @@ const ClientEditPageContent = () => {
       type: "text",
     },
     {
-      label: "Paid Amount",
+      label: "Total Paid Amount",
       name: "studentReg.paidAmt",
       type: "text",
     },
@@ -124,6 +124,12 @@ const ClientEditPageContent = () => {
     //   type: "text",
     // },
     { label: "Block Account", name: "studentReg.blockAccount", type: "text" },
+    {
+      label: "Student Agreement",
+      name: "studentReg.studentAgreement",
+      type: "file",
+    },
+
     {
       label: "Invoice",
       name: "invoice",

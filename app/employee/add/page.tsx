@@ -21,7 +21,7 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
-      label: "Email",
+      label: "Company Email",
       name: "basicField.email",
       type: "text",
       placeholder: "Email",
@@ -57,6 +57,13 @@ const EmployeeAddPage = () => {
         { value: "BIHAR", label: "BIHAR" },
         { value: "DEHRADUN", label: "DEHRADUN" },
       ],
+      required: true,
+    },
+    {
+      label: "Personal Email id",
+      name: "basicField.personalEmail",
+      type: "text",
+      placeholder: "Email",
       required: true,
     },
     {
