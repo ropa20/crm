@@ -143,7 +143,7 @@ const Sidebar = () => {
   };
 
   return (
-    <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col">
+    <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
       {loading && (
         <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
           <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white border-opacity-75"></div>

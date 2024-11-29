@@ -21,6 +21,7 @@ import DeleteModal from "../components/deletemodel";
 import { useRouter } from "next/navigation";
 import RouteGuard from "../components/routegaurd";
 import MyChart from "../components/Chart";
+import ECommerce from "../components/Dashboard/E-commerce";
 
 interface IUserDetails {
   studentReg: any;
@@ -320,8 +321,6 @@ const Dashboard = () => {
                   <div className="lg:text-m text-white">
                     {label.charAt(0).toUpperCase() + label.slice(1)}
                   </div>
-                  {/* @ts-ignore */}
-                  {/* <div className="text-m text-deepblue">{value}</div> */}
                 </div>
                 <CircularProgressBar
                   size={35}
@@ -391,7 +390,7 @@ const Dashboard = () => {
             ))}
           </div>
         </div> */}
-        <div className="border"></div>
+        {/* <div className="border"></div>
         <div className="flex justify-between items-center bg-gradient-to-r from-blue-500 to-deepblue shadow-lg h-[550px] w-full p-10 rounded-lg">
           <div className=""></div>
           <MyChart />
@@ -404,7 +403,7 @@ const Dashboard = () => {
               handleView={handleView}
             />
           </div>
-        </div>
+        </div> */}
         {/* Modal */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
@@ -437,6 +436,16 @@ const Dashboard = () => {
             </div>
           </div>
         )}
+      </div>
+      <ECommerce />
+      <div className="container bg-deepblue w-1/2 h-full rounded-lg">
+        <Table
+          data={data}
+          //@ts-ignore
+          columns={columns2}
+          actions={renderActions}
+          handleView={handleView}
+        />
       </div>
     </RouteGuard>
   );

@@ -40,3 +40,10 @@ body {
     width: 88%;
   }
 }
+.sticky-div {
+  position: sticky;
+  bottom: 0; /* Stick to the bottom of the container */
+  background: white; /* Optional: Ensure it has a background */
+  padding: 10px;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1); /* Optional shadow for better visibility */
+}

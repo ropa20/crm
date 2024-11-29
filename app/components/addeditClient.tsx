@@ -400,6 +400,139 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </div>
                     );
                   }
+                  if (field.type === "testas") {
+                    return (
+                      <>
+                        {/* Dropdown */}
+                        <div className="flex flex-col mb-4">
+                          <label
+                            htmlFor="testasDropdown"
+                            className="text-sm font-semibold text-deepblue"
+                          >
+                            Testas
+                          </label>
+                          <select
+                            id="testasDropdown"
+                            name="docField.testas"
+                            onChange={(e) => {
+                              setFieldValue("docField.testas", e.target.value);
+                            }}
+                            className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                          >
+                            <option value="">Select an option</option>
+                            {field.options?.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ErrorMessage
+                            name="docField.testas"
+                            component="div"
+                            className="text-red-500 text-xs mt-1"
+                          />
+                        </div>
+
+                        {/* Conditionally render input fields if the selected option is "REQUIRED" */}
+                        {values?.docField?.testas === "REQUIRED" && (
+                          <>
+                            {/* Testas Registration */}
+                            <div className="flex flex-col">
+                              <label
+                                htmlFor="testasRegistration"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                Testas Registration
+                              </label>
+                              <input
+                                type="file"
+                                name="docField.testasRegistration"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.testasRegistration",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf, .jpg, .jpeg, .png"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.testasRegistration"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+
+                            {/* Testas Admit Card */}
+                            <div className="flex flex-col">
+                              <label
+                                htmlFor="testasAdmitCard"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                Testas Admit Card
+                              </label>
+                              <input
+                                type="file"
+                                name="docField.testasAdmitCard"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.testasAdmitCard",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf, .jpg, .jpeg, .png"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.testasAdmitCard"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+
+                            {/* Testas Certificate */}
+                            <div className="flex flex-col">
+                              <label
+                                htmlFor="testasCertificate"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                Testas Certificate
+                              </label>
+                              <input
+                                type="file"
+                                name="docField.testasCertificate"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.testasCertificate",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf, .jpg, .jpeg, .png"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.testasCertificate"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          </>
+                        )}
+                      </>
+                    );
+                  }
 
                   return (
                     <div key={fieldName} className="flex flex-col">
@@ -968,97 +1101,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
                   </>
                 )}
                 {/* Conditional rendering for TESTAS fields based on testas selection */}
-                {testas === "REQUIRED" && (
-                  <>
-                    <div className="flex flex-col">
-                      <label
-                        htmlFor="testasRegistration"
-                        className="text-sm font-semibold text-deepblue"
-                      >
-                        Testas Registration
-                      </label>
-                      <input
-                        type="file"
-                        name="docField.testasRegistration"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) {
-                            handleFileUpload(
-                              file,
-                              "docField.testasRegistration",
-                              setFieldValue
-                            );
-                          }
-                        }}
-                        accept=".pdf, .jpg, .jpeg, .png"
-                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                      />
-                      <ErrorMessage
-                        name="docField.testasRegistration"
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
-                    </div>
-                    <div className="flex flex-col">
-                      <label
-                        htmlFor="docField.testasAdmitCard"
-                        className="text-sm font-semibold text-deepblue"
-                      >
-                        Testas Admit Card
-                      </label>
-                      <input
-                        type="file"
-                        name="docField.testasAdmitCard"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) {
-                            handleFileUpload(
-                              file,
-                              "docField.testasAdmitCard",
-                              setFieldValue
-                            );
-                          }
-                        }}
-                        accept=".pdf, .jpg, .jpeg, .png"
-                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                      />
-                      <ErrorMessage
-                        name="docField.testasAdmitCard"
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
-                    </div>
-                    <div className="flex flex-col">
-                      <label
-                        htmlFor="docField.testasCertificate"
-                        className="text-sm font-semibold text-deepblue"
-                      >
-                        Testas Certificate
-                      </label>
-                      <input
-                        type="file"
-                        name="docField.testasCertificate"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) {
-                            handleFileUpload(
-                              file,
-                              "docField.testasCertificate",
-                              setFieldValue
-                            );
-                          }
-                        }}
-                        accept=".pdf, .jpg, .jpeg, .png"
-                        className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                      />
-                      <ErrorMessage
-                        name="docField.testasCertificate"
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
-                    </div>
-                  </>
-                )}
               </div>
               <button
                 type="submit"

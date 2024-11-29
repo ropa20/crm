@@ -37,6 +37,11 @@ const ClientEditPageContent = () => {
       type: "text",
     },
     {
+      label: "Registration Date",
+      name: "studentReg.regDate",
+      type: "date",
+    },
+    {
       label: "Gender",
       name: "studentReg.gender",
       type: "select",
@@ -265,11 +270,12 @@ const ClientEditPageContent = () => {
     {
       label: "TestAS",
       name: "docField.testas",
-      type: "select",
+      type: "testas",
       options: [
         { value: "REQUIRED", label: "REQUIRED" },
         { value: "NOT REQUIRED", label: "NOT REQUIRED" },
       ],
+      required: true,
     },
     // {
     //   label: "TestAS Registration",

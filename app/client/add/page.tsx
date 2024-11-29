@@ -47,6 +47,12 @@ const ClientAddPage = () => {
       required: true,
     },
     {
+      label: "Registration Date",
+      name: "studentReg.regDate",
+      type: "date",
+      required: true,
+    },
+    {
       label: "Gender",
       name: "studentReg.gender",
       required: true,
@@ -344,12 +350,22 @@ const ClientAddPage = () => {
     // },
   ];
   const docFields = [
-    { label: "LOM", name: "docField.lom", type: "file", required: true },
-    { label: "SOP", name: "docField.sop", type: "file", required: true },
+    {
+      label: "LOM (pdf only)",
+      name: "docField.lom",
+      type: "file",
+      required: true,
+    },
+    {
+      label: "SOP (pdf only)",
+      name: "docField.sop",
+      type: "file",
+      required: true,
+    },
     {
       label: "TestAS",
       name: "docField.testas",
-      type: "select",
+      type: "testas",
       options: [
         { value: "REQUIRED", label: "REQUIRED" },
         { value: "NOT REQUIRED", label: "NOT REQUIRED" },
@@ -660,7 +676,7 @@ const ClientAddPage = () => {
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => toggleAccordion(3)}
         >
-          <span>3. Documents</span>
+          <span>3. Admission Process Documents</span>
           <span>{activeAccordion === 3 ? "▲" : "▼"}</span>
         </button>
         {activeAccordion === 3 && (

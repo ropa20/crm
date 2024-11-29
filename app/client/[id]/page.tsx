@@ -43,6 +43,11 @@ const ClientViewPage = () => {
       type: "text",
     },
     {
+      label: "Registration Date",
+      value: "studentReg.regDate",
+      type: "date",
+    },
+    {
       label: "Gender",
       value: "studentReg.gender",
       type: "select",
