@@ -350,172 +350,175 @@ const ClientAddPage = () => {
     // },
   ];
   const docFields = [
-    {
-      label: "LOM (pdf only)",
-      name: "docField.lom",
-      type: "file",
-      required: true,
+    { 
+      label: "Passport",
+       name: "docField.passport", 
+       type: "file", 
+       required: true 
+      },
+    { 
+      label: "TestAS", 
+      name: "docField.testas", 
+      type: "select", 
+      options: [ { value: "REQUIRED", label: "REQUIRED" }, { value: "NOT REQUIRED", label: "NOT REQUIRED" } ], 
+      required: true 
     },
-    {
-      label: "SOP (pdf only)",
-      name: "docField.sop",
-      type: "file",
-      required: true,
+    { label: "TestAS Admit Card ", 
+      name: "docField.testasAdmitCard", 
+      type: "file", 
+      required: true 
     },
-    {
-      label: "TestAS",
-      name: "docField.testas",
-      type: "testas",
-      options: [
-        { value: "REQUIRED", label: "REQUIRED" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-      ],
-      required: true,
+    { label: "TestAS Certificate", 
+      name: "docField.testasCertificate",
+      type: "file", 
+      required: true 
     },
-    {
-      label: "APS Document",
-      name: "docField.apsDocument",
-      type: "file",
-      required: true,
+    { 
+      label: "APS", 
+      name: "docField.aps", 
+      type: "select", 
+      options: [ { value: "REQUIRED", label: "REQUIRED" }, { value: "NOT REQUIRED", label: "NOT REQUIRED" } ], 
+      required: true 
     },
-    {
-      label: "Student Authorization Letter",
-      name: "docField.studentAuthorisationLetter",
-      type: "file",
-      required: true,
+    { label: "Student Authorization Letter ", 
+      name: "docField.studentAuthorisationLetter", 
+      type: "file", 
+      required: true 
     },
-    { label: "APS", name: "docField.aps", type: "file", required: true },
-    {
-      label: "Conditional Offer Letter",
-      name: "docField.conditionalOfferLetter",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { label: "APS Certificate", 
+      name: "docField.apsCertificate", 
+      type: "file", 
+      required: true 
     },
-    {
-      label: "Offer Letter",
-      name: "docField.offerLetter",
-      type: "file",
-      required: true,
+    { label: "European CV ", 
+      name: "docField.europeanCV", 
+      type: "file", 
+      required: true 
     },
-    {
-      label: "Visa Appointment Date",
-      name: "docField.visaAppointmentDate",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { label: "LOR", 
+      name: "docField.lor", 
+      type: "file", 
+      required: true 
     },
-    {
-      label: "Visa Interview Preparation",
-      name: "docField.visaInterviewPreparation",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { label: "LOM", 
+      name: "docField.lom", 
+      type: "file", 
+      required: true 
     },
-    {
-      label: "Visa Interview",
-      name: "docField.visaInterview",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { label: "SOP", 
+      name: "docField.sop", 
+      type: "file", 
+      required: true 
     },
-    {
-      label: "Visa Arrives",
-      name: "docField.visaArrives",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { 
+      label: "German Language", 
+      name: "docField.germanLanguage", 
+      type: "select", 
+      options: [ { value: "REQUIRED", label: "REQUIRED" }, { value: "NOT REQUIRED", label: "NOT REQUIRED" } ], 
+      required: true 
     },
-    {
-      label: "Accommodation Ticket",
-      name: "docField.accommodationTicket",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { 
+      label: "Application for University/College", 
+      name: "docField.applicationForUniversity", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
     },
-    {
-      label: "Pre-Departure Counselling",
-      name: "docField.preDepartureCounselling",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { label: "Conditional Offer Letter ",
+       name: "docField.conditionalOfferLetter", 
+       type: "file", 
+       required: true },
+    { label: "Offer Letter",
+       name: "docField.offerLetter", 
+       type: "file", 
+       required: true 
+      },
+    { 
+      label: "Visa Appointment Date", 
+      name: "docField.visaAppointmentDate", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
     },
-    {
-      label: "Airport Pickup",
-      name: "docField.airportPickup",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { 
+      label: "Visa Interview Preparation", 
+      name: "docField.visaInterviewPreparation", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
     },
-    {
-      label: "City Registration",
-      name: "docField.cityRegistration",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { 
+      label: "Visa Interview", 
+      name: "docField.visaInterview", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
     },
-    {
-      label: "German Bank Account",
-      name: "docField.germanBankAccount",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { 
+      label: "Visa Arrives", 
+      name: "docField.visaArrives", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
     },
-    {
-      label: "Agreement Cancellation",
-      name: "docField.agreementCancellation",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
+    { 
+      label: "Ticket", 
+      name: "docField.ticket", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
     },
-    {
-      label: "Release Form",
-      name: "docField.releaseForm",
-      type: "select",
-      options: [
-        { value: "YES", label: "YES" },
-        { value: "NO", label: "NO" },
-      ],
-      required: true,
+    { 
+      label: "Accommodation", 
+      name: "docField.accommodation", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
     },
-    {
-      label: "Other Docs",
+    { 
+      label: "Pre-Departure Counselling", 
+      name: "docField.preDepartureCounselling", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
+    },
+    { 
+      label: "Airport Pickup", 
+      name: "docField.airportPickup", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
+    },
+    { 
+      label: "City Registration", 
+      name: "docField.cityRegistration", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
+    },
+    { 
+      label: "German Bank Account", 
+      name: "docField.germanBankAccount", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
+    },
+    { 
+      label: "Agreement Cancellation", 
+      name: "docField.agreementCancellation", 
+      type: "select", 
+      options: [ { value: "PENDING", label: "PENDING" }, { value: "DONE", label: "DONE" } ], 
+      required: true 
+    },
+    { label: "Release Form ", 
+      name: "docField.releaseForm", 
+      type: "file", 
+      required: true 
+    },
+    { label: "Other Docs", 
       name: "docField.otherDoc",
-      type: "file",
-    },
+       type: "file" 
+      },
   ];
   const fetchEmployees = async () => {
     setLoading(true);
