@@ -489,7 +489,7 @@ const ClientEditPageContent = () => {
 };
 const ClientEditPage = () => {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div>Loading....</div>}>
       <ClientEditPageContent />
     </Suspense>
   );
