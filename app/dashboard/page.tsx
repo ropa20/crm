@@ -20,7 +20,6 @@ import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
 import { useRouter } from "next/navigation";
 import RouteGuard from "../components/routegaurd";
-import MyChart from "../components/Chart";
 import ECommerce from "../components/Dashboard/E-commerce";
 
 interface IUserDetails {

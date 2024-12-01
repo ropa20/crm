@@ -89,7 +89,7 @@ const ChartTwo: React.FC = () => {
   ];
 
   return (
-    <div className="col-span-12 rounded-sm bg-white p-7.5 shadow-default xl:col-span-4">
+    <div className="col-span-12 rounded-sm bg-white p-7.5 shadow-default xl:col-span-4 p-2">
       <div className="mb-4 justify-between gap-4 sm:flex">
         <div>
           <h4 className="text-xl font-semibold text-black dark:text-white">
