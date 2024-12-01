@@ -268,6 +268,16 @@ const ClientEditPageContent = () => {
     { label: "LOM", name: "docField.lom", type: "file" },
     { label: "SOP", name: "docField.sop", type: "file" },
     {
+      label: "German Language",
+      name: "docField.germanLanguage",
+      type: "language",
+      options: [
+        { value: "REQUIRED", label: "REQUIRED" },
+        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+      ],
+      required: true,
+    },
+    {
       label: "TestAS",
       name: "docField.testas",
       type: "testas",
@@ -275,7 +285,6 @@ const ClientEditPageContent = () => {
         { value: "REQUIRED", label: "REQUIRED" },
         { value: "NOT REQUIRED", label: "NOT REQUIRED" },
       ],
-      required: true,
     },
     // {
     //   label: "TestAS Registration",
@@ -308,16 +317,14 @@ const ClientEditPageContent = () => {
     //   ],
     // },
     {
-      label: "APS Document",
-      name: "docField.apsDocument",
-      type: "file",
+      label: "APS",
+      name: "docField.aps",
+      type: "aps",
+      options: [
+        { value: "REQUIRED", label: "REQUIRED" },
+        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+      ],
     },
-    {
-      label: "Student Authorization Letter",
-      name: "docField.studentAuthorisationLetter",
-      type: "file",
-    },
-    { label: "APS", name: "docField.aps", type: "file" },
     {
       label: "Conditional Offer Letter",
       name: "docField.conditionalOfferLetter",

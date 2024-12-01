@@ -96,11 +96,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
     }
   };
   const orderedFields = [
-    ...fields.filter(
-      (field) => field.type !== "file" && field.type !== "editor"
-    ),
+    ...fields.filter((field) => field.type !== "editor"),
     ...fields.filter((field) => field.type === "editor"),
-    ...fields.filter((field) => field.type === "file"),
   ];
 
   return (
@@ -403,7 +400,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                   if (field.type === "testas") {
                     return (
                       <>
-                        {/* Dropdown */}
+                        {/* Dropdown for Testas */}
                         <div className="flex flex-col mb-4">
                           <label
                             htmlFor="testasDropdown"
@@ -414,6 +411,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           <select
                             id="testasDropdown"
                             name="docField.testas"
+                            value={values?.docField?.testas || ""} // Ensure the selected value is properly set for edit mode
                             onChange={(e) => {
                               setFieldValue("docField.testas", e.target.value);
                             }}
@@ -437,29 +435,31 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         {values?.docField?.testas === "REQUIRED" && (
                           <>
                             {/* Testas Registration */}
-                            <div className="flex flex-col">
+                            <div className="flex flex-col mb-4">
                               <label
                                 htmlFor="testasRegistration"
                                 className="text-sm font-semibold text-deepblue"
                               >
                                 Testas Registration
                               </label>
-                              <input
-                                type="file"
+                              <select
+                                id="testasRegistration"
                                 name="docField.testasRegistration"
-                                onChange={(event) => {
-                                  const file = event.target.files?.[0];
-                                  if (file) {
-                                    handleFileUpload(
-                                      file,
-                                      "docField.testasRegistration",
-                                      setFieldValue
-                                    );
-                                  }
+                                value={
+                                  values?.docField?.testasRegistration || ""
+                                }
+                                onChange={(e) => {
+                                  setFieldValue(
+                                    "docField.testasRegistration",
+                                    e.target.value
+                                  );
                                 }}
-                                accept=".pdf, .jpg, .jpeg, .png"
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                              />
+                              >
+                                <option value="">Select an option</option>
+                                <option value="DONE">DONE</option>
+                                <option value="PENDING">PENDING</option>
+                              </select>
                               <ErrorMessage
                                 name="docField.testasRegistration"
                                 component="div"
@@ -468,7 +468,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
 
                             {/* Testas Admit Card */}
-                            <div className="flex flex-col">
+                            <div className="flex flex-col mb-4">
                               <label
                                 htmlFor="testasAdmitCard"
                                 className="text-sm font-semibold text-deepblue"
@@ -499,7 +499,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
 
                             {/* Testas Certificate */}
-                            <div className="flex flex-col">
+                            <div className="flex flex-col mb-4">
                               <label
                                 htmlFor="testasCertificate"
                                 className="text-sm font-semibold text-deepblue"
@@ -533,7 +533,215 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </>
                     );
                   }
+                  if (field.type === "aps") {
+                    return (
+                      <>
+                        {/* Dropdown for Testas */}
+                        <div className="flex flex-col mb-4">
+                          <label
+                            htmlFor="aps"
+                            className="text-sm font-semibold text-deepblue"
+                          >
+                            APS
+                          </label>
+                          <select
+                            id="apsDropdown"
+                            name="docField.aps"
+                            value={values?.docField?.aps || ""} // Ensure the selected value is properly set for edit mode
+                            onChange={(e) => {
+                              setFieldValue("docField.aps", e.target.value);
+                            }}
+                            className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                          >
+                            <option value="">Select an option</option>
+                            {field.options?.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ErrorMessage
+                            name="docField.aps"
+                            component="div"
+                            className="text-red-500 text-xs mt-1"
+                          />
+                        </div>
 
+                        {/* Conditionally render input fields if the selected option is "REQUIRED" */}
+                        {values?.docField?.aps === "REQUIRED" && (
+                          <>
+                            {/* APS Receipt */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="apsReceipt"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                APS Receipt (pdf only)
+                              </label>
+                              <input
+                                type="file"
+                                name="docField.apsReceipt"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.apsReceipt",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.apsReceipt"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+
+                            {/* APS Student Authorized letter */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="apsStudentAuthLetter"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                APS Student Authorized letter (pdf only)
+                              </label>
+                              <input
+                                type="file"
+                                name="docField.apsAuthLetter"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.apsAuthLetter",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.apsAuthLetter"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+
+                            {/* APS Certificate */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="apsCertificate"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                APS Certificate (pdf only)
+                              </label>
+                              <input
+                                type="file"
+                                name="docField.apsCertificate"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.apsCertificate",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.apsCertificate"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          </>
+                        )}
+                      </>
+                    );
+                  }
+                  if (field.type === "language") {
+                    return (
+                      <>
+                        {/* Dropdown for Testas */}
+                        <div className="flex flex-col mb-4">
+                          <label
+                            htmlFor="germanLanguage"
+                            className="text-sm font-semibold text-deepblue"
+                          >
+                            German Language
+                          </label>
+                          <select
+                            id="germanLanguage"
+                            name="docField.germanLanguage"
+                            value={values?.docField?.germanLanguage || ""} // Ensure the selected value is properly set for edit mode
+                            onChange={(e) => {
+                              setFieldValue(
+                                "docField.germanLanguage",
+                                e.target.value
+                              );
+                            }}
+                            className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                          >
+                            <option value="">Select an option</option>
+                            {field.options?.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ErrorMessage
+                            name="docField.germanLanguage"
+                            component="div"
+                            className="text-red-500 text-xs mt-1"
+                          />
+                        </div>
+
+                        {/* Conditionally render input fields if the selected option is "REQUIRED" */}
+                        {values?.docField?.germanLanguage === "REQUIRED" && (
+                          <>
+                            {/* Language Admission receipt */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="germanLanguageReceipt"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                German Language Receipt (pdf only)
+                              </label>
+                              <input
+                                type="file"
+                                name="docField.germanLanguageReceipt"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.germanLanguageReceipt",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.germanLanguageReceipt"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          </>
+                        )}
+                      </>
+                    );
+                  }
                   return (
                     <div key={fieldName} className="flex flex-col">
                       <label

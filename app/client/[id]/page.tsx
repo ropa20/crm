@@ -316,7 +316,7 @@ const ClientViewPage = () => {
     {
       label: "TestAS Registration",
       value: "docField.testasRegistration",
-      type: "file",
+      type: "text",
     },
     {
       label: "TestAS Admit Card",
@@ -329,16 +329,35 @@ const ClientViewPage = () => {
       type: "file",
     },
     {
-      label: "APS Document",
-      value: "docField.apsDocument",
+      label: "APS",
+      value: "docField.aps",
+      type: "text",
+    },
+    {
+      label: "APS Receipt",
+      value: "docField.apsReceipt",
       type: "file",
     },
     {
-      label: "Student Authorization Letter",
-      value: "docField.studentAuthorisationLetter",
+      label: "APS Student Authorization Letter",
+      value: "docField.apsStudentAuthLetter",
       type: "file",
     },
-    { label: "APS", value: "docField.aps", type: "file" },
+    {
+      label: "APS Certificate",
+      value: "docField.apsCertificate",
+      type: "file",
+    },
+    {
+      label: "German Language",
+      value: "docField.germanLanguage",
+      type: "text",
+    },
+    {
+      label: "German Language Receipt",
+      value: "docField.germanLanguageReceipt",
+      type: "file",
+    },
     {
       label: "Conditional Offer Letter",
       value: "docField.conditionalOfferLetter",
