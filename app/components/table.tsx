@@ -140,7 +140,29 @@ const Table: React.FC<TableProps> = ({
       ? "UPDATE"
       : getNestedValue(data[0], "employeeId", "employee")
   );
-
+  const handleDownload = async (url: string, label: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = label;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error("Error downloading the file", error);
+    }
+  };
+  // Function to open the PDF in a new window
+  const openPDF = (url: string) => {
+    const pdfWindow = window.open(url, "_blank");
+    if (!pdfWindow) {
+      console.error("Failed to open PDF in a new window.");
+    }
+  };
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
       {data?.length > 0 ? (
@@ -253,22 +275,21 @@ const Table: React.FC<TableProps> = ({
                         return (
                           <div className="flex items-center space-x-4">
                             {/* View Icon */}
-                            <a
-                              href={value} // File link
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-500 underline hover:text-blue-700 flex items-center space-x-1"
-                            ></a>
-                            <FontAwesomeIcon icon={faEye} />
+                            <button
+                              onClick={() => openPDF(value)}
+                              className="relative z-10 text-blue-500 hover:text-blue-700 flex items-center"
+                            >
+                              <FontAwesomeIcon icon={faEye} />
+                            </button>
 
                             {/* Download Icon */}
-                            <a
+                            {/* <a
                               href={value} // File link
-                              download // Enables file download
-                              className="text-green-500 underline hover:text-green-700 flex items-center space-x-1"
+                              onClick={() => handleDownload(value, col.header)}
+                              className="relative z-10 text-green-500 underline hover:text-green-700 flex items-center space-x-1"
                             >
                               <FontAwesomeIcon icon={faDownload} />
-                            </a>
+                            </a> */}
                           </div>
                         );
                       }
