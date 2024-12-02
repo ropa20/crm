@@ -631,6 +631,36 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="text-red-500 text-xs mt-1"
                               />
                             </div>
+                            {/* APS Consent letter */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="apsConsentLetter"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                APS Student Consent letter (pdf only)
+                              </label>
+                              <input
+                                type="file"
+                                name="docField.apsConsentLetter"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.apsConsentLetter",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.apsConsentLetter"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
 
                             {/* APS Certificate */}
                             <div className="flex flex-col mb-4">

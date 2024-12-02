@@ -1,6 +1,5 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -17,36 +16,34 @@ const FormatPage = () => {
   const { permissions } = usePermissions();
 
   const [formats, setFormats] = useState<any[]>([]);
+  const [filteredFormats, setFilteredFormats] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [data, setData] = useState<any[]>([]); // State to hold forex enqueries data
+  const [searchTerm, setSearchTerm] = useState<string>(""); // Search term state
 
   const columns = [
     { header: "Name", accessor: "name", type: "text" },
     { header: "Drive Link", accessor: "link", type: "link" },
+    { header: "Pdf", accessor: "pdf", type: "file" },
   ];
+
   const fetchFormats = async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get("/api/format");
-      console.log("API Response:", response.data); // Check the response format
-
-      // Ensure response.data is an array
       if (!Array.isArray(response.data)) {
         throw new Error("Response data is not an array");
       }
-
-      // Sort the data by the 'name' key in reverse alphabetical order
       const sortedFormats = response.data.sort((a: any, b: any) =>
         String(b.name || "").localeCompare(String(a.name || ""))
       );
-
-      setFormats(sortedFormats); // Update the state with sorted data
+      setFormats(sortedFormats);
+      setFilteredFormats(sortedFormats); // Set filtered formats initially
     } catch (err) {
-      console.error("Error fetching formats:", err); // Log for debugging
+      console.error("Error fetching formats:", err);
       setError("Failed to load formats.");
     } finally {
       setLoading(false);
@@ -57,25 +54,38 @@ const FormatPage = () => {
     fetchFormats();
   }, []);
 
+  // Update filtered formats based on search term
+  useEffect(() => {
+    const lowercasedTerm = searchTerm.toLowerCase();
+    const filtered = formats.filter((format) =>
+      String(format.name || "")
+        .toLowerCase()
+        .includes(lowercasedTerm)
+    );
+    setFilteredFormats(filtered);
+  }, [searchTerm, formats]);
+
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
   };
+
   const handleView = (item: any) => {
     router.push(`/format/${item._id}`);
   };
+
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/format?id=${selectedItem._id}`); // Make DELETE request with ID
-        setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
-        setShowModal(false); // Close modal
-        fetchFormats();
+        await axios.delete(`/api/format?id=${selectedItem._id}`);
+        setFormats(formats.filter((item) => item._id !== selectedItem._id));
+        setShowModal(false);
       } catch (error) {
-        console.error("Error deleting forex:", error);
+        console.error("Error deleting format:", error);
       }
     }
   };
+
   const renderActions = (item: any) => (
     <>
       {checkButtonVisibility(permissions, "format", "delete") && (
@@ -113,15 +123,24 @@ const FormatPage = () => {
             )}
           </div>
         </div>
+        {/* Search Bar */}
+        <div className="mt-5 mb-8">
+          <input
+            type="text"
+            placeholder="Search by name"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="border border-gray-300 rounded-lg px-4 py-2 w-full md:w-1/2 focus:ring focus:ring-deepblue focus:outline-none"
+          />
+        </div>
         <div className="my-10 px-2">
           <Table
-            data={formats}
+            data={filteredFormats} // Use filtered formats
             //@ts-ignore
             columns={columns}
             actions={renderActions}
             handleView={handleView}
           />
-          {/* Delete Modal */}
           <DeleteModal
             show={showModal}
             onClose={() => setShowModal(false)}

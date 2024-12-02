@@ -1,5 +1,7 @@
 "use client";
 import React, { useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEye, faDownload, faD } from "@fortawesome/free-solid-svg-icons";
 
 interface Item {
   [key: string]: any;
@@ -16,7 +18,8 @@ interface Column {
     | "course"
     | "remark"
     | "link"
-    | "employee";
+    | "employee"
+    | "file";
   hideOnMobile?: boolean;
 }
 
@@ -244,6 +247,29 @@ const Table: React.FC<TableProps> = ({
                           >
                             {value}
                           </a>
+                        );
+                      }
+                      if (col.type === "file") {
+                        return (
+                          <div className="flex items-center space-x-4">
+                            {/* View Icon */}
+                            <a
+                              href={value} // File link
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-500 underline hover:text-blue-700 flex items-center space-x-1"
+                            ></a>
+                            <FontAwesomeIcon icon={faEye} />
+
+                            {/* Download Icon */}
+                            <a
+                              href={value} // File link
+                              download // Enables file download
+                              className="text-green-500 underline hover:text-green-700 flex items-center space-x-1"
+                            >
+                              <FontAwesomeIcon icon={faDownload} />
+                            </a>
+                          </div>
                         );
                       }
 

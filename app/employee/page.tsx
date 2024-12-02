@@ -147,7 +147,7 @@ const EmployeePage = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name, phone, or email"
-            className="w-full md:w-1/2 p-2 border border-gray-300 rounded-md"
+            className="w-full md:w-1/2 p-2 border border-gray-300 rounded-md focus:ring focus:ring-deepblue focus:outline-none"
           />
         </div>
 

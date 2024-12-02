@@ -344,6 +344,11 @@ const ClientViewPage = () => {
       type: "file",
     },
     {
+      label: "APS Student Consent Letter",
+      value: "docField.apsConsentLetter",
+      type: "file",
+    },
+    {
       label: "APS Certificate",
       value: "docField.apsCertificate",
       type: "file",
