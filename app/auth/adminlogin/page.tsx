@@ -54,7 +54,7 @@ export default function Auth() {
 
   return (
     <div className="w-screen h-screen overflow-hidden flex flex-col md:flex-row">
-      {/* Left Container (hidden on mobile) */}
+      {/* Left Container (hidden on mobile)*/}
       <div className="hidden md:flex flex-[0.5] justify-center items-center bg-gradient-to-r from-blue-900 to-deepblue h-full">
         <div className="pb-24">
           <img
