@@ -63,7 +63,7 @@ const EmployeePage = () => {
 
   const filterEmployeesByTab = (allEmployees: any[], location: string) => {
     const filtered = allEmployees.filter(
-      (employee) => employee.basicField.jobLocation === location
+      (employee) => employee?.basicField?.jobLocation === location
     );
     setFilteredEmployees(filtered);
   };
@@ -71,7 +71,7 @@ const EmployeePage = () => {
   const handleSearch = (query: string) => {
     const lowercasedQuery = query.toLowerCase();
     const filtered = employees
-      .filter((employee) => employee.basicField.jobLocation === activeTab)
+      .filter((employee) => employee?.basicField?.jobLocation === activeTab)
       .filter(
         (employee) =>
           employee.basicField.name.toLowerCase().includes(lowercasedQuery) ||
