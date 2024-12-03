@@ -14,9 +14,9 @@ export default function Auth() {
   const handleSubmit = async (values: any) => {
     try {
       if (values.role === "admin") {
-        router.push("/admin/auth/adminlogin");
+        router.push("/auth/adminlogin");
       } else if (values.role === "employee") {
-        router.push("/admin/auth/employeelogin");
+        router.push("/auth/employeelogin");
       }
     } catch (error) {
       console.error(error);
@@ -29,7 +29,7 @@ export default function Auth() {
       <div className="hidden md:flex flex-[0.5] justify-center items-center bg-gradient-to-r from-blue-900 to-deepblue h-full">
         <div className="pb-24">
           <img
-            src="admin/europass.logo.png"
+            src="/europass.logo.png"
             alt="App Logo"
             className="object-contain"
             height={180}
@@ -42,7 +42,7 @@ export default function Auth() {
       <div className="flex flex-[0.5] h-full justify-center items-center text-deepblue px-4 md:px-0 py-8 md:py-0 relative">
         {/* Logo in the top-left corner for mobile */}
         <div className="absolute top-4 left-2 md:hidden">
-          <img src="admin/logo.png" alt="App Logo" className="h-12 w-auto" />
+          <img src="/logo.png" alt="App Logo" className="h-12 w-auto" />
         </div>
 
         <div className="w-full max-w-md mx-auto mt-4 md:my-10">
