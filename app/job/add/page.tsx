@@ -1,8 +1,9 @@
 // pages/employee/add.tsx
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import axios from "axios";
 
 const JobPage = () => {
   const router = useRouter();
@@ -55,6 +56,16 @@ const JobPage = () => {
       required: true,
     },
   ];
+  useEffect(() => {
+    const fetchJobData = async () => {
+      if (id) {
+        const response = await axios.get(`/api/jobs?id=${id}`);
+        setInitialData(response.data);
+      }
+    };
+    fetchJobData();
+  }, [id]);
+
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
@@ -62,8 +73,8 @@ const JobPage = () => {
         delete data._id;
       }
       const payload = data;
-      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = initialData ? `/api/jobs?id=${id}` : "/api/jobs";
+      const method = id ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const url = id ? `/api/jobs?id=${id}` : "/api/jobs";
       const response = await fetch(url, {
         method,
         headers: {
@@ -95,7 +106,7 @@ const JobPage = () => {
       >
         Back
       </button>
-      <AddEdit fields={jobFields} onSubmit={handleFormSubmit} />
+      <AddEdit fields={jobFields} onSubmit={handleFormSubmit} initialData={initialData}/>
     </div>
   );
 };

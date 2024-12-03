@@ -1,18 +1,15 @@
 "use client";
 import View from "@/app/components/view";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
+import axios from "axios";
 const fields = [
   {
     label: "Job Title",
     value: "title",
-  },
-  {
-    label: "Company",
-    value: "company",
   },
   {
     label: "Location",
@@ -28,69 +25,37 @@ const fields = [
   },
   {
     label: "Description",
-    value: "description",
-  },
-  {
-    label: "Action Taken",
-    value: "action",
+    value: "desc",
   },
 ];
-const data = [
-  {
-    id: 1,
-    title: "Software Engineer",
-    jobType: "Remote",
-    description: "Lorem Ipsum",
-    company: "Tech Solutions",
-    location: "New York, NY",
-    salary: "$120,000",
-    action: "Applied",
-  },
-  {
-    id: 2,
-    title: "Product Manager",
-    company: "Innovate Corp",
-    location: "San Francisco, CA",
-    salary: "$130,000",
-    action: "Interview Scheduled",
-  },
-  {
-    id: 3,
-    title: "UI/UX Designer",
-    company: "Creative Minds",
-    location: "Remote",
-    salary: "$90,000",
-    action: "Contacted",
-  },
-  {
-    id: 4,
-    title: "Data Analyst",
-    company: "Data Wizards",
-    location: "Austin, TX",
-    salary: "$85,000",
-    action: "Rejected",
-  },
-  {
-    id: 5,
-    title: "DevOps Engineer",
-    company: "CloudTech",
-    location: "Seattle, WA",
-    salary: "$115,000",
-    action: "Offer Received",
-  },
-  // Add more jobs data here if necessary
-];
+
 const JobViewPage = () => {
   const { permissions } = usePermissions();
   const params = useParams();
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
 
+  const fetchJobs = async (id: any) => {
+    try {
+      const response = await axios.get(`/api/jobs?id=${id}`);
+      setSelectedItem(response.data);
+    } catch (error) {
+      console.error("Error fetching formatdata:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/job/add`);
+    router.push(`/job/add?id=${item._id}`);
   };
+  useEffect(() => {
+    if (id) {
+      fetchJobs(id);
+    }
+  }, [id]);
   return (
     <div className="container">
       <button
@@ -102,7 +67,7 @@ const JobViewPage = () => {
         Back
       </button>
       <View
-        item={data[0]}
+        item={selectedItem}
         fields={fields}
         handleEdit={
           checkButtonVisibility(permissions, "job", "edit")
