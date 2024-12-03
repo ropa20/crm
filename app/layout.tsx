@@ -17,9 +17,10 @@ export default function RootLayout({
     <EmployeeProvider>
       <PermissionsProvider>
         <html lang="en">
-          <head>{/* You can add meta tags, links, etc. here */}</head>
+          <head>{/* Add meta tags, links, etc. here */}</head>
           <body>
-            {!pathname.includes("/auth") && <Sidebar />}
+            {/* Hide Sidebar for paths containing 'auth' or for the root path '/' */}
+            {!pathname.includes("auth") && pathname !== "/" && <Sidebar />}
             {children}
           </body>
         </html>

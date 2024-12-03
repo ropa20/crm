@@ -94,7 +94,7 @@ const Sidebar = () => {
     const role = localStorage.getItem("role");
     setRole(role);
     if (!token) {
-      router.push("/auth");
+      router.push("/");
       return;
     }
 
@@ -126,7 +126,7 @@ const Sidebar = () => {
         setLoading(false);
       } catch (error) {
         console.error("Error fetching employee details:", error);
-        router.push("/auth");
+        router.push("/");
       } finally {
         setLoading(false); // Deactivate loading state
       }
@@ -139,7 +139,7 @@ const Sidebar = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("email");
     localStorage.removeItem("role");
-    router.push("/auth");
+    router.push("/");
   };
 
   return (

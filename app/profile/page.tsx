@@ -16,7 +16,7 @@ const Profile = () => {
     const role = localStorage.getItem("role");
     const fetchEmployeeDetails = async () => {
       if (!token) {
-        router.push("/auth");
+        router.push("/");
         return;
       }
 
@@ -45,7 +45,7 @@ const Profile = () => {
         console.error("Error fetching employee details:", error);
         setError("Failed to fetch employee details.");
         setLoading(false); // Stop loading even if there is an error
-        router.push("/auth"); // Redirect to login if there is an error
+        router.push("/"); // Redirect to login if there is an error
       }
     };
 
