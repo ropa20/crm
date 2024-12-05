@@ -13,10 +13,8 @@ const EmployeeAddPage = () => {
   const id = searchParams.get("id");
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
   const [employeeId, setEmployeeId] = useState<string | null>(null);
-  const [initialBasicData, setInitialBasicData] = useState(null);
-  const [initialBankData, setInitialBankData] = useState(null);
-  const [initialDocData, setInitialDocData] = useState(null);
-  const [initialCompanyData, setInitialCompanyData] = useState(null);
+  const [initialData, setInitialData] = useState(null);
+
 
   const basicFields = [
     {
@@ -453,13 +451,11 @@ const EmployeeAddPage = () => {
     const fetchContactData = async () => {
       if (id) {
         const response = await axios.get(`/api/employees?id=${id}`);
-        setInitialBasicData(response?.data?.basicField)
-        setInitialBankData(response?.data?.bankField)
-        setInitialDocData(response?.data?.docField)
-        setInitialCompanyData(response?.data?.companyField)
-
+        setInitialData(response?.data)
         reset(response.data); // Reset form with initial data
+
       }
+      
     };
     fetchContactData();
   }, [id, reset]);
@@ -577,7 +573,7 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={basicFields}
               onSubmit={handleBasicFormSubmit}
-              initialData={initialBasicData}
+              initialData={initialData}
             />
           </div>
         )}
@@ -597,7 +593,7 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={bankFields}
               onSubmit={handleBankFormSubmit}
-              initialData={initialBankData}
+              initialData={initialData}
             />
           </div>
         )}
@@ -617,7 +613,7 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={docFields}
               onSubmit={handleDocFormSubmit}
-              initialData={initialDocData}
+              initialData={initialData}
             />
           </div>
         )}
@@ -637,7 +633,7 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={companyFields}
               onSubmit={handleCompDocFormSubmit}
-              initialData={initialCompanyData}
+              initialData={initialData}
             />
           </div>
         )}

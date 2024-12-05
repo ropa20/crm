@@ -350,7 +350,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                     className="mr-2"
                     />
 
-        <label className="text-sm font-semibold text-deepblue">Give All Permissions</label>
+        <label className="text-lg font-semibold text-deepblue">Give All Permissions</label>
       </div>
             {!giveAllPermissions && fields
               .filter((field) => field.type === "multiselect") // Filtering by multiselect type
