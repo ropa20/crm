@@ -100,7 +100,7 @@ const AddEdit: React.FC<AddEditProps> = ({
     ),
       ...fields.filter((field) => field.type === "editor"),
       ...fields.filter((field) => field.type === "file"),
-      ...fields.filter((field) => field.type === "permission"),
+      // ...fields.filter((field) => field.type === "permission"),
       // ...fields.filter((field) => field.type === "multiselect"),
   ];
   
@@ -346,7 +346,7 @@ const AddEdit: React.FC<AddEditProps> = ({
               })}
             </div>
             {/* Move multiselect field outside of the grid */}
-           { fields.filter((field) => field.type === "all").map((field) => {
+           { fields.filter((field) => field.type === "permission").map((field) => {
     const fieldName = field.name;
     const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
 

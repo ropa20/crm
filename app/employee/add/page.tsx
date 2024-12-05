@@ -133,16 +133,16 @@ const EmployeeAddPage = () => {
       placeholder: "Last Working Date",
       required: false,
     },
-    // {
-    //   label: "Role",
-    //   name: "basicField.role",
-    //   type: "select",
-    //   options: [
-    //     { value: "ADMIN", label: "admin" },
-    //     { value: "EMPLOYEE", label: "employee" },
-    //   ],
-    //   required: true,
-    // },
+    {
+      label: "Role",
+      name: "basicField.role",
+      type: "select",
+      options: [
+        // { value: "ADMIN", label: "admin" },
+        { value: "EMPLOYEE", label: "employee" },
+      ],
+      required: true,
+    },
     {
       label: "Give all permissions",
       name: "all",
