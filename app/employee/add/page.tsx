@@ -1,7 +1,7 @@
 "use client";
 import AddEdit from "@/app/components/addedit";
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -9,8 +9,14 @@ import axios from "axios";
 
 const EmployeeAddPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
   const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [initialBasicData, setInitialBasicData] = useState(null);
+  const [initialBankData, setInitialBankData] = useState(null);
+  const [initialDocData, setInitialDocData] = useState(null);
+  const [initialCompanyData, setInitialCompanyData] = useState(null);
 
   const basicFields = [
     {
@@ -445,22 +451,24 @@ const EmployeeAddPage = () => {
 
   useEffect(() => {
     const fetchContactData = async () => {
-      if (employeeId) {
-        const response = await axios.get(`/api/employees?id=${employeeId}`);
+      if (id) {
+        const response = await axios.get(`/api/employees?id=${id}`);
+        setInitialBasicData(response?.data?.basicField)
+        setInitialBankData(response?.data?.bankField)
+        setInitialDocData(response?.data?.docField)
+        setInitialCompanyData(response?.data?.companyField)
 
         reset(response.data); // Reset form with initial data
       }
     };
     fetchContactData();
-  }, [employeeId, reset]);
+  }, [id, reset]);
 
   // API call for personal details using POST
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
-    console.log("student");
-
     try {
       const response = await fetch("/api/employees", {
-        method: "POST",
+        method: id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -569,7 +577,7 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={basicFields}
               onSubmit={handleBasicFormSubmit}
-              initialData={null}
+              initialData={initialBasicData}
             />
           </div>
         )}
@@ -589,7 +597,7 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={bankFields}
               onSubmit={handleBankFormSubmit}
-              initialData={null}
+              initialData={initialBankData}
             />
           </div>
         )}
@@ -609,7 +617,7 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={docFields}
               onSubmit={handleDocFormSubmit}
-              initialData={null}
+              initialData={initialDocData}
             />
           </div>
         )}
@@ -629,7 +637,7 @@ const EmployeeAddPage = () => {
             <AddEdit
               fields={companyFields}
               onSubmit={handleCompDocFormSubmit}
-              initialData={null}
+              initialData={initialCompanyData}
             />
           </div>
         )}

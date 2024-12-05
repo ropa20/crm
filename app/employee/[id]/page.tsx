@@ -240,7 +240,7 @@ const EmployeeViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/employee/edit?id=${item._id}`);
+    router.push(`/employee/add?id=${item._id}`);
   };
 
   if (loading) {

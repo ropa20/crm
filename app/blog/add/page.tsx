@@ -14,49 +14,6 @@ const BlogAddPageContent = () => {
   const [initialData, setInitialData] = useState(null);
   const [content, setContent] = useState("");
 
-  const handleEditorChange = (
-    event: any,
-    editor: { getData: () => React.SetStateAction<string> }
-  ) => {
-    setContent(editor.getData());
-  };
-
-  const editorConfiguration = {
-    toolbar: [
-      "heading",
-      "|",
-      "bold",
-      "italic",
-      "link",
-      "fontColor",
-      "fontBackgroundColor",
-      "|",
-      "bulletedList",
-      "numberedList",
-      "blockQuote",
-      "|",
-      "undo",
-      "redo",
-      "purple",
-    ],
-    fontColor: {
-      colors: [
-        {
-          color: "#FF5733",
-          label: "Orange",
-        },
-        {
-          color: "#5D6D7E",
-          label: "Gray",
-        },
-        {
-          color: "#800080", // Add purple color here
-          label: "Purple",
-        },
-        // Add more custom colors if needed
-      ],
-    },
-  };
 
   const blogFields = [
     {
@@ -145,35 +102,32 @@ const BlogAddPageContent = () => {
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      if (id) delete data._id;
-      const method = id ? "PUT" : "POST";
-      const url = id ? `/api/blogs?id=${id}` : "/api/blogs";
-
+      if (id) {
+        delete data._id;
+      }
+      const payload = data;
+      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const url = initialData
+        ? `/api/blogs?id=${id}`
+        : "/api/blogs";
       const response = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: data.title,
-          content: data.content,
-          author: data.author,
-          date: data.date,
-          picture: data.picture,
-          metaDesc: data.metaDesc,
-          category: data.category,
-          desc: data.desc,
-        }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
         const result = await response.json();
-        console.log("Blog submission successful:", result);
-        router.push("/blog");
+        console.log("Form Data Submitted Successfully:", result);
+        router.push("/blog"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
-        console.error("Error submitting blog:", errorData.error);
+        console.error("Error submitting form:", errorData.error);
       }
     } catch (error) {
-      console.error("Error submitting blog:", error);
+      console.error("Error submitting form:", error);
     }
   };
 

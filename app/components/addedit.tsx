@@ -32,6 +32,7 @@ const AddEdit: React.FC<AddEditProps> = ({
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
   const [loading, setLoading] = useState(false); // Loading state
+  const [giveAllPermissions, setGiveAllPermissions] = useState(false);
 
   useEffect(() => {
     if (initialData) {
@@ -113,6 +114,29 @@ const AddEdit: React.FC<AddEditProps> = ({
       obj
     );
     nestedObj[lastKey] = value;
+  };
+  const handleGiveAllPermissionsChange = (e: any
+) => {
+    const checked = e.target.checked;
+    setGiveAllPermissions(checked);
+
+    // If checked, set all multiselect values to "all" and hide them
+    if (checked) {
+      fields
+        .filter((field) => field.type === "multiselect")
+        .forEach((field) => {
+          // setNestedValue(values, field.name, "all"); // Set all selected values to "all"
+          // setFieldValue(field.name, "all"); // Update Formik field value
+        });
+    } else {
+      // If unchecked, reset multiselect values to empty
+      fields
+        .filter((field) => field.type === "multiselect")
+        .forEach((field) => {
+          // setNestedValue(values, field.name, []); // Reset selected values
+          // setFieldValue(field.name, []); // Update Formik field value
+        });
+    }
   };
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
@@ -315,7 +339,20 @@ const AddEdit: React.FC<AddEditProps> = ({
               })}
             </div>
             {/* Move multiselect field outside of the grid */}
-            {fields
+            <div className="flex items-center mb-4">
+                     <input
+                     type="checkbox"
+                     checked={giveAllPermissions}
+                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                     handleGiveAllPermissionsChange(e);
+
+                    setFieldValue("permissions", e.target.checked ? "all" : "");  }}
+                    className="mr-2"
+                    />
+
+        <label className="text-sm font-semibold text-deepblue">Give All Permissions</label>
+      </div>
+            {!giveAllPermissions && fields
               .filter((field) => field.type === "multiselect") // Filtering by multiselect type
               .map((field) => {
                 const fieldName = field.name;
@@ -323,6 +360,7 @@ const AddEdit: React.FC<AddEditProps> = ({
 
                 return (
                   <div key={fieldName}>
+                    
                     <label className="text-sm font-semibold text-deepblue p-b py-4">
                       {field.label}
                     </label>
