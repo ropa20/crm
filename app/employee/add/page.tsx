@@ -1,6 +1,6 @@
 "use client";
 import AddEdit from "@/app/components/addedit";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
@@ -642,4 +642,12 @@ const EmployeeAddPage = () => {
   );
 };
 
-export default EmployeeAddPage;
+const EmployeePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <EmployeeAddPage />
+    </Suspense>
+  );
+};
+
+export default EmployeePage;

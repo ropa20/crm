@@ -286,7 +286,7 @@ const EmployeeViewPage = () => {
           />
           <div className="overflow-x-auto my-5 bg-white flex flex-col justify-center py-5 shadow-lg rounded-lg">
             <strong className="text-lg m-5">Permissions :</strong>
-            <table className="table-auto border-collapse border border-gray-300 w-4/5 text-left mx-5">
+            {selectedItem?.permissions !== "all" ?<table className="table-auto border-collapse border border-gray-300 w-4/5 text-left mx-5">
               <thead>
                 <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
                   <th className="border border-gray-300 px-2 py-2">Tab</th>
@@ -332,7 +332,7 @@ const EmployeeViewPage = () => {
                     )
                   )}
               </tbody>
-            </table>
+            </table>:<div className="mx-10">All </div>}
           </div>
         </>
       ) : (
