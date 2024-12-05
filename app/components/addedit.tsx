@@ -43,6 +43,8 @@ const AddEdit: React.FC<AddEditProps> = ({
         )
       );
       setFormValues(filteredInitialData);
+      if(initialData?.permissions==="all")
+        setGiveAllPermissions(true)
     } else {
       setFormValues({});
     }
@@ -93,11 +95,15 @@ const AddEdit: React.FC<AddEditProps> = ({
       (field) =>
         field.type !== "file" &&
         field.type !== "editor" &&
-        field.type !== "multiselect"
+        field.type !== "multiselect" &&
+        field.type !== "permission"
     ),
-    ...fields.filter((field) => field.type === "editor"),
-    ...fields.filter((field) => field.type === "file"),
+      ...fields.filter((field) => field.type === "editor"),
+      ...fields.filter((field) => field.type === "file"),
+      ...fields.filter((field) => field.type === "permission"),
+      // ...fields.filter((field) => field.type === "multiselect"),
   ];
+  
   const getNestedValue = (obj: Record<string, any>, path: string) => {
     return path.split(".").reduce((acc, key) => acc && acc[key], obj);
   };
@@ -115,6 +121,7 @@ const AddEdit: React.FC<AddEditProps> = ({
     );
     nestedObj[lastKey] = value;
   };
+
   const handleGiveAllPermissionsChange = (e: any
 ) => {
     const checked = e.target.checked;
@@ -339,88 +346,78 @@ const AddEdit: React.FC<AddEditProps> = ({
               })}
             </div>
             {/* Move multiselect field outside of the grid */}
-            <div className="flex items-center mb-4">
-                     <input
-                     type="checkbox"
-                     checked={giveAllPermissions}
-                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                     handleGiveAllPermissionsChange(e);
+           { fields.filter((field) => field.type === "all").map((field) => {
+    const fieldName = field.name;
+    const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
 
-                    setFieldValue("permissions", e.target.checked ? "all" : "");  }}
-                    className="mr-2"
-                    />
-
+      return (
+        <div className="flex items-center mb-4">
+        <input
+         type="checkbox"
+         checked={giveAllPermissions}
+         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+         handleGiveAllPermissionsChange(e);
+         setFieldValue("permissions", e.target.checked ? "all" : "");
+         }}
+         className="mr-2"
+       />
         <label className="text-lg font-semibold text-deepblue">Give All Permissions</label>
       </div>
-            {!giveAllPermissions && fields
-              .filter((field) => field.type === "multiselect") // Filtering by multiselect type
-              .map((field) => {
-                const fieldName = field.name;
-                const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
+      )
+            })}
+           {/* Display multiselect fields only if giveAllPermissions is false */}
+           {!giveAllPermissions && fields
+            .filter((field) => field.type === "multiselect") // Filtering by multiselect type
+            .map((field) => {
+    const fieldName = field.name;
+    const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
 
-                return (
-                  <div key={fieldName}>
-                    
-                    <label className="text-sm font-semibold text-deepblue p-b py-4">
-                      {field.label}
-                    </label>
-                    <div className="flex flex-col md:flex-row gap-5 my-5">
-                      {field.options?.map((option) => {
-                        const isSelected = selectedValues.includes(
-                          option.value
-                        );
+    return (
+      <div key={fieldName}>
+        <label className="text-sm font-semibold text-deepblue p-b py-4">
+          {field.label}
+        </label>
+        <div className="flex flex-col md:flex-row gap-5 my-5">
+          {field.options?.map((option) => {
+            const isSelected = selectedValues.includes(option.value);
 
-                        return (
-                          <div key={option.value} className="flex items-center">
-                            <input
-                              type="checkbox"
-                              name={fieldName}
-                              value={option.value}
-                              className="mr-1"
-                              onChange={(
-                                e: React.ChangeEvent<HTMLInputElement>
-                              ) => {
-                                const updatedSelectedValues = new Set<string>(
-                                  //@ts-ignore
-                                  selectedValues
-                                ); // Create a Set to avoid duplicates
-                                if (e.target.checked) {
-                                  updatedSelectedValues.add(option.value); // Add the selected value
-                                } else {
-                                  updatedSelectedValues.delete(option.value); // Remove the unselected value
-                                }
+            return (
+              <div key={option.value} className="flex items-center">
+                <input
+                  type="checkbox"
+                  name={fieldName}
+                  value={option.value}
+                  className="mr-1"
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    //@ts-ignore
+                    const updatedSelectedValues = new Set<string>(selectedValues); // Create a Set to avoid duplicates
+                    if (e.target.checked) {
+                      updatedSelectedValues.add(option.value); // Add the selected value
+                    } else {
+                      updatedSelectedValues.delete(option.value); // Remove the unselected value
+                    }
 
-                                // Update Formik values (ensure it's set to the correct nested field)
-                                setNestedValue(
-                                  values,
-                                  fieldName,
-                                  Array.from(updatedSelectedValues)
-                                ); // Set the nested value
-                                setFieldValue(
-                                  fieldName,
-                                  Array.from(updatedSelectedValues)
-                                ); // Update Formik field value
-                              }}
-                              checked={isSelected} // Ensure the checkbox is checked based on selected values
-                            />
-                            <label
-                              htmlFor={option.value}
-                              className="text-sm text-gray-700"
-                            >
-                              {option.label}
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <ErrorMessage
-                      name={fieldName}
-                      component="div"
-                      className="text-red-500 text-xs mt-1"
-                    />
-                  </div>
-                );
-              })}
+                    // Update Formik values (ensure it's set to the correct nested field)
+                    setNestedValue(values, fieldName, Array.from(updatedSelectedValues)); // Set the nested value
+                    setFieldValue(fieldName, Array.from(updatedSelectedValues)); // Update Formik field value
+                  }}
+                  checked={isSelected} // Ensure the checkbox is checked based on selected values
+                />
+                <label htmlFor={option.value} className="text-sm text-gray-700">
+                  {option.label}
+                </label>
+              </div>
+            );
+          })}
+        </div>
+        <ErrorMessage
+          name={fieldName}
+          component="div"
+          className="text-red-500 text-xs mt-1"
+        />
+      </div>
+    );
+           })}
             <button
               type="submit"
               className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"

@@ -133,16 +133,20 @@ const EmployeeAddPage = () => {
       placeholder: "Last Working Date",
       required: false,
     },
-
+    // {
+    //   label: "Role",
+    //   name: "basicField.role",
+    //   type: "select",
+    //   options: [
+    //     { value: "ADMIN", label: "admin" },
+    //     { value: "EMPLOYEE", label: "employee" },
+    //   ],
+    //   required: true,
+    // },
     {
-      label: "Role",
-      name: "basicField.role",
-      type: "select",
-      options: [
-        { value: "ADMIN", label: "admin" },
-        { value: "EMPLOYEE", label: "employee" },
-      ],
-      required: true,
+      label: "Give all permissions",
+      name: "all",
+      type: "permission",
     },
     {
       label: "Dashboard",
@@ -458,17 +462,26 @@ const EmployeeAddPage = () => {
       
     };
     fetchContactData();
-  }, [id, reset]);
+  }, [id, activeAccordion, reset]);
 
   // API call for personal details using POST
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      const response = await fetch("/api/employees", {
-        method: id ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+      if (id) {
+        delete data._id;
+      }
+      const payload = data;
+      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const url = initialData
+        ? `/api/employees?id=${id}`
+        : "/api/employees";
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
       });
-
       if (response.ok) {
         const result = await response.json();
         console.log("Employee created:", result);
@@ -486,10 +499,13 @@ const EmployeeAddPage = () => {
 
   // API call for bank details using PUT
   const handleBankFormSubmit = async (data: { [key: string]: any }) => {
-    data.id = employeeId;
+    delete data._id
     try {
-      const response = await fetch("/api/employees", {
-        method: employeeId ? "PUT" : "POST",
+      const url = id
+      ? `/api/employees?id=${id}`
+      : `/api/employees?id=${employeeId}`;
+      const response = await fetch(url, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -507,10 +523,13 @@ const EmployeeAddPage = () => {
 
   // API call for document details using PUT
   const handleDocFormSubmit = async (data: { [key: string]: any }) => {
-    data.id = employeeId;
+    delete data._id
     try {
-      const response = await fetch("/api/employees", {
-        method: employeeId ? "PUT" : "POST",
+      const url = id
+      ? `/api/employees?id=${id}`
+      : `/api/employees?id=${employeeId}`;
+      const response = await fetch(url, {
+        method:  "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -528,10 +547,13 @@ const EmployeeAddPage = () => {
 
   // API call for company document details using PUT
   const handleCompDocFormSubmit = async (data: { [key: string]: any }) => {
-    data.id = employeeId;
+    delete data._id
     try {
-      const response = await fetch("/api/employees", {
-        method: employeeId ? "PUT" : "POST",
+      const url = id
+      ? `/api/employees?id=${id}`
+      : `/api/employees?id=${employeeId}`;
+      const response = await fetch(url, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
