@@ -9,7 +9,10 @@ const ClientEditPageContent = () => {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
+  const [employeeData, setEmployeeData] = useState<any[]>([]);
   const clientFields = [
     {
       label: "Name",
@@ -86,7 +89,9 @@ const ClientEditPageContent = () => {
     {
       label: "Relationship Manager",
       name: "studentReg.rm",
-      type: "text",
+      type: "select",
+      options: employeeData,
+      required: true,
     },
     {
       label: "Europass Package",
@@ -447,7 +452,31 @@ const ClientEditPageContent = () => {
     };
     fetchClientData();
   }, []);
+  const fetchEmployees = async () => {
+    setLoading(true);
+    setError(null);
 
+    try {
+      const response = await axios.get("/api/employees");
+
+      // Transform data into label and value format
+      const transformedData = response.data.map((item: any) => ({
+        value: item?.basicField.email,
+        label: item?.basicField.email,
+      }));
+
+      setEmployeeData(transformedData);
+      console.log(transformedData);
+    } catch (err) {
+      setError("Failed to load contacts.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
