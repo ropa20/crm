@@ -148,7 +148,7 @@ const Sidebar = () => {
         <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
           <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white border-opacity-75"></div>
           <p className="text-white text-lg mt-4 absolute top-2/3">
-            Loading...Check your internet connectivity!
+            Loading...Wait a while!
           </p>
         </div>
       )}
