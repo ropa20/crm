@@ -62,7 +62,7 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
       );
       handleEmployee(
         selectedEmployee._id,
-        selectedEmployee.basicField.name,
+        selectedEmployee.basicField?.name,
         selectedPermissions
       );
       onClose();
@@ -81,7 +81,7 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
       <div className="bg-gradient-to-r from-green-900 to-parrotgreen rounded-lg p-6 w-full max-w-lg shadow-lg">
         <h2 className="text-lg text-center mb-4 text-white">
           {isPermissionsStep
-            ? `Assign Permissions to ${selectedEmployee?.basicField.name}`
+            ? `Assign Permissions to ${selectedEmployee?.basicField?.name}`
             : "Select an Employee"}
         </h2>
 
@@ -127,7 +127,7 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
         ) : (
           <div>
             <div className="max-h-80 overflow-y-auto border rounded-lg p-4 bg-white">
-              {employees.map((employee) => (
+              {employees?.map((employee) => (
                 <button
                   key={employee._id}
                   className={`w-full text-left py-2 px-4 rounded-lg text-gray-700 font-medium focus:outline-none transition-all duration-200 ${
@@ -137,7 +137,7 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
                   }`}
                   onClick={() => handleEmployeeSelection(employee)}
                 >
-                  {employee.basicField.name} - {employee.basicField.email}
+                  {employee?.basicField?.name} - {employee?.basicField?.email}
                 </button>
               ))}
             </div>
