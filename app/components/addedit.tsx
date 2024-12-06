@@ -64,11 +64,11 @@ const AddEdit: React.FC<AddEditProps> = ({
   ) => {
     setLoading(true); // Activate loading state
     // Check if the field is 'profilePic' and if the file size is greater than 30KB
-    if (fieldName === "basicField.profilePic" && file.size > 30 * 1024) {
-      // 30KB in bytes
-      alert("File size exceeds 30KB. Please select a smaller image.");
-      return;
-    }
+    // if (fieldName === "basicField.profilePic" && file.size > 30 * 1024) {
+    //   // 30KB in bytes
+    //   alert("File size exceeds 30KB. Please select a smaller image.");
+    //   return;
+    // }
     try {
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
