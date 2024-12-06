@@ -116,6 +116,8 @@ const EmployeePage = () => {
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
+      {console.log(checkButtonVisibility(permissions, "employee", "delete"), permissions)
+      }
     </>
   );
 
@@ -152,7 +154,7 @@ const EmployeePage = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex space-x-4 md:mt-20 mt-10 px-4 md:gap-5">
+        <div className="flex space-x-4 mt-10 px-4 md:gap-5">
           {options.map((location) => (
             <div
               key={location.value}

@@ -6,6 +6,7 @@ export type PermissionsContextType = {
   role: string; // Add role property here
   loading: boolean;
   error: string | null;
+  resetPermissions: () => void; // Add reset function type here
 };
 
 const PermissionsContext = createContext<PermissionsContextType>({
@@ -13,6 +14,7 @@ const PermissionsContext = createContext<PermissionsContextType>({
   role: "",
   loading: true,
   error: null,
+  resetPermissions: () => {}, // Default empty function for reset
 });
 
 export const PermissionsProvider = ({
@@ -20,9 +22,7 @@ export const PermissionsProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const [permissions, setPermissions] = useState<
-    PermissionsContextType["permissions"]
-  >({});
+  const [permissions, setPermissions] = useState<PermissionsContextType["permissions"]>({});
   const [role, setRole] = useState<string>(""); // Track the role
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +72,24 @@ export const PermissionsProvider = ({
     fetchPermissions();
   }, []);
 
+  // Reset function to clear all permissions-related state
+  const resetPermissions = () => {
+    setPermissions({});
+    setRole("");
+    setLoading(true);
+    setError(null);
+  };
+
   return (
-    <PermissionsContext.Provider value={{ permissions, role, loading, error }}>
+    <PermissionsContext.Provider
+      value={{
+        permissions,
+        role,
+        loading,
+        error,
+        resetPermissions, // Provide reset function in context
+      }}
+    >
       {children}
     </PermissionsContext.Provider>
   );

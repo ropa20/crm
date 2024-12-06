@@ -23,6 +23,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { usePermissions } from "../contexts/permissionContext";
 
 const Sidebar = () => {
   const [permissions, setPermissions] = useState<any>({});
@@ -30,6 +31,7 @@ const Sidebar = () => {
   const [role, setRole] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
+  const { resetPermissions } = usePermissions();
 
   const adminNavigations = [
     { icon: faUser, label: "Profile", link: "/profile", permission: "profile" },
@@ -140,6 +142,8 @@ const Sidebar = () => {
     localStorage.removeItem("email");
     localStorage.removeItem("role");
     router.push("/");
+    // Reset permissions context
+    resetPermissions();
   };
 
   return (
@@ -223,7 +227,7 @@ const Sidebar = () => {
             <span className="text-lg font-semibold hidden md:block">
               Logout
             </span>
-            <FontAwesomeIcon icon={faSignOut} className="text-xl" />
+            <FontAwesomeIcon icon={faSignOut} className="text-m" />
           </div>
           {/* Label Section */}
         </div>

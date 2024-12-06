@@ -135,11 +135,6 @@ const Table: React.FC<TableProps> = ({
         return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }
   };
-  console.log(
-    getNestedValue(data[0], "employeeId", "employee") === "-"
-      ? "UPDATE"
-      : getNestedValue(data[0], "employeeId", "employee")
-  );
   const handleDownload = async (url: string, label: string) => {
     try {
       const response = await fetch(url);
@@ -238,7 +233,7 @@ const Table: React.FC<TableProps> = ({
                       if (col.type === "employee" && onEmployeeSelect) {
                         return (
                           <button
-                            className="px-2 py-1 bg-deepblue rounded-md text-white text-[12px]"
+                            className="px-2 py-1 bg-gradient-to-r from-green-500 to-green-700 rounded-md text-white text-[12px]"
                             onClick={() => onEmployeeSelect(item)}
                           >
                             {value.length > 2 ? value : "Assign"}
@@ -310,7 +305,7 @@ const Table: React.FC<TableProps> = ({
                   })}
 
                   {actions && (
-                    <td className="w-full py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base items-center">
+                    <td className="w-full py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base">
                       {actions(item)}
                     </td>
                   )}

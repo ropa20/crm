@@ -61,8 +61,6 @@ const Profile = () => {
   if (error) {
     return <div>{error}</div>;
   }
-  console.log(userDetails);
-
   // Render the profile details once they are fetched successfully
   return (
     <div className="container">
@@ -78,7 +76,6 @@ const Profile = () => {
               {userDetails?.basicField?.name || userDetails?.email}
             </h2>
             <p className="text-gray-600 md:text-lg text-[12px]">
-              {" "}
               {userDetails?.basicField?.role || "ADMIN"}
             </p>
           </div>
