@@ -69,14 +69,17 @@ const ClientAddPage = () => {
     {
       label: "Country",
       name: "studentReg.country",
-      type: "select",
+      type: "country",
       options: [
-        { value: "INDIA", label: "India" },
-        { value: "OTHERS", label: "Others" },
+        { value: "INDIA", label: "INDIA" },
       ],
       required: true,
     },
-    { label: "State", name: "studentReg.state", type: "text", required: true },
+    { label: "State", 
+      name: "studentReg.state", 
+      type: "state",
+      options:stateData, 
+      required: true },
     {
       label: "District",
       name: "studentReg.district",
@@ -547,18 +550,17 @@ const ClientAddPage = () => {
     setError(null);
     try {
       const response = await axios.get("/api/employees");
-      const res= await axios.get("http://api.geonames.org/childrenJSON?geonameId=1269750&username=demo")
+      const res= await axios.get("/api/states")
       // Transform data into label and value format
       const transformedData = response.data.map((item: any) => ({
         value: item?.basicField.email,
         label: item?.basicField.email,
       }));
-      const transformedData2 = res.data.map((item: any) => ({
-        value: item?.basicField.email,
-        label: item?.basicField.email,
-      }));
+    
       setEmployeeData(transformedData);
-      setStateData(transformedData2)
+      setStateData(res?.data)
+      console.log(res?.data);
+      
       console.log(transformedData);
     } catch (err) {
       setError("Failed to load.");
