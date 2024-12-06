@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import AddEditClient from "@/app/components/addeditClient";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -9,12 +9,16 @@ import axios from "axios";
 
 const ClientAddPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
   const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
   const [clientId, setClientId] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-
+  const [initialData, setInitialData] = useState(null);
   const [employeeData, setEmployeeData] = useState<any[]>([]);
+  const [stateData, setStateData] = useState<any[]>([]);
+
   const studentReg = [
     {
       label: "Name",
@@ -63,15 +67,19 @@ const ClientAddPage = () => {
       ],
     },
     {
-      label: "District",
-      name: "studentReg.district",
-      type: "text",
+      label: "Country",
+      name: "studentReg.country",
+      type: "select",
+      options: [
+        { value: "INDIA", label: "India" },
+        { value: "OTHERS", label: "Others" },
+      ],
       required: true,
     },
     { label: "State", name: "studentReg.state", type: "text", required: true },
     {
-      label: "Country",
-      name: "studentReg.country",
+      label: "District",
+      name: "studentReg.district",
       type: "text",
       required: true,
     },
@@ -537,20 +545,23 @@ const ClientAddPage = () => {
   const fetchEmployees = async () => {
     setLoading(true);
     setError(null);
-
     try {
       const response = await axios.get("/api/employees");
-
+      const res= await axios.get("http://api.geonames.org/childrenJSON?geonameId=1269750&username=demo")
       // Transform data into label and value format
       const transformedData = response.data.map((item: any) => ({
         value: item?.basicField.email,
         label: item?.basicField.email,
       }));
-
+      const transformedData2 = res.data.map((item: any) => ({
+        value: item?.basicField.email,
+        label: item?.basicField.email,
+      }));
       setEmployeeData(transformedData);
+      setStateData(transformedData2)
       console.log(transformedData);
     } catch (err) {
-      setError("Failed to load contacts.");
+      setError("Failed to load.");
     } finally {
       setLoading(false);
     }
@@ -568,17 +579,25 @@ const ClientAddPage = () => {
   } = useForm({
     resolver: yupResolver(contacts), // Use the Yup schema
   });
+
   // API call for personal details using PUT
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
-    console.log("student");
-
     try {
-      const response = await fetch("/api/client", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+     if (id) {
+        delete data._id;
+      }
+      const payload = data;
+      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const url = initialData
+        ? `/api/client?id=${id}`
+        : "/api/client";
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
       });
-
       if (response.ok) {
         const result = await response.json();
         console.log("Client created:", result);
@@ -596,9 +615,12 @@ const ClientAddPage = () => {
 
   // API call for bank details using PUT
   const handleAcademicFormSubmit = async (data: { [key: string]: any }) => {
-    data.id = clientId;
+    delete data._id
     try {
-      const response = await fetch("/api/client", {
+      const url = id
+      ? `/api/client?id=${id}`
+      : `/api/client?id=${clientId}`;
+      const response = await fetch(url, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -616,9 +638,12 @@ const ClientAddPage = () => {
 
   // API call for document details using PUT
   const handleDocFormSubmit = async (data: { [key: string]: any }) => {
-    data.id = clientId;
+    delete data._id
     try {
-      const response = await fetch("/api/client", {
+      const url = id
+      ? `/api/client?id=${id}`
+      : `/api/client?id=${clientId}`;
+      const response = await fetch(url, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -637,6 +662,17 @@ const ClientAddPage = () => {
   const toggleAccordion = (index: number) => {
     setActiveAccordion(activeAccordion === index ? null : index);
   };
+
+  useEffect(() => {
+    const fetchClientData = async () => {
+      if (id) {
+        const response = await axios.get(`/api/client?id=${id}`);
+        setInitialData(response?.data)
+        reset(response.data); // Reset form with initial data
+      }
+    };
+    fetchClientData();
+  }, [id, activeAccordion, reset]);
 
   return (
     <div className="container">
@@ -661,7 +697,7 @@ const ClientAddPage = () => {
             <AddEditClient
               fields={studentReg}
               onSubmit={handleBasicFormSubmit}
-              initialData={null}
+              initialData={initialData}
             />
           </div>
         )}
@@ -681,7 +717,7 @@ const ClientAddPage = () => {
             <AddEditClient
               fields={academicFields}
               onSubmit={handleAcademicFormSubmit}
-              initialData={null}
+              initialData={initialData}
             />
           </div>
         )}
@@ -701,7 +737,7 @@ const ClientAddPage = () => {
             <AddEditClient
               fields={docFields}
               onSubmit={handleDocFormSubmit}
-              initialData={null}
+              initialData={initialData}
             />
           </div>
         )}

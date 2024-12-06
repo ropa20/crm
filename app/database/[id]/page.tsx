@@ -319,7 +319,7 @@ const DatabasePage = () => {
     }
   };
   const handleDownload = async () => {
-    const url = "https://example.com/path/to/file"; // Static URL
+    const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label
 
     try {
