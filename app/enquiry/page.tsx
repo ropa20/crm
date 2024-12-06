@@ -131,15 +131,13 @@ const EnquiryPage = () => {
 
   const renderActions = (item: any) => (
     <>
-      {checkButtonVisibility(permissions, "enquiry", "edit") && (
-        <button className="h-5 w-5" onClick={() => handleView(item)}>
-          <FontAwesomeIcon icon={faEye} />
-        </button>
-      )}
-      {checkButtonVisibility(permissions, "enquiry", "delete") && (
+       {checkButtonVisibility(permissions, "enquiry", "delete") && (
         <button
           className="h-4 w-4 text-bloodred"
-          onClick={() => openDeleteModal(item)}
+          onClick={(e) => {
+            e.stopPropagation(); 
+            openDeleteModal(item);
+          }}
         >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
@@ -199,7 +197,7 @@ const EnquiryPage = () => {
             columns={columns}
             actions={renderActions}
             onStatusChangeClick={openStatusModal}
-            // handleView={handleView}
+             handleView={handleView}
           />
         </div>
         <DeleteModal
