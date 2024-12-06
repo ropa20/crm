@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AddEditClient from "@/app/components/addeditClient";
 import { useForm } from "react-hook-form";
@@ -746,4 +746,13 @@ const ClientAddPage = () => {
   );
 };
 
-export default ClientAddPage;
+
+const ClientPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ClientAddPage />
+    </Suspense>
+  );
+};
+
+export default ClientPage;
