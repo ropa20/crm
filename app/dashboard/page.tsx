@@ -56,8 +56,11 @@ const Dashboard = () => {
     { header: "Mobile", accessor: "phoneNumber", type: "text" },
     // { header: "Email", accessor: "email", type: "text" },
     { header: "State", accessor: "state", type: "text" },
-    { header: "Date", accessor: "date", type: "text" },
-    { header: "Time", accessor: "time", type: "text" },
+    {
+      header: "Called at",
+      accessor: "calledAt",
+      type: "dateTime",
+    },
     { header: "Status", accessor: "status", type: "status" },
     { header: "Looking for", accessor: "course", type: "course" },
     { header: "Remark", accessor: "remark", type: "remark" },
