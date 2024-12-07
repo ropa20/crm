@@ -274,37 +274,65 @@ const DatabasePage = () => {
     </>
   );
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Check if the file is a CSV or Excel file
-      if (file.name.endsWith(".csv")) {
-        Papa.parse(file, {
-          header: true,
-          complete: (results: any) => {
-            const importedData = results.data;
-            importContacts(importedData);
-          },
-          error: (error: any) => {
-            console.error("Error parsing CSV file:", error);
-          },
+const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (file) {
+    // Check if the file is a CSV or Excel file
+    if (file.name.endsWith(".csv")) {
+      Papa.parse(file, {
+        header: true,
+        complete: (results: any) => {
+          const importedData = results.data.map((row: any) => {
+            // Get the headers from the CSV file (from the first row)
+            const headers = results.meta.fields;
+            const rowWithEmptyValues: any = {};
+
+            // For each header, ensure the value is set, even if missing
+            headers.forEach((header: string) => {
+              rowWithEmptyValues[header] = row[header] || ""; // Replace missing data with ""
+            });
+
+            return rowWithEmptyValues;
+          });
+
+          importContacts(importedData);
+        },
+        error: (error: any) => {
+          console.error("Error parsing CSV file:", error);
+        },
+      });
+    } else if (file.name.endsWith(".xlsx")) {
+      const reader = new FileReader();
+      reader.onload = (event: any) => {
+        const data = event.target.result;
+        const workbook = XLSX.read(data, { type: "binary" });
+
+        // Assuming you want to parse the first sheet
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 }); // Load as array of arrays
+
+        // Get headers (first row of the Excel sheet)
+        const headers:any = sheetData[0];
+        //@ts-ignore
+        const processedData = sheetData.slice(1).map((row: any[]) => {
+          const rowWithEmptyValues: any = {};
+
+          headers.forEach((header:any, index:any) => {
+            // Map the value from the row to the header, if the value is missing, set it to ""
+            rowWithEmptyValues[header] = row[index] !== undefined ? row[index] : "";
+          });
+
+          return rowWithEmptyValues;
         });
-      } else if (file.name.endsWith(".xlsx")) {
-        const reader = new FileReader();
-        reader.onload = (event: any) => {
-          const data = event.target.result;
-          const workbook = XLSX.read(data, { type: "binary" });
 
-          // Assuming you want to parse the first sheet
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const sheetData = XLSX.utils.sheet_to_json(sheet);
-
-          importContacts(sheetData);
-        };
-        reader.readAsBinaryString(file);
-      }
+        importContacts(processedData);
+      };
+      reader.readAsBinaryString(file);
     }
-  };
+  }
+};
+
+  
 
   const importContacts = async (data: any[]) => {
     try {
@@ -314,7 +342,7 @@ const DatabasePage = () => {
     } catch (error) {
       console.error("Error importing contacts:", error);
       alert(
-        "Missing required headers: name, email, phoneNumber, state, date, time"
+        "Missing required headers: name, email, phoneNumber, state"
       );
     }
   };
