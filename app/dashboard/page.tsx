@@ -44,7 +44,7 @@ const Dashboard = () => {
   const [todayFollow, setTodayFollow] = useState<number>(0);
   const [totalInterested, setTotalInterested] = useState<number>(0);
   const [summary, setSummary] = useState<any | null>(null);
-
+  const [loadingClients, setLoadingClients] = useState(false);
   const columns2 = [
     { header: "Name", accessor: "name", type: "text" },
     { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -110,35 +110,36 @@ const Dashboard = () => {
 
   const handleButtonClick = async (status: string, today?: string) => {
     setIsModalOpen(true);
-    setLoading(true);
+    setLoadingClients(true);
     setError(null);
-
+  
     try {
       const response = await axios.get(
         `/api/database/student-database?status=${status}`
+       
       );
       let data = response.data;
-
-      // If `today` is present, filter data by `statusUpdatedAt` for today's date
+  
       if (today) {
-        const todayDate = new Date().toISOString().split("T")[0]; // Get today's date in YYYY-MM-DD format
+        const todayDate = new Date().toISOString().split("T")[0];
         data = data.filter((item: any) => {
-          if (!item.statusUpdatedAt) return false; // Check if `statusUpdatedAt` exists
+          if (!item.statusUpdatedAt) return false;
           const statusDate = new Date(item.statusUpdatedAt)
             .toISOString()
             .split("T")[0];
           return statusDate === todayDate;
         });
       }
-
+  
       setFilteredClients(data);
     } catch (err) {
       console.error(err);
       setError("Failed to load data. Please try again.");
     } finally {
-      setLoading(false);
+      setLoadingClients(false);
     }
   };
+  
   useEffect(() => {
     const fetchSummary = async () => {
       setLoading(true);
@@ -408,36 +409,47 @@ const Dashboard = () => {
         </div> */}
         {/* Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-deepblue">
-                  Clients Table
-                </h2>
-                <button
-                  onClick={closeModal}
-                  className="text-bloodred hover:text-red-700 transition"
-                >
-                  Close
-                </button>
-              </div>
-              <div className="overflow-x-auto">
-                <Table
-                  data={filteredClients}
-                  //@ts-ignore
-                  columns={columns}
-                  actions={renderActions}
-                  handleView={handleView}
-                />
-              </div>
-              <DeleteModal
-                show={showModal}
-                onClose={() => setShowModal(false)}
-                onDelete={handleDelete}
-              />
-            </div>
-          </div>
-        )}
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-deepblue">Clients Table</h2>
+        <button
+          onClick={closeModal}
+          className="text-bloodred hover:text-red-700 transition"
+        >
+          Close
+        </button>
+      </div>
+
+      {loadingClients ? (
+       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+       <div className="bg-white p-6 rounded-lg shadow-lg flex flex-col items-center">
+         <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-blue-600"></div>
+         <p className="mt-4 text-blue-800 text-lg font-semibold">Loading, please wait...</p>
+       </div>
+     </div>
+      
+      ) : (
+        <div className="overflow-x-auto">
+          <Table
+            data={filteredClients}
+            //@ts-ignore
+            columns={columns}
+            actions={renderActions}
+            handleView={handleView}
+          />
+        </div>
+      )}
+
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      />
+    </div>
+  </div>
+)}
+
       </div>
       <ECommerce />
       <div className="container bg-deepblue w-1/2 h-full rounded-lg">

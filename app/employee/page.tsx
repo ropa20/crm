@@ -10,10 +10,12 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
+import { access } from "fs";
 
 const columns = [
   { header: "Name", accessor: "basicField.name" },
   { header: "Role", accessor: "basicField.jobRole" },
+  {header:"status", accessor:"basicField.status"},
   { header: "Mobile", accessor: "basicField.phoneNumber" },
   { header: "Email", accessor: "basicField.email" },
   { header: "Gender", accessor: "basicField.gender" },

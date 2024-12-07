@@ -173,11 +173,11 @@ const employeeFields = [
     value: "docField.otherDoc",
     type: "file",
   },
-  {
+/*   {
     label: "Europass Email address",
     value: "companyField.email",
     type: "text",
-  },
+  }, */
   {
     label: "Europass Contract",
     value: "companyField.contract",

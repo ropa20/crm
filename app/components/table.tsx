@@ -433,9 +433,9 @@ const Table: React.FC<TableProps> = ({
           )}
         </>
       ) : (
-        <div className="rounded-lg shadow-lg">
-          <img src="/nodata.jpg" className="w-screen md:h-auto" h-auto />
-        </div>
+        <div className="rounded-lg shadow-lg max-w-xl mx-auto">
+        <img src="/nodata.jpg" className="w-full h-92 object-contain" alt="No Data" />
+      </div>
       )}
     </div>
   );

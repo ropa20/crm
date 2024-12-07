@@ -376,12 +376,12 @@ const EmployeeEditPageContent = () => {
       type: "file",
       required: true,
     },
-    {
+/*     {
       label: "Europass Email address",
       name: "companyField.email",
       type: "text",
       required: true,
-    },
+    }, */
     {
       label: "Europass Contract",
       name: "companyField.contract",
