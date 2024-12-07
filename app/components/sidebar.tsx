@@ -34,61 +34,80 @@ const Sidebar = () => {
   const { resetPermissions } = usePermissions();
 
   const adminNavigations = [
-    { icon: faUser, label: "Profile", link: "/profile", permission: "profile" },
-    {
-      icon: faTv,
-      label: "Dashboard",
-      link: "/dashboard",
-      permission: "dashboard",
-    },
-    {
-      icon: faPeopleGroup,
-      label: "Employees",
-      link: "/employee",
-      permission: "employee",
-    },
-    { icon: faStore, label: "Clients", link: "/client", permission: "client" },
-    {
-      icon: faDatabase,
-      label: "Database Management",
-      link: "/database",
-      permission: "database",
-    },
-    {
-      icon: faTable,
-      label: "My Database",
-      link: "/mydatabase",
-      permission: "mydatabase",
-    },
-    {
-      icon: faBook,
-      label: "Counselling",
-      link: "/counselling",
-      permission: "counselling",
-    },
-    {
-      icon: faPhone,
-      label: "Enquiry",
-      link: "/enquiry",
-      permission: "enquiry",
-    },
-    {
-      icon: faFile,
-      label: "Document Format",
-      link: "/format",
-      permission: "format",
-    },
-    {
-      icon: faFaceLaughBeam,
-      label: "Offers",
-      link: "/offer",
-      permission: "offer",
-    },
-    { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job" },
-    { icon: faSync, label: "Forex", link: "/forex", permission: "forex" },
-    { icon: faBank, label: "Loan", link: "/loan", permission: "loan" },
-    { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid" },
-    { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog" },
+    { icon: faUser, 
+      label: "Profile", 
+      link: "/profile", 
+      permission: "profile" },
+
+    { icon: faTv, 
+      label: "Dashboard", 
+      link: "/dashboard", 
+      permission: "dashboard" },
+
+    { icon: faPeopleGroup, 
+      label: "Employees", 
+      link: "/employee", 
+      permission: "employee" },
+
+    { icon: faStore, 
+      label: "Clients", 
+      link: "/client", 
+      permission: "client" },
+
+    { icon: faDatabase, 
+      label: "Database Management", 
+      link: "/database", 
+      permission: "database" },
+
+    { icon: faTable, 
+      label: "My Database", 
+      link: "/mydatabase", 
+      permission: "mydatabase" },
+
+    { icon: faBook, 
+      label: "Counselling", 
+      link: "/counselling", 
+      permission: "counselling" },
+
+    { icon: faPhone, 
+      label: "Enquiry", 
+      link: "/enquiry", 
+      permission: "enquiry" },
+
+    { icon: faFile, 
+      label: "Document Format", 
+      link: "/format", 
+      permission: "format" },
+
+    { icon: faFaceLaughBeam, 
+      label: "Offers", 
+      link: "/offer", 
+      permission: "offer" },
+
+    { icon: faSuitcase, 
+      label: "Jobs", 
+      link: "/job", 
+      permission: "job" },
+
+    { icon: faSync, 
+      label: "Forex", 
+      link: "/forex", 
+      permission: "forex" },
+
+    { icon: faBank, 
+      label: "Loan", 
+      link: "/loan", 
+      permission: "loan" },
+
+    { icon: faMoneyBill, 
+      label: "Paid", 
+      link: "/paid", 
+      permission: "paid" },
+
+    { icon: faBlog, 
+      label: "Blogs", 
+      link: "/blog", 
+      permission: "blog" },
   ];
 
   useEffect(() => {
@@ -106,31 +125,21 @@ const Sidebar = () => {
       try {
         if (email && role === "EMPLOYEE") {
           const response = await axios.get(`/api/employees?email=${email}`, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+            headers: { Authorization: `Bearer ${token}` },
           });
           const userPermissions = response.data?.permissions || {};
           setPermissions(userPermissions);
         } else if (email && role === "ADMIN") {
-          const response = await axios.get(
-            `/api/auth/admin/login?email=${email}`,
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            }
-          );
+          const response = await axios.get(`/api/auth/admin/login?email=${email}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           const userPermissions = response?.data?.admin?.permissions || {};
           setPermissions(userPermissions);
         }
-
         setLoading(false);
       } catch (error) {
         console.error("Error fetching employee details:", error);
         router.push("/");
-      } finally {
-        setLoading(false); // Deactivate loading state
       }
     };
 
@@ -152,86 +161,74 @@ const Sidebar = () => {
         <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
           <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white border-opacity-75"></div>
           <p className="text-white text-lg mt-4 absolute top-2/3">
-            Loading...Wait a while!
+            Loading... Wait a while!
           </p>
         </div>
       )}
-      <div className="flex justify-center cursor-pointer pb-1 hidden md:block bg-white">
-        <img
-          src={"/europass.logo.png"}
-          className="app_logo_image my-4 h-1/2 mx-2"
-          alt="app_logo"
-        />
-      </div>
-      <div className="flex justify-center cursor-pointer pb-1 md:hidden bg-white">
-        <img
-          src={"/logo.png"}
-          className="app_logo_image my-4 mx-2 w-3/4"
-          alt="app_logo"
-        />
-      </div>
-      <div className="flex-grow bg-white md:px-2 px-1">
-        {adminNavigations.map((nav) => {
-          const hasPermission =
-            nav.permission === "profile" || // Always allow Profile
-            permissions[nav.permission]?.includes("view") || // Check "view" permission
-            permissions === "all"; // If "all" is granted
+      {!loading && (
+        <>
+          <div className="flex-grow bg-white md:px-2 px-1">
+            {adminNavigations.map((nav) => {
+              const hasPermission =
+                nav.permission === "profile" ||// Always allow Profile
+                permissions[nav.permission]?.includes("view") ||// Check "view" permission
+                permissions === "all";// If "all" is granted
 
-          const isEmployeeAndMyDatabase =
-            nav.label === "My Database" && role === "EMPLOYEE";
+              const isEmployeeAndMyDatabase =
+                nav.label === "My Database" && role === "EMPLOYEE";
 
-          // Ensure "My Database" is only visible to employees
-          if (
-            (!hasPermission && !isEmployeeAndMyDatabase) ||
-            (nav.label === "My Database" && role !== "EMPLOYEE")
-          ) {
-            return null;
-          }
+              if (
+                (!hasPermission && !isEmployeeAndMyDatabase) ||
+                (nav.label === "My Database" && role !== "EMPLOYEE")
+              ) {
+                return null;
+              }
 
-          return (
-            <div
-              key={nav.label}
-              className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
-                pathname.includes(nav.link)
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
-              }`}
-            >
-              <Link
-                href={nav.link}
-                className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
-              >
-                <div className="md:pr-5 flex">
-                  <FontAwesomeIcon
-                    icon={nav.icon}
-                    className="md:text-xl text-m"
-                  />
+              return (
+                <div
+                  key={nav.label}
+                  className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
+                    pathname.includes(nav.link)
+                      ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                      : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
+                  }`}
+                >
+                  <Link
+                    href={nav.link}
+                    className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
+                  >
+                    <div className="md:pr-5 flex">
+                      <FontAwesomeIcon
+                        icon={nav.icon}
+                        className="md:text-xl text-m"
+                      />
+                    </div>
+                    <div className="text-m font-semibold hidden md:block">
+                      {nav.label}
+                    </div>
+                  </Link>
                 </div>
-                <div className="text-m font-semibold hidden md:block">
-                  {nav.label}
-                </div>
-              </Link>
-            </div>
-          );
-        })}
-      </div>
-      <div className="border border-1-gray"></div>
-      <div
-        onClick={handleLogout} // Trigger the logout function when clicked
-        className="my-1 rounded-lg cursor-pointer text-gray-600 hover:text-white mt-auto bg-white"
-      >
-        {/* Wrapper for the button content */}
-        <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
-          {/* Icon Section */}
-          <div className="flex w-full gap-2 justify-center items-center">
-            <span className="text-lg font-semibold hidden md:block">
-              Logout
-            </span>
-            <FontAwesomeIcon icon={faSignOut} className="text-m" />
+              );
+            })}
           </div>
-          {/* Label Section */}
-        </div>
-      </div>
+          <div
+            onClick={handleLogout}
+            className="my-1 rounded-lg cursor-pointer text-gray-600 hover:text-white mt-auto bg-white"
+          >
+            <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
+              <div className="flex w-full gap-2 justify-center items-center">
+                <span className="text-lg font-semibold hidden md:block">
+                  Logout
+                </span>
+                <FontAwesomeIcon
+                  icon={faSignOut}
+                  className="text-base md:text-lg"
+                />
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

@@ -391,12 +391,7 @@ const EmployeeAddPage = () => {
     },
   ];
   const companyFields = [
-    {
-      label: "Email address",
-      name: "companyField.email",
-      type: "text",
-      required: true,
-    },
+   
     {
       label: "Company Contract",
       name: "companyField.contract",

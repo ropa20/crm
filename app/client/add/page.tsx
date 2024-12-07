@@ -628,10 +628,10 @@ const ClientAddPage = () => {
         body: JSON.stringify(data),
       });
       if (response.ok) {
-        alert("Bank form updated successfully");
+        alert("Academic details updated successfully");
         setActiveAccordion(null);
       } else {
-        console.log("Failed to update bank form");
+        console.log("Failed to update Academic details");
       }
     } catch (error) {
       console.error("Error updating bank form:", error);
