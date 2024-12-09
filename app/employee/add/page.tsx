@@ -41,7 +41,7 @@ const EmployeeAddPage = () => {
     {
       label: "Mobile",
       name: "basicField.phoneNumber",
-      type: "text",
+      type: "number",
       placeholder: "Mobile",
       required: true,
     },
@@ -87,7 +87,7 @@ const EmployeeAddPage = () => {
     {
       label: "Aadhar Card Number",
       name: "basicField.aadhar",
-      type: "text",
+      type: "number",
       placeholder: "Aadhar Card Number",
       required: true,
     },

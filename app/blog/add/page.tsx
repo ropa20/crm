@@ -3,17 +3,12 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
-import { contacts } from "@/app/utils/validation.utils";
-import { useForm } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
 
 const BlogAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
-  const [content, setContent] = useState("");
-
 
   const blogFields = [
     {
@@ -21,42 +16,36 @@ const BlogAddPageContent = () => {
       name: "title",
       type: "text",
       placeholder: "Blog Title",
-      required: true,
     },
     {
       label: "Content",
       name: "content",
       type: "editor",
       placeholder: "Write your blog content here...",
-      required: true,
     },
     {
       label: "Author",
       name: "author",
       type: "text",
       placeholder: "Author's Name",
-      required: true,
     },
     {
       label: "Date",
       name: "date",
-      type: "text",
+      type: "date",
       placeholder: "Publication Date",
-      required: true,
     },
     {
       label: "Picture URL",
       name: "picture",
       type: "file",
       placeholder: "Upload picture",
-      required: true,
     },
     {
       label: "Meta Description",
       name: "metaDesc",
       type: "text",
       placeholder: "Meta description for SEO",
-      required: true,
     },
     {
       label: "Category",
@@ -68,68 +57,69 @@ const BlogAddPageContent = () => {
         { value: "Admission", label: "Admission" },
         { value: "Loan & Scholarships", label: "Loan & Scholarships" },
       ],
-      required: true,
     },
     {
       label: "Description",
       name: "desc",
       type: "textarea",
       placeholder: "Brief description or excerpt",
-      required: true,
     },
   ];
-
-  // Setup react-hook-form with Yup validation
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm({
-    resolver: yupResolver(contacts),
-  });
 
   useEffect(() => {
     const fetchBlogData = async () => {
       if (id) {
         const response = await axios.get(`/api/blogs?id=${id}`);
         setInitialData(response.data);
-        reset(response.data);
       }
     };
     fetchBlogData();
-  }, [id, reset]);
+  }, [id]);
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
-      if (id) {
-        delete data._id;
+      const formData = new FormData();
+      for (const key in data) {
+        if (key === "picture" && data[key]) {
+          formData.append(key, data[key]);
+        } else {
+          formData.append(key, data[key]);
+        }
       }
-      const payload = data;
-      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = initialData
-        ? `/api/blogs?id=${id}`
-        : "/api/blogs";
+  
+      const method = initialData ? "PUT" : "POST";
+      const url = initialData ? `/api/blogs?id=${id}` : "/api/blogs";
       const response = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
+        body: formData,
       });
-
-      if (response.ok) {
-        const result = await response.json();
-        console.log("Form Data Submitted Successfully:", result);
-        router.push("/blog"); // Redirect after successful submission
-      } else {
-        const errorData = await response.json();
-        console.error("Error submitting form:", errorData.error);
+  
+      if (!response.ok) {
+        // Handle non-OK response (e.g., 400 or 500 errors)
+        const errorText = await response.text(); // Read plain text in case of an error
+        console.error("Error submitting form:", errorText);
+        alert("Error submitting form: " + errorText); // Show error to the user
+        return;
       }
+  
+      // Handle successful response (parse JSON)
+      let result;
+      try {
+        result = await response.json(); // Try parsing the JSON
+      } catch (jsonError) {
+        console.error("Error parsing JSON:", jsonError);
+        alert("Error parsing response from the server.");
+        return;
+      }
+  
+      console.log("Form Data Submitted Successfully:", result);
+      router.push("/blog"); // Redirect after successful submission
     } catch (error) {
       console.error("Error submitting form:", error);
+      alert("An error occurred while submitting the form.");
     }
   };
+  
 
   return (
     <div className="container">
