@@ -72,7 +72,6 @@ const DatabasePage = () => {
       setContacts(response?.data?.students);
       setFilteredContacts(response?.data?.students);
       setTotalPages(response?.data?.totalPages);
-      console.log(response?.data);
     } catch (err) {
       setError("Failed to load student database.");
     } finally {

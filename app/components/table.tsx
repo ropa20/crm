@@ -115,8 +115,9 @@ const Table: React.FC<TableProps> = ({
       case "SWITCH OFF":
         return "bg-blue-400 text-deepblue hover:bg-blue-600";
       case "CALL DISCONNECTED":
-        return "bg-purple-400 text-purple-700 hover:bg-purple-600";
+        return "bg-purple-400 text-purple-900 hover:bg-purple-600";
       case "OTHERS":
+        return "bg-teal-400 text-teal-900 hover:bg-teal-600";
       default:
         return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }
