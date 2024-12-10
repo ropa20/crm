@@ -387,6 +387,8 @@ const DatabasePage = () => {
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
           // handleView={handleView}
+          //@ts-ignore
+          db={currentPage - 1}
         />
       </div>
       <div className="flex justify-between py-4">
