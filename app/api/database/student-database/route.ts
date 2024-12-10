@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
     const page = parseInt(url.searchParams.get("page") || "1");
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
-    const itemsPerPage = 20; // Set number of items per page
+    const itemsPerPage = 10; // Set number of items per page
 
     console.log("Search term:", searchTerm); // Log to check if search term is being passed
 

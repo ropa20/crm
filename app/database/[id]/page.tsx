@@ -83,9 +83,6 @@ const DatabasePage = () => {
     setSearchQuery(query);
    fetchStudentDatabasebyDatabaseId(currentPage, statusFilter,query)
   };
-  useEffect(() => {
-    fetchStudentDatabasebyDatabaseId(currentPage);
-  }, []);
   const fetchDatabase = async () => {
     setLoading(true);
     setError(null);
@@ -104,6 +101,9 @@ const DatabasePage = () => {
       fetchDatabase();
     }
   }, [id]);
+  useEffect(() => {
+    fetchStudentDatabasebyDatabaseId();
+  }, []);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -208,7 +208,8 @@ const DatabasePage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-   fetchStudentDatabasebyDatabaseId(currentPage, status)
+    setCurrentPage(1)
+   fetchStudentDatabasebyDatabaseId(1, status)
   };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -441,6 +442,8 @@ const DatabasePage = () => {
           onStatusChangeClick={openStatusModal}
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
+          //@ts-ignore
+          db={currentPage - 1}
           // handleView={handleView}
         />
       </div>

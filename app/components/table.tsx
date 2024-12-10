@@ -32,6 +32,7 @@ interface TableProps {
   onRemarkChangeClick?: (item: Item) => void; // Added remarkChange prop
   handleView?: (item: Item) => void;
   onEmployeeSelect?: (item: Item) => void;
+  db?: any;
 }
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
@@ -69,9 +70,10 @@ const Table: React.FC<TableProps> = ({
   onRemarkChangeClick,
   handleView,
   onEmployeeSelect,
+  db
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const itemsPerPage = 10;
 
   const reversedData = Array.isArray(data) ? [...data].reverse() : [];
 
@@ -189,8 +191,11 @@ const Table: React.FC<TableProps> = ({
                     index % 2 === 0 ? "bg-gray-50" : "bg-white"
                   } border-b cursor-pointer hover:text-green-700`}
                 >
+                 
                   <td className="py-2 px-2 sm:px-4 text-sm">
-                    {startIndex + index + 1}
+                  { db
+                     ? db * 10 + index + 1 
+                    : startIndex + index + 1}                  
                   </td>
                   {columns.map((col) => {
                     const value = getNestedValue(item, col.accessor, col.type);
