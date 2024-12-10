@@ -13,8 +13,12 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const id = url.searchParams.get("id"); // Get 'id' from query parameters
     const databaseId = url.searchParams.get("databaseId");
+    const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
     const page = parseInt(url.searchParams.get("page") || "1");
+    const searchTerm = url.searchParams.get("searchTerm"); // Single search term
     const itemsPerPage = 20; // Set number of items per page
+
+    console.log("Search term:", searchTerm); // Log to check if search term is being passed
 
     // If 'id' is provided, fetch a single student by ID
     if (id) {
@@ -38,12 +42,31 @@ export async function GET(request: Request) {
       return NextResponse.json(student);
     }
 
+    // Build the query based on the provided filters (databaseId, status, searchTerm)
+    const query: any = {};
+
+    if (databaseId) {
+      query.databaseId = databaseId;
+    }
+    if (status !== "ALL") {
+      query.status = status;
+    }
+
+    // If a search term is provided, search across name, phoneNumber, and email
+    if (searchTerm) {
+      query.$or = [
+        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
+        { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
+        { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
+      ];
+      console.log("Query with search:", query); // Log the query to check if it's being built correctly
+    }
+
     // Calculate the skip and limit for pagination
     const skip = (page - 1) * itemsPerPage;
     const limit = itemsPerPage;
 
-    // Fetch students by databaseId with pagination if no ID is provided
-    const query = databaseId ? { databaseId } : {};
+    // Fetch students by the query with pagination
     const students = await collection.find(query).skip(skip).limit(limit).toArray();
 
     // Check if students are found

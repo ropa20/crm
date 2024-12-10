@@ -62,12 +62,12 @@ const DatabasePage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchStudentDatabasebyDatabaseId = async (page = 1) => {
+  const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/database/student-database?databaseId=${id}&page=${page}`
+        `/api/database/student-database?databaseId=${id}&page=${page}&status=${status}&searchTerm=${searchTerm}`
       );
       setContacts(response?.data?.students);
       setFilteredContacts(response?.data?.students);
@@ -81,19 +81,7 @@ const DatabasePage = () => {
   
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    const lowerCaseQuery = query.toLowerCase();
-    console.log(contacts);
-
-    const filtered = contacts.filter(
-      (contact) =>
-        contact.name?.toLowerCase().includes(lowerCaseQuery) ||
-        contact.phoneNumber
-          ?.toString()
-          .toLowerCase()
-          .includes(lowerCaseQuery) ||
-        contact.email?.toLowerCase().includes(lowerCaseQuery)
-    );
-    setFilteredContacts(filtered);
+   fetchStudentDatabasebyDatabaseId(currentPage, statusFilter,query)
   };
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId(currentPage);
@@ -130,7 +118,7 @@ const DatabasePage = () => {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchStudentDatabasebyDatabaseId(currentPage); 
+        await fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); 
 
       }
     }
@@ -152,7 +140,7 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage); 
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); 
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -176,7 +164,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -193,7 +181,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -210,7 +198,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -220,12 +208,7 @@ const DatabasePage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    if (status === "ALL") {
-      setFilteredContacts(contacts);
-    } else {
-      const filtered = contacts.filter((contact) => contact.status === status);
-      setFilteredContacts(filtered);
-    }
+   fetchStudentDatabasebyDatabaseId(currentPage, status)
   };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -356,13 +339,13 @@ const DatabasePage = () => {
   const handlePreviousPage = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
-      fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+      fetchStudentDatabasebyDatabaseId(currentPage - 1, statusFilter); // Fetch data for previous page
     }
   };  
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
-      fetchStudentDatabasebyDatabaseId(currentPage + 1); // Fetch data for next page
+      fetchStudentDatabasebyDatabaseId(currentPage + 1, statusFilter); // Fetch data for next page
     }
   };
   
@@ -398,12 +381,12 @@ const DatabasePage = () => {
           </label>
         </div>
       </div>
-      <div className="my-4">
+      <div className="my-4 flex gap-1">
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Search by name, phone, or email"
+          onChange={(e) => handleSearch(e.target.value)} 
+          placeholder="Search by name"
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
