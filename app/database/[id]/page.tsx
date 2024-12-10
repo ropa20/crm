@@ -177,7 +177,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -194,7 +194,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -211,7 +211,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
           setShowRemarkModal(false);
         }
       } catch (error) {

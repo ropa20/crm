@@ -45,7 +45,8 @@ const EmployeePage = () => {
     const fetchEmployees = async () => {
       try {
         const response = await axios.get("api/employees");
-        // Exclude current employee by employeeId
+        console.log(employeeId);
+        
         if(employeeId)
         {
           const filtered = response.data.filter(
@@ -53,7 +54,8 @@ const EmployeePage = () => {
           );
           setEmployees(filtered);
         }
-        setEmployees(response?.data);
+        else setEmployees(response?.data);
+
         setLoading(false);
       } catch (error: any) {
         setError(error.message);
