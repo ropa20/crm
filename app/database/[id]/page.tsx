@@ -97,7 +97,7 @@ const DatabasePage = () => {
     setFilteredContacts(filtered);
   };
   useEffect(() => {
-    fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+    fetchStudentDatabasebyDatabaseId(currentPage);
   }, []);
   const fetchDatabase = async () => {
     setLoading(true);
@@ -241,7 +241,6 @@ const DatabasePage = () => {
     setShowCourseModal(true);
   };
   const openRemarkModal = (item: any) => {
-    console.log("remark modal");
     setSelectedItem(item);
     setShowRemarkModal(true);
   };
