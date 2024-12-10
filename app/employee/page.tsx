@@ -46,15 +46,14 @@ const EmployeePage = () => {
       try {
         const response = await axios.get("api/employees");
         // Exclude current employee by employeeId
-        const filtered = response.data.filter(
-          (employee: any) => employee?._id !== employeeId
-        );
-        setEmployees(filtered);
-
-        // Apply tab filtering logic
-        const finalFilteredEmployees = filterEmployeesByTab(filtered, activeTab);
-
-        // Do something with finalFilteredEmployees if needed
+        if(employeeId)
+        {
+          const filtered = response.data.filter(
+            (employee: any) => employee?._id !== employeeId
+          );
+          setEmployees(filtered);
+        }
+        setEmployees(response?.data);
         setLoading(false);
       } catch (error: any) {
         setError(error.message);

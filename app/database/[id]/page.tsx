@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import axios from "axios";
-import Papa from "papaparse"; // CSV parsing library
-import * as XLSX from "xlsx"; // XLSX parsing library
+import Papa from "papaparse";
+import * as XLSX from "xlsx";
 import Table from "../../components/table";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
