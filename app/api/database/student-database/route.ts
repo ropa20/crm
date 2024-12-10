@@ -11,22 +11,46 @@ export async function GET(request: Request) {
 
     // Extract the query parameters from the request URL
     const url = new URL(request.url);
+    const id = url.searchParams.get("id"); // Get 'id' from query parameters
     const databaseId = url.searchParams.get("databaseId");
     const page = parseInt(url.searchParams.get("page") || "1");
     const itemsPerPage = 20; // Set number of items per page
+
+    // If 'id' is provided, fetch a single student by ID
+    if (id) {
+      // Validate the ID format
+      if (!ObjectId.isValid(id)) {
+        return NextResponse.json(
+          { error: "Invalid ID format" },
+          { status: 400 }
+        );
+      }
+
+      const student = await collection.findOne({ _id: new ObjectId(id) });
+
+      if (!student) {
+        return NextResponse.json(
+          { error: "No student found with that ID" },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json(student);
+    }
 
     // Calculate the skip and limit for pagination
     const skip = (page - 1) * itemsPerPage;
     const limit = itemsPerPage;
 
-    // Fetch students by databaseId with pagination
+    // Fetch students by databaseId with pagination if no ID is provided
     const query = databaseId ? { databaseId } : {};
     const students = await collection.find(query).skip(skip).limit(limit).toArray();
 
     // Check if students are found
     if (students.length === 0) {
       return NextResponse.json([], { status: 200 });
-    }   
+    }
+
     // Return the students along with pagination info (total count)
     const totalCount = await collection.countDocuments(query);
 

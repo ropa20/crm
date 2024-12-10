@@ -18,8 +18,11 @@ const columns = [
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
-  { header: "Date", accessor: "date", type: "text", hideOnMobile: true },
-  { header: "Time", accessor: "time", type: "text", hideOnMobile: true },
+  {
+    header: "Called at",
+    accessor: "calledAt",
+    type: "dateTime",
+  },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
