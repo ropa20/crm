@@ -140,7 +140,7 @@ const EmployeeAddPage = () => {
       options: [
         // { value: "ADMIN", label: "admin" },
         { value: "EMPLOYEE", label: "employee" },
-        { value: "HR", label: "HR" },
+        { value: "EMPLOYEE", label: "HR" },
 
       ],
       required: true,

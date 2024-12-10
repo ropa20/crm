@@ -154,7 +154,23 @@ const Sidebar = () => {
     // Reset permissions context
     resetPermissions();
   };
+  // Auto logout every 24 hours
+  const useAutoLogout = () => {
+    useEffect(() => {
+      // Trigger handleLogout every 24 hours (24 * 60 * 60 * 1000 ms = 86400000 ms)
+      const logoutInterval = setInterval(() => {
+        handleLogout();
+      }, 86400000); // 24 hours in milliseconds
 
+      // Cleanup the interval when the component unmounts
+      return () => {
+        clearInterval(logoutInterval);
+      };
+    }, []);
+  };
+
+  // Call the useAutoLogout hook inside the Sidebar component
+  useAutoLogout();
   return (
     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
       {loading && (
