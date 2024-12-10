@@ -53,16 +53,19 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchStudentDatabasebyDatabaseId = async () => {
+  const fetchStudentDatabasebyDatabaseId = async (page=1) => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/database/student-database?databaseId=${id}`
+        `/api/database/student-database?databaseId=${id}&page=${page}`
       );
-      setContacts(response?.data);
-      setFilteredContacts(response?.data);
+      setContacts(response?.data?.students);
+      setFilteredContacts(response?.data?.students);
+      setTotalPages(response?.data?.totalPages);
       console.log(response?.data);
     } catch (err) {
       setError("Failed to load student database.");
@@ -85,7 +88,7 @@ const DatabasePage = () => {
     setFilteredContacts(filtered);
   };
   useEffect(() => {
-    fetchStudentDatabasebyDatabaseId();
+    fetchStudentDatabasebyDatabaseId(1);
   }, []);
 
   const fetchDatabase = async () => {
@@ -123,7 +126,7 @@ const DatabasePage = () => {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchStudentDatabasebyDatabaseId();
+        await fetchStudentDatabasebyDatabaseId(currentPage);
       }
     }
   };
@@ -151,7 +154,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage);
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -168,7 +171,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage);
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -185,7 +188,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage);
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -293,7 +296,18 @@ const DatabasePage = () => {
   if (loading) {
     return <div>Loading contacts...</div>;
   }
-
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+    }
+  };  
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      fetchStudentDatabasebyDatabaseId(currentPage + 1); // Fetch data for next page
+    }
+  };
   return (
     <div className="container">
       <button
@@ -369,7 +383,25 @@ const DatabasePage = () => {
           // handleView={handleView}
         />
       </div>
-
+      <div className="flex justify-between py-4">
+      <button
+        onClick={handlePreviousPage}
+        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+        disabled={currentPage === 1} // Disable when on the first page
+      >
+        Previous
+      </button>
+      <div>
+        Page {currentPage} of {totalPages}
+      </div>
+      <button
+        onClick={handleNextPage}
+        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+        disabled={currentPage === totalPages} // Disable when on the last page
+      >
+        Next
+      </button>
+      </div>
       {/* Delete Modal */}
 
       <DeleteModal

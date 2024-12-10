@@ -103,7 +103,7 @@ const DatabasePage = () => {
     setError(null);
     try {
       const response = await axios.get(`/api/database?id=${id}`);
-      setDatabase(response?.data?.students);
+      setDatabase(response?.data);
       console.log("database", response?.data);
     } catch (err) {
       setError("Failed to load student database.");
@@ -130,7 +130,7 @@ const DatabasePage = () => {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+        await fetchStudentDatabasebyDatabaseId(currentPage); 
 
       }
     }
@@ -152,7 +152,7 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(currentPage); 
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -327,7 +327,7 @@ const DatabasePage = () => {
     try {
       // Send the array with the id in the request
       await axios.post(`/api/database/student-database/import?id=${id}`, data);
-      fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+      fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
     } catch (error) {
       console.error("Error importing contacts:", error);
       alert(

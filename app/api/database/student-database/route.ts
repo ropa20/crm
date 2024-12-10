@@ -25,12 +25,8 @@ export async function GET(request: Request) {
 
     // Check if students are found
     if (students.length === 0) {
-      return NextResponse.json(
-        { error: "No students found" },
-        { status: 404 }
-      );
-    }
-
+      return NextResponse.json([], { status: 200 });
+    }   
     // Return the students along with pagination info (total count)
     const totalCount = await collection.countDocuments(query);
 

@@ -351,7 +351,7 @@ const Dashboard = () => {
 
       {loadingClients ? (
        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-       <div className="bg-white p-6 rounded-lg shadow-lg flex flex-col items-center">
+       <div className="bg-transparent p-6 rounded-lg flex flex-col items-center">
          <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-blue-600"></div>
          <p className="mt-4 text-blue-800 text-lg font-semibold">Loading, please wait...</p>
        </div>
