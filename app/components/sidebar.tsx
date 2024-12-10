@@ -184,6 +184,14 @@ const Sidebar = () => {
       {!loading && (
         <>
           <div className="flex-grow bg-white md:px-2 px-1">
+            <img
+              src="/europass.logo.png"
+              alt="App Logo"
+              className="object-contain my-5 mx-2 hidden md:flex"
+              height={100}
+              width={200}
+            />
+            <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
             {adminNavigations.map((nav) => {
               const hasPermission =
                 nav.permission === "profile" ||// Always allow Profile
