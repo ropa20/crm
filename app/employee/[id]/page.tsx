@@ -110,7 +110,7 @@ const employeeFields = [
   },
   {
     label: "Bank Passbook",
-    name: "bankField.passbook",
+    value: "bankField.passbook",
     type: "file",
   },
   {

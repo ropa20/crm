@@ -46,13 +46,11 @@ const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
@@ -97,7 +95,6 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
   }, []);
-
   const fetchDatabase = async () => {
     setLoading(true);
     setError(null);
@@ -111,13 +108,11 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-
   useEffect(() => {
     if (id) {
       fetchDatabase();
     }
   }, [id]);
-
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -161,7 +156,6 @@ const DatabasePage = () => {
       }
     }
   };
-
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();
@@ -204,8 +198,6 @@ const DatabasePage = () => {
     }
   };
   const handleRemark = async (remark: string) => {
-    console.log("in");
-
     if (selectedItem) {
       const payload = { ...selectedItem, remark: remark };
       try {
@@ -235,7 +227,6 @@ const DatabasePage = () => {
     setSelectedItem(item);
     setShowModal(true);
   };
-
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
@@ -256,7 +247,6 @@ const DatabasePage = () => {
   const handleView = (item: any) => {
     router.push(`/database/${id}/${item._id}`);
   };
-
   const renderActions = (item: any) => (
     <>
       <button className="h-4 w-4" onClick={() => openCallModal(item)}>
@@ -273,8 +263,7 @@ const DatabasePage = () => {
       </button>
     </>
   );
-
-const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
   const file = e.target.files?.[0];
   if (file) {
     // Check if the file is a CSV or Excel file
@@ -330,10 +319,7 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       reader.readAsBinaryString(file);
     }
   }
-};
-
-  
-
+  };
   const importContacts = async (data: any[]) => {
     try {
       // Send the array with the id in the request
@@ -349,7 +335,6 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
   const handleDownload = async () => {
     const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label
-
     try {
       const response = await fetch(url);
       const blob = await response.blob();
@@ -365,11 +350,9 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       console.error("Error downloading the file", error);
     }
   };
-
   if (loading) {
     return <div>Loading contacts...</div>;
   }
-
   return (
     <div className="container">
       <button

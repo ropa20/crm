@@ -660,7 +660,7 @@ const ClientAddPage = () => {
       console.error("Error updating documents form:", error);
     }
   };
-
+  //@ts-ignore
   const toggleAccordion = (index: number) => {
     setActiveAccordion(activeAccordion === index ? null : index);
   };
@@ -720,6 +720,8 @@ const ClientAddPage = () => {
               fields={academicFields}
               onSubmit={handleAcademicFormSubmit}
               initialData={initialData}
+              //@ts-ignore
+              academic={true}
             />
           </div>
         )}

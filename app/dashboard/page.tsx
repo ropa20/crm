@@ -21,6 +21,8 @@ import DeleteModal from "../components/deletemodel";
 import { useRouter } from "next/navigation";
 import RouteGuard from "../components/routegaurd";
 import ECommerce from "../components/Dashboard/E-commerce";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
 
 interface IUserDetails {
   studentReg: any;
@@ -30,6 +32,8 @@ interface IUserDetails {
 
 const Dashboard = () => {
   const router = useRouter();
+  const { permissions } = usePermissions();
+
   // State
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<any[]>([]); // Replace `any` with the actual data type
@@ -160,7 +164,6 @@ const Dashboard = () => {
 
     fetchSummary();
   }, []);
-
   useEffect(() => {
     fetchAndSetData();
   }, []);
@@ -229,7 +232,6 @@ const Dashboard = () => {
     }
   };
   const handleView = (item: any) => {
-    router.push(`/database/${item.databaseId}/${item._id}`);
   };
   const closeModal = () => {
     setIsModalOpen(false);
@@ -334,80 +336,6 @@ const Dashboard = () => {
               </div>
             ))}
         </div>
-
-        {/* <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
-          Overall info
-        </div>
-
-        <div className="flex flex-col md:flex-row justify-start gap-10">
-          <div className="flex flex-col w-2/5">
-            {dummyData2.map((item, index) => (
-              <div
-                key={index}
-                className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
-              >
-                <FontAwesomeIcon
-                  icon={item.icon}
-                  size="xl"
-                  className="text-deepblue"
-                />
-                <div className="flex flex-col pr-5">
-                  <div className="text-lg text-deepblue">{item.label}</div>
-                  <div className="text-3xl">{item.value}</div>
-                </div>
-                <div className="ml-16">
-                  <FontAwesomeIcon
-                    icon={faArrowRight}
-                    size="xl"
-                    className="text-deepblue cursor-pointer"
-                    onClick={() => handleRedirect(item.link)} // Redirect when clicked
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-col w-2/5">
-            {dummyData3.map((item, index) => (
-              <div
-                key={index}
-                className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
-              >
-                <FontAwesomeIcon
-                  icon={item.icon}
-                  size="xl"
-                  className="text-deepblue"
-                />
-                <div className="flex flex-col pr-5">
-                  <div className="text-lg text-deepblue">{item.label}</div>
-                  <div className="text-3xl">{item.value}</div>
-                </div>
-                <div className="ml-18">
-                  <FontAwesomeIcon
-                    icon={faArrowRight}
-                    size="xl"
-                    className="text-deepblue cursor-pointer"
-                    onClick={() => handleRedirect(item.link)} // Redirect when clicked
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div> */}
-        {/* <div className="border"></div>
-        <div className="flex justify-between items-center bg-gradient-to-r from-blue-500 to-deepblue shadow-lg h-[550px] w-full p-10 rounded-lg">
-          <div className=""></div>
-          <MyChart />
-          <div className="bg-deepblue w-1/2 h-full rounded-lg">
-            <Table
-              data={data}
-              //@ts-ignore
-              columns={columns2}
-              actions={renderActions}
-              handleView={handleView}
-            />
-          </div>
-        </div> */}
-        {/* Modal */}
         {isModalOpen && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
     <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
@@ -436,7 +364,7 @@ const Dashboard = () => {
             //@ts-ignore
             columns={columns}
             actions={renderActions}
-            handleView={handleView}
+            // handleView={handleView}
           />
         </div>
       )}

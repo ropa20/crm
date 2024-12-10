@@ -145,6 +145,7 @@ const AddEdit: React.FC<AddEditProps> = ({
         });
     }
   };
+
   return (
     <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
       {loading && (

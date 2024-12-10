@@ -36,14 +36,11 @@ interface TableProps {
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
   const value = accessor.split(".").reduce((acc, key) => acc && acc[key], item);
-
   if ((type === "date" || type === "dateTime") && typeof value === "string") {
     const dateObj = new Date(value);
-
     if (isNaN(dateObj.getTime())) {
       return "-";
     }
-
     if (type === "date") {
       const day = String(dateObj.getDate()).padStart(2, "0");
       const month = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -60,7 +57,6 @@ const getNestedValue = (item: Item, accessor: string, type?: string): any => {
       return `${day}-${month}-${year}, ${hours}:${minutes} ${period}`;
     }
   }
-
   return value ?? "-";
 };
 
@@ -75,13 +71,14 @@ const Table: React.FC<TableProps> = ({
   onEmployeeSelect,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const itemsPerPage = 20;
 
   const reversedData = Array.isArray(data) ? [...data].reverse() : [];
 
   const totalPages = Math.ceil(reversedData.length / itemsPerPage);
 
   const startIndex = (currentPage - 1) * itemsPerPage;
+
   const paginatedData = reversedData.slice(
     startIndex,
     startIndex + itemsPerPage
@@ -135,6 +132,7 @@ const Table: React.FC<TableProps> = ({
         return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }
   };
+
   const handleDownload = async (url: string, label: string) => {
     try {
       const response = await fetch(url);
@@ -151,13 +149,14 @@ const Table: React.FC<TableProps> = ({
       console.error("Error downloading the file", error);
     }
   };
-  // Function to open the PDF in a new window
+
   const openPDF = (url: string) => {
     const pdfWindow = window.open(url, "_blank");
     if (!pdfWindow) {
       console.error("Failed to open PDF in a new window.");
     }
   };
+
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
       {data?.length > 0 ? (
@@ -194,10 +193,6 @@ const Table: React.FC<TableProps> = ({
                   </td>
                   {columns.map((col) => {
                     const value = getNestedValue(item, col.accessor, col.type);
-                    console.log(
-                      getNestedValue(item, "employee.name", "employee").length
-                    );
-
                     const renderColumnContent = () => {
                       if (col.type === "status" && onStatusChangeClick) {
                         return (
@@ -214,7 +209,6 @@ const Table: React.FC<TableProps> = ({
                           </button>
                         );
                       }
-
                       if (col.type === "course" && onCourseChangeClick) {
                         return (
                           <button
@@ -253,7 +247,6 @@ const Table: React.FC<TableProps> = ({
                           </button>
                         );
                       }
-
                       if (col.type === "link") {
                         return (
                           <a
@@ -288,11 +281,9 @@ const Table: React.FC<TableProps> = ({
                           </div>
                         );
                       }
-
                       // Default content
                       return value;
                     };
-
                     return (
                       <td
                         key={col.accessor}
@@ -303,7 +294,6 @@ const Table: React.FC<TableProps> = ({
                       </td>
                     );
                   })}
-
                   {actions && (
                     <td className="w-full py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base">
                       {actions(item)}
@@ -341,7 +331,6 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-
                     if (col.type === "course" && onCourseChangeClick) {
                       return (
                         <button
@@ -354,7 +343,6 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-
                     if (col.type === "employee" && onEmployeeSelect) {
                       return (
                         <button
@@ -365,7 +353,6 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-
                     if (col.type === "remark" && onRemarkChangeClick) {
                       return (
                         <button
@@ -376,7 +363,6 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-
                     if (col.type === "link") {
                       return (
                         <a
@@ -389,11 +375,9 @@ const Table: React.FC<TableProps> = ({
                         </a>
                       );
                     }
-
                     // Default case
                     return value;
                   };
-
                   return (
                     <div
                       key={col.accessor}
@@ -404,7 +388,6 @@ const Table: React.FC<TableProps> = ({
                     </div>
                   );
                 })}
-
                 {actions && (
                   <div className="mt-4 flex gap-5">{actions(item)}</div>
                 )}
@@ -412,7 +395,7 @@ const Table: React.FC<TableProps> = ({
             ))}
           </div>
           {/* Pagination Controls */}
-          {data?.length > 10 && (
+          {data?.length > 20 && (
             <div className="flex justify-between py-4">
               <button
                 onClick={goToPreviousPage}

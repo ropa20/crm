@@ -366,11 +366,7 @@ const ClientViewPage = () => {
     {
       label: "Conditional Offer Letter",
       value: "docField.conditionalOfferLetter",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
+      type: "file",
     },
     {
       label: "Offer Letter",
@@ -467,7 +463,7 @@ const ClientViewPage = () => {
         { value: "DONE", label: "DONE" },
       ],
     },
-    { label: "Release Form", value: "docField.releaseForm", type: "text" },
+    { label: "Release Form", value: "docField.releaseForm", type: "file" },
     {
       label: "Other Docs",
       value: "docField.otherDoc",

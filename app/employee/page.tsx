@@ -11,6 +11,7 @@ import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import { access } from "fs";
+import { useEmployeeContext } from "../contexts/employeeContext";
 
 const columns = [
   { header: "Name", accessor: "basicField.name" },
@@ -29,6 +30,7 @@ const options = [
 const EmployeePage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
+  const { employeeId } = useEmployeeContext();
 
   const [employees, setEmployees] = useState<any[]>([]);
   const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
@@ -43,8 +45,16 @@ const EmployeePage = () => {
     const fetchEmployees = async () => {
       try {
         const response = await axios.get("api/employees");
-        setEmployees(response.data);
-        filterEmployeesByTab(response.data, activeTab); // Initial filtering
+        // Exclude current employee by employeeId
+        const filtered = response.data.filter(
+          (employee: any) => employee?._id !== employeeId
+        );
+        setEmployees(filtered);
+
+        // Apply tab filtering logic
+        const finalFilteredEmployees = filterEmployeesByTab(filtered, activeTab);
+
+        // Do something with finalFilteredEmployees if needed
         setLoading(false);
       } catch (error: any) {
         setError(error.message);
@@ -53,7 +63,7 @@ const EmployeePage = () => {
     };
 
     fetchEmployees();
-  }, []);
+  }, [employeeId, activeTab]); 
 
   useEffect(() => {
     filterEmployeesByTab(employees, activeTab); // Filter on tab change
