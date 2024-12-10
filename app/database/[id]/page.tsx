@@ -59,16 +59,19 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchStudentDatabasebyDatabaseId = async () => {
+  const fetchStudentDatabasebyDatabaseId = async (page = 1) => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/database/student-database?databaseId=${id}`
+        `/api/database/student-database?databaseId=${id}&page=${page}`
       );
-      setContacts(response?.data);
-      setFilteredContacts(response?.data);
+      setContacts(response?.data?.students);
+      setFilteredContacts(response?.data?.students);
+      setTotalPages(response?.data?.totalPages);
       console.log(response?.data);
     } catch (err) {
       setError("Failed to load student database.");
@@ -76,6 +79,7 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
+  
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     const lowerCaseQuery = query.toLowerCase();
@@ -93,14 +97,14 @@ const DatabasePage = () => {
     setFilteredContacts(filtered);
   };
   useEffect(() => {
-    fetchStudentDatabasebyDatabaseId();
+    fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
   }, []);
   const fetchDatabase = async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(`/api/database?id=${id}`);
-      setDatabase(response?.data);
+      setDatabase(response?.data?.students);
       console.log("database", response?.data);
     } catch (err) {
       setError("Failed to load student database.");
@@ -127,7 +131,8 @@ const DatabasePage = () => {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchStudentDatabasebyDatabaseId();
+        await fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+
       }
     }
   };
@@ -148,7 +153,7 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -172,7 +177,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -189,7 +194,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -206,7 +211,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -324,7 +329,7 @@ const DatabasePage = () => {
     try {
       // Send the array with the id in the request
       await axios.post(`/api/database/student-database/import?id=${id}`, data);
-      fetchStudentDatabasebyDatabaseId(); // Refresh data after import
+      fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
     } catch (error) {
       console.error("Error importing contacts:", error);
       alert(
@@ -350,6 +355,19 @@ const DatabasePage = () => {
       console.error("Error downloading the file", error);
     }
   };
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      fetchStudentDatabasebyDatabaseId(currentPage - 1); // Fetch data for previous page
+    }
+  };  
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      fetchStudentDatabasebyDatabaseId(currentPage + 1); // Fetch data for next page
+    }
+  };
+  
   if (loading) {
     return <div>Loading contacts...</div>;
   }
@@ -433,7 +451,6 @@ const DatabasePage = () => {
           );
         })}
       </div>
-
       <div className="my-10">
         <Table
           data={filteredContacts}
@@ -446,7 +463,25 @@ const DatabasePage = () => {
           // handleView={handleView}
         />
       </div>
-
+      <div className="flex justify-between py-4">
+      <button
+        onClick={handlePreviousPage}
+        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+        disabled={currentPage === 1} // Disable when on the first page
+      >
+        Previous
+      </button>
+      <div>
+        Page {currentPage} of {totalPages}
+      </div>
+      <button
+        onClick={handleNextPage}
+        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+        disabled={currentPage === totalPages} // Disable when on the last page
+      >
+        Next
+      </button>
+      </div>
       {/* Delete Modal */}
       <DeleteModal
         show={showModal}

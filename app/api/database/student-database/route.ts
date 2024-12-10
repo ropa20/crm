@@ -11,64 +11,35 @@ export async function GET(request: Request) {
 
     // Extract the query parameters from the request URL
     const url = new URL(request.url);
-    const id = url.searchParams.get("id");
     const databaseId = url.searchParams.get("databaseId");
-    const status = url.searchParams.get("status");
+    const page = parseInt(url.searchParams.get("page") || "1");
+    const itemsPerPage = 20; // Set number of items per page
 
-    // Fetch a single student by ID if provided
-    if (id) {
-      // Validate the ID format
-      if (!ObjectId.isValid(id)) {
-        return NextResponse.json(
-          { error: "Invalid ID format" },
-          { status: 400 }
-        );
-      }
+    // Calculate the skip and limit for pagination
+    const skip = (page - 1) * itemsPerPage;
+    const limit = itemsPerPage;
 
-      const student = await collection.findOne({ _id: new ObjectId(id) });
+    // Fetch students by databaseId with pagination
+    const query = databaseId ? { databaseId } : {};
+    const students = await collection.find(query).skip(skip).limit(limit).toArray();
 
-      if (!student) {
-        return NextResponse.json(
-          { error: "No document found with that ID" },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json(student);
+    // Check if students are found
+    if (students.length === 0) {
+      return NextResponse.json(
+        { error: "No students found" },
+        { status: 404 }
+      );
     }
-    // Fetch all students by databaseId if provided
-    else if (databaseId) {
-      // Assuming "databaseId" is a field in the collection
-      const students = await collection.find({ databaseId }).toArray();
 
-      if (students.length === 0) {
-        return NextResponse.json(
-          { error: "No students found with that databaseId" },
-          { status: 404 }
-        );
-      }
+    // Return the students along with pagination info (total count)
+    const totalCount = await collection.countDocuments(query);
 
-      return NextResponse.json(students);
-    }
-    // Fetch students by status if provided
-    else if (status) {
-      // Assuming "status" is a field in the collection
-      const students = await collection.find({ status }).toArray();
-
-      if (students.length === 0) {
-        return NextResponse.json(
-          { error: "No students found with that status" },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json(students);
-    }
-    // Fetch all students when no query parameters are provided
-    else {
-      const students = await collection.find({}).toArray();
-      return NextResponse.json(students);
-    }
+    return NextResponse.json({
+      students,
+      totalCount,
+      page,
+      totalPages: Math.ceil(totalCount / itemsPerPage),
+    });
   } catch (e) {
     console.error(e);
     return NextResponse.json(
