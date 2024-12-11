@@ -7,7 +7,7 @@ export type PermissionsContextType = {
   loading: boolean;
   error: string | null;
   resetPermissions: () => void;
-  fetchPermissions: () => void; // Add a function to manually trigger fetching
+  fetchPermissions: () => void;
 };
 
 const PermissionsContext = createContext<PermissionsContextType>({
@@ -16,7 +16,7 @@ const PermissionsContext = createContext<PermissionsContextType>({
   loading: true,
   error: null,
   resetPermissions: () => {},
-  fetchPermissions: () => {}, // Add a placeholder for this function
+  fetchPermissions: () => {},
 });
 
 export const PermissionsProvider = ({
@@ -69,11 +69,14 @@ export const PermissionsProvider = ({
 
   // Fetch permissions only on first load or when the user logs in
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      fetchPermissions();
-    } else {
-      setLoading(false); // No token found, set loading to false
+    // Check if we're in the client-side (window is available)
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("token");
+      if (token) {
+        fetchPermissions();
+      } else {
+        setLoading(false); // No token found, set loading to false
+      }
     }
   }, []); // Empty dependency ensures this runs only on component mount
 
@@ -81,24 +84,9 @@ export const PermissionsProvider = ({
   const resetPermissions = () => {
     setPermissions({});
     setRole("");
-    setLoading(true); // Reset loading state so the component shows loading during logout
+    setLoading(true);
     setError(null);
   };
-
-  // Reset state on login
-  const checkLoginStatus = () => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      fetchPermissions(); // Fetch permissions after login
-    } else {
-      setLoading(false); // If no token is found, set loading to false
-    }
-  };
-
-  // Detect login changes
-  useEffect(() => {
-    checkLoginStatus(); // Check the login status on mount or token change
-  }, [localStorage.getItem("token")]); // Check when token in localStorage changes
 
   return (
     <PermissionsContext.Provider

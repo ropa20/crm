@@ -28,92 +28,21 @@ const Sidebar = () => {
   const { permissions, role, loading, error, resetPermissions, fetchPermissions } = usePermissions();
 
   const adminNavigations = [
-    { icon: faUser, 
-      label: "Profile", 
-      link: "/profile", 
-      permission: "profile" 
-    },
-
-    { icon: faTv, 
-      label: "Dashboard", 
-      link: "/dashboard", 
-      permission: "dashboard" 
-    },
-
-    { icon: faPeopleGroup, 
-      label: "Employees", 
-      link: "/employee", 
-      permission: "employee" 
-    },
-
-    { icon: faStore, 
-      label: "Clients", 
-      link: "/client", 
-      permission: "client" 
-    },
-
-    { icon: faDatabase, 
-      label: "Database Management", 
-      link: "/database", 
-      permission: "database" 
-    },
-
-    { icon: faTable, 
-      label: "My Database", 
-      link: "/mydatabase", 
-      permission: "mydatabase" 
-    },
-
-    { icon: faBook, 
-      label: "Counselling", 
-      link: "/counselling", 
-      permission: "counselling" 
-    },
-
-    { icon: faPhone, 
-      label: "Enquiry", 
-      link: "/enquiry", 
-      permission: "enquiry" 
-    },
-
-    { icon: faFile, 
-      label: "Document Format", 
-      link: "/format", 
-      permission: "format" 
-    },
-      
-    { icon: faFaceLaughBeam, 
-      label: "Offers", 
-      link: "/offer", 
-      permission: "offer" },
-
-    { icon: faSuitcase, 
-      label: "Jobs", 
-      link: "/job", 
-      permission: "job" },
-
-    { icon: faSync, 
-      label: "Forex", 
-      link: "/forex", 
-      permission: "forex" },
-
-    { icon: faBank, 
-      label: "Loan", 
-      link: "/loan", 
-      permission: "loan" },
-
-    { icon: faMoneyBill, 
-      label: "Paid", 
-      link: "/paid", 
-      permission: "paid" 
-    },
-
-    { icon: faBlog, 
-      label: "Blogs", 
-      link: "/blog", 
-      permission: "blog"
-     },
-
+    { icon: faUser, label: "Profile", link: "/profile", permission: "profile" },
+    { icon: faTv, label: "Dashboard", link: "/dashboard", permission: "dashboard" },
+    { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee" },
+    { icon: faStore, label: "Clients", link: "/client", permission: "client" },
+    { icon: faDatabase, label: "Database Management", link: "/database", permission: "database" },
+    { icon: faTable, label: "My Database", link: "/mydatabase", permission: "mydatabase" },
+    { icon: faBook, label: "Counselling", link: "/counselling", permission: "counselling" },
+    { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry" },
+    { icon: faFile, label: "Document Format", link: "/format", permission: "format" },
+    { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer" },
+    { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job" },
+    { icon: faSync, label: "Forex", link: "/forex", permission: "forex" },
+    { icon: faBank, label: "Loan", link: "/loan", permission: "loan" },
+    { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid" },
+    { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog" },
   ];
 
   useEffect(() => {
@@ -140,7 +69,16 @@ const Sidebar = () => {
     fetchPermissions(); // Fetch permissions after login
     router.push("/dashboard"); // Redirect after login
   };
-  
+
+  // Auto logout every 24 hours
+  useEffect(() => {
+    const logoutInterval = setInterval(() => {
+      handleLogout();
+    }, 86400000); // 24 hours in milliseconds
+
+    // Clean up interval on component unmount
+    return () => clearInterval(logoutInterval);
+  }, []);
 
   if (loading || !permissions || !role) {
     return (
@@ -166,7 +104,7 @@ const Sidebar = () => {
     <div className={`flex-grow bg-white md:px-2 px-1 ${adminNavigations.length <= 1 ? "justify-start" : ""} flex flex-col`}>
       {adminNavigations.map((nav) => {
         const hasPermission =
-          nav.permission === "profile" ||
+          nav.permission === "profile" || nav.permission==="mydatabase" ||
           (typeof permissions === "object" && permissions[nav.permission]?.includes("view")) ||
           permissions === "all";
 
