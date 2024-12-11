@@ -91,59 +91,59 @@ const Sidebar = () => {
 
   return (
     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
-      <div className="flex-grow bg-white md:px-2 px-1">
-        <img
-          src="/europass.logo.png"
-          alt="App Logo"
-          className="object-contain my-5 mx-2 hidden md:flex"
-          height={100}
-          width={200}
-        />
-        <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
-      </div>
-      <div className="flex-grow bg-white md:px-2 px-1">
-        {adminNavigations.map((nav) => {
-          const hasPermission =
-            nav.permission === "profile" || nav.permission==="mydatabase" ||
-            (typeof permissions === "object" && permissions[nav.permission]?.includes("view")) ||
-            permissions === "all";
+    <div className="bg-white flex flex-col items-center">
+      <img
+        src="/europass.logo.png"
+        alt="App Logo"
+        className="object-contain my-5 mx-2 hidden md:flex"
+        height={100}
+        width={200}
+      />
+      <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
+    </div>
+    <div className={`flex-grow bg-white md:px-2 px-1 ${adminNavigations.length <= 1 ? "justify-start" : ""} flex flex-col`}>
+      {adminNavigations.map((nav) => {
+        const hasPermission =
+          nav.permission === "profile" || nav.permission==="mydatabase" ||
+          (typeof permissions === "object" && permissions[nav.permission]?.includes("view")) ||
+          permissions === "all";
 
-          if (!hasPermission) return null;
+        if (!hasPermission) return null;
 
-          return (
-            <div
-              key={nav.label}
-              className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
-                pathname.includes(nav.link)
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
-              }`}
+        return (
+          <div
+            key={nav.label}
+            className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
+              pathname.includes(nav.link)
+                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
+            }`}
+          >
+            <Link
+              href={nav.link}
+              className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
             >
-              <Link
-                href={nav.link}
-                className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
-              >
-                <div className="md:pr-5 flex">
-                  <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
-                </div>
-                <div className="text-m font-semibold hidden md:block">{nav.label}</div>
-              </Link>
-            </div>
-          );
-        })}
-      </div>
-      <div
-        onClick={handleLogout}
-        className="my-1 rounded-lg cursor-pointer text-gray-600 hover:text-white mt-auto bg-white"
-      >
-        <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
-          <div className="flex w-full gap-2 justify-center items-center">
-            <span className="text-lg font-semibold hidden md:block">Logout</span>
-            <FontAwesomeIcon icon={faSignOut} className="text-base md:text-lg" />
+              <div className="md:pr-5 flex">
+                <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
+              </div>
+              <div className="text-m font-semibold hidden md:block">{nav.label}</div>
+            </Link>
           </div>
+        );
+      })}
+    </div>
+    <div
+      onClick={handleLogout}
+      className="my-1 rounded-lg cursor-pointer text-gray-600 hover:text-white mt-auto bg-white"
+    >
+      <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
+        <div className="flex w-full gap-2 justify-center items-center">
+          <span className="text-lg font-semibold hidden md:block">Logout</span>
+          <FontAwesomeIcon icon={faSignOut} className="text-base md:text-lg" />
         </div>
       </div>
     </div>
+  </div>
   );
 };
 
