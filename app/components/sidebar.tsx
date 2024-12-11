@@ -104,7 +104,7 @@ const Sidebar = () => {
       <div className="flex-grow bg-white md:px-2 px-1">
         {adminNavigations.map((nav) => {
           const hasPermission =
-            nav.permission === "profile" ||
+            nav.permission === "profile" || nav.permission==="mydatabase" ||
             (typeof permissions === "object" && permissions[nav.permission]?.includes("view")) ||
             permissions === "all";
 
