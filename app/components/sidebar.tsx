@@ -28,92 +28,21 @@ const Sidebar = () => {
   const { permissions, role, loading, error, resetPermissions, fetchPermissions } = usePermissions();
 
   const adminNavigations = [
-    { icon: faUser, 
-      label: "Profile", 
-      link: "/profile", 
-      permission: "profile" 
-    },
-
-    { icon: faTv, 
-      label: "Dashboard", 
-      link: "/dashboard", 
-      permission: "dashboard" 
-    },
-
-    { icon: faPeopleGroup, 
-      label: "Employees", 
-      link: "/employee", 
-      permission: "employee" 
-    },
-
-    { icon: faStore, 
-      label: "Clients", 
-      link: "/client", 
-      permission: "client" 
-    },
-
-    { icon: faDatabase, 
-      label: "Database Management", 
-      link: "/database", 
-      permission: "database" 
-    },
-
-    { icon: faTable, 
-      label: "My Database", 
-      link: "/mydatabase", 
-      permission: "mydatabase" 
-    },
-
-    { icon: faBook, 
-      label: "Counselling", 
-      link: "/counselling", 
-      permission: "counselling" 
-    },
-
-    { icon: faPhone, 
-      label: "Enquiry", 
-      link: "/enquiry", 
-      permission: "enquiry" 
-    },
-
-    { icon: faFile, 
-      label: "Document Format", 
-      link: "/format", 
-      permission: "format" 
-    },
-      
-    { icon: faFaceLaughBeam, 
-      label: "Offers", 
-      link: "/offer", 
-      permission: "offer" },
-
-    { icon: faSuitcase, 
-      label: "Jobs", 
-      link: "/job", 
-      permission: "job" },
-
-    { icon: faSync, 
-      label: "Forex", 
-      link: "/forex", 
-      permission: "forex" },
-
-    { icon: faBank, 
-      label: "Loan", 
-      link: "/loan", 
-      permission: "loan" },
-
-    { icon: faMoneyBill, 
-      label: "Paid", 
-      link: "/paid", 
-      permission: "paid" 
-    },
-
-    { icon: faBlog, 
-      label: "Blogs", 
-      link: "/blog", 
-      permission: "blog"
-     },
-
+    { icon: faUser, label: "Profile", link: "/profile", permission: "profile" },
+    { icon: faTv, label: "Dashboard", link: "/dashboard", permission: "dashboard" },
+    { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee" },
+    { icon: faStore, label: "Clients", link: "/client", permission: "client" },
+    { icon: faDatabase, label: "Database Management", link: "/database", permission: "database" },
+    { icon: faTable, label: "My Database", link: "/mydatabase", permission: "mydatabase" },
+    { icon: faBook, label: "Counselling", link: "/counselling", permission: "counselling" },
+    { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry" },
+    { icon: faFile, label: "Document Format", link: "/format", permission: "format" },
+    { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer" },
+    { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job" },
+    { icon: faSync, label: "Forex", link: "/forex", permission: "forex" },
+    { icon: faBank, label: "Loan", link: "/loan", permission: "loan" },
+    { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid" },
+    { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog" },
   ];
 
   useEffect(() => {
@@ -140,13 +69,17 @@ const Sidebar = () => {
     fetchPermissions(); // Fetch permissions after login
     router.push("/dashboard"); // Redirect after login
   };
+
   // Auto logout every 24 hours
-  const useAutoLogout = () => {
-    useEffect(() => {
-      // Trigger handleLogout every 24 hours (24 * 60 * 60 * 1000 ms = 86400000 ms)
-      const logoutInterval = setInterval(() => {
-        handleLogout();
-      }, 86400000); // 24 hours in milliseconds
+  useEffect(() => {
+    const logoutInterval = setInterval(() => {
+      handleLogout();
+    }, 86400000); // 24 hours in milliseconds
+
+    // Clean up interval on component unmount
+    return () => clearInterval(logoutInterval);
+  }, []);
+
   if (loading || !permissions || !role) {
     return (
       <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
@@ -158,18 +91,17 @@ const Sidebar = () => {
 
   return (
     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
-       <div className="flex-grow bg-white md:px-2 px-1">
-            <img
-              src="/europass.logo.png"
-              alt="App Logo"
-              className="object-contain my-5 mx-2 hidden md:flex"
-              height={100}
-              width={200}
-            />
-            <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
-            </div>
       <div className="flex-grow bg-white md:px-2 px-1">
-        
+        <img
+          src="/europass.logo.png"
+          alt="App Logo"
+          className="object-contain my-5 mx-2 hidden md:flex"
+          height={100}
+          width={200}
+        />
+        <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
+      </div>
+      <div className="flex-grow bg-white md:px-2 px-1">
         {adminNavigations.map((nav) => {
           const hasPermission =
             nav.permission === "profile" ||
