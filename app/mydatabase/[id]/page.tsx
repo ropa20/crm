@@ -59,7 +59,7 @@ const DatabasePage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchStudentDatabasebyDatabaseId = async (page=1, status="ALL", searchTerm="") => {
+  const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
     setError(null);
     try {
@@ -68,8 +68,7 @@ const DatabasePage = () => {
       );
       setContacts(response?.data?.students);
       setFilteredContacts(response?.data?.students);
-      setTotalPages(response?.data?.totalPages);
-      console.log(response?.data);
+      setTotalPages(response?.data?.totalPages); // Update total pages
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
@@ -302,16 +301,24 @@ const DatabasePage = () => {
   if (loading) {
     return <div>Loading contacts...</div>;
   }
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
+    }
+  };
+  
   const handlePreviousPage = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
-      fetchStudentDatabasebyDatabaseId(currentPage - 1, statusFilter); // Fetch data for previous page
+      fetchStudentDatabasebyDatabaseId(currentPage - 1, statusFilter, searchQuery);
     }
-  };  
+  };
+  
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
-      fetchStudentDatabasebyDatabaseId(currentPage + 1, statusFilter); // Fetch data for next page
+      fetchStudentDatabasebyDatabaseId(currentPage + 1, statusFilter, searchQuery);
     }
   };
   return (
@@ -324,6 +331,8 @@ const DatabasePage = () => {
       </button>
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="lg:text-3xl text-deepblue w-full">{database?.name}</div>
+        <div className="flex items-center w-full justify-end pr-4">
+        </div>
       </div>
       <div className="my-4 flex gap-1">
         <input
@@ -391,24 +400,35 @@ const DatabasePage = () => {
           db={currentPage - 1}
         />
       </div>
-      <div className="flex justify-between py-4">
+      <div className="flex items-center justify-center py-4">
+  <button
+    onClick={handlePreviousPage}
+    className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+    disabled={currentPage === 1} // Disable when on the first page
+  >
+    Previous
+  </button>
+
+  {/* Page number buttons */}
+  <div className="flex space-x-2 mx-4">
+    {Array.from({ length: totalPages }, (_, index) => (
       <button
-        onClick={handlePreviousPage}
-        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-        disabled={currentPage === 1} // Disable when on the first page
+        key={index}
+        onClick={() => handlePageChange(index + 1)}
+        className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
       >
-        Previous
+        {index + 1}
       </button>
-      <div>
-        Page {currentPage} of {totalPages}
-      </div>
-      <button
-        onClick={handleNextPage}
-        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-        disabled={currentPage === totalPages} // Disable when on the last page
-      >
-        Next
-      </button>
+    ))}
+  </div>
+
+  <button
+    onClick={handleNextPage}
+    className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+    disabled={currentPage === totalPages} // Disable when on the last page
+  >
+    Next
+  </button>
       </div>
       {/* Delete Modal */}
 
