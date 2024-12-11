@@ -216,6 +216,28 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+                if (field.type === "number") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label className="text-sm font-semibold text-deepblue">
+                        {field.label}
+                      </label>
+                      <Field
+                        name={field.name}
+                        type="number"
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                        min={0} // Optional: Set a minimum value
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
                 if (field.type === "editor") {
                   return (
                     <div key={field.name} className="flex flex-col w-full">
