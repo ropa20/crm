@@ -184,8 +184,8 @@ const Dashboard = () => {
   const fetchAndSetData = async () => {
     try {
       const response = await axios.get("/api/database/student-database"); // Replace with your actual API endpoint
-      const data = response.data;
-      setData(data);
+      const data = response.data?.students;
+      setData(data?.students);
       // Get today's date in 'YYYY-MM-DD' format
       const todayDate = new Date().toISOString().split("T")[0];
 
