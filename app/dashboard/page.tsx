@@ -122,7 +122,7 @@ const Dashboard = () => {
         `/api/database/student-database?status=${status}`
        
       );
-      let data = response.data;
+      let data = response.data?.students;
   
       if (today) {
         const todayDate = new Date().toISOString().split("T")[0];
@@ -183,37 +183,62 @@ const Dashboard = () => {
   }, [isModalOpen]);
   const fetchAndSetData = async () => {
     try {
+      // Fetch the total counts of INTERESTED and FOLLOW UP statuses
+      const totalStatusResponse = await axios.get("/api/database/student-database?totalStatus=true");
+  
+      // Fetch the counts for INTERESTED and FOLLOW UP statuses for today
+      const todaysStatusResponse = await axios.get("/api/database/student-database?todaysStatus=true");
+  
+      // Get the total counts for INTERESTED and FOLLOW UP statuses
+      const totalInterested = totalStatusResponse?.data?.interested || 0;
+      const totalFollowUp = totalStatusResponse?.data?.followUp || 0;
+  
+      // Get today's counts for INTERESTED and FOLLOW UP statuses
+      const todayInterested = todaysStatusResponse?.data?.interested || 0;
+      const todayFollowUp = todaysStatusResponse?.data?.followUp || 0;
+  
+      // Set the state values based on the response from the backend
+      setTotalInterested(totalInterested);
+      setTotalFollow(totalFollowUp);
+      setTodayInterested(todayInterested);
+      setTodayFollow(todayFollowUp);
+  
+      // Fetch the students data (with pagination and filters)
       const response = await axios.get("/api/database/student-database"); // Replace with your actual API endpoint
       const data = response.data?.students;
-      setData(data?.students);
+  
+      setData(data); // Set the full student data if needed
+  
       // Get today's date in 'YYYY-MM-DD' format
       const todayDate = new Date().toISOString().split("T")[0];
-
+  
       // Filter data based on today's date and status
-      const todayData = data.filter((item: any) => {
+      const todayData = data?.filter((item: any) => {
         if (!item.statusUpdatedAt) return false; // Check if `statusUpdatedAt` exists
-        const statusDate = new Date(item.statusUpdatedAt)
-          .toISOString()
-          .split("T")[0];
+        const statusDate = new Date(item.statusUpdatedAt).toISOString().split("T")[0];
         return statusDate === todayDate;
       });
-      // Set the state values based on the filtered data
+  
+      console.log(data);
+  
+      // Set the state values for filtered data
       setTodayInterested(
-        todayData.filter((item: any) => item.status === "INTERESTED").length
+        todayData?.filter((item: any) => item.status === "INTERESTED").length
       );
       setTotalFollow(
-        data.filter((item: any) => item.status === "FOLLOW UP").length
+        data?.filter((item: any) => item.status === "FOLLOW UP").length
       );
       setTodayFollow(
-        todayData.filter((item: any) => item.status === "FOLLOW UP").length
+        todayData?.filter((item: any) => item.status === "FOLLOW UP").length
       );
       setTotalInterested(
-        data.filter((item: any) => item.status === "INTERESTED").length
+        data?.filter((item: any) => item.status === "INTERESTED").length
       );
     } catch (error) {
       console.error("Error fetching data:", error);
     }
   };
+  
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -358,7 +383,7 @@ const Dashboard = () => {
      </div>
       
       ) : (
-        <div className="overflow-x-auto">
+        <div className="h-[400px] overflow-y-auto">
           <Table
             data={filteredClients}
             //@ts-ignore
