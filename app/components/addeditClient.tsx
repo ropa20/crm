@@ -9,6 +9,8 @@ import {
   FormikValues,
 } from "formik";
 import axios from "axios";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faDownload, faEye } from "@fortawesome/free-solid-svg-icons";
 
 interface FieldConfig {
   label: string;
@@ -17,7 +19,6 @@ interface FieldConfig {
   placeholder?: string;
   options?: { value: string; label: string }[];
   required?: boolean;
-  dependencies?: { field: string; value: any };
 }
 
 interface AddEditProps {
@@ -25,6 +26,7 @@ interface AddEditProps {
   initialData?: { [key: string]: any } | null;
   onSubmit: (data: { [key: string]: any }) => void;
   validation?: any; // Validation schema(s)
+  academic?: boolean;
 }
 
 const AddEditClient: React.FC<AddEditProps> = ({
@@ -32,18 +34,19 @@ const AddEditClient: React.FC<AddEditProps> = ({
   initialData = {},
   onSubmit,
   validation,
+  academic
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
   const [stream, setStream] = useState("");
   const [testas, setTestas] = useState("");
   const [pgDuration, setPgDuration] = useState<number | null>(null);
   const [ugDuration, setUgDuration] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false); // Loading state
-  const [europassPackage, setEuropassPackage] = useState(""); // Loading state
+  const [loading, setLoading] = useState(false);
+  const [europassPackage, setEuropassPackage] = useState("");
   const [invoiceFiles, setInvoiceFiles] = useState([{}]);
   const [showModal, setShowModal] = useState(false);
   const [customPackage, setCustomPackage] = useState("");
-  const [selectedPackage, setSelectedPackage] = useState(""); // State for selected package
+  const [selectedPackage, setSelectedPackage] = useState("");
   const [selectedCountry, setSelectedCountry]=useState("");
   const [country, setCountry] = useState("");
   const [customCountry, setCustomCountry] = useState("");
@@ -100,6 +103,28 @@ const AddEditClient: React.FC<AddEditProps> = ({
       setLoading(false); // Deactivate loading state
     }
   };
+  const handleDownload = async (url: string, label: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = label;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error("Error downloading the file", error);
+    }
+  };
+  const openPDF = (url: string) => {
+    const pdfWindow = window.open(url, "_blank");
+    if (!pdfWindow) {
+      console.error("Failed to open PDF in a new window.");
+    }
+  };
   const orderedFields = [
     ...fields.filter((field) => field.type !== "editor"),
     ...fields.filter((field) => field.type === "editor"),
@@ -122,7 +147,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
         // validationSchema={validation}
         // Apply the validation schema here
         onSubmit={(values) => {
-          console.log("Submitting:", values);
           onSubmit(values);
         }}
       >
@@ -144,7 +168,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
             values?.studentReg?.europassPackage,
             values?.studentReg?.country,
             values?.studentReg?.state,
-
           ]);
 
           return (
@@ -176,7 +199,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </div>
                     );
                   }
-
                   if (field.type === "select") {
                     return (
                       <div key={fieldName} className="flex flex-col">
@@ -242,14 +264,12 @@ const AddEditClient: React.FC<AddEditProps> = ({
                   }
                   if (field.type === "file") {
                     const getValue = (name: any) => {
-                      // Access the nested field value
-                      const fieldParts = name.split("."); // Split the nested field name into parts
+                      const fieldParts = name.split(".");
                       return fieldParts.reduce(
                         (acc: any, part: any) => acc?.[part],
                         formValues
-                      ); // Access the nested value
+                      ); 
                     };
-
                     return (
                       <div key={field.name} className="w-full">
                         <label className="block mb-2 text-sm font-semibold text-deepblue">
@@ -257,9 +277,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         </label>
                         {getValue(field.name) && (
                           <img
-                            src={getValue(field.name) || ""}
+                            src={getValue(field.name)?.endsWith("pdf") ? "/dummy.png": getValue(field.name) || ""}
                             alt={field.label}
-                            className="w-60 h-auto mb-2"
+                            className="w-auto h-[100px] mb-2"
                           />
                         )}
                         <input
@@ -284,39 +304,61 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     );
                   }
                   if (field.type === "invoice") {
+                    const getInvoiceValue = (name: string) => {
+                      const fieldParts = name.split(".");
+                      return fieldParts.reduce((acc, part) => acc?.[part], formValues); // Access the existing file value based on the name
+                    };
+                  
                     return (
                       <div className="flex flex-col gap-4">
-                        {invoiceFiles.map((_, index) => (
-                          <div key={index} className="flex flex-col">
-                            <label
-                              htmlFor={`invoiceFile${index}`}
-                              className="text-sm font-semibold text-deepblue"
-                            >
-                              Invoice {index + 1}
-                            </label>
-                            <input
-                              type="file"
-                              name={`docField.invoiceFile${index}`}
-                              onChange={(event) => {
-                                const file = event.target.files?.[0];
-                                if (file) {
-                                  handleFileUpload(
-                                    file,
-                                    `docField.invoiceFile${index}`,
-                                    setFieldValue
-                                  );
-                                }
-                              }}
-                              accept=".pdf, .jpg, .jpeg, .png"
-                              className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                            />
-                            <ErrorMessage
-                              name={`docField.invoiceFile${index}`}
-                              component="div"
-                              className="text-red-500 text-xs mt-1"
-                            />
-                          </div>
-                        ))}
+                        {invoiceFiles.map((_, index) => {
+                          const invoiceFileName = `docField.invoiceFile${index}`;
+                          const existingInvoice = getInvoiceValue(invoiceFileName);
+                  
+                          return (
+                            <div key={index} className="flex flex-col">
+                              <label
+                                htmlFor={invoiceFileName}
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                Invoice {index + 1}
+                              </label>
+                  
+                              {/* Display the existing file if available */}
+                              {existingInvoice && (
+                                <div className="flex flex-col items-center mb-2">
+                                  <img
+                                  //@ts-ignore
+                                    src={existingInvoice.endsWith("pdf") ? "/dummy.png" : existingInvoice}
+                                    alt={`Invoice ${index + 1}`}
+                                    className="h-auto md:w-[200px] w-[200px] mb-2"
+                                  />
+                                </div>
+                              )}
+                  
+                              {/* File input for uploading new file */}
+                              <input
+                                type="file"
+                                name={invoiceFileName}
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(file, invoiceFileName, setFieldValue);
+                                  }
+                                }}
+                                accept=".pdf, .jpg, .jpeg, .png"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                  
+                              <ErrorMessage
+                                name={invoiceFileName}
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          );
+                        })}
+                  
                         <button
                           type="button"
                           onClick={() => setInvoiceFiles([...invoiceFiles, {}])}
@@ -326,7 +368,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         </button>
                       </div>
                     );
-                  }
+                  }                  
                   if (field.type === "package") {
                     return (
                       <div key={fieldName} className="flex flex-col">
@@ -577,7 +619,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             className="text-red-500 text-xs mt-1"
                           />
                         </div>
-
                         {/* Conditionally render input fields if the selected option is "REQUIRED" */}
                         {values?.docField?.aps === "REQUIRED" && (
                           <>
@@ -858,8 +899,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         />
                       </div>
                     );
-                  }
-                  
+                  }                
                   if (field.type === "state") {
                     return (
                       <div key={fieldName} className="flex flex-col">
@@ -953,8 +993,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </div>
                     );
                   }
-                  
-                                    
+                                                    
                   return (
                     <div key={fieldName} className="flex flex-col">
                       <label
@@ -979,7 +1018,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                   );
                 })}
                 {/* Conditional rendering PG nested fields */}
-                {stream === "PG" && (
+                {(stream === "PG" && academic) && (
                   <>
                     <div className="flex flex-col">
                       {/* UG Duration Selector */}
@@ -996,8 +1035,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
                           const selectedValue = Number(e.target.value);
                           setUgDuration(selectedValue);
-                          console.log(selectedValue, "ug duration");
-
                           setFieldValue(
                             "academicField.ugDuration",
                             selectedValue
@@ -1019,22 +1056,44 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           const fieldKey = `academicField.ugFile${idx + 1}`;
                           const existingFileURL =
                             values?.academicField?.[`ugFile${idx + 1}`];
-                          console.log(
-                            "fileug",
-                            values?.academicField?.[`ugFile${idx + 1}`]
-                          );
-
                           return (
                             <div key={`ug-upload-${idx}`} className="mt-4">
                               <label className="text-sm font-semibold text-deepblue mb-2">
                                 UG Semester {idx + 1}
                               </label>
                               {existingFileURL && (
+                                existingFileURL.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(existingFileURL)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(existingFileURL, `ugFile${idx + 1}`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
                                 <img
-                                  src={existingFileURL}
-                                  alt={`UG Semester ${idx + 1}`}
-                                  className="w-60 h-auto mb-2"
+                                 src={existingFileURL}
+                                 alt={`ugFile${idx + 1}`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
+                                )
                               )}
                               <input
                                 type="file"
@@ -1064,13 +1123,40 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Transcript
                         </label>
-                        {values?.academicField?.ug_transcript && (
-                          <img
-                            src={values.academicField.ug_transcript}
-                            alt="UG Transcript"
-                            className="w-60 h-auto mb-2"
-                          />
-                        )}
+                          {values?.academicField?.ug_transcript && (
+                                values?.academicField?.ug_transcript?.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(values?.academicField?.ug_transcript)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(values?.academicField?.ug_transcript, `ug_transcript`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
+                                <img
+                                 src={values?.academicField?.ug_transcript}
+                                 alt={`ug transcript`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )
+                              )}
                         <input
                           type="file"
                           name="academicField.ug_transcript"
@@ -1162,9 +1248,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     </div>
                   </>
                 )}
-
                 {/* Conditional rendering PG and PHD nested fields */}
-                {(stream === "PG" || stream === "PHD") && (
+                {(stream === "PHD" && academic) && (
                   <>
                     <div className="flex flex-col">
                       {/* UG Duration Selector */}
@@ -1181,12 +1266,10 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
                           const selectedValue = Number(e.target.value);
                           setUgDuration(selectedValue);
-                          console.log(selectedValue, "ug duration");
-
                           setFieldValue(
                             "academicField.ugDuration",
                             selectedValue
-                          ); // Update Formik's value
+                          );
                         }}
                       >
                         <option value="">Select UG Duration</option>
@@ -1204,22 +1287,44 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           const fieldKey = `academicField.ugFile${idx + 1}`;
                           const existingFileURL =
                             values?.academicField?.[`ugFile${idx + 1}`];
-                          console.log(
-                            "fileug",
-                            values?.academicField?.[`ugFile${idx + 1}`]
-                          );
-
                           return (
                             <div key={`ug-upload-${idx}`} className="mt-4">
                               <label className="text-sm font-semibold text-deepblue mb-2">
                                 UG Semester {idx + 1}
                               </label>
                               {existingFileURL && (
+                                existingFileURL.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(existingFileURL)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(existingFileURL, `ugFile${idx + 1}`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
                                 <img
-                                  src={existingFileURL}
-                                  alt={`UG Semester ${idx + 1}`}
-                                  className="w-60 h-auto mb-2"
+                                 src={existingFileURL}
+                                 alt={`ugFile${idx + 1}`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
+                                )
                               )}
                               <input
                                 type="file"
@@ -1250,12 +1355,39 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           UG Transcript
                         </label>
                         {values?.academicField?.ug_transcript && (
-                          <img
-                            src={values.academicField.ug_transcript}
-                            alt="UG Transcript"
-                            className="w-60 h-auto mb-2"
-                          />
-                        )}
+                                values?.academicField?.ug_transcript?.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(values?.academicField?.ug_transcript)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(values?.academicField?.ug_transcript, `ug_transcript`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
+                                <img
+                                 src={values?.academicField?.ug_transcript}
+                                 alt={`ug transcript`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )
+                              )}
                         <input
                           type="file"
                           name="academicField.ug_transcript"
@@ -1283,11 +1415,38 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           UG Provisional degree
                         </label>
                         {values?.academicField?.ug_provisionalDegree && (
-                          <img
-                            src={values.academicField.ug_provisionalDegree}
-                            alt="UG Transcript"
-                            className="w-60 h-auto mb-2"
-                          />
+                                values?.academicField?.ug_provisionalDegree?.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(values?.academicField?.ug_provisionalDegree)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(values?.academicField?.ug_provisionalDegree, `ug_provisionalDegree`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
+                                <img
+                                 src={values?.academicField?.ug_provisionalDegree}
+                                 alt={`ug_provisionalDegree`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )
                         )}
                         <input
                           type="file"
@@ -1316,11 +1475,38 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           UG Complete degree
                         </label>
                         {values?.academicField?.ug_completeDegree && (
-                          <img
-                            src={values.academicField.ug_completeDegree}
-                            alt="UG Complete degree"
-                            className="w-60 h-auto mb-2"
-                          />
+                                values?.academicField?.ug_completeDegree?.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(values?.academicField?.ug_completeDegree)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(values?.academicField?.ug_completeDegree, `ug_completeDegree`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
+                                <img
+                                 src={values?.academicField?.ug_completeDegree}
+                                 alt={`ug_completeDegree`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )
                         )}
                         <input
                           type="file"
@@ -1389,11 +1575,38 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 PG Semester {idx + 1}
                               </label>
                               {existingFileURL && (
+                                existingFileURL.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(existingFileURL)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(existingFileURL, `pgFile${idx + 1}`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
                                 <img
-                                  src={existingFileURL}
-                                  alt={`PG Semester ${idx + 1}`}
-                                  className="w-60 h-auto mb-2"
+                                 src={existingFileURL}
+                                 alt={`pgFile${idx + 1}`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
+                                )
                               )}
                               <input
                                 type="file"
@@ -1424,12 +1637,39 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           PG Transcript
                         </label>
                         {values?.academicField?.pg_transcript && (
-                          <img
-                            src={values.academicField.pg_transcript}
-                            alt="PG Transcript"
-                            className="w-60 h-auto mb-2"
-                          />
-                        )}
+                                values?.academicField?.pg_transcript?.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(values?.academicField?.pg_transcript)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(values?.academicField?.pg_transcript, `pg_transcript`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
+                                <img
+                                 src={values?.academicField?.pg_transcript}
+                                 alt={`ug transcript`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )
+                              )}
                         <input
                           type="file"
                           name="academicField.pg_transcript"
@@ -1457,11 +1697,38 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           PG Provisional degree
                         </label>
                         {values?.academicField?.pg_provisionalDegree && (
-                          <img
-                            src={values.academicField.pg_provisionalDegree}
-                            alt="PG Transcript"
-                            className="w-60 h-auto mb-2"
-                          />
+                                values?.academicField?.pg_provisionalDegree?.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(values?.academicField?.pg_provisionalDegree)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(values?.academicField?.pg_provisionalDegree, `pg_provisionalDegree`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
+                                <img
+                                 src={values?.academicField?.pg_provisionalDegree}
+                                 alt={`pg_provisionalDegree`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )
                         )}
                         <input
                           type="file"
@@ -1490,11 +1757,38 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           PG Complete degree
                         </label>
                         {values?.academicField?.pg_completeDegree && (
-                          <img
-                            src={values.academicField.pg_completeDegree}
-                            alt="PG Complete degree"
-                            className="w-60 h-auto mb-2"
-                          />
+                                values?.academicField?.pg_completeDegree?.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(values?.academicField?.pg_completeDegree)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(values?.academicField?.pg_completeDegree, `pg_completeDegree`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
+                                <img
+                                 src={values?.academicField?.pg_completeDegree}
+                                 alt={`pg_completeDegree`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )
                         )}
                         <input
                           type="file"

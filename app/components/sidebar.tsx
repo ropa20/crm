@@ -140,7 +140,13 @@ const Sidebar = () => {
     fetchPermissions(); // Fetch permissions after login
     router.push("/dashboard"); // Redirect after login
   };
-
+  // Auto logout every 24 hours
+  const useAutoLogout = () => {
+    useEffect(() => {
+      // Trigger handleLogout every 24 hours (24 * 60 * 60 * 1000 ms = 86400000 ms)
+      const logoutInterval = setInterval(() => {
+        handleLogout();
+      }, 86400000); // 24 hours in milliseconds
   if (loading || !permissions || !role) {
     return (
       <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">

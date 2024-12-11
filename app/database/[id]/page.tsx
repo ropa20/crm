@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import axios from "axios";
-import Papa from "papaparse"; // CSV parsing library
-import * as XLSX from "xlsx"; // XLSX parsing library
+import Papa from "papaparse";
+import * as XLSX from "xlsx";
 import Table from "../../components/table";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -46,13 +46,11 @@ const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
@@ -61,43 +59,31 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchStudentDatabasebyDatabaseId = async () => {
+  const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/database/student-database?databaseId=${id}`
+        `/api/database/student-database?databaseId=${id}&page=${page}&status=${status}&searchTerm=${searchTerm}`
       );
-      setContacts(response?.data);
-      setFilteredContacts(response?.data);
-      console.log(response?.data);
+      setContacts(response?.data?.students);
+      setFilteredContacts(response?.data?.students);
+      setTotalPages(response?.data?.totalPages); // Update total pages
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
       setLoading(false);
     }
   };
+  
+  
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    const lowerCaseQuery = query.toLowerCase();
-    console.log(contacts);
-
-    const filtered = contacts.filter(
-      (contact) =>
-        contact.name?.toLowerCase().includes(lowerCaseQuery) ||
-        contact.phoneNumber
-          ?.toString()
-          .toLowerCase()
-          .includes(lowerCaseQuery) ||
-        contact.email?.toLowerCase().includes(lowerCaseQuery)
-    );
-    setFilteredContacts(filtered);
+   fetchStudentDatabasebyDatabaseId(currentPage, statusFilter,query)
   };
-  useEffect(() => {
-    fetchStudentDatabasebyDatabaseId();
-  }, []);
-
   const fetchDatabase = async () => {
     setLoading(true);
     setError(null);
@@ -111,13 +97,14 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-
   useEffect(() => {
     if (id) {
       fetchDatabase();
     }
   }, [id]);
-
+  useEffect(() => {
+    fetchStudentDatabasebyDatabaseId();
+  }, []);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -132,7 +119,8 @@ const DatabasePage = () => {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchStudentDatabasebyDatabaseId();
+        await fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); 
+
       }
     }
   };
@@ -153,7 +141,7 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); 
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -161,7 +149,6 @@ const DatabasePage = () => {
       }
     }
   };
-
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();
@@ -178,7 +165,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -195,7 +182,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -204,8 +191,6 @@ const DatabasePage = () => {
     }
   };
   const handleRemark = async (remark: string) => {
-    console.log("in");
-
     if (selectedItem) {
       const payload = { ...selectedItem, remark: remark };
       try {
@@ -214,7 +199,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -224,18 +209,13 @@ const DatabasePage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    if (status === "ALL") {
-      setFilteredContacts(contacts);
-    } else {
-      const filtered = contacts.filter((contact) => contact.status === status);
-      setFilteredContacts(filtered);
-    }
+    setCurrentPage(1)
+   fetchStudentDatabasebyDatabaseId(1, status)
   };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
   };
-
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
@@ -245,7 +225,6 @@ const DatabasePage = () => {
     setShowCourseModal(true);
   };
   const openRemarkModal = (item: any) => {
-    console.log("remark modal");
     setSelectedItem(item);
     setShowRemarkModal(true);
   };
@@ -256,7 +235,6 @@ const DatabasePage = () => {
   const handleView = (item: any) => {
     router.push(`/database/${id}/${item._id}`);
   };
-
   const renderActions = (item: any) => (
     <>
       <button className="h-4 w-4" onClick={() => openCallModal(item)}>
@@ -273,8 +251,7 @@ const DatabasePage = () => {
       </button>
     </>
   );
-
-const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
   const file = e.target.files?.[0];
   if (file) {
     // Check if the file is a CSV or Excel file
@@ -330,15 +307,12 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       reader.readAsBinaryString(file);
     }
   }
-};
-
-  
-
+  };
   const importContacts = async (data: any[]) => {
     try {
       // Send the array with the id in the request
       await axios.post(`/api/database/student-database/import?id=${id}`, data);
-      fetchStudentDatabasebyDatabaseId(); // Refresh data after import
+      fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
     } catch (error) {
       console.error("Error importing contacts:", error);
       alert(
@@ -349,7 +323,6 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
   const handleDownload = async () => {
     const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label
-
     try {
       const response = await fetch(url);
       const blob = await response.blob();
@@ -365,11 +338,31 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       console.error("Error downloading the file", error);
     }
   };
-
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
+    }
+  };
+  
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      fetchStudentDatabasebyDatabaseId(currentPage - 1, statusFilter, searchQuery);
+    }
+  };
+  
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      fetchStudentDatabasebyDatabaseId(currentPage + 1, statusFilter, searchQuery);
+    }
+  };
+  
+  
   if (loading) {
     return <div>Loading contacts...</div>;
   }
-
   return (
     <div className="container">
       <button
@@ -399,12 +392,12 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
           </label>
         </div>
       </div>
-      <div className="my-4">
+      <div className="my-4 flex gap-1">
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Search by name, phone, or email"
+          onChange={(e) => handleSearch(e.target.value)} 
+          placeholder="Search by name"
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
@@ -450,7 +443,6 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
           );
         })}
       </div>
-
       <div className="my-10">
         <Table
           data={filteredContacts}
@@ -460,8 +452,40 @@ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
           onStatusChangeClick={openStatusModal}
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
+          //@ts-ignore
+          db={currentPage - 1}
           // handleView={handleView}
         />
+      </div>
+      <div className="flex items-center justify-center py-4">
+  <button
+    onClick={handlePreviousPage}
+    className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+    disabled={currentPage === 1} // Disable when on the first page
+  >
+    Previous
+  </button>
+
+  {/* Page number buttons */}
+  <div className="flex space-x-2 mx-4">
+    {Array.from({ length: totalPages }, (_, index) => (
+      <button
+        key={index}
+        onClick={() => handlePageChange(index + 1)}
+        className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
+      >
+        {index + 1}
+      </button>
+    ))}
+  </div>
+
+  <button
+    onClick={handleNextPage}
+    className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+    disabled={currentPage === totalPages} // Disable when on the last page
+  >
+    Next
+  </button>
       </div>
 
       {/* Delete Modal */}

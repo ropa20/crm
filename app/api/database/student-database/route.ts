@@ -9,13 +9,20 @@ export async function GET(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("student-database");
 
-    // Extract the query parameters from the request URL
     const url = new URL(request.url);
-    const id = url.searchParams.get("id");
+    const id = url.searchParams.get("id"); // Get 'id' from query parameters
     const databaseId = url.searchParams.get("databaseId");
-    const status = url.searchParams.get("status");
+    const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
+    const page = parseInt(url.searchParams.get("page") || "1");
+    const searchTerm = url.searchParams.get("searchTerm"); // Single search term
+    const itemsPerPage = 10; // Set number of items per page
 
-    // Fetch a single student by ID if provided
+    const totalStatus = url.searchParams.get("totalStatus");
+    const todaysStatus = url.searchParams.get("todaysStatus");
+
+    console.log("Search term:", searchTerm); // Log to check if search term is being passed
+
+    // If 'id' is provided, fetch a single student by ID
     if (id) {
       // Validate the ID format
       if (!ObjectId.isValid(id)) {
@@ -29,46 +36,89 @@ export async function GET(request: Request) {
 
       if (!student) {
         return NextResponse.json(
-          { error: "No document found with that ID" },
+          { error: "No student found with that ID" },
           { status: 404 }
         );
       }
 
       return NextResponse.json(student);
     }
-    // Fetch all students by databaseId if provided
-    else if (databaseId) {
-      // Assuming "databaseId" is a field in the collection
-      const students = await collection.find({ databaseId }).toArray();
 
-      if (students.length === 0) {
-        return NextResponse.json(
-          { error: "No students found with that databaseId" },
-          { status: 404 }
-        );
+    // Handle the totalStatus query for total count of a particular status (INTERESTED/FOLLOW_UP)
+    if (totalStatus) {
+      const query: any = {};
+
+      if (databaseId) {
+        query.databaseId = databaseId;
+      }
+      if (status !== "ALL") {
+        query.status = status;
       }
 
-      return NextResponse.json(students);
+      const totalCount = await collection.countDocuments(query);
+      return NextResponse.json({ totalCount });
     }
-    // Fetch students by status if provided
-    else if (status) {
-      // Assuming "status" is a field in the collection
-      const students = await collection.find({ status }).toArray();
 
-      if (students.length === 0) {
-        return NextResponse.json(
-          { error: "No students found with that status" },
-          { status: 404 }
-        );
+    // Handle the todaysStatus query for today's count of a particular status (INTERESTED/FOLLOW_UP)
+    if (todaysStatus) {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0); // Start of today (00:00)
+      const todayEnd = new Date();
+      todayEnd.setHours(23, 59, 59, 999); // End of today (23:59)
+
+      const query: any = {
+        statusUpdatedAt: { $gte: todayStart, $lte: todayEnd },
+      };
+
+      if (status !== "ALL") {
+        query.status = status;
       }
 
-      return NextResponse.json(students);
+      const totalCount = await collection.countDocuments(query);
+      return NextResponse.json({ totalCount });
     }
-    // Fetch all students when no query parameters are provided
-    else {
-      const students = await collection.find({}).toArray();
-      return NextResponse.json(students);
+
+    // Build the query based on the provided filters (databaseId, status, searchTerm)
+    const query: any = {};
+
+    if (databaseId) {
+      query.databaseId = databaseId;
     }
+    if (status !== "ALL") {
+      query.status = status;
+    }
+
+    // If a search term is provided, search across name, phoneNumber, and email
+    if (searchTerm) {
+      query.$or = [
+        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
+        { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
+        { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
+      ];
+      console.log("Query with search:", query); // Log the query to check if it's being built correctly
+    }
+
+    // Calculate the skip and limit for pagination
+    const skip = (page - 1) * itemsPerPage;
+    const limit = itemsPerPage;
+
+    // Fetch students by the query with pagination
+    const students = await collection.find(query).skip(skip).limit(limit).toArray();
+
+    // Check if students are found
+    if (students.length === 0) {
+      return NextResponse.json([], { status: 200 });
+    }
+
+    // Return the students along with pagination info (total count)
+    const totalCount = await collection.countDocuments(query);
+
+    return NextResponse.json({
+      students,
+      totalCount,
+      page,
+      totalPages: Math.ceil(totalCount / itemsPerPage),
+    });
   } catch (e) {
     console.error(e);
     return NextResponse.json(
@@ -77,6 +127,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 // Handle PUT requests to UPDATE an existing student record
 export async function PUT(request: Request) {

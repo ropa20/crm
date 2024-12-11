@@ -32,18 +32,16 @@ interface TableProps {
   onRemarkChangeClick?: (item: Item) => void; // Added remarkChange prop
   handleView?: (item: Item) => void;
   onEmployeeSelect?: (item: Item) => void;
+  db?: any;
 }
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
   const value = accessor.split(".").reduce((acc, key) => acc && acc[key], item);
-
   if ((type === "date" || type === "dateTime") && typeof value === "string") {
     const dateObj = new Date(value);
-
     if (isNaN(dateObj.getTime())) {
       return "-";
     }
-
     if (type === "date") {
       const day = String(dateObj.getDate()).padStart(2, "0");
       const month = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -60,7 +58,6 @@ const getNestedValue = (item: Item, accessor: string, type?: string): any => {
       return `${day}-${month}-${year}, ${hours}:${minutes} ${period}`;
     }
   }
-
   return value ?? "-";
 };
 
@@ -73,6 +70,7 @@ const Table: React.FC<TableProps> = ({
   onRemarkChangeClick,
   handleView,
   onEmployeeSelect,
+  db
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -82,6 +80,7 @@ const Table: React.FC<TableProps> = ({
   const totalPages = Math.ceil(reversedData.length / itemsPerPage);
 
   const startIndex = (currentPage - 1) * itemsPerPage;
+
   const paginatedData = reversedData.slice(
     startIndex,
     startIndex + itemsPerPage
@@ -118,8 +117,9 @@ const Table: React.FC<TableProps> = ({
       case "SWITCH OFF":
         return "bg-blue-400 text-deepblue hover:bg-blue-600";
       case "CALL DISCONNECTED":
-        return "bg-purple-400 text-purple-700 hover:bg-purple-600";
+        return "bg-purple-400 text-purple-900 hover:bg-purple-600";
       case "OTHERS":
+        return "bg-teal-400 text-teal-900 hover:bg-teal-600";
       default:
         return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }
@@ -135,6 +135,7 @@ const Table: React.FC<TableProps> = ({
         return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }
   };
+
   const handleDownload = async (url: string, label: string) => {
     try {
       const response = await fetch(url);
@@ -151,13 +152,14 @@ const Table: React.FC<TableProps> = ({
       console.error("Error downloading the file", error);
     }
   };
-  // Function to open the PDF in a new window
+
   const openPDF = (url: string) => {
     const pdfWindow = window.open(url, "_blank");
     if (!pdfWindow) {
       console.error("Failed to open PDF in a new window.");
     }
   };
+
   return (
     <div className="mx-auto lg:p-2 overflow-x-auto">
       {data?.length > 0 ? (
@@ -189,15 +191,14 @@ const Table: React.FC<TableProps> = ({
                     index % 2 === 0 ? "bg-gray-50" : "bg-white"
                   } border-b cursor-pointer hover:text-green-700`}
                 >
+                 
                   <td className="py-2 px-2 sm:px-4 text-sm">
-                    {startIndex + index + 1}
+                  { db
+                     ? db * 10 + index + 1 
+                    : startIndex + index + 1}                  
                   </td>
                   {columns.map((col) => {
                     const value = getNestedValue(item, col.accessor, col.type);
-                    console.log(
-                      getNestedValue(item, "employee.name", "employee").length
-                    );
-
                     const renderColumnContent = () => {
                       if (col.type === "status" && onStatusChangeClick) {
                         return (
@@ -214,7 +215,6 @@ const Table: React.FC<TableProps> = ({
                           </button>
                         );
                       }
-
                       if (col.type === "course" && onCourseChangeClick) {
                         return (
                           <button
@@ -253,7 +253,6 @@ const Table: React.FC<TableProps> = ({
                           </button>
                         );
                       }
-
                       if (col.type === "link") {
                         return (
                           <a
@@ -288,11 +287,9 @@ const Table: React.FC<TableProps> = ({
                           </div>
                         );
                       }
-
                       // Default content
                       return value;
                     };
-
                     return (
                       <td
                         key={col.accessor}
@@ -303,7 +300,6 @@ const Table: React.FC<TableProps> = ({
                       </td>
                     );
                   })}
-
                   {actions && (
                     <td className="w-full py-2 px-2 sm:px-4 flex items-center justify-center sm:space-x-4 text-xs sm:text-base">
                       {actions(item)}
@@ -341,7 +337,6 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-
                     if (col.type === "course" && onCourseChangeClick) {
                       return (
                         <button
@@ -354,7 +349,6 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-
                     if (col.type === "employee" && onEmployeeSelect) {
                       return (
                         <button
@@ -365,7 +359,6 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-
                     if (col.type === "remark" && onRemarkChangeClick) {
                       return (
                         <button
@@ -376,7 +369,6 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-
                     if (col.type === "link") {
                       return (
                         <a
@@ -389,11 +381,9 @@ const Table: React.FC<TableProps> = ({
                         </a>
                       );
                     }
-
                     // Default case
                     return value;
                   };
-
                   return (
                     <div
                       key={col.accessor}
@@ -404,7 +394,6 @@ const Table: React.FC<TableProps> = ({
                     </div>
                   );
                 })}
-
                 {actions && (
                   <div className="mt-4 flex gap-5">{actions(item)}</div>
                 )}
@@ -412,7 +401,7 @@ const Table: React.FC<TableProps> = ({
             ))}
           </div>
           {/* Pagination Controls */}
-          {data?.length > 10 && (
+          {data?.length > 20 && (
             <div className="flex justify-between py-4">
               <button
                 onClick={goToPreviousPage}

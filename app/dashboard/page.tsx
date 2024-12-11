@@ -21,6 +21,8 @@ import DeleteModal from "../components/deletemodel";
 import { useRouter } from "next/navigation";
 import RouteGuard from "../components/routegaurd";
 import ECommerce from "../components/Dashboard/E-commerce";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
 
 interface IUserDetails {
   studentReg: any;
@@ -30,6 +32,8 @@ interface IUserDetails {
 
 const Dashboard = () => {
   const router = useRouter();
+  const { permissions } = usePermissions();
+
   // State
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<any[]>([]); // Replace `any` with the actual data type
@@ -118,7 +122,7 @@ const Dashboard = () => {
         `/api/database/student-database?status=${status}`
        
       );
-      let data = response.data;
+      let data = response.data?.students;
   
       if (today) {
         const todayDate = new Date().toISOString().split("T")[0];
@@ -160,7 +164,6 @@ const Dashboard = () => {
 
     fetchSummary();
   }, []);
-
   useEffect(() => {
     fetchAndSetData();
   }, []);
@@ -180,37 +183,62 @@ const Dashboard = () => {
   }, [isModalOpen]);
   const fetchAndSetData = async () => {
     try {
+      // Fetch the total counts of INTERESTED and FOLLOW UP statuses
+      const totalStatusResponse = await axios.get("/api/database/student-database?totalStatus=true");
+  
+      // Fetch the counts for INTERESTED and FOLLOW UP statuses for today
+      const todaysStatusResponse = await axios.get("/api/database/student-database?todaysStatus=true");
+  
+      // Get the total counts for INTERESTED and FOLLOW UP statuses
+      const totalInterested = totalStatusResponse?.data?.interested || 0;
+      const totalFollowUp = totalStatusResponse?.data?.followUp || 0;
+  
+      // Get today's counts for INTERESTED and FOLLOW UP statuses
+      const todayInterested = todaysStatusResponse?.data?.interested || 0;
+      const todayFollowUp = todaysStatusResponse?.data?.followUp || 0;
+  
+      // Set the state values based on the response from the backend
+      setTotalInterested(totalInterested);
+      setTotalFollow(totalFollowUp);
+      setTodayInterested(todayInterested);
+      setTodayFollow(todayFollowUp);
+  
+      // Fetch the students data (with pagination and filters)
       const response = await axios.get("/api/database/student-database"); // Replace with your actual API endpoint
-      const data = response.data;
-      setData(data);
+      const data = response.data?.students;
+  
+      setData(data); // Set the full student data if needed
+  
       // Get today's date in 'YYYY-MM-DD' format
       const todayDate = new Date().toISOString().split("T")[0];
-
+  
       // Filter data based on today's date and status
-      const todayData = data.filter((item: any) => {
+      const todayData = data?.filter((item: any) => {
         if (!item.statusUpdatedAt) return false; // Check if `statusUpdatedAt` exists
-        const statusDate = new Date(item.statusUpdatedAt)
-          .toISOString()
-          .split("T")[0];
+        const statusDate = new Date(item.statusUpdatedAt).toISOString().split("T")[0];
         return statusDate === todayDate;
       });
-      // Set the state values based on the filtered data
+  
+      console.log(data);
+  
+      // Set the state values for filtered data
       setTodayInterested(
-        todayData.filter((item: any) => item.status === "INTERESTED").length
+        todayData?.filter((item: any) => item.status === "INTERESTED").length
       );
       setTotalFollow(
-        data.filter((item: any) => item.status === "FOLLOW UP").length
+        data?.filter((item: any) => item.status === "FOLLOW UP").length
       );
       setTodayFollow(
-        todayData.filter((item: any) => item.status === "FOLLOW UP").length
+        todayData?.filter((item: any) => item.status === "FOLLOW UP").length
       );
       setTotalInterested(
-        data.filter((item: any) => item.status === "INTERESTED").length
+        data?.filter((item: any) => item.status === "INTERESTED").length
       );
     } catch (error) {
       console.error("Error fetching data:", error);
     }
   };
+  
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -229,7 +257,6 @@ const Dashboard = () => {
     }
   };
   const handleView = (item: any) => {
-    router.push(`/database/${item.databaseId}/${item._id}`);
   };
   const closeModal = () => {
     setIsModalOpen(false);
@@ -334,80 +361,6 @@ const Dashboard = () => {
               </div>
             ))}
         </div>
-
-        {/* <div className="flex items-center px-4 my-5 text-2xl text-deepblue">
-          Overall info
-        </div>
-
-        <div className="flex flex-col md:flex-row justify-start gap-10">
-          <div className="flex flex-col w-2/5">
-            {dummyData2.map((item, index) => (
-              <div
-                key={index}
-                className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
-              >
-                <FontAwesomeIcon
-                  icon={item.icon}
-                  size="xl"
-                  className="text-deepblue"
-                />
-                <div className="flex flex-col pr-5">
-                  <div className="text-lg text-deepblue">{item.label}</div>
-                  <div className="text-3xl">{item.value}</div>
-                </div>
-                <div className="ml-16">
-                  <FontAwesomeIcon
-                    icon={faArrowRight}
-                    size="xl"
-                    className="text-deepblue cursor-pointer"
-                    onClick={() => handleRedirect(item.link)} // Redirect when clicked
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-col w-2/5">
-            {dummyData3.map((item, index) => (
-              <div
-                key={index}
-                className="flex items-center p-5 rounded-xl gap-10 mb-5 w-full justify-start bg-gradient-to-r from-green-100 to-parrotgreen"
-              >
-                <FontAwesomeIcon
-                  icon={item.icon}
-                  size="xl"
-                  className="text-deepblue"
-                />
-                <div className="flex flex-col pr-5">
-                  <div className="text-lg text-deepblue">{item.label}</div>
-                  <div className="text-3xl">{item.value}</div>
-                </div>
-                <div className="ml-18">
-                  <FontAwesomeIcon
-                    icon={faArrowRight}
-                    size="xl"
-                    className="text-deepblue cursor-pointer"
-                    onClick={() => handleRedirect(item.link)} // Redirect when clicked
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div> */}
-        {/* <div className="border"></div>
-        <div className="flex justify-between items-center bg-gradient-to-r from-blue-500 to-deepblue shadow-lg h-[550px] w-full p-10 rounded-lg">
-          <div className=""></div>
-          <MyChart />
-          <div className="bg-deepblue w-1/2 h-full rounded-lg">
-            <Table
-              data={data}
-              //@ts-ignore
-              columns={columns2}
-              actions={renderActions}
-              handleView={handleView}
-            />
-          </div>
-        </div> */}
-        {/* Modal */}
         {isModalOpen && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
     <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
@@ -423,20 +376,20 @@ const Dashboard = () => {
 
       {loadingClients ? (
        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-       <div className="bg-white p-6 rounded-lg shadow-lg flex flex-col items-center">
+       <div className="bg-transparent p-6 rounded-lg flex flex-col items-center">
          <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-blue-600"></div>
          <p className="mt-4 text-blue-800 text-lg font-semibold">Loading, please wait...</p>
        </div>
      </div>
       
       ) : (
-        <div className="overflow-x-auto">
+        <div className="h-[400px] overflow-y-auto">
           <Table
             data={filteredClients}
             //@ts-ignore
             columns={columns}
             actions={renderActions}
-            handleView={handleView}
+            // handleView={handleView}
           />
         </div>
       )}

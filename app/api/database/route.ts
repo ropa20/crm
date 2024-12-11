@@ -40,13 +40,9 @@ export async function GET(request: Request) {
         .find({ "employee.id": employeeId })
         .toArray();
 
-      if (students.length === 0) {
-        return NextResponse.json(
-          { error: "No documents found for the provided employee ID" },
-          { status: 404 }
-        );
-      }
-
+        if (students.length === 0) {
+          return NextResponse.json([], { status: 200 });
+        }        
       return NextResponse.json(students, { status: 200 });
     }
 

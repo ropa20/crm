@@ -1,7 +1,7 @@
 export const checkButtonVisibility = (
   permissions: Record<string, string[]> | "all",
   tab: string,
-  action: "add" | "edit" | "delete"
+  action: "add" | "edit" | "delete" | "view"
 ): boolean => {
   if (permissions === "all") {
     return true; // Allow access to all actions if "all" permission is granted

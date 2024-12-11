@@ -137,7 +137,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                       <img
                         src="\dummy.png" // Replace with actual dummy image path
                         alt="Dummy PDF Thumbnail"
-                        className="h-auto md:w-[200px] w-[200px] mb-2"
+                        className="h-auto md:w-[100px] w-[100px] mb-2"
                       />
                       {/* View PDF and Download buttons */}
                       <div className="flex space-x-4 mt-2">
@@ -161,7 +161,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                     <img
                       src={fileUrl}
                       alt={field.label}
-                      className="w-full md:h-[250px] h-[250px] mb-2"
+                      className="w-[200px] md:h-auto h-auto mb-2"
                     />
                   )}
                 </div>

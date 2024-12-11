@@ -18,8 +18,11 @@ const columns = [
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
-  { header: "Date", accessor: "date", type: "text", hideOnMobile: true },
-  { header: "Time", accessor: "time", type: "text", hideOnMobile: true },
+  {
+    header: "Called at",
+    accessor: "calledAt",
+    type: "dateTime",
+  },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
@@ -53,17 +56,19 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchStudentDatabasebyDatabaseId = async () => {
+  const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/database/student-database?databaseId=${id}`
+        `/api/database/student-database?databaseId=${id}&page=${page}&status=${status}&searchTerm=${searchTerm}`
       );
-      setContacts(response?.data);
-      setFilteredContacts(response?.data);
-      console.log(response?.data);
+      setContacts(response?.data?.students);
+      setFilteredContacts(response?.data?.students);
+      setTotalPages(response?.data?.totalPages); // Update total pages
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
@@ -72,21 +77,8 @@ const DatabasePage = () => {
   };
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    const lowerCaseQuery = query.toLowerCase();
-    const filtered = contacts.filter(
-      (contact) =>
-        contact.name?.toLowerCase().includes(lowerCaseQuery) ||
-        contact.phoneNumber
-          ?.toString()
-          .toLowerCase()
-          .includes(lowerCaseQuery) ||
-        contact.email?.toLowerCase().includes(lowerCaseQuery)
-    );
-    setFilteredContacts(filtered);
+   fetchStudentDatabasebyDatabaseId(currentPage, statusFilter,query)
   };
-  useEffect(() => {
-    fetchStudentDatabasebyDatabaseId();
-  }, []);
 
   const fetchDatabase = async () => {
     setLoading(true);
@@ -108,6 +100,9 @@ const DatabasePage = () => {
       fetchDatabase();
     }
   }, [id]);
+  useEffect(() => {
+    fetchStudentDatabasebyDatabaseId();
+  }, []);
 
   const handleDelete = async () => {
     if (selectedItem) {
@@ -123,18 +118,35 @@ const DatabasePage = () => {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchStudentDatabasebyDatabaseId();
+        await fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
       }
     }
   };
   const handleCalling = async () => {
     if (selectedItem) {
-      const phoneNumber = selectedItem.phoneNumber;
-      console.log("Dialing:", phoneNumber);
-      window.open(`tel:${phoneNumber}`);
+      const now = new Date();
+      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const payload = {
+        ...selectedItem, // Include other fields if needed
+        calledAt: istDate, // Add the full date and time
+      };
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        const phoneNumber = selectedItem.phoneNumber;
+        console.log("Dialing:", phoneNumber);
+        window.open(`tel:${phoneNumber}`);
+        if (response.status === 200) {
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); 
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
     }
   };
-
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();
@@ -151,7 +163,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -168,7 +180,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -185,7 +197,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId();
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -195,12 +207,8 @@ const DatabasePage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    if (status === "ALL") {
-      setFilteredContacts(contacts);
-    } else {
-      const filtered = contacts.filter((contact) => contact.status === status);
-      setFilteredContacts(filtered);
-    }
+    setCurrentPage(1)
+   fetchStudentDatabasebyDatabaseId(1, status)
   };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -293,7 +301,26 @@ const DatabasePage = () => {
   if (loading) {
     return <div>Loading contacts...</div>;
   }
-
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
+    }
+  };
+  
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      fetchStudentDatabasebyDatabaseId(currentPage - 1, statusFilter, searchQuery);
+    }
+  };
+  
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      fetchStudentDatabasebyDatabaseId(currentPage + 1, statusFilter, searchQuery);
+    }
+  };
   return (
     <div className="container">
       <button
@@ -304,13 +331,15 @@ const DatabasePage = () => {
       </button>
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="lg:text-3xl text-deepblue w-full">{database?.name}</div>
+        <div className="flex items-center w-full justify-end pr-4">
+        </div>
       </div>
-      <div className="my-4">
+      <div className="my-4 flex gap-1">
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Search by name, phone, or email"
+          onChange={(e) => handleSearch(e.target.value)} 
+          placeholder="Search by name"
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
@@ -367,9 +396,40 @@ const DatabasePage = () => {
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
           // handleView={handleView}
+          //@ts-ignore
+          db={currentPage - 1}
         />
       </div>
+      <div className="flex items-center justify-center py-4">
+  <button
+    onClick={handlePreviousPage}
+    className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+    disabled={currentPage === 1} // Disable when on the first page
+  >
+    Previous
+  </button>
 
+  {/* Page number buttons */}
+  <div className="flex space-x-2 mx-4">
+    {Array.from({ length: totalPages }, (_, index) => (
+      <button
+        key={index}
+        onClick={() => handlePageChange(index + 1)}
+        className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
+      >
+        {index + 1}
+      </button>
+    ))}
+  </div>
+
+  <button
+    onClick={handleNextPage}
+    className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+    disabled={currentPage === totalPages} // Disable when on the last page
+  >
+    Next
+  </button>
+      </div>
       {/* Delete Modal */}
 
       <DeleteModal
