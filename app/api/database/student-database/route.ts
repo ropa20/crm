@@ -128,7 +128,6 @@ export async function GET(request: Request) {
   }
 }
 
-
 // Handle PUT requests to UPDATE an existing student record
 export async function PUT(request: Request) {
   try {
