@@ -41,6 +41,7 @@ const statusOptions = [
   "SWITCH OFF",
   "CALL DISCONNECTED",
   "OTHERS",
+  "TOTAL CALLS"
 ];
 const DatabasePage = () => {
   const router = useRouter();
@@ -426,6 +427,9 @@ const DatabasePage = () => {
           if (status === "OTHERS")
             statusColor =
               "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+          if (status === "TOTAL CALLS")
+            statusColor =
+              "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
           return (
             <button
               key={status}

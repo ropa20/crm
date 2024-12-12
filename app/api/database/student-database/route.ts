@@ -17,11 +17,6 @@ export async function GET(request: Request) {
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
     const itemsPerPage = 10; // Set number of items per page
 
-    const totalStatus = url.searchParams.get("totalStatus");
-    const todaysStatus = url.searchParams.get("todaysStatus");
-
-    console.log("Search term:", searchTerm); // Log to check if search term is being passed
-
     // If 'id' is provided, fetch a single student by ID
     if (id) {
       // Validate the ID format
@@ -44,48 +39,18 @@ export async function GET(request: Request) {
       return NextResponse.json(student);
     }
 
-    // Handle the totalStatus query for total count of a particular status (INTERESTED/FOLLOW_UP)
-    if (totalStatus) {
-      const query: any = {};
-
-      if (databaseId) {
-        query.databaseId = databaseId;
-      }
-      if (status !== "ALL") {
-        query.status = status;
-      }
-
-      const totalCount = await collection.countDocuments(query);
-      return NextResponse.json({ totalCount });
-    }
-
-    // Handle the todaysStatus query for today's count of a particular status (INTERESTED/FOLLOW_UP)
-    if (todaysStatus) {
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0); // Start of today (00:00)
-      const todayEnd = new Date();
-      todayEnd.setHours(23, 59, 59, 999); // End of today (23:59)
-
-      const query: any = {
-        statusUpdatedAt: { $gte: todayStart, $lte: todayEnd },
-      };
-
-      if (status !== "ALL") {
-        query.status = status;
-      }
-
-      const totalCount = await collection.countDocuments(query);
-      return NextResponse.json({ totalCount });
-    }
-
     // Build the query based on the provided filters (databaseId, status, searchTerm)
     const query: any = {};
 
     if (databaseId) {
       query.databaseId = databaseId;
     }
-    if (status !== "ALL") {
-      query.status = status;
+
+    // Handle the "TOTAL CALLS" status case
+    if (status === "TOTAL CALLS") {
+      query.calledAt = { $exists: true }; // Only students with a `calledAt` field
+    } else if (status !== "ALL") {
+      query.status = status; // Filter by status if it's not "ALL"
     }
 
     // If a search term is provided, search across name, phoneNumber, and email
