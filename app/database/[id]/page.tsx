@@ -343,15 +343,13 @@ const DatabasePage = () => {
       setCurrentPage(page);
       fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
     }
-  };
-  
+  }; 
   const handlePreviousPage = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
       fetchStudentDatabasebyDatabaseId(currentPage - 1, statusFilter, searchQuery);
     }
-  };
-  
+  }; 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);

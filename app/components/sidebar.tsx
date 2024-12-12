@@ -104,12 +104,15 @@ const Sidebar = () => {
     <div className={`flex-grow bg-white md:px-2 px-1 ${adminNavigations.length <= 1 ? "justify-start" : ""} flex flex-col`}>
       {adminNavigations.map((nav) => {
         const hasPermission =
-          nav.permission === "profile" || nav.permission==="mydatabase" ||
+          nav.permission === "profile" || (nav.permission==="mydatabase" && role==="EMPLOYEE") ||
           (typeof permissions === "object" && permissions[nav.permission]?.includes("view")) ||
           permissions === "all";
 
-        if (!hasPermission) return null;
-
+          const isEmployeeAndMyDatabase = nav.label === "My Database" && role === "EMPLOYEE";
+          if ((!hasPermission && !isEmployeeAndMyDatabase) ||(nav.label === "My Database" && role !== "EMPLOYEE")) 
+          {
+            return null;
+          }
         return (
           <div
             key={nav.label}

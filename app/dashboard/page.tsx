@@ -167,37 +167,26 @@ const Dashboard = () => {
   useEffect(() => {
     fetchAndSetData();
   }, []);
+
   useEffect(() => {
     if (isModalOpen) {
-      // Disable body scrolling when modal is open
       document.body.style.overflow = "hidden";
     } else {
-      // Enable body scrolling when modal is closed
       document.body.style.overflow = "auto";
     }
-
-    // Cleanup: Ensure that the body overflow is reset when the component unmounts
     return () => {
       document.body.style.overflow = "auto";
     };
   }, [isModalOpen]);
+
   const fetchAndSetData = async () => {
     try {
-      // Fetch the total counts of INTERESTED and FOLLOW UP statuses
       const totalStatusResponse = await axios.get("/api/database/student-database?totalStatus=true");
-  
-      // Fetch the counts for INTERESTED and FOLLOW UP statuses for today
       const todaysStatusResponse = await axios.get("/api/database/student-database?todaysStatus=true");
-  
-      // Get the total counts for INTERESTED and FOLLOW UP statuses
       const totalInterested = totalStatusResponse?.data?.interested || 0;
       const totalFollowUp = totalStatusResponse?.data?.followUp || 0;
-  
-      // Get today's counts for INTERESTED and FOLLOW UP statuses
       const todayInterested = todaysStatusResponse?.data?.interested || 0;
       const todayFollowUp = todaysStatusResponse?.data?.followUp || 0;
-  
-      // Set the state values based on the response from the backend
       setTotalInterested(totalInterested);
       setTotalFollow(totalFollowUp);
       setTodayInterested(todayInterested);

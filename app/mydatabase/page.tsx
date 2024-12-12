@@ -37,8 +37,10 @@ const DatabasePage = () => {
   const [selectedItem, setSelectedItem] = useState<DatabaseItem | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
   const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
-  const [interestedClients, setInterestedClients] = useState<any[]>([]);
+  const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
   const [showInterestedClients, setShowInterestedClients] = useState<boolean>(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Fetch all databases for the employee
   const fetchDatabase = async () => {
@@ -56,53 +58,30 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-
   // Fetch interested students for each databaseId under the employee
-  const fetchInterestedClients = async () => {
+  const fetchInterestedFollowClients = async (status="INTERESTED", searchTerm="") => {
     setLoading(true);
     try {
         if (employeeId) {
-            // Fetch all databases for the employee
             const databasesResponse = await axios.get(`/api/database?employeeId=${employeeId}`);
             const databaseIds = databasesResponse?.data.map((db: DatabaseItem) => db._id);
-            console.log("Database IDs:", databaseIds); // Debug: Check the databaseIds
-
-            // Create an array to store all interested clients
-            const allInterestedClients = [];
-
-            // Iterate over each databaseId
+            const allInterestedFollowupClients = [];
             for (const databaseId of databaseIds) {
                 let page = 1;
-                let totalPages = 1; // Initialize totalPages to ensure the loop starts
-                console.log("Fetching data for databaseId:", databaseId); // Debug: Check each databaseId
-
-                // Loop through the pages of students for each databaseId
+                let totalPages = 1;
                 while (page <= totalPages) {
-                    console.log("Fetching page", page, "for databaseId", databaseId); // Debug: Check the page number
-
-                    const response = await axios.get(`/api/database/student-database?databaseId=${databaseId}&status=INTERESTED&page=${page}`);
-                    
-                    console.log("API Response for page", page, ":", response.data); // Debug: Check the full API response
-
-                    // Ensure that the response contains 'students' before attempting to access it
+                    const response = await axios.get(`/api/database/student-database?databaseId=${databaseId}&status=${status}&searchTerm=${searchTerm}`);
                     if (response?.data?.students) {
-                        allInterestedClients.push(...response.data.students);
-                        console.log("Fetched students for page", page, ":", response.data.students); // Debug: Check students for this page
+                      allInterestedFollowupClients.push(...response.data.students);
+                        console.log("Fetched students for page", page, ":", response.data.students);
                     } else {
-                        console.error("No 'students' field found in API response for page", page, "of databaseId", databaseId); // Log the issue
+                        console.error("No 'students' field found in API response for page", page, "of databaseId", databaseId);
                     }
-
-                    // Update totalPages with the value from the response
                     totalPages = response.data.totalPages;
-
-                    // Increment the page number for the next request
                     page++;
                 }
             }
-
-            // After all pages and databaseIds have been fetched, update the state
-            console.log("Final list of interested clients:", allInterestedClients); // Debug: Check final aggregated results
-            setInterestedClients(allInterestedClients);
+            setInterestedFollowClients(allInterestedFollowupClients);
         }
     } catch (err) {
         console.error("Error fetching interested clients:", err);
@@ -111,19 +90,13 @@ const DatabasePage = () => {
         setLoading(false);
     }
 };
-
-
-
   useEffect(() => {
     fetchDatabase();
   }, [employeeId]);
-
   const handleView = (item: DatabaseItem) => {
     router.push(`/mydatabase/${item._id}`);
   };
-  const handleViewStudent = (item: any) => { 
-    console.log(item);
-       
+  const handleViewStudent = (item: any) => {    
     router.push(`/mydatabase/${item.databaseId}}/${item._id}`);
   };
   const handleDelete = async () => {
@@ -140,7 +113,6 @@ const DatabasePage = () => {
       }
     }
   };
-
   const renderActions = (item: DatabaseItem) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -155,12 +127,26 @@ const DatabasePage = () => {
       </button>
     </>
   );
-
-  const handleInterestedClick = () => {
+  const handleInterestedClick = (status:any) => {
+    setStatus(status);
     setShowInterestedClients(true);
-    fetchInterestedClients(); // Fetch interested clients when the button is clicked
+    fetchInterestedFollowClients(status); // Fetch interested clients when the button is clicked
   };
-
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    //@ts-ignore
+    fetchInterestedFollowClients(status,query)
+  }
+  useEffect(() => {
+    if (showInterestedClients) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "auto";
+    }
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, [showInterestedClients]);
   // if (loading) return <div>Loading database...</div>;
   // if (error) return <div>Error: {error}</div>;
 
@@ -170,15 +156,22 @@ const DatabasePage = () => {
         <div className="md:text-3xl text-lg text-deepblue w-full">
           My Database
         </div>
-        <div
-          onClick={handleInterestedClick}
-          className="w-1/2 text-center ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer"
-        >
-          Total Interested
-        </div>
       </div>
-
-      <div className="my-10 px-2">
+      <div className="flex w-1/2 mt-5 mx-5 gap-4">
+          <div
+            onClick={()=>handleInterestedClick("INTERESTED")}
+            className="px-5 py-4 rounded-lg bg-green-400 text-deepblue text-sm font-medium hover:bg-green-900 hover:text-white cursor-pointer"
+          >
+            Total Interested
+          </div>
+          <div
+            onClick={()=>handleInterestedClick("FOLLOW UP")}
+            className="px-5 py-4 rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white cursor-pointer"
+          >
+            Total Follow up
+          </div>
+      </div> 
+      <div className="my-5 px-2">
         <Table
           data={filteredDatabase}
           //@ts-ignore
@@ -192,10 +185,29 @@ const DatabasePage = () => {
 
       {/* Display interested clients table if clicked */}
       {showInterestedClients && (
-        <div className="my-10">
-          <div className="text-xl mb-4">Interested Clients</div>
-          <Table
-            data={interestedClients}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-deepblue">Students Table</h2>
+            <button
+              onClick={()=>{setShowInterestedClients(!showInterestedClients); setSearchQuery("")}}
+              className="text-bloodred hover:text-red-700 transition"
+            >
+              Close
+            </button>
+          </div>
+          <div className="my-4 flex gap-1">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => handleSearch(e.target.value)} 
+              placeholder="Search by name"
+              className="border p-2 w-full lg:w-1/2 rounded-lg"
+            />
+          </div>
+          <div className="h-[400px] overflow-y-auto">          
+            <Table
+            data={interestedFollowClients}
             //@ts-ignore
             columns={[
               { header: "Name", accessor: "name", type: "text" },
@@ -206,9 +218,10 @@ const DatabasePage = () => {
             actions={renderStudent}
             handleView={handleViewStudent}
           />
+          </div>
+          </div>
         </div>
       )}
-
       <DeleteModal
         show={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
