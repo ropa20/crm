@@ -45,6 +45,7 @@ const DatabasePage = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [totalInterested, setTotalInterested] = useState<number>(0);
   const [totalFollowUp, setTotalFollowUp] = useState<number>(0);
+  const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
 
   const fetchDatabase = async () => {
     setLoading(true);
@@ -61,7 +62,7 @@ const DatabasePage = () => {
   };
   // Fetch the total number of students with status "INTERESTED" or "FOLLOW UP"
   const fetchTotalByStatus = async (status: string, searchTerm?: "") => {
-    setLoading(true);
+    // setLoading(true);
     try {
       const response = await axios.get(`/api/database/student-database/total?status=${status}&searchTerm=${searchTerm}`);
       if (status === "INTERESTED") {
@@ -75,7 +76,7 @@ const DatabasePage = () => {
       console.error("Error fetching total by status:", err);
       setError("Failed to fetch total by status.");
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   };
 
@@ -181,12 +182,27 @@ const DatabasePage = () => {
     setShowInterestedClients(true);
     fetchTotalByStatus(status, ""); // Fetch total by status when tab is clicked
   };
-
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);  // Update search query in state
-    //@ts-ignore
-    fetchTotalByStatus(status, query); // Fetch total by status when tab is clicked
+  const handleCloseInterestedClientsModal = () => {
+    setShowInterestedClients(false); // Close the modal
+    setSearchQuery("");  // Optionally reset search query if modal is closed
   };
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);  // Update search query immediately
+    
+    // Clear the previous timeout if it exists
+    if (debounceTimeout) {
+      clearTimeout(debounceTimeout);
+    }
+    
+    // Set a new timeout to delay the API call
+    const timeoutId = setTimeout(() => {
+      //@ts-ignore
+      fetchTotalByStatus(status ?? "INTERESTED", query);  // Fetch total by status after delay
+    }, 500); // 500ms delay after the user stops typing
+    
+    setDebounceTimeout(timeoutId);  // Store the timeout ID for later clearing
+  };
+  
 
   if (loading) {
     return <div>Loading database...</div>;
@@ -237,46 +253,43 @@ const DatabasePage = () => {
         </div>
 
         {showInterestedClients && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-deepblue">Students Table</h2>
-                <button
-                  onClick={() => {
-                    setShowInterestedClients(!showInterestedClients);
-                    setSearchQuery("");
-                  }}
-                  className="text-bloodred hover:text-red-700 transition"
-                >
-                  Close
-                </button>
-              </div>
-              <div className="my-4 flex gap-1">
-              <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => handleSearch(e.target.value)}  // Pass the input value to the handleSearch function
-              placeholder="Search by name"
-              className="border p-2 w-full lg:w-1/2 rounded-lg"
-            />
-              </div>
-              <div className="h-[400px] overflow-y-auto">
-                <Table
-                  data={interestedFollowClients}
-                  //@ts-ignore
-                  columns={[
-                    { header: "Name", accessor: "name", type: "text" },
-                    { header: "Mobile", accessor: "phoneNumber", type: "text" },
-                    { header: "Status", accessor: "status", type: "text" },
-                  ]}
-                  //@ts-ignore
-                  actions={renderStudent}
-                  handleView={handleViewStudent}
-                />
-              </div>
-            </div>
-          </div>
-        )}
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-deepblue">Students Table</h2>
+        <button
+          onClick={handleCloseInterestedClientsModal} // Reusing the same close function
+          className="text-bloodred hover:text-red-700 transition"
+        >
+          Close
+        </button>
+      </div>
+      <div className="my-4 flex gap-1">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => handleSearch(e.target.value)}  // Trigger debounced search
+          placeholder="Search by name"
+          className="border p-2 w-full lg:w-1/2 rounded-lg"
+        />
+      </div>
+      <div className="h-[400px] overflow-y-auto">
+        <Table
+          data={interestedFollowClients}
+          //@ts-ignore
+          columns={[
+            { header: "Name", accessor: "name", type: "text" },
+            { header: "Mobile", accessor: "phoneNumber", type: "text" },
+            { header: "Status", accessor: "status", type: "text" },
+          ]}
+          //@ts-ignore
+          actions={renderStudent}
+          handleView={handleViewStudent}
+        />
+      </div>
+    </div>
+  </div>
+)}
 
         {/* Delete Modal */}
         <DeleteModal

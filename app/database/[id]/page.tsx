@@ -67,7 +67,7 @@ const DatabasePage = () => {
   const [totalCalls, setTotalCalls] = useState(1);
 
   const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
-    setLoading(true);
+    // setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
@@ -83,7 +83,7 @@ const DatabasePage = () => {
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   };
   
