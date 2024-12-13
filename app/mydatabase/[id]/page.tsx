@@ -71,11 +71,10 @@ const DatabasePage = () => {
       const response = await axios.get(
         `/api/database/student-database?databaseId=${id}&page=${page}&status=${status}&searchTerm=${searchTerm}`
       );
-      if(status === "TOTAL CALLS")
-        {
-          setTotalCalls(response?.data?.totalCount)
-          setTotalCount(response?.data?.totalCount)
-        }
+      const res = await axios.get(
+        `/api/database/student-database?databaseId=${id}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
+      );
+      setTotalCalls(res?.data?.totalCount)
         if(status === "ALL")
         {
           setTotalStatus(response?.data?.totalStatusCount)
@@ -122,9 +121,9 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
   }, []);
-  useEffect(() => {
-    fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS", searchQuery);
-  }, [searchQuery]);
+  // useEffect(() => {
+  //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS", searchQuery);
+  // }, [searchQuery]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
