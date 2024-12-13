@@ -119,9 +119,9 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
   }, []);
-  useEffect(() => {
-    fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
-  }, []);
+  // useEffect(() => {
+  //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
+  // }, []);
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS", searchQuery);
   }, [searchQuery]);

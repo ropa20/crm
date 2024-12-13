@@ -62,6 +62,7 @@ const DatabasePage = () => {
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
   const [totalCalls, setTotalCalls] = useState(1);
+  const [totalAllCount, setTotalAllCount] = useState(1);
 
   const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     // setLoading(true);
@@ -71,12 +72,19 @@ const DatabasePage = () => {
         `/api/database/student-database?databaseId=${id}&page=${page}&status=${status}&searchTerm=${searchTerm}`
       );
       if(status === "TOTAL CALLS")
-        setTotalCalls(response?.data?.totalCount)
-      setContacts(response?.data?.students);
-      setFilteredContacts(response?.data?.students);
-      setTotalPages(response?.data?.totalPages);
-      setTotalStatus(response?.data?.totalStatusCount)
-      setTotalCount(response?.data?.totalCount)
+        {
+          setTotalCalls(response?.data?.totalCount)
+          setTotalCount(response?.data?.totalCount)
+        }
+        if(status === "ALL")
+        {
+          setTotalStatus(response?.data?.totalStatusCount)
+          setTotalAllCount(response?.data?.totalCount)
+          setTotalCount(response?.data?.totalCount)
+        }
+        setContacts(response?.data?.students);
+        setFilteredContacts(response?.data?.students);
+        setTotalPages(response?.data?.totalPages);
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
@@ -108,12 +116,15 @@ const DatabasePage = () => {
       fetchDatabase();
     }
   }, [id]);
+  // useEffect(() => {
+  //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
+  // }, []);
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
   }, []);
   useEffect(() => {
-    fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
-  }, []);
+    fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS", searchQuery);
+  }, [searchQuery]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -388,7 +399,7 @@ const DatabasePage = () => {
               let countToShow = 0;
               // Determine which count to display based on the status
               if (status === "ALL") {
-                countToShow = totalCount;
+                countToShow = totalAllCount;
               } else if (status === "TOTAL CALLS") {
                 countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
               } else {
