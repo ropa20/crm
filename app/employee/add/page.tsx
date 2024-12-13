@@ -381,7 +381,7 @@ const EmployeeAddPage = () => {
     },
     {
       label: "Last Company Offer letter",
-      name: "companyField.offerLetter",
+      name: "docField.offerLetter",
       type: "file",
       required: true,
     },

@@ -302,14 +302,12 @@ const AddEdit: React.FC<AddEditProps> = ({
                 }
                 if (field.type === "file") {
                   const getValue = (name: any) => {
-                    // Access the nested field value
-                    const fieldParts = name.split("."); // Split the nested field name into parts
+                    const fieldParts = name.split(".");
                     return fieldParts.reduce(
                       (acc: any, part: any) => acc?.[part],
                       formValues
-                    ); // Access the nested value
+                    ); 
                   };
-
                   return (
                     <div key={field.name} className="w-full">
                       <label className="block mb-2 text-sm font-semibold text-deepblue">
@@ -317,9 +315,9 @@ const AddEdit: React.FC<AddEditProps> = ({
                       </label>
                       {getValue(field.name) && (
                         <img
-                          src={getValue(field.name) || ""}
+                          src={getValue(field.name)?.endsWith("pdf") ? "/dummy.png": getValue(field.name) || ""}
                           alt={field.label}
-                          className="w-60 h-auto mb-2"
+                          className="w-auto h-[100px] mb-2"
                         />
                       )}
                       <input
@@ -332,11 +330,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                             handleFileUpload(file, field.name, setFieldValue);
                           }
                         }}
-                        accept={
-                          field.name === "profilePic"
-                            ? ".jpg, .jpeg, .png"
-                            : ".pdf, .jpg, .jpeg, .png"
-                        }
+                        accept=".pdf, .jpg, .jpeg, .png"
                         className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                       />
                       <ErrorMessage
