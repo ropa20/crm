@@ -159,7 +159,7 @@ const Dashboard = () => {
         setTotalFollow(totalCount);
       }
   
-      setFilteredClients(data?.students); // Set filtered clients data
+      setFilteredClients(data); // Set filtered clients data
     } catch (err) {
       console.error(err);
       setError("Failed to load data. Please try again.");
