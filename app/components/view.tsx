@@ -158,11 +158,25 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                       </div>
                     </div>
                   ) : (
-                    <img
-                      src={fileUrl}
-                      alt={field.label}
-                      className="w-[200px] md:h-auto h-auto mb-2"
-                    />
+                    <><img
+                        src={fileUrl}
+                        alt={field.label}
+                        className="w-[200px] md:h-auto h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                          <button
+                            onClick={() => openPDF(fileUrl)}
+                            className="text-blue-500 hover:text-blue-700 flex items-center"
+                          >
+                            <FontAwesomeIcon icon={faEye} className="mr-2" />
+                            View PDF
+                          </button>
+                          <button
+                            onClick={() => handleDownload(fileUrl, field.label)}
+                            className="text-blue-500 hover:text-blue-700 flex items-center"
+                          >
+                            <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                            Download
+                          </button>
+                        </div></>
                   )}
                 </div>
               )

@@ -90,7 +90,7 @@ const DatabasePage = () => {
   
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-   fetchStudentDatabasebyDatabaseId(currentPage, statusFilter,query)
+   fetchStudentDatabasebyDatabaseId(1, statusFilter,query)
   };
   const fetchDatabase = async () => {
     setLoading(true);
@@ -113,9 +113,9 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
   }, []);
-  useEffect(() => {
-    fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
-  }, []);
+  // useEffect(() => {
+  //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
+  // }, []);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -442,7 +442,7 @@ const DatabasePage = () => {
         "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
 
     //@ts-ignore
-    const statusCount = totalStatus[status] || 0; // Default to 0 if no count found
+    const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
     let countToShow = 0;
 
     // Determine which count to display based on the status
