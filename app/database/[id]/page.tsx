@@ -62,6 +62,9 @@ const DatabasePage = () => {
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalStatus, setTotalStatus] = useState(1);
+  const [totalCount, setTotalCount] = useState(1);
+  const [totalCalls, setTotalCalls] = useState(1);
 
   const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
@@ -70,9 +73,13 @@ const DatabasePage = () => {
       const response = await axios.get(
         `/api/database/student-database?databaseId=${id}&page=${page}&status=${status}&searchTerm=${searchTerm}`
       );
+      if(status === "TOTAL CALLS")
+        setTotalCalls(response?.data?.totalCount)
       setContacts(response?.data?.students);
       setFilteredContacts(response?.data?.students);
-      setTotalPages(response?.data?.totalPages); // Update total pages
+      setTotalPages(response?.data?.totalPages);
+      setTotalStatus(response?.data?.totalStatusCount)
+      setTotalCount(response?.data?.totalCount)
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
@@ -105,6 +112,9 @@ const DatabasePage = () => {
   }, [id]);
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
+  }, []);
+  useEffect(() => {
+    fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   }, []);
   const handleDelete = async () => {
     if (selectedItem) {
@@ -402,49 +412,61 @@ const DatabasePage = () => {
       </div>
       {/* Status Filter */}
       <div className="flex space-x-4 overflow-x-auto p-2">
-        {statusOptions.map((status) => {
-          // Determine the color for each status
-          let statusColor = "bg-gray-300"; // Default color
-          if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-          if (status === "INTERESTED")
-            statusColor =
-              "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-          if (status === "NOT INTERESTED")
-            statusColor =
-              "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-          if (status === "DNP")
-            statusColor =
-              "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-          if (status === "FOLLOW UP")
-            statusColor =
-              "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-          if (status === "SWITCH OFF")
-            statusColor =
-              "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-          if (status === "CALL DISCONNECTED")
-            statusColor =
-              "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-          if (status === "OTHERS")
-            statusColor =
-              "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-          if (status === "TOTAL CALLS")
-            statusColor =
-              "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
-          return (
-            <button
-              key={status}
-              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-                statusFilter === status
-                  ? "ring-2 ring-offset-1 ring-deepblue"
-                  : ""
-              }`}
-              onClick={() => handleStatusFilter(status)}
-            >
-              {status}
-            </button>
-          );
-        })}
-      </div>
+  {statusOptions.map((status) => {
+    // Determine the color for each status
+    let statusColor = "bg-gray-300"; // Default color
+    if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+    if (status === "INTERESTED")
+      statusColor =
+        "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+    if (status === "NOT INTERESTED")
+      statusColor =
+        "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+    if (status === "DNP")
+      statusColor =
+        "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+    if (status === "FOLLOW UP")
+      statusColor =
+        "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+    if (status === "SWITCH OFF")
+      statusColor =
+        "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+    if (status === "CALL DISCONNECTED")
+      statusColor =
+        "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+    if (status === "OTHERS")
+      statusColor =
+        "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+    if (status === "TOTAL CALLS")
+      statusColor =
+        "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+
+    //@ts-ignore
+    const statusCount = totalStatus[status] || 0; // Default to 0 if no count found
+    let countToShow = 0;
+
+    // Determine which count to display based on the status
+    if (status === "ALL") {
+      countToShow = totalCount;
+    } else if (status === "TOTAL CALLS") {
+      countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
+    } else {
+      countToShow = statusCount;
+    }
+    return (
+      <button
+        key={status}
+        className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+          statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+        }`}
+        onClick={() => handleStatusFilter(status)}
+      >
+        {status} ({countToShow})
+      </button>
+    );
+  })}
+</div>
+
       <div className="my-10">
         <Table
           data={filteredContacts}

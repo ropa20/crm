@@ -75,12 +75,29 @@ export async function GET(request: Request) {
       return NextResponse.json([], { status: 200 });
     }
 
-    // Return the students along with pagination info (total count)
+    // Calculate total count of students
     const totalCount = await collection.countDocuments(query);
+
+    // Aggregation to get the total count per status
+    const statusAggregation = await collection.aggregate([
+      { $match: query }, // Apply the same query filters
+      { $group: {
+          _id: "$status", // Group by status field
+          count: { $sum: 1 } // Count the number of students per status
+        }
+      }
+    ]).toArray();
+
+    // Prepare the status totals in a convenient format
+    const statusTotals: { [key: string]: number } = {};
+    statusAggregation.forEach((statusItem: any) => {
+      statusTotals[statusItem._id] = statusItem.count;
+    });
 
     return NextResponse.json({
       students,
       totalCount,
+      totalStatusCount: statusTotals, // Add the status totals to the response
       page,
       totalPages: Math.ceil(totalCount / itemsPerPage),
     });
