@@ -303,6 +303,12 @@ const ClientViewPage = () => {
       type: "file",
     },
     { label: "Passport", value: "docField.passport", type: "file" },
+    {
+      label: "European CV ",
+      value: "docField.europeanCV",
+      type: "file",
+    },
+    { label: "LOR", value: "docField.lor", type: "file"},
     { label: "LOM", value: "docField.lom", type: "file" },
     { label: "SOP", value: "docField.sop", type: "file" },
     {

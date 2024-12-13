@@ -459,7 +459,7 @@ const EmployeeAddPage = () => {
       
     };
     fetchContactData();
-  }, [id, activeAccordion, reset]);
+  }, [id, reset]);
 
   // API call for personal details using POST
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
@@ -566,7 +566,7 @@ const EmployeeAddPage = () => {
     }
   };
   const toggleAccordion = (index: number) => {
-    setActiveAccordion(activeAccordion === index ? null : index);
+    setActiveAccordion(activeAccordion === index ? activeAccordion : index);
   };
 
   return (

@@ -1123,7 +1123,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Transcript
                         </label>
-                          {values?.academicField?.ug_transcript && (
+                          {values?.academicField?.ug_transcript && 
+                          (
                                 values?.academicField?.ug_transcript?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
@@ -1156,7 +1157,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
                                 )
-                              )}
+                              )
+                              }
                         <input
                           type="file"
                           name="academicField.ug_transcript"
@@ -1183,13 +1185,40 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Provisional degree
                         </label>
-                        {values?.academicField?.ug_provisionalDegree && (
-                          <img
-                            src={values.academicField.ug_provisionalDegree}
-                            alt="UG Transcript"
-                            className="w-60 h-auto mb-2"
-                          />
-                        )}
+                        {values?.academicField?.ug_provisionalDegree &&  (
+                                values?.academicField?.ug_provisionalDegree?.endsWith(".pdf") ? (
+                                 <div className="flex flex-col items-center">
+                                 {/* Dummy Image */}
+                                 <img
+                                  src="/dummy.png"
+                                  alt="Dummy PDF Thumbnail"
+                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                 />
+                                 <div className="flex space-x-4 mt-2">
+                                 <button
+                                  onClick={() => openPDF(values?.academicField?.ug_provisionalDegree)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                  View PDF
+                                  </button>
+                                  <button
+                                  onClick={() => handleDownload(values?.academicField?.ug_provisionalDegree, `ug_provisionalDegree`)}
+                                  className="text-blue-500 hover:text-blue-700 flex items-center"
+                                  >
+                                  <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                    Download
+                                  </button>
+                                  </div>
+                            </div>
+                            ) : (
+                                <img
+                                 src={values?.academicField?.ug_provisionalDegree}
+                                 alt={`ug transcript`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )
+                              )}
                         <input
                           type="file"
                           name="academicField.ug_provisionalDegree"
@@ -1216,13 +1245,43 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Complete degree
                         </label>
-                        {values?.academicField?.ug_completeDegree && (
+                        {values?.academicField?.ug_completeDegree && 
+                        ((
+                          values?.academicField?.ug_completeDegree?.endsWith(".pdf") ? (
+                           <div className="flex flex-col items-center">
+                           {/* Dummy Image */}
+                           <img
+                            src="/dummy.png"
+                            alt="Dummy PDF Thumbnail"
+                            className="h-auto md:w-[150px] w-[150px] mb-2"
+                           />
+                           <div className="flex space-x-4 mt-2">
+                           <button
+                            onClick={() => openPDF(values?.academicField?.ug_completeDegree)}
+                            className="text-blue-500 hover:text-blue-700 flex items-center"
+                            >
+                            <FontAwesomeIcon icon={faEye} className="mr-2" />
+                            View PDF
+                            </button>
+                            <button
+                            onClick={() => handleDownload(values?.academicField?.ug_completeDegree, `ug_completeDegree`)}
+                            className="text-blue-500 hover:text-blue-700 flex items-center"
+                            >
+                            <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                              Download
+                            </button>
+                            </div>
+                      </div>
+                      ) : (
                           <img
-                            src={values.academicField.ug_completeDegree}
-                            alt="UG Complete degree"
-                            className="w-60 h-auto mb-2"
+                           src={values?.academicField?.ug_completeDegree}
+                           alt={`ug transcript`}
+                           className="w-full md:h-[100px] h-[100px] mb-2"
                           />
-                        )}
+                          )
+                        )
+                        )
+                        }
                         <input
                           type="file"
                           name="academicField.ug_completeDegree"
