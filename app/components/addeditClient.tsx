@@ -362,7 +362,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <button
                           type="button"
                           onClick={() => setInvoiceFiles([...invoiceFiles, {}])}
-                          className="bg-deepblue text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-300"
+                          className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg transition duration-300"
                         >
                           Add Another Invoice
                         </button>
@@ -1068,7 +1068,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1131,7 +1131,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1192,7 +1192,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1253,7 +1253,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                            <img
                             src="/dummy.png"
                             alt="Dummy PDF Thumbnail"
-                            className="h-auto md:w-[150px] w-[150px] mb-2"
+                            className="h-auto md:w-[100px] w-[100px] mb-2"
                            />
                            <div className="flex space-x-4 mt-2">
                            <button
@@ -1420,7 +1420,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1480,7 +1480,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1540,7 +1540,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1702,7 +1702,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1762,7 +1762,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1822,7 +1822,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  <img
                                   src="/dummy.png"
                                   alt="Dummy PDF Thumbnail"
-                                  className="h-auto md:w-[150px] w-[150px] mb-2"
+                                  className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
@@ -1877,7 +1877,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
               </div>
               <button
                 type="submit"
-                className="w-full bg-deepblue text-white font-semibold py-2 rounded-lg hover:bg-blue-700 transition duration-200"
+                className="w-full bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white font-semibold py-2 rounded-lg transition duration-200"
               >
                 Submit
               </button>

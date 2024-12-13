@@ -11,7 +11,9 @@ const ClientAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
+  const [activeAccordion1, setActiveAccordion1] = useState<boolean>(false);
+  const [activeAccordion2, setActiveAccordion2] = useState<boolean>(false);
+  const [activeAccordion3, setActiveAccordion3] = useState<boolean>(false);
   const [clientId, setClientId] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -568,7 +570,6 @@ const ClientAddPage = () => {
       setLoading(false);
     }
   };
-
   useEffect(() => {
     fetchEmployees();
   }, []);
@@ -581,7 +582,6 @@ const ClientAddPage = () => {
   } = useForm({
     resolver: yupResolver(contacts), // Use the Yup schema
   });
-
   // API call for personal details using PUT
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
@@ -606,7 +606,7 @@ const ClientAddPage = () => {
         setClientId(result.clientId);
         console.log("Client ID stored:", result.clientId);
         alert("Student details added successfully");
-        setActiveAccordion(null);
+        setActiveAccordion1(false);
       } else {
         console.log("Failed to create Client");
       }
@@ -614,7 +614,6 @@ const ClientAddPage = () => {
       console.error("Error creating Client:", error);
     }
   };
-
   // API call for bank details using PUT
   const handleAcademicFormSubmit = async (data: { [key: string]: any }) => {
     delete data._id
@@ -629,7 +628,7 @@ const ClientAddPage = () => {
       });
       if (response.ok) {
         alert("Academic details updated successfully");
-        setActiveAccordion(null);
+        setActiveAccordion2(false);
       } else {
         console.log("Failed to update Academic details");
       }
@@ -637,7 +636,6 @@ const ClientAddPage = () => {
       console.error("Error updating bank form:", error);
     }
   };
-
   // API call for document details using PUT
   const handleDocFormSubmit = async (data: { [key: string]: any }) => {
     delete data._id
@@ -652,7 +650,7 @@ const ClientAddPage = () => {
       });
       if (response.ok) {
         alert("Documents form updated successfully");
-        setActiveAccordion(null);
+        setActiveAccordion3(false);
       } else {
         console.log("Failed to update documents form");
       }
@@ -660,11 +658,6 @@ const ClientAddPage = () => {
       console.error("Error updating documents form:", error);
     }
   };
-  //@ts-ignore
-  const toggleAccordion = (index: number) => {
-    setActiveAccordion(activeAccordion === index ? null : index);
-  };
-
   useEffect(() => {
     const fetchClientData = async () => {
       if (id) {
@@ -674,7 +667,7 @@ const ClientAddPage = () => {
       }
     };
     fetchClientData();
-  }, [id, activeAccordion, reset]);
+  }, [id, activeAccordion1,activeAccordion2, activeAccordion3, reset]);
 
   return (
     <div className="container">
@@ -689,12 +682,12 @@ const ClientAddPage = () => {
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(1)}
+          onClick={() => setActiveAccordion1(true)}
         >
           <span>1. Student Info</span>
-          <span>{activeAccordion === 1 ? "▲" : "▼"}</span>
+          <span>{activeAccordion1  ? "▲" : "▼"}</span>
         </button>
-        {activeAccordion === 1 && (
+        {activeAccordion1 && (
           <div className="p-4">
             <AddEditClient
               fields={studentReg}
@@ -709,12 +702,12 @@ const ClientAddPage = () => {
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(2)}
+          onClick={() => setActiveAccordion2(true)}
         >
           <span>2. Academic Info</span>
-          <span>{activeAccordion === 2 ? "▲" : "▼"}</span>
+          <span>{activeAccordion2  ? "▲" : "▼"}</span>
         </button>
-        {activeAccordion === 2 && (
+        {activeAccordion2 && (
           <div className="p-4">
             <AddEditClient
               fields={academicFields}
@@ -731,12 +724,12 @@ const ClientAddPage = () => {
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(3)}
+          onClick={() => setActiveAccordion3(true)}
         >
           <span>3. Admission Process Documents</span>
-          <span>{activeAccordion === 3 ? "▲" : "▼"}</span>
+          <span>{activeAccordion3 ? "▲" : "▼"}</span>
         </button>
-        {activeAccordion === 3 && (
+        {activeAccordion3 && (
           <div className="p-4">
             <AddEditClient
               fields={docFields}

@@ -11,7 +11,10 @@ const EmployeeAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const [activeAccordion, setActiveAccordion] = useState<number | null>(null);
+  const [activeAccordion1, setActiveAccordion1] = useState<boolean>(false);
+  const [activeAccordion2, setActiveAccordion2] = useState<boolean>(false);
+  const [activeAccordion3, setActiveAccordion3] = useState<boolean>(false); 
+  const [activeAccordion4, setActiveAccordion4] = useState<boolean>(false);   
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [initialData, setInitialData] = useState(null);
 
@@ -485,7 +488,7 @@ const EmployeeAddPage = () => {
         setEmployeeId(result.employeeId);
         console.log("Employee ID stored:", result.employeeId);
         alert("Employee details added successfully");
-        setActiveAccordion(null);
+        setActiveAccordion1(false);
       } else {
         console.log("Failed to create Employee");
       }
@@ -509,7 +512,7 @@ const EmployeeAddPage = () => {
       if (response.ok) {
         console.log("Bank form updated successfully");
         alert("Bank form updated successfully");
-        setActiveAccordion(null);
+        setActiveAccordion2(false);
       } else {
         console.log("Failed to update bank form");
       }
@@ -533,7 +536,7 @@ const EmployeeAddPage = () => {
       if (response.ok) {
         console.log("Documents form updated successfully");
         alert("Documents form updated successfully");
-        setActiveAccordion(null);
+        setActiveAccordion3(false);
       } else {
         console.log("Failed to update documents form");
       }
@@ -557,16 +560,13 @@ const EmployeeAddPage = () => {
       if (response.ok) {
         console.log("Company documents form updated successfully");
         alert("Company documents form updated successfully");
-        setActiveAccordion(null);
+        setActiveAccordion4(false);
       } else {
         console.log("Failed to update documents form");
       }
     } catch (error) {
       console.error("Error updating documents form:", error);
     }
-  };
-  const toggleAccordion = (index: number) => {
-    setActiveAccordion(activeAccordion === index ? activeAccordion : index);
   };
 
   return (
@@ -577,17 +577,16 @@ const EmployeeAddPage = () => {
       >
         Back
       </button>
-
       {/* Accordion 1: Personal Details */}
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(1)}
+          onClick={() => setActiveAccordion1(true)}
         >
           <span>1. Employee Details</span>
-          <span>{activeAccordion === 1 ? "▲" : "▼"}</span>
+          <span>{activeAccordion1 ? "▲" : "▼"}</span>
         </button>
-        {activeAccordion === 1 && (
+        {activeAccordion1 && (
           <div className="p-4">
             <AddEdit
               fields={basicFields}
@@ -602,12 +601,12 @@ const EmployeeAddPage = () => {
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(2)}
+          onClick={() => setActiveAccordion2(true)}
         >
           <span>2. Bank Details</span>
-          <span>{activeAccordion === 2 ? "▲" : "▼"}</span>
+          <span>{activeAccordion2 ? "▲" : "▼"}</span>
         </button>
-        {activeAccordion === 2 && (
+        {activeAccordion2 && (
           <div className="p-4">
             <AddEdit
               fields={bankFields}
@@ -622,12 +621,12 @@ const EmployeeAddPage = () => {
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(3)}
+          onClick={() => setActiveAccordion3(true)}
         >
           <span>3. Onboarding Documents</span>
-          <span>{activeAccordion === 3 ? "▲" : "▼"}</span>
+          <span>{activeAccordion3 ? "▲" : "▼"}</span>
         </button>
-        {activeAccordion === 3 && (
+        {activeAccordion3 && (
           <div className="p-4">
             <AddEdit
               fields={docFields}
@@ -642,12 +641,12 @@ const EmployeeAddPage = () => {
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(4)}
+          onClick={() => setActiveAccordion4(true)}
         >
           <span>4. Europass Documents</span>
-          <span>{activeAccordion === 4 ? "▲" : "▼"}</span>
+          <span>{activeAccordion4 ? "▲" : "▼"}</span>
         </button>
-        {activeAccordion === 4 && (
+        {activeAccordion4 && (
           <div className="p-4">
             <AddEdit
               fields={companyFields}

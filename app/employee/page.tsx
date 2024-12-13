@@ -87,9 +87,9 @@ const EmployeePage = () => {
       .filter((employee) => employee?.basicField?.jobLocation === activeTab)
       .filter(
         (employee) =>
-          employee.basicField.name.toLowerCase().includes(lowercasedQuery) ||
-          employee.basicField.phoneNumber.includes(lowercasedQuery) ||
-          employee.basicField.email.toLowerCase().includes(lowercasedQuery)
+          employee.basicField?.name?.toLowerCase()?.includes?.(lowercasedQuery) ||
+          employee.basicField?.phoneNumber?.includes?.(lowercasedQuery) ||
+          employee.basicField.email?.toLowerCase()?.includes?.(lowercasedQuery)
       );
     setFilteredEmployees(filtered);
   };

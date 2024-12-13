@@ -11,5 +11,5 @@ export const checkButtonVisibility = (
     return false; // No permissions available for this tab
   }
 
-  return permissions[tab].includes(action); // Check if the action is allowed for the tab
+  return permissions[tab]?.includes(action); // Check if the action is allowed for the tab
 };

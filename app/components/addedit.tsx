@@ -364,10 +364,10 @@ const AddEdit: React.FC<AddEditProps> = ({
             </div>
             {/* Move multiselect field outside of the grid */}
            { fields.filter((field) => field.type === "permission").map((field) => {
-    const fieldName = field.name;
-    const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
+              const fieldName = field.name;
+              const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
 
-      return (
+              return (
         <div className="flex items-center mb-4">
         <input
          type="checkbox"
@@ -380,7 +380,7 @@ const AddEdit: React.FC<AddEditProps> = ({
        />
         <label className="text-lg font-semibold text-deepblue">Give All Permissions</label>
       </div>
-      )
+              )
             })}
            {/* Display multiselect fields only if giveAllPermissions is false */}
            {!giveAllPermissions && fields
@@ -437,7 +437,7 @@ const AddEdit: React.FC<AddEditProps> = ({
            })}
             <button
               type="submit"
-              className="w-full py-3 px-4 bg-deepblue text-white text-sm font-semibold rounded-lg mt-6 focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
+              className="w-full py-3 px-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white text-sm font-semibold rounded-lg mt-6 focus:outline-none focus:ring-2 focus:ring-deepblue focus:ring-opacity-50"
               disabled={loading} // Disable submit button during upload
             >
               Submit

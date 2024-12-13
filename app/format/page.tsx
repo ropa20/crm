@@ -58,9 +58,7 @@ const FormatPage = () => {
   useEffect(() => {
     const lowercasedTerm = searchTerm.toLowerCase();
     const filtered = formats.filter((format) =>
-      String(format.name || "")
-        .toLowerCase()
-        .includes(lowercasedTerm)
+      String(format.name || "")?.toLowerCase()?.includes(lowercasedTerm)
     );
     setFilteredFormats(filtered);
   }, [searchTerm, formats]);

@@ -252,7 +252,7 @@ const DatabasePage = () => {
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      {permission.includes("delete") && (
+      {permission?.includes("delete") && (
         <button
           className="h-4 w-4 text-bloodred"
           onClick={() => openDeleteModal(item)}
