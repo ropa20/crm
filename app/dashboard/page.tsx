@@ -36,7 +36,6 @@ const Dashboard = () => {
 
   // State
   const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<any[]>([]); // Replace `any` with the actual data type
   const [modalData, setModalData] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [filteredClients, setFilteredClients] = useState<any[]>([]);
@@ -44,7 +43,7 @@ const Dashboard = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [todayInterested, setTodayInterested] = useState<number>(0);
-  const [totalFollow, setTotalFollow] = useState<number>(0);
+  const [totalFollow, setTotalFollow] = useState<number>(0);;
   const [todayFollow, setTodayFollow] = useState<number>(0);
   const [totalInterested, setTotalInterested] = useState<number>(0);
   const [summary, setSummary] = useState<any | null>(null);
@@ -113,29 +112,54 @@ const Dashboard = () => {
   };
 
   const handleButtonClick = async (status: string, today?: string) => {
-    setIsModalOpen(true);
     setLoadingClients(true);
     setError(null);
-  
     try {
       const response = await axios.get(
-        `/api/database/student-database?status=${status}`
-       
+        `/api/database/student-database/total?status=${status}`
       );
       let data = response.data?.students;
   
       if (today) {
         const todayDate = new Date().toISOString().split("T")[0];
+  
+        // Filter the data for today
         data = data.filter((item: any) => {
           if (!item.statusUpdatedAt) return false;
           const statusDate = new Date(item.statusUpdatedAt)
             .toISOString()
             .split("T")[0];
-          return statusDate === todayDate;
+          
+          // Check for the status and compare with today's date
+          if (status === "INTERESTED" && statusDate === todayDate) {
+            return true;
+          }
+          if (status === "FOLLOW UP" && statusDate === todayDate) {
+            return true;
+          }
+          return false;
         });
+  
+        // Update the count for today's "INTERESTED" or "FOLLOW UP"
+        if (status === "INTERESTED") {
+          const todayInterestedCount = data.length; // Number of "INTERESTED" for today
+          setTodayInterested(todayInterestedCount);
+        }
+  
+        if (status === "FOLLOW UP") {
+          const todayFollowCount = data.length; // Number of "FOLLOW UP" for today
+          setTodayFollow(todayFollowCount);
+        }
+      }
+      let totalCount = response?.data?.totalCount;
+      if (status === "INTERESTED") {
+        setTotalInterested(totalCount);
+      }
+      if (status === "FOLLOW UP") {
+        setTotalFollow(totalCount);
       }
   
-      setFilteredClients(data);
+      setFilteredClients(data?.students); // Set filtered clients data
     } catch (err) {
       console.error(err);
       setError("Failed to load data. Please try again.");
@@ -143,6 +167,7 @@ const Dashboard = () => {
       setLoadingClients(false);
     }
   };
+  
   
   useEffect(() => {
     const fetchSummary = async () => {
@@ -165,7 +190,8 @@ const Dashboard = () => {
     fetchSummary();
   }, []);
   useEffect(() => {
-    fetchAndSetData();
+    handleButtonClick("INTERESTED", "TODAY")
+    handleButtonClick("FOLLOW UP", "TODAY")
   }, []);
 
   useEffect(() => {
@@ -179,55 +205,6 @@ const Dashboard = () => {
     };
   }, [isModalOpen]);
 
-  const fetchAndSetData = async () => {
-    try {
-      const totalStatusResponse = await axios.get("/api/database/student-database?totalStatus=true");
-      const todaysStatusResponse = await axios.get("/api/database/student-database?todaysStatus=true");
-      const totalInterested = totalStatusResponse?.data?.interested || 0;
-      const totalFollowUp = totalStatusResponse?.data?.followUp || 0;
-      const todayInterested = todaysStatusResponse?.data?.interested || 0;
-      const todayFollowUp = todaysStatusResponse?.data?.followUp || 0;
-      setTotalInterested(totalInterested);
-      setTotalFollow(totalFollowUp);
-      setTodayInterested(todayInterested);
-      setTodayFollow(todayFollowUp);
-  
-      // Fetch the students data (with pagination and filters)
-      const response = await axios.get("/api/database/student-database"); // Replace with your actual API endpoint
-      const data = response.data?.students;
-  
-      setData(data); // Set the full student data if needed
-  
-      // Get today's date in 'YYYY-MM-DD' format
-      const todayDate = new Date().toISOString().split("T")[0];
-  
-      // Filter data based on today's date and status
-      const todayData = data?.filter((item: any) => {
-        if (!item.statusUpdatedAt) return false; // Check if `statusUpdatedAt` exists
-        const statusDate = new Date(item.statusUpdatedAt).toISOString().split("T")[0];
-        return statusDate === todayDate;
-      });
-  
-      console.log(data);
-  
-      // Set the state values for filtered data
-      setTodayInterested(
-        todayData?.filter((item: any) => item.status === "INTERESTED").length
-      );
-      setTotalFollow(
-        data?.filter((item: any) => item.status === "FOLLOW UP").length
-      );
-      setTodayFollow(
-        todayData?.filter((item: any) => item.status === "FOLLOW UP").length
-      );
-      setTotalInterested(
-        data?.filter((item: any) => item.status === "INTERESTED").length
-      );
-    } catch (error) {
-      console.error("Error fetching data:", error);
-    }
-  };
-  
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -278,7 +255,7 @@ const Dashboard = () => {
             <div className="space-y-2">
               <div className="flex justify-between">
                 <button
-                  onClick={() => handleButtonClick("INTERESTED", "TODAY")}
+                  onClick={() => {handleButtonClick("INTERESTED", "TODAY");setIsModalOpen(true)}}
                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
                 >
                   Interested Clients
@@ -288,7 +265,7 @@ const Dashboard = () => {
 
               <div className="flex justify-between">
                 <button
-                  onClick={() => handleButtonClick("FOLLOW UP", "TODAY")}
+                  onClick={() => {handleButtonClick("FOLLOW UP", "TODAY");setIsModalOpen(true)}}
                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
                 >
                   Follow-up Clients
@@ -305,7 +282,7 @@ const Dashboard = () => {
             <div className="space-y-2">
               <div className="flex justify-between">
                 <button
-                  onClick={() => handleButtonClick("INTERESTED")}
+                  onClick={() => {handleButtonClick("INTERESTED"); setIsModalOpen(true)}}
                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
                 >
                   Interested Clients
@@ -315,7 +292,7 @@ const Dashboard = () => {
 
               <div className="flex justify-between">
                 <button
-                  onClick={() => handleButtonClick("FOLLOW UP")}
+                  onClick={() => {handleButtonClick("FOLLOW UP");setIsModalOpen(true)}}
                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
                 >
                   Follow-up Clients
@@ -351,15 +328,15 @@ const Dashboard = () => {
             ))}
         </div>
         {isModalOpen && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-    <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-deepblue">Clients Table</h2>
-        <button
-          onClick={closeModal}
-          className="text-bloodred hover:text-red-700 transition"
-        >
-          Close
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+        <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-deepblue">Clients Table</h2>
+            <button
+              onClick={closeModal}
+              className="text-bloodred hover:text-red-700 transition"
+            >
+               Close
         </button>
       </div>
 
@@ -394,15 +371,7 @@ const Dashboard = () => {
 
       </div>
       <ECommerce />
-      <div className="container bg-deepblue w-1/2 h-full rounded-lg">
-        <Table
-          data={data}
-          //@ts-ignore
-          columns={columns2}
-          actions={renderActions}
-          handleView={handleView}
-        />
-      </div>
+     
     </RouteGuard>
   );
 };
