@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import "react-quill/dist/quill.snow.css";
 import { contacts } from "@/app/utils/validation.utils";
 import Select from "react-select";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faDownload, faEye } from "@fortawesome/free-solid-svg-icons";
 // Dynamically import ReactQuill to avoid SSR issues
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
@@ -121,7 +123,28 @@ const AddEdit: React.FC<AddEditProps> = ({
     );
     nestedObj[lastKey] = value;
   };
-
+  const handleDownload = async (url: string, label: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = label;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error("Error downloading the file", error);
+    }
+  };
+  const openPDF = (url: string) => {
+    const pdfWindow = window.open(url, "_blank");
+    if (!pdfWindow) {
+      console.error("Failed to open PDF in a new window.");
+    }
+  };
   const handleGiveAllPermissionsChange = (e: any
 ) => {
     const checked = e.target.checked;
@@ -314,11 +337,25 @@ const AddEdit: React.FC<AddEditProps> = ({
                         {field.label}
                       </label>
                       {getValue(field.name) && (
-                        <img
-                          src={getValue(field.name)?.endsWith("pdf") ? "/dummy.png": getValue(field.name) || ""}
+                        <><img
+                          src={getValue(field.name)?.endsWith("pdf") ? "/dummy.png" : getValue(field.name) || ""}
                           alt={field.label}
-                          className="w-auto h-[100px] mb-2"
-                        />
+                          className="w-auto h-[100px] mb-2" /><div className="flex space-x-4 mt-2">
+                            <button
+                              onClick={() => openPDF(getValue(field.name))}
+                              className="text-blue-500 hover:text-blue-700 flex items-center"
+                            >
+                              <FontAwesomeIcon icon={faEye} className="mr-2" />
+                              View PDF
+                            </button>
+                            <button
+                              onClick={() => handleDownload(getValue(field.name), field.name)}
+                              className="text-blue-500 hover:text-blue-700 flex items-center"
+                            >
+                              <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                              Download
+                            </button>
+                          </div></>
                       )}
                       <input
                         type="file"
