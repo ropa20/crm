@@ -37,29 +37,54 @@ interface TableProps {
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
   const value = accessor.split(".").reduce((acc, key) => acc && acc[key], item);
+
   if ((type === "date" || type === "dateTime") && typeof value === "string") {
     const dateObj = new Date(value);
     if (isNaN(dateObj.getTime())) {
       return "-";
     }
+
+    // Convert UTC time to IST (Indian Standard Time, UTC +5:30)
+    const IST_OFFSET = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds
+    const ISTDate = new Date(dateObj.getTime() + IST_OFFSET);
+
+    // Handle "date" type
     if (type === "date") {
-      const day = String(dateObj.getDate()).padStart(2, "0");
-      const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const year = dateObj.getFullYear();
-      return `${day}-${month}-${year}`;
-    } else if (type === "dateTime") {
-      const day = String(dateObj.getDate()).padStart(2, "0");
-      const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const year = dateObj.getFullYear();
-      let hours = dateObj.getUTCHours();
+      // Format the date according to UTC (as per your requirement)
+      const formatter = new Intl.DateTimeFormat('en-IN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata', // Use IST time zone
+      });
+      return formatter.format(ISTDate);
+    }
+
+    // Handle "dateTime" type
+    else if (type === "dateTime") {
+      // Get the UTC date
+      const day = String(dateObj.getUTCDate()).padStart(2, "0");
+      const month = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
+      const year = dateObj.getUTCFullYear();
+
+      // Convert the time to IST
+      let hours = dateObj.getUTCHours(); // Get UTC hours
       const minutes = dateObj.getUTCMinutes().toString().padStart(2, "0");
       const period = hours >= 12 ? "PM" : "AM";
-      hours = hours % 12 || 12;
-      return `${day}-${month}-${year}, ${hours}:${minutes} ${period}`;
+
+      hours = hours % 12 || 12; // Convert to 12-hour format
+
+      // If the time is after 6:30 PM UTC, do **NOT** change the date
+      // The date remains as it is in UTC, but the time will be converted to IST
+      const formattedDate = `${day}-${month}-${year}`;
+      
+      return `${formattedDate}, ${hours}:${minutes} ${period}`;
     }
   }
+
   return value ?? "-";
 };
+
 
 const Table: React.FC<TableProps> = ({
   data,
