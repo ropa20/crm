@@ -276,11 +276,25 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           {field.label}
                         </label>
                         {getValue(field.name) && (
-                          <img
-                            src={getValue(field.name)?.endsWith("pdf") ? "/dummy.png": getValue(field.name) || ""}
+                          <><img
+                            src={getValue(field.name)?.endsWith("pdf") ? "/dummy.png" : getValue(field.name) || ""}
                             alt={field.label}
-                            className="w-auto h-[100px] mb-2"
-                          />
+                            className="w-auto h-[100px] mb-2" /><div className="flex space-x-4 mt-2">
+                              <button
+                                onClick={() => openPDF(getValue(field.name))}
+                                className="text-blue-500 hover:text-blue-700 flex items-center"
+                              >
+                                <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                View PDF
+                              </button>
+                              <button
+                                onClick={() => handleDownload(getValue(field.name), fieldName)}
+                                className="text-blue-500 hover:text-blue-700 flex items-center"
+                              >
+                                <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                Download
+                              </button>
+                            </div></>
                         )}
                         <input
                           type="file"
@@ -362,7 +376,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <button
                           type="button"
                           onClick={() => setInvoiceFiles([...invoiceFiles, {}])}
-                          className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg transition duration-300"
+                          className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen` text-white px-4 py-2 rounded-lg transition duration-300"
                         >
                           Add Another Invoice
                         </button>
@@ -630,6 +644,27 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 APS Receipt (pdf only)
                               </label>
+                              {values?.docField.apsReceipt && (
+                                <><img
+                                  src={values?.docField.apsReceipt?.endsWith("pdf") ? "/dummy.png" : values?.docField.apsReceipt || ""}
+                                  alt={"APS Receipt"}
+                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField.apsReceipt)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField.apsReceipt, `apsReceipt`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div></>
+                              )}
                               <input
                                 type="file"
                                 name="docField.apsReceipt"
@@ -661,6 +696,27 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 APS Student Authorized letter (pdf only)
                               </label>
+                              {values?.docField.apsAuthLetter && (
+                                <><img
+                                  src={values?.docField.apsAuthLetter?.endsWith("pdf") ? "/dummy.png" : values?.docField.apsAuthLetter || ""}
+                                  alt={"APS Auth Letter"}
+                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField.apsAuthLetter)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField.apsAuthLetter, `apsAuthLetter`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div></>
+                              )}
                               <input
                                 type="file"
                                 name="docField.apsAuthLetter"
@@ -691,6 +747,27 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 APS Student Consent letter (pdf only)
                               </label>
+                              {values?.docField.apsConsentLetter && (
+                                <><img
+                                  src={values?.docField.apsConsentLetter?.endsWith("pdf") ? "/dummy.png" : values?.docField.apsConsentLetter || ""}
+                                  alt={"APS Consent Letter"}
+                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField.apsConsentLetter)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField.apsConsentLetter, `apsConsentLetter`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div></>
+                              )}
                               <input
                                 type="file"
                                 name="docField.apsConsentLetter"
@@ -722,6 +799,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 APS Certificate (pdf only)
                               </label>
+                              {values?.docField.apsCertificate && (
+                                <img
+                                  src={values?.docField.apsCertificate?.endsWith("pdf") ? "/dummy.png": values?.docField?.apsCertificate || ""}
+                                  alt={"APS Certificate"}
+                                  className="w-[100px] h-auto mb-2"
+                                />
+                              )}
                               <input
                                 type="file"
                                 name="docField.apsCertificate"
@@ -1062,7 +1146,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 UG Semester {idx + 1}
                               </label>
                               {existingFileURL && (
-                                existingFileURL.endsWith(".pdf") ? (
+                                <>
+                                {existingFileURL.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -1070,7 +1155,15 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   alt="Dummy PDF Thumbnail"
                                   className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
-                                 <div className="flex space-x-4 mt-2">
+                                </div>
+                                ) : (
+                                <img
+                                 src={existingFileURL}
+                                 alt={`ugFile${idx + 1}`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )}
+                                <div className="flex space-x-4 mt-2">
                                  <button
                                   onClick={() => openPDF(existingFileURL)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
@@ -1085,16 +1178,10 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
-                                  </div>
-                            </div>
-                            ) : (
-                                <img
-                                 src={existingFileURL}
-                                 alt={`ugFile${idx + 1}`}
-                                 className="w-full md:h-[100px] h-[100px] mb-2"
-                                />
-                                )
-                              )}
+                              </div>
+                                </>  
+                              )
+                              }
                               <input
                                 type="file"
                                 name={fieldKey}
@@ -1352,7 +1439,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 UG Semester {idx + 1}
                               </label>
                               {existingFileURL && (
-                                existingFileURL.endsWith(".pdf") ? (
+                                <>
+                                {existingFileURL.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -1360,7 +1448,15 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   alt="Dummy PDF Thumbnail"
                                   className="h-auto md:w-[100px] w-[100px] mb-2"
                                  />
-                                 <div className="flex space-x-4 mt-2">
+                                </div>
+                                ) : (
+                                <img
+                                 src={existingFileURL}
+                                 alt={`ugFile${idx + 1}`}
+                                 className="w-full md:h-[100px] h-[100px] mb-2"
+                                />
+                                )}
+                                <div className="flex space-x-4 mt-2">
                                  <button
                                   onClick={() => openPDF(existingFileURL)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
@@ -1375,15 +1471,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
-                                  </div>
-                            </div>
-                            ) : (
-                                <img
-                                 src={existingFileURL}
-                                 alt={`ugFile${idx + 1}`}
-                                 className="w-full md:h-[100px] h-[100px] mb-2"
-                                />
-                                )
+                              </div>
+                                </>  
                               )}
                               <input
                                 type="file"
