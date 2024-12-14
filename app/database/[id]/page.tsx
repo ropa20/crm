@@ -497,7 +497,7 @@ const DatabasePage = () => {
   </button>
 
   {/* Page number buttons */}
-  <div className="flex space-x-2 mx-4">
+  <div className="flex space-x-2 mx-4 overflow-x-auto">
     {Array.from({ length: totalPages }, (_, index) => (
       <button
         key={index}
