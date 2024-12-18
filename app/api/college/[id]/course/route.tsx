@@ -8,6 +8,55 @@ async function getCollegesCollection() {
   const db = client.db("mydatabase");
   return db.collection("colleges");
 }
+// GET API - Retrieve a Course by College ID and Course ID
+export async function GET(request: any, { params }: { params: { id: string } }) {
+  try {
+    const { id } = params; // College ID
+    const { searchParams } = new URL(request.url);
+    const courseId = searchParams.get("courseId"); // Retrieve courseId from query params
+
+    // Validate inputs
+    if (!id || !ObjectId.isValid(id) || !courseId) {
+      return NextResponse.json(
+        { error: "Invalid or missing college/course ID" },
+        { status: 400 }
+      );
+    }
+
+    const collegesCollection = await getCollegesCollection();
+
+    // Find the college by ID
+    const college = await collegesCollection.findOne(
+      { _id: new ObjectId(id) },
+      { projection: { courses: 1 } } // Only fetch the courses field
+    );
+
+    if (!college) {
+      return NextResponse.json(
+        { error: "College not found" },
+        { status: 404 }
+      );
+    }
+
+    // Find the course by courseId within the courses array
+    const course = college.courses.find((c: any) => c.courseId === courseId);
+
+    if (!course) {
+      return NextResponse.json(
+        { error: "Course not found in the specified college" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ course });
+  } catch (error) {
+    console.error("Failed to retrieve course:", error);
+    return NextResponse.json(
+      { error: "Failed to retrieve course" },
+      { status: 500 }
+    );
+  }
+}
 
 // POST API - Add a Course to a College
 export async function POST(request :any , { params }: { params: { id: string } }) {
@@ -76,7 +125,7 @@ export async function PUT(request, { params }: { params: { id: string } }) {
 
     // Update the specific course in the courses array
     const result = await collegesCollection.updateOne(
-      { _id: new ObjectId(id), "courses.id": courseId },
+      { _id: new ObjectId(id), "courses.courseId": courseId },
       {
         $set: {
           "courses.$.name": name,
@@ -106,25 +155,42 @@ export async function DELETE(request, { params }: { params: { id: string } }) {
 
     // Validate inputs
     if (!id || !ObjectId.isValid(id) || !courseId) {
-      return NextResponse.json({ error: "Invalid or missing college/course ID" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid or missing college/course ID" },
+        { status: 400 }
+      );
     }
 
     const collegesCollection = await getCollegesCollection();
 
-    // Remove the course with the specified ID from the courses array
+    // Remove the course with the specified courseId from the courses array
     const result = await collegesCollection.updateOne(
       { _id: new ObjectId(id) },
       //@ts-ignore
-      { $pull: { courses: { id: courseId } } }
+      { $pull: { courses: { courseId: courseId } } } // Match courseId correctly
     );
 
+    console.log("Matched Count:", result.matchedCount); // Log matched documents
+    console.log("Modified Count:", result.modifiedCount); // Log modified documents
+
     if (result.matchedCount === 0) {
-      return NextResponse.json({ error: "Course not found or college not found" }, { status: 404 });
+      return NextResponse.json({ error: "College not found" }, { status: 404 });
+    }
+
+    if (result.modifiedCount === 0) {
+      return NextResponse.json(
+        { error: "Course not found in the college" },
+        { status: 404 }
+      );
     }
 
     return NextResponse.json({ message: "Course deleted successfully" });
   } catch (error) {
     console.error("Failed to delete course:", error);
-    return NextResponse.json({ error: "Failed to delete course" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to delete course" },
+      { status: 500 }
+    );
   }
 }
+

@@ -48,7 +48,7 @@ export async function POST(
       {
         //@ts-ignore
         $push: {
-          "courses.$.courses": { id: subCourseId, name, fee },
+          "courses.$.courses": { subCourseId: subCourseId, name, fee },
         },
       }
     );
@@ -74,14 +74,14 @@ export async function POST(
   }
 }
 
-
 // DELETE API - Remove a Sub-Course
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string; courseId: string; subCourseId: string } }
+  { params }: { params: { id: string; courseId: string } }
 ) {
   try {
-    const { id, courseId, subCourseId } = params;
+    const { id, courseId } = params; // College ID and Course ID
+    const { subCourseId } = await request.json(); // Sub-course ID
 
     // Input validation
     if (!id || !ObjectId.isValid(id) || !courseId || !subCourseId) {
@@ -93,17 +93,30 @@ export async function DELETE(
 
     const collegesCollection = await getCollegesCollection();
 
-    // Remove the sub-course with the specified ID
+    // Remove the sub-course with the specified subCourseId
     const result = await collegesCollection.updateOne(
-      { _id: new ObjectId(id), "courses.id": courseId },
+      { _id: new ObjectId(id), "courses.courseId": courseId },
       {
         //@ts-ignore
-        $pull: { "courses.$.courses": { id: subCourseId } },
+        $pull: { "courses.$.courses": { subCourseId: subCourseId } },
       }
     );
 
+    console.log("Matched Count:", result.matchedCount); // Debugging log
+    console.log("Modified Count:", result.modifiedCount); // Debugging log
+
     if (result.matchedCount === 0) {
-      return NextResponse.json({ error: "Sub-course not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "College or course not found" },
+        { status: 404 }
+      );
+    }
+
+    if (result.modifiedCount === 0) {
+      return NextResponse.json(
+        { error: "Sub-course not found" },
+        { status: 404 }
+      );
     }
 
     return NextResponse.json({ message: "Sub-course deleted successfully" });
@@ -111,6 +124,115 @@ export async function DELETE(
     console.error("Error deleting sub-course:", error);
     return NextResponse.json(
       { error: "Failed to delete sub-course" },
+      { status: 500 }
+    );
+  }
+}
+
+// GET API
+export async function GET(
+  request: Request,
+  { params }: { params: { id: string; courseId: string } }
+) {
+  try {
+    const { id, courseId } = params; // College ID and Course ID
+    const { searchParams } = new URL(request.url);
+    const subCourseId = searchParams.get("subCourseId"); // Retrieve subCourseId from query params
+
+    // Validate inputs
+    if (!id || !ObjectId.isValid(id) || !courseId || !subCourseId) {
+      return NextResponse.json(
+        { error: "Invalid or missing IDs" },
+        { status: 400 }
+      );
+    }
+
+    const collegesCollection = await getCollegesCollection();
+
+    // Find the college and fetch the specific course
+    const college = await collegesCollection.findOne(
+      { _id: new ObjectId(id), "courses.courseId": courseId },
+      { projection: { "courses.$": 1 } } // Fetch only the matched course
+    );
+
+    if (!college || !college.courses || college.courses.length === 0) {
+      return NextResponse.json(
+        { error: "College or course not found" },
+        { status: 404 }
+      );
+    }
+
+    // Find the specific sub-course within the course
+    const course = college.courses[0];
+    const subCourse = course.courses.find(
+      (sc: any) => sc.subCourseId === subCourseId
+    );
+
+    if (!subCourse) {
+      return NextResponse.json(
+        { error: "Sub-course not found" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ subCourse });
+  } catch (error) {
+    console.error("Error retrieving sub-course:", error);
+    return NextResponse.json(
+      { error: "Failed to retrieve sub-course" },
+      { status: 500 }
+    );
+  }
+}
+
+//PUT API
+export async function PUT(
+  request: Request,
+  { params }: { params: { id: string; courseId: string } }
+) {
+  try {
+    const { id, courseId } = params; // College ID and Course ID
+    const { subCourseId, name, fee } = await request.json(); // Sub-course ID and updated data
+
+    // Validate inputs
+    if (!id || !ObjectId.isValid(id) || !courseId || !subCourseId || !name || !fee) {
+      return NextResponse.json(
+        { error: "Invalid or missing inputs" },
+        { status: 400 }
+      );
+    }
+
+    const collegesCollection = await getCollegesCollection();
+
+    // Update the specific sub-course
+    const result = await collegesCollection.updateOne(
+      { _id: new ObjectId(id), "courses.courseId": courseId, "courses.courses.subCourseId": subCourseId },
+      {
+        $set: {
+          "courses.$[courseFilter].courses.$[subCourseFilter].name": name,
+          "courses.$[courseFilter].courses.$[subCourseFilter].fee": fee,
+        },
+      },
+      {
+        arrayFilters: [
+          { "courseFilter.courseId": courseId },
+          { "subCourseFilter.subCourseId": subCourseId },
+        ],
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return NextResponse.json(
+        { error: "College, course, or sub-course not found" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ message: "Sub-course updated successfully" });
+  } catch (error) {
+    console.error("Error updating sub-course:", error);
+    return NextResponse.json(
+      { error: "Failed to update sub-course" },
       { status: 500 }
     );
   }

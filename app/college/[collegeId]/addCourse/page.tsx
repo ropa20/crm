@@ -1,29 +1,33 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import {  useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
 import axios from "axios";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 const CollegeAddPageContent = () => {
   const router = useRouter();
   const params = useParams();
-  const { collegeId } = params; // Dynamic College ID from URL
+  const searchParams = useSearchParams();
+  const { collegeId } = params;
+  const courseId = searchParams.get("courseId");
   const [initialData, setInitialData] = useState<any>(null);
 
   const { control, handleSubmit, reset } = useForm({
     defaultValues: {
       name: "",
-      courses: [{ name: "", eligibility: "", applicationDate: "" }],
+      eligibility: "",
+      applicationDate: "",
     },
   });
+
   const contactFields = [
     {
       label: "Name",
       name: "name",
       type: "text",
-      placeholder: "Name",
+      placeholder: "Course Name",
       required: true,
     },
     {
@@ -34,37 +38,46 @@ const CollegeAddPageContent = () => {
       required: true,
     },
     {
-      label: "Application Dtae",
+      label: "Application Date",
       name: "applicationDate",
       type: "date",
       placeholder: "Date",
-
     },
   ];
 
-  // Fetch existing college data
+  // Fetch existing data if editing
   useEffect(() => {
-    // const fetchCollegeData = async () => {
-    //   if (collegeId) {
-    //     const response = await axios.get(`/api/college?id=${collegeId}`);
-    //     setInitialData(response.data);
-    //     reset(response.data); // Load initial data into the form
-    //   }
-    // };
-    // fetchCollegeData();
-  }, [collegeId, reset]);
+    const fetchCourseData = async () => {
+      if (courseId) {
+        try {
+          const response = await axios.get(`/api/college/${collegeId}/course?courseId=${courseId}`);
+          setInitialData(response.data.course);
+          console.log(response.data);
+          
+          reset(response.data); // Load data into the form
+        } catch (error) {
+          console.error("Error fetching course data:", error);
+        }
+      }
+    };
+
+    fetchCourseData();
+  }, [collegeId, courseId, reset]);
 
   // Handle form submission
   const handleFormSubmit = async (data: any) => {
     try {
-      const url = `/api/college/${collegeId}/course`;
-  
+      const url = courseId
+        ? `/api/college/${collegeId}/course` // Update existing course
+        : `/api/college/${collegeId}/course`; // Create new course
+
+      const method = courseId ? "PUT" : "POST"; // Determine request type
       const response = await fetch(url, {
-        method: "POST",
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-  
+
       if (response.ok) {
         router.push(`/college/${collegeId}`);
       } else {
@@ -75,7 +88,6 @@ const CollegeAddPageContent = () => {
       console.error("Error submitting form:", error);
     }
   };
-  
 
   return (
     <div className="container mx-auto p-4">
@@ -85,13 +97,14 @@ const CollegeAddPageContent = () => {
       >
         Back
       </button>
-        <AddEdit
+      <AddEdit
         //@ts-ignore
         fields={contactFields}
         initialData={initialData}
+        //@ts-ignore
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
       />
-     </div>
+    </div>
   );
 };
 

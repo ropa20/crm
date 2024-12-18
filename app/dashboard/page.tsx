@@ -232,7 +232,7 @@ const Dashboard = () => {
   const renderActions = (item: any) => (
     <>
       {/* <button
-        className="h-4 w-4 text-bloodred hover:text-red-700 transition"
+        className="h-5 w-5 text-bloodred hover:text-red-700 transition"
         onClick={() => {
           setSelectedItem(item); // Set the selected item to delete
           setShowModal(true); // Open the delete confirmation modal

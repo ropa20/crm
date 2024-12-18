@@ -5,7 +5,7 @@ import axios from "axios";
 import Table from "@/app/components/table";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "@/app/components/deletemodel";
 
 const columns = [
@@ -48,8 +48,6 @@ const CollegePage = () => {
         ...course,
         streamCount: course.courses?.length || 0, // Calculate streamCount
       }));
-      console.log(coursesWithStreamCount, "courses");
-
       setCourse(coursesWithStreamCount);
       setCollege(response?.data?.name); 
     } catch (err) {
@@ -70,20 +68,15 @@ const CollegePage = () => {
     setSearchQuery(query);
   };
 
-  const handleDelete = async () => {
-    console.log("Selected Course ID:", selectedItem);
-  
+  const handleDelete = async () => {  
     if (selectedItem) {
       try {
-        await axios.delete(`/api/college/${collegeId}/course`, {
+        await axios.delete(`/api/college/${collegeId}/course?id=${collegeId}`, {
           headers: { "Content-Type": "application/json" },
           data: { courseId: selectedItem?.courseId },
-        });
-  
-        console.log("Course deleted successfully");
-  
+        });  
         setCourse((prevCourses:any) =>
-          prevCourses.filter((c:any) => c.id !== selectedItem?.courseId)
+          prevCourses.filter((c:any) => c.courseId !== selectedItem?.courseId)
         );
   
         setShowModal(false);
@@ -100,26 +93,26 @@ const CollegePage = () => {
     setShowModal(true);
   };
 
-  const handleView = (item: any) => {
-    console.log("yo", item);
-    
+  const handleView = (item: any) => {    
     router.push(`/college/${collegeId}/${item.courseId}`);
   };
 
   const handleAddCourse = () => {
     router.push(`/college/${collegeId}/addCourse`);
   };
-
+  const handleEditCourse = (item: any) => {
+    router.push(`/college/${collegeId}/addCourse?courseId=${item.courseId}`);
+  };
   const renderActions = (item: any) => (
     <>
      <button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
         {item?.streamCount} Streams
       </button>
-      <button className="h-5 w-5">
-        <FontAwesomeIcon icon={faEye} />
+      <button className="h-5 w-5 hover:text-bloodred" onClick={() => handleEditCourse(item)}>
+        <FontAwesomeIcon icon={faEdit} />
       </button>
       <button
-        className="h-4 w-4 text-bloodred"
+        className="h-5 w-5 text-bloodred"
         onClick={() => openDeleteModal(item)}
       >
         <FontAwesomeIcon icon={faTrashCan} />

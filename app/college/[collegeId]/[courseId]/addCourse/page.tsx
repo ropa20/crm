@@ -1,67 +1,84 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import {  useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
 import axios from "axios";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 const CollegeAddPageContent = () => {
   const router = useRouter();
   const params = useParams();
-  const { collegeId, courseId } = params; // Dynamic College ID from URL
+  const searchParams = useSearchParams();
+  const { collegeId, courseId } = params; // Dynamic College ID and Course ID from URL
+  const subCourseId = searchParams.get("subCourseId"); // Retrieve subCourseId from query params
   const [initialData, setInitialData] = useState<any>(null);
 
+  // Initialize react-hook-form
   const { control, handleSubmit, reset } = useForm({
     defaultValues: {
       name: "",
-      courses: [{ name: "", eligibility: "", applicationDate: "" }],
+      fee: "",
     },
   });
+
   const contactFields = [
     {
       label: "Name",
       name: "name",
       type: "text",
-      placeholder: "Name",
+      placeholder: "Enter Sub-Course Name",
       required: true,
     },
     {
       label: "Fees (₹)",
       name: "fee",
       type: "text",
-      placeholder: "Fees",
+      placeholder: "Enter Fees",
       required: true,
     },
   ];
-  const handleAddSubCourse = async ( data : any) => {
+
+  // Handle adding or editing a sub-course
+  const handleAddEditSubCourse = async (data: any) => {
     try {
       const url = `/api/college/${collegeId}/course/${courseId}/courses`;
-  
-      const response = await fetch(url, {
-        method: "POST",
+      const method = subCourseId ? "PUT" : "POST"; // Use PUT for editing and POST for adding
+      const endpoint = url;
+
+      const response = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+
       if (response.ok) {
         router.push(`/college/${collegeId}/${courseId}`);
+      } else {
+        console.error("Failed to save sub-course:", await response.json());
       }
     } catch (error) {
-      console.error("Failed to add sub-course:", error);
+      console.error("Error saving sub-course:", error);
     }
   };
 
-  // Fetch existing college data
+  // Fetch existing sub-course data for editing
   useEffect(() => {
-    // const fetchCollegeData = async () => {
-    //   if (collegeId) {
-    //     const response = await axios.get(`/api/college?id=${collegeId}`);
-    //     setInitialData(response.data);
-    //     reset(response.data); // Load initial data into the form
-    //   }
-    // };
-    // fetchCollegeData();
-  }, [collegeId, reset]);
+    const fetchSubCourseData = async () => {
+      if (subCourseId) {
+        try {
+          const response = await axios.get(
+            `/api/college/${collegeId}/course/${courseId}/courses?subCourseId=${subCourseId}`
+          );
+          setInitialData(response?.data?.subCourse);
+        } catch (error) {
+          console.error("Error fetching sub-course data:", error);
+        }
+      }
+    };
+
+    fetchSubCourseData();
+  }, [collegeId, courseId, subCourseId, reset]);
 
   return (
     <div className="container mx-auto p-4">
@@ -71,14 +88,14 @@ const CollegeAddPageContent = () => {
       >
         Back
       </button>
-        <AddEdit
+      <AddEdit
         //@ts-ignore
         fields={contactFields}
         initialData={initialData}
         //@ts-ignore
-        onSubmit={handleAddSubCourse} // handleSubmit from react-hook-form
+        onSubmit={handleAddEditSubCourse}
       />
-     </div>
+    </div>
   );
 };
 

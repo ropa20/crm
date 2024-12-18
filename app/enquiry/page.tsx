@@ -133,7 +133,7 @@ const EnquiryPage = () => {
     <>
        {checkButtonVisibility(permissions, "enquiry", "delete") && (
         <button
-          className="h-4 w-4 text-bloodred"
+          className="h-5 w-5 text-bloodred"
           onClick={(e) => {
             e.stopPropagation(); 
             openDeleteModal(item);

@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "@/app/components/deletemodel";
+import Link from "next/link";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -68,9 +69,9 @@ const CollegePage = () => {
   
     if (selectedItem) {
       try {
-        await axios.delete(`/api/college/${collegeId}/course`, {
+        await axios.delete(`/api/college/${collegeId}/course/${courseId}/courses`, {
           headers: { "Content-Type": "application/json" },
-          data: { courseId: selectedItem?.courseId },
+          data: { subCourseId: selectedItem?.subCourseId },
         });
   
         console.log("Course deleted successfully");
@@ -94,7 +95,7 @@ const CollegePage = () => {
   };
 
   const handleView = (item: any) => {
-    router.push(`/college/${collegeId}/student/${item._id}`);
+    router.push(`/college/${collegeId}/${courseId}/${item.subCourseId}`);
   };
 
   const handleAddCourse = () => {
@@ -107,7 +108,7 @@ const CollegePage = () => {
         <FontAwesomeIcon icon={faEye} />
       </button>
       <button
-        className="h-4 w-4 text-bloodred"
+        className="h-5 w-5 text-bloodred"
         onClick={() => openDeleteModal(item)}
       >
         <FontAwesomeIcon icon={faTrashCan} />
@@ -121,12 +122,12 @@ const CollegePage = () => {
 
   return (
     <div className="container mx-auto p-4">
-      <button
+      <Link
         className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-        onClick={() => router.back()}
+        href={`/college/${collegeId}`}
       >
         Back
-      </button>
+      </Link>
 
       <div className="flex items-center justify-between mt-6">
         <h1 className="lg:text-3xl font-bold text-deepblue">

@@ -93,7 +93,7 @@ const JobPage = () => {
         <FontAwesomeIcon icon={faEye} />
       </button> */}
       <button
-        className="h-4 w-4 text-bloodred"
+        className="h-5 w-5 text-bloodred"
         onClick={() => openDeleteModal(item)}
       >
         <FontAwesomeIcon icon={faTrashCan} />

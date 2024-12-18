@@ -4,12 +4,13 @@ import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faHome, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faBuilding, faEye, faHome, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import CollegeModal from "../components/createCollegeModal";
+import Image from "next/image";
 
 const options = [
   { value: "ABROAD", label: "ABROAD" },
@@ -81,7 +82,9 @@ const CollegePage = () => {
   const handleView = (item: any) => {
     router.push(`/college/${item._id}`);
   };
-
+  const handleOverView = (item: any) => {
+    router.push(`/college/${item._id}/view`);
+  };
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -114,12 +117,28 @@ const CollegePage = () => {
       </button>
       {checkButtonVisibility(permissions, "college", "delete") && (
         <button
-          className="h-4 w-4 text-bloodred"
+          className="h-5 w-5 text-bloodred"
           onClick={() => openDeleteModal(item)}
         >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
+      {/* <button className="flex gap-2 items-center bg-gradient-to-r from-green-900 to-parrotgreen p-2 rounded-lg" onClick={() => handleOverView(item)}>
+        <FontAwesomeIcon className="text-green-800 p-2 rounded-full bg-white" icon={faBuilding} />
+        <div className="text-white">Overview</div>
+      </button> */}
+      <button className="relative w-[100px] h-[60px]" onClick={() => handleOverView(item)}>
+        <Image
+          src="/university.png" // Replace with actual logo path
+          alt="university"
+          width={100}
+          height={100}
+          className="object-cover rounded-md"
+        />
+        <div className="absolute inset-0 flex items-center justify-center text-white hover:bg-opacity-50 bg-black bg-opacity-20 rounded-md">
+          Overview
+        </div>
+      </button>
     </>
   );
 
