@@ -303,6 +303,7 @@ const DatabasePage = () => {
           show={showDatabaseModal}
           onClose={() => setShowDatabaseModal(false)}
           onSave={handleAddDatabase}
+          name={"Database"}
         />
 
         <EmployeeListModal

@@ -6,12 +6,14 @@ interface DatabaseModalProps {
   show: boolean;
   onClose: () => void;
   onSave: (name: string) => void;
+  name: string;
 }
 
 const DatabaseModal: React.FC<DatabaseModalProps> = ({
   show,
   onClose,
   onSave,
+  name
 }) => {
   if (!show) return null;
 
@@ -19,12 +21,12 @@ const DatabaseModal: React.FC<DatabaseModalProps> = ({
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 w-96">
         <h2 className="text-lg font-semibold text-center mb-4">
-          Enter Database Name
+          Enter {name}
         </h2>
         <Formik
           initialValues={{ name: "" }}
           validationSchema={Yup.object({
-            name: Yup.string().required("Database name is required"),
+            name: Yup.string().required(`${name} name is required`),
           })}
           onSubmit={(values) => {
             onSave(values.name);
@@ -34,11 +36,11 @@ const DatabaseModal: React.FC<DatabaseModalProps> = ({
             <Form>
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold text-deepblue">
-                  Database Name
+                  {name} Name
                 </label>
                 <Field
                   name="name"
-                  placeholder="Enter database name"
+                  placeholder={`Enter ${name} name`}
                   className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                 />
                 <ErrorMessage
