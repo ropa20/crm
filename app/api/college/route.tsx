@@ -36,7 +36,6 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
-  const email = url.searchParams.get("email");
 
   try {
     const collegesCollection = await getCollegesCollection();
@@ -59,18 +58,8 @@ export async function GET(request: Request) {
         );
       }
       return NextResponse.json(college, { status: 200 });
-    } else if (email) {
-      const college = await collegesCollection.findOne({
-        "basicField.email": email,
-      });
-      if (!college) {
-        return NextResponse.json(
-          { error: "College not found" },
-          { status: 404 }
-        );
-      }
-      return NextResponse.json(college, { status: 200 });
-    } else {
+    } 
+    else {
       // If neither id nor email is provided, return all colleges
       const colleges = await collegesCollection.find().toArray();
       return NextResponse.json(colleges, { status: 200 });

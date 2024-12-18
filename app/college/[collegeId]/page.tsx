@@ -40,9 +40,9 @@ const CollegePage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/college`);
-      setCourse(response?.data?.[0]?.courses || {});
-      setCollege(response?.data?.[0]?.name)      
+      const response = await axios.get(`/api/college?id=${collegeId}`);
+      setCourse(response?.data?.courses || {});
+      setCollege(response?.data?.name)      
     } catch (err) {
       setError("Failed to load college data.");
     } finally {

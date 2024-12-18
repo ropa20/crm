@@ -21,8 +21,8 @@ const CollegePage = () => {
   const router = useRouter();
   const params = useParams();
   const { collegeId, courseId } = params;
+  const [stream, setStream] = useState<any>({});
   const [course, setCourse] = useState<any>({});
-  const [college, setCollege] = useState<any>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,16 +35,16 @@ const CollegePage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/college`);
+      const response = await axios.get(`/api/college?id=${collegeId}`);
       
       // Find the main course matching the courseId
-      const mainCourse = response?.data?.[0]?.courses?.find(
+      const mainCourse = response?.data?.courses?.find(
         (course: any) => course.courseId === courseId
       );
       
       // Set the sub-courses inside the main course
-      setCourse(mainCourse?.courses || []);
-      setCollege(response?.data?.name);
+      setStream(mainCourse?.courses || []);
+      setCourse(mainCourse?.name);
     } catch (err) {
       setError("Failed to load college data.");
     } finally {
@@ -75,7 +75,7 @@ const CollegePage = () => {
   
         console.log("Course deleted successfully");
   
-        setCourse((prevCourses:any) =>
+        setStream((prevCourses:any) =>
           prevCourses.filter((c:any) => c.id !== selectedItem?.courseId)
         );
   
@@ -130,13 +130,13 @@ const CollegePage = () => {
 
       <div className="flex items-center justify-between mt-6">
         <h1 className="lg:text-3xl font-bold text-deepblue">
-          {"Course Details"}
+          Streams for {course}
         </h1>
         <button
           className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg"
           onClick={handleAddCourse}
         >
-          + Add Course
+          + Add Streams
         </button>
       </div>
 
@@ -153,7 +153,7 @@ const CollegePage = () => {
       <div className="my-6">
         {error && <div className="text-red-500">{error}</div>}
         <Table
-          data={course}
+          data={stream}
           //@ts-ignore
           columns={columns}
           actions={renderActions}
