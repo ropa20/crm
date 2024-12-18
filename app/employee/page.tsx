@@ -39,7 +39,7 @@ const EmployeePage = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<string>("BIHAR"); // Default tab
+  const [activeTab, setActiveTab] = useState<string>("BIHAR"); 
 
   useEffect(() => {
     const fetchEmployees = async () => {

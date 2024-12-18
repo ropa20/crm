@@ -27,7 +27,7 @@ const CollegeAddPageContent = () => {
       required: true,
     },
     {
-      label: "Fees",
+      label: "Fees (₹)",
       name: "fee",
       type: "text",
       placeholder: "Fees",

@@ -48,14 +48,23 @@ const CollegePage = () => {
       const response = await axios.get(
         filterCountry ? `/api/college?country=${filterCountry}` : "/api/college"
       );
-      setCollege(response.data);
-      setFilteredCollege(response.data);
+      const colleges = response.data;
+  
+      // Add courseCount to each college
+      const collegesWithCourseCount = colleges.map((college: any) => ({
+        ...college,
+        courseCount: college.courses?.length || 0, // Add courseCount for each college
+      }));
+
+      setCollege(collegesWithCourseCount);
+      setFilteredCollege(collegesWithCourseCount);
     } catch (err) {
       setError("Failed to load college.");
     } finally {
       setLoading(false);
     }
   };
+  
 
   useEffect(() => {
     const countryFilter = activeTab === "ABROAD" ? "ABROAD" : "INDIA";
@@ -95,9 +104,12 @@ const CollegePage = () => {
     setShowDeleteModal(true);
   };
 
-  const renderActions = (item: any) => (
+  const renderActions = (item: any) => (    
     <>
-      <button className="h-5 w-5" onClick={() => handleView(item)}>
+      <button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
+        {item?.courseCount} Courses
+      </button>
+      <button className="h-5 w-5">
         <FontAwesomeIcon icon={faEye} />
       </button>
       {checkButtonVisibility(permissions, "college", "delete") && (
@@ -190,7 +202,7 @@ const CollegePage = () => {
             //@ts-ignore
             columns={activeTab=== "ABROAD" ? columns: columnsInd}
             actions={renderActions}
-            // handleView={handleView}
+            handleView={handleView}
           />
         </div>
 

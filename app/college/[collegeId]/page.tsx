@@ -28,6 +28,7 @@ const CollegePage = () => {
   const { collegeId } = params;
   const [course, setCourse] = useState<any>({});
   const [college, setCollege] = useState<any>({});
+  const [streamCount, setStreamCount] = useState<any>(0);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,14 +42,23 @@ const CollegePage = () => {
     setError(null);
     try {
       const response = await axios.get(`/api/college?id=${collegeId}`);
-      setCourse(response?.data?.courses || {});
-      setCollege(response?.data?.name)      
+      const courses = response?.data?.courses || [];  
+      // Add streamCount to each course
+      const coursesWithStreamCount = courses?.map((course: any) => ({
+        ...course,
+        streamCount: course.courses?.length || 0, // Calculate streamCount
+      }));
+      console.log(coursesWithStreamCount, "courses");
+
+      setCourse(coursesWithStreamCount);
+      setCollege(response?.data?.name); 
     } catch (err) {
       setError("Failed to load college data.");
     } finally {
       setLoading(false);
     }
   };
+  
 
   useEffect(() => {
     if (collegeId) {
@@ -102,7 +112,10 @@ const CollegePage = () => {
 
   const renderActions = (item: any) => (
     <>
-      <button className="h-5 w-5" onClick={() => handleView(item)}>
+     <button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
+        {item?.streamCount} Streams
+      </button>
+      <button className="h-5 w-5">
         <FontAwesomeIcon icon={faEye} />
       </button>
       <button
