@@ -52,7 +52,7 @@ const DatabaseModal: React.FC<DatabaseModalProps> = ({
               <div className="flex justify-between">
                 <button
                   type="submit"
-                  className="bg-indigo-900 text-white py-2 px-4 rounded-lg"
+                  className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white py-2 px-4 rounded-lg"
                 >
                   Create
                 </button>
