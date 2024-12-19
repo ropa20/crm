@@ -64,9 +64,9 @@ export async function GET(request: Request) {
       let filter = {};
 
       if (country.toUpperCase() === "INDIA") {
-        filter = { country: "India" };
+        filter = { country: "INDIA" };
       } else if (country.toUpperCase() === "ABROAD") {
-        filter = { country: { $ne: "India" } };
+        filter = { country: { $ne: "INDIA" } };
       }
 
       const colleges = await collegesCollection.find(filter).toArray();
