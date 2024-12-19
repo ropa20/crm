@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit, faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "@/app/components/deletemodel";
+import Link from "next/link";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -131,12 +132,12 @@ const CollegePage = () => {
 
   return (
     <div className="container mx-auto p-4">
-      <button
+      <Link
         className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-        onClick={() => router.back()}
+        href={'/college'}
       >
         Back
-      </button>
+      </Link>
       <div className="flex items-center justify-between mt-6">
         <h1 className="lg:text-lg font-bold text-deepblue">{college}</h1>
         <button

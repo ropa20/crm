@@ -44,7 +44,7 @@ const CollegePage = () => {
       );
 
       // Set the sub-courses inside the main course
-      const streams = mainCourse?.courses || [];
+      const streams = mainCourse?.subcourses || [];
       setStream(streams);
       setOriginalStreams(streams); // Save original list of streams
       setCourse(mainCourse?.name);

@@ -94,7 +94,7 @@ const CollegeTable = () => {
 
             {/* Courses Section */}
             <div className="space-y-4">
-              {college?.courses.map((course:any) => (
+              {college?.courses?.map((course:any) => (
                 <div key={course.courseId} className="border-t pt-4 space-y-2">
                   <div className="text-m">
                     <span className="font-medium text-gray-800">{course.name}</span>{" "}
@@ -106,11 +106,11 @@ const CollegeTable = () => {
                   </div>
 
                   {/* Sub-Courses */}
-                  {course.courses.length > 0 && (
+                  {course?.subcourses?.length > 0 && (
                     <div className="mt-2">
                       <p className="text-sm font-semibold text-gray-800">Streams :</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-2">
-                        {course.courses.map((subCourse:any) => (
+                        {course?.subcourses.map((subCourse:any) => (
                           <div
                             key={subCourse.subCourseId}
                             className="p-2 border text-white bg-gradient-to-r from-green-500 to-green-700 rounded-lg"

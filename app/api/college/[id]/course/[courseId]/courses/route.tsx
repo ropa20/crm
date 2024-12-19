@@ -48,7 +48,7 @@ export async function POST(
       {
         //@ts-ignore
         $push: {
-          "courses.$.courses": { subCourseId: subCourseId, name, fee },
+          "courses.$.subcourses": { subCourseId: subCourseId, name, fee },
         },
       }
     );
@@ -98,7 +98,7 @@ export async function DELETE(
       { _id: new ObjectId(id), "courses.courseId": courseId },
       {
         //@ts-ignore
-        $pull: { "courses.$.courses": { subCourseId: subCourseId } },
+        $pull: { "courses.$.subcourses": { subCourseId: subCourseId } },
       }
     );
 
@@ -164,7 +164,7 @@ export async function GET(
 
     // Find the specific sub-course within the course
     const course = college.courses[0];
-    const subCourse = course.courses.find(
+    const subCourse = course.subcourses.find(
       (sc: any) => sc.subCourseId === subCourseId
     );
 
@@ -206,11 +206,11 @@ export async function PUT(
 
     // Update the specific sub-course
     const result = await collegesCollection.updateOne(
-      { _id: new ObjectId(id), "courses.courseId": courseId, "courses.courses.subCourseId": subCourseId },
+      { _id: new ObjectId(id), "courses.courseId": courseId, "courses.subcourses.subCourseId": subCourseId },
       {
         $set: {
-          "courses.$[courseFilter].courses.$[subCourseFilter].name": name,
-          "courses.$[courseFilter].courses.$[subCourseFilter].fee": fee,
+          "courses.$[courseFilter].subcourses.$[subCourseFilter].name": name,
+          "courses.$[courseFilter].subcourses.$[subCourseFilter].fee": fee,
         },
       },
       {
