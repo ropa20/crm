@@ -23,7 +23,7 @@ const columns = [
 const columnsInd = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "State", accessor: "state", type: "text" },
-  { header: "District", accessor: "district", type: "text" },
+  { header: "City", accessor: "city", type: "text" },
 ];
 const CollegePage = () => {
   const router = useRouter();
