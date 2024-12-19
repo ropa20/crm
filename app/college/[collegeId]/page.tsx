@@ -44,7 +44,7 @@ const CollegePage = () => {
       const courses = response?.data?.courses || [];
       const coursesWithStreamCount = courses?.map((course: any) => ({
         ...course,
-        streamCount: course.courses?.length || 0,
+        streamCount: course.subcourses?.length || 0,
       }));
       setCourse(coursesWithStreamCount);
       setOriginalCourses(coursesWithStreamCount); // Save the original list
