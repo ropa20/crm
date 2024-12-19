@@ -67,7 +67,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
               const selectedCountry = e.target.value;
               setFieldValue("country", selectedCountry);
 
-              if (selectedCountry === "India") {
+              if (selectedCountry === "INDIA") {
                 await fetchStates();
               } else {
                 setStates([]);
