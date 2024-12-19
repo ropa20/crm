@@ -42,13 +42,11 @@ const CollegePage = () => {
   );
   const [activeTab, setActiveTab] = useState<string>("ABROAD");
 
-  const fetchCollege = async (filterCountry: string | null = null) => {
-    setLoading(true);
+  const fetchCollege = async (filterCountry: string | null = null, searchTerm? : string | "") => {
+    // setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(
-        filterCountry ? `/api/college?country=${filterCountry}` : "/api/college"
-      );
+      const response = await axios.get(`/api/college?country=${filterCountry}&search=${searchTerm}`);
       const colleges = response.data;
   
       // Add courseCount to each college
@@ -112,9 +110,6 @@ const CollegePage = () => {
       <button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
         {item?.courseCount} Courses
       </button>
-      <button className="h-5 w-5">
-        <FontAwesomeIcon icon={faEye} />
-      </button>
       {checkButtonVisibility(permissions, "college", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"
@@ -123,13 +118,9 @@ const CollegePage = () => {
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
-      {/* <button className="flex gap-2 items-center bg-gradient-to-r from-green-900 to-parrotgreen p-2 rounded-lg" onClick={() => handleOverView(item)}>
-        <FontAwesomeIcon className="text-green-800 p-2 rounded-full bg-white" icon={faBuilding} />
-        <div className="text-white">Overview</div>
-      </button> */}
       <button className="relative w-[100px] h-[60px]" onClick={() => handleOverView(item)}>
         <Image
-          src="/university.png" // Replace with actual logo path
+          src="/university.png"
           alt="university"
           width={100}
           height={100}
@@ -155,19 +146,7 @@ const CollegePage = () => {
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-
-    if (debounceTimeout) {
-      clearTimeout(debounceTimeout);
-    }
-
-    const timeoutId = setTimeout(() => {
-      const filteredData = college.filter((item) =>
-        item.name.toLowerCase().includes(query.toLowerCase())
-      );
-      setFilteredCollege(filteredData);
-    }, 500);
-
-    setDebounceTimeout(timeoutId);
+    fetchCollege(activeTab,query)
   };
 
   if (loading) {
@@ -191,6 +170,15 @@ const CollegePage = () => {
               </button>
             )}
           </div>
+        </div>
+        <div className="my-5 px-4">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => handleSearch(e.target.value)} 
+          placeholder="Search by name"
+          className="border p-2 w-full lg:w-1/3 rounded-lg"
+        />
         </div>
         {/* Tabs */}
         <div className="flex space-x-4 mt-10 px-4 md:gap-5">

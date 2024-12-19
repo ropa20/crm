@@ -96,7 +96,7 @@ const CollegeTable = () => {
             <div className="space-y-4">
               {college?.courses.map((course:any) => (
                 <div key={course.courseId} className="border-t pt-4 space-y-2">
-                  <div className="text-sm">
+                  <div className="text-m">
                     <span className="font-medium text-gray-800">{course.name}</span>{" "}
                     <span className="text-gray-600">- {course.eligibility}</span>
                   </div>
@@ -113,12 +113,12 @@ const CollegeTable = () => {
                         {course.courses.map((subCourse:any) => (
                           <div
                             key={subCourse.subCourseId}
-                            className="p-2 border rounded bg-gray-50"
+                            className="p-2 border text-white bg-gradient-to-r from-green-500 to-green-700 rounded-lg"
                           >
-                            <p className="text-sm font-medium text-gray-700">
+                            <p className="text-sm font-medium">
                               {subCourse.name}
                             </p>
-                            <p className="text-sm text-gray-600">Fee: {subCourse.fee}</p>
+                            <p className="text-sm">Fee: ₹{subCourse.fee}</p>
                           </div>
                         ))}
                       </div>

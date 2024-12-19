@@ -22,7 +22,8 @@ const CollegePage = () => {
   const router = useRouter();
   const params = useParams();
   const { collegeId, courseId } = params;
-  const [stream, setStream] = useState<any>({});
+  const [stream, setStream] = useState<any[]>([]);
+  const [originalStreams, setOriginalStreams] = useState<any[]>([]); // Unfiltered streams
   const [course, setCourse] = useState<any>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
@@ -30,21 +31,22 @@ const CollegePage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
 
-
   // Fetch college details
   const fetchCollege = async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(`/api/college?id=${collegeId}`);
-      
+
       // Find the main course matching the courseId
       const mainCourse = response?.data?.courses?.find(
         (course: any) => course.courseId === courseId
       );
-      
+
       // Set the sub-courses inside the main course
-      setStream(mainCourse?.courses || []);
+      const streams = mainCourse?.courses || [];
+      setStream(streams);
+      setOriginalStreams(streams); // Save original list of streams
       setCourse(mainCourse?.name);
     } catch (err) {
       setError("Failed to load college data.");
@@ -52,8 +54,7 @@ const CollegePage = () => {
       setLoading(false);
     }
   };
-  
-  
+
   useEffect(() => {
     if (collegeId) {
       fetchCollege();
@@ -62,24 +63,31 @@ const CollegePage = () => {
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
+    if (query === "") {
+      setStream(originalStreams); // Reset to the original list when query is empty
+    } else {
+      const filteredStreams = originalStreams.filter((item) =>
+        item.name.toLowerCase().includes(query.toLowerCase())
+      );
+      setStream(filteredStreams);
+    }
   };
 
   const handleDelete = async () => {
-    console.log("Selected Course ID:", selectedItem);
-  
     if (selectedItem) {
       try {
         await axios.delete(`/api/college/${collegeId}/course/${courseId}/courses`, {
           headers: { "Content-Type": "application/json" },
           data: { subCourseId: selectedItem?.subCourseId },
         });
-  
-        console.log("Course deleted successfully");
-  
-        setStream((prevCourses:any) =>
-          prevCourses.filter((c:any) => c.id !== selectedItem?.courseId)
+
+        setStream((prevStreams: any[]) =>
+          prevStreams.filter((c) => c.subCourseId !== selectedItem?.subCourseId)
         );
-  
+        setOriginalStreams((prevStreams: any[]) =>
+          prevStreams.filter((c) => c.subCourseId !== selectedItem?.subCourseId)
+        ); // Update originalStreams as well
+
         setShowModal(false);
       } catch (error) {
         console.error("Failed to delete course:", error);
@@ -87,7 +95,6 @@ const CollegePage = () => {
       }
     }
   };
-  
 
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -130,7 +137,7 @@ const CollegePage = () => {
       </Link>
 
       <div className="flex items-center justify-between mt-6">
-        <h1 className="lg:text-3xl font-bold text-deepblue">
+        <h1 className="lg:text-lg font-bold text-deepblue">
           Streams for {course}
         </h1>
         <button

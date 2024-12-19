@@ -37,6 +37,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
   const country = url.searchParams.get("country");
+  const search = url.searchParams.get("search");
 
   try {
     const collegesCollection = await getCollegesCollection();
@@ -59,8 +60,7 @@ export async function GET(request: Request) {
         );
       }
       return NextResponse.json(college, { status: 200 });
-    } 
-    else if (country) {
+    } else if (country) {
       let filter = {};
 
       if (country.toUpperCase() === "INDIA") {
@@ -79,8 +79,26 @@ export async function GET(request: Request) {
       }
 
       return NextResponse.json(colleges, { status: 200 });
-    } 
-    else {
+    } else if (search) {
+      const searchRegex = new RegExp(search, "i"); // Case-insensitive regex
+      const colleges = await collegesCollection
+        .find({
+          $or: [
+            { name: searchRegex }, // Search in the name field
+            { location: searchRegex }, // Search in the location field
+          ],
+        })
+        .toArray();
+
+      if (colleges.length === 0) {
+        return NextResponse.json(
+          { error: `No colleges found matching search query: "${search}"` },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json(colleges, { status: 200 });
+    } else {
       // Return all colleges if no filters are applied
       const colleges = await collegesCollection.find().toArray();
       return NextResponse.json(colleges, { status: 200 });
@@ -93,6 +111,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 
 // PUT API - Update College by ID

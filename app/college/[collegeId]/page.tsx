@@ -16,7 +16,7 @@ const columns = [
     type: "text",
   },
   {
-    header: "Application Dtae",
+    header: "Application Date",
     accessor: "applicationDate",
     type: "date",
   },
@@ -26,37 +26,34 @@ const CollegePage = () => {
   const router = useRouter();
   const params = useParams();
   const { collegeId } = params;
-  const [course, setCourse] = useState<any>({});
-  const [college, setCollege] = useState<any>({});
-  const [streamCount, setStreamCount] = useState<any>(0);
+  const [course, setCourse] = useState<any[]>([]);
+  const [originalCourses, setOriginalCourses] = useState<any[]>([]); // To store the original list of courses
+  const [college, setCollege] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
 
-
-  // Fetch college details
   const fetchCollege = async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(`/api/college?id=${collegeId}`);
-      const courses = response?.data?.courses || [];  
-      // Add streamCount to each course
+      const courses = response?.data?.courses || [];
       const coursesWithStreamCount = courses?.map((course: any) => ({
         ...course,
-        streamCount: course.courses?.length || 0, // Calculate streamCount
+        streamCount: course.courses?.length || 0,
       }));
       setCourse(coursesWithStreamCount);
-      setCollege(response?.data?.name); 
+      setOriginalCourses(coursesWithStreamCount); // Save the original list
+      setCollege(response?.data?.name || "College Details");
     } catch (err) {
       setError("Failed to load college data.");
     } finally {
       setLoading(false);
     }
   };
-  
 
   useEffect(() => {
     if (collegeId) {
@@ -66,19 +63,29 @@ const CollegePage = () => {
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
+    if (query === "") {
+      setCourse(originalCourses); // Reset to the original list
+    } else {
+      const filteredCourses = originalCourses.filter((item) =>
+        item.name.toLowerCase().includes(query.toLowerCase())
+      );
+      setCourse(filteredCourses);
+    }
   };
 
-  const handleDelete = async () => {  
+  const handleDelete = async () => {
     if (selectedItem) {
       try {
         await axios.delete(`/api/college/${collegeId}/course?id=${collegeId}`, {
           headers: { "Content-Type": "application/json" },
           data: { courseId: selectedItem?.courseId },
-        });  
-        setCourse((prevCourses:any) =>
-          prevCourses.filter((c:any) => c.courseId !== selectedItem?.courseId)
+        });
+        setCourse((prevCourses: any[]) =>
+          prevCourses.filter((c) => c.courseId !== selectedItem?.courseId)
         );
-  
+        setOriginalCourses((prevCourses: any[]) =>
+          prevCourses.filter((c) => c.courseId !== selectedItem?.courseId)
+        ); // Update originalCourses as well
         setShowModal(false);
       } catch (error) {
         console.error("Failed to delete course:", error);
@@ -86,35 +93,33 @@ const CollegePage = () => {
       }
     }
   };
-  
 
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
   };
 
-  const handleView = (item: any) => {    
+  const handleView = (item: any) => {
     router.push(`/college/${collegeId}/${item.courseId}`);
   };
 
   const handleAddCourse = () => {
     router.push(`/college/${collegeId}/addCourse`);
   };
+
   const handleEditCourse = (item: any) => {
     router.push(`/college/${collegeId}/addCourse?courseId=${item.courseId}`);
   };
+
   const renderActions = (item: any) => (
     <>
-     <button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
+      <button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
         {item?.streamCount} Streams
       </button>
       <button className="h-5 w-5 hover:text-bloodred" onClick={() => handleEditCourse(item)}>
         <FontAwesomeIcon icon={faEdit} />
       </button>
-      <button
-        className="h-5 w-5 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
+      <button className="h-5 w-5 text-bloodred" onClick={() => openDeleteModal(item)}>
         <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
@@ -132,11 +137,8 @@ const CollegePage = () => {
       >
         Back
       </button>
-
       <div className="flex items-center justify-between mt-6">
-        <h1 className="lg:text-3xl font-bold text-deepblue">
-          {college || "College Details"}
-        </h1>
+        <h1 className="lg:text-lg font-bold text-deepblue">{college}</h1>
         <button
           className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg"
           onClick={handleAddCourse}
@@ -144,7 +146,6 @@ const CollegePage = () => {
           + Add Course
         </button>
       </div>
-
       <div className="my-4">
         <input
           type="text"
@@ -154,7 +155,6 @@ const CollegePage = () => {
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
-
       <div className="my-6">
         {error && <div className="text-red-500">{error}</div>}
         <Table
@@ -164,8 +164,6 @@ const CollegePage = () => {
           actions={renderActions}
         />
       </div>
-
-      {/* Delete Confirmation Modal */}
       <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
