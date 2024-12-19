@@ -125,7 +125,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                 </div>
 
                 {/* State Dropdown */}
-                {values.country === "India" && (
+                {values.country === "INDIA" && (
                   <div className="flex flex-col mb-4">
                     <label className="text-sm font-semibold text-deepblue">State</label>
                     <Field
@@ -150,7 +150,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                 )}
 
                 {/* City Dropdown */}
-                {values.country === "India" && values.state && (
+                {values.country === "INDIA" && values.state && (
                   <div className="flex flex-col mb-4">
                     <label className="text-sm font-semibold text-deepblue">City</label>
                     <Field
