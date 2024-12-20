@@ -40,6 +40,8 @@ export async function GET(request: Request) {
   const search = url.searchParams.get("search");
   const courseName = url.searchParams.get("courseName");
   const streamName = url.searchParams.get("streamName");
+  const state = url.searchParams.get("state");
+  const city = url.searchParams.get("city");
 
   try {
     const collegesCollection = await getCollegesCollection();
@@ -58,7 +60,6 @@ export async function GET(request: Request) {
       filter._id = new ObjectId(id);
     }
 
-   // Add filter for `country` if provided
     // Add filter for `country` if provided
     if (country) {
       if (country.toUpperCase() === "INDIA") {
@@ -68,6 +69,11 @@ export async function GET(request: Request) {
       } else {
         filter.country = country; // Perform exact matching for other country values
       }
+    }
+
+    // Add filter for `state` if provided
+    if (state) {
+      filter.state = state;
     }
 
     // Add filter for `search` if provided
@@ -92,7 +98,12 @@ export async function GET(request: Request) {
     // Fetch colleges based on the initial filter
     let colleges = await collegesCollection.find(filter).toArray();
 
-    // Step 2: Further filter by `streamName` if provided
+    // Step 2: Further filter by `city` if provided
+    if (city) {
+      colleges = colleges.filter((college) => college.city === city);
+    }
+
+    // Step 3: Further filter by `streamName` if provided
     if (streamName) {
       const streamRegex = new RegExp(streamName, "i"); // Case-insensitive regex for stream name
       colleges = colleges.filter((college) =>
@@ -120,6 +131,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 // PUT API - Update College by ID
 export async function PUT(request: Request) {
