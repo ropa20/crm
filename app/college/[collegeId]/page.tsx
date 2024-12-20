@@ -48,7 +48,7 @@ const CollegePage = () => {
       }));
       setCourse(coursesWithStreamCount);
       setOriginalCourses(courses); // Save the original list
-      setCollege(response?.data?.name || "College Details");
+      setCollege(response?.data?.[0]?.name || "College Details");
     } catch (err) {
       setError("Failed to load college data.");
     } finally {
