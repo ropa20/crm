@@ -273,7 +273,7 @@ const CollegePage = () => {
           type="text"
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)} 
-          placeholder="Search by name"
+          placeholder="Search by college"
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
         </div>
