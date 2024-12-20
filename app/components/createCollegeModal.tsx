@@ -15,8 +15,13 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
 
   if (!show) return null;
 
-  const countries = ["INDIA", "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", "SINGAPORE", "SWITZERLAND", "SWEDEN"
-];
+  const countries = [
+    "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
+    "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", 
+    "SINGAPORE", "SWITZERLAND", "SWEDEN", "GERMANY", "GEORGIA", 
+    "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY"
+  ];
+  
 
   // Fetch states from the API
   const fetchStates = async () => {
@@ -148,8 +153,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                     />
                   </div>
                 )}
-
-                {/* City Dropdown */}
+                 {/* City Dropdown */}
                 {values.country === "INDIA" && values.state && (
                   <div className="flex flex-col mb-4">
                     <label className="text-sm font-semibold text-deepblue">City</label>

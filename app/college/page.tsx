@@ -12,8 +12,13 @@ import { usePermissions } from "../contexts/permissionContext";
 import CollegeModal from "../components/createCollegeModal";
 import Image from "next/image";
 
-const countries = ["USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", "SINGAPORE", "SWITZERLAND", "SWEDEN"
+const countries = [
+  "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
+  "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", 
+  "SINGAPORE", "SWITZERLAND", "SWEDEN", "GERMANY", "GEORGIA", 
+  "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY"
 ];
+
 const options = [
   { value: "ABROAD", label: "ABROAD" },
   { value: "INDIA", label: "INDIA" },
@@ -82,25 +87,29 @@ const CollegePage = () => {
       setLoading(false);
     }
   };
-   const fetchCourses = async () => {
+  const fetchCourses = async () => {
     try {
       const response = await axios.get('/api/college'); // API to fetch colleges, including courses
       const fetchedColleges = response.data;
- 
-      // Extract course names from the response data
-      const extractedCourses = fetchedColleges.flatMap((college: any) =>
-        (college.courses || []) // Ensure courses is an array, even if empty
-          .filter((course: any) => course?.name?.trim()) // Filter courses with valid names
-          .map((course: any) => course.name) // Extract course names
+  
+      // Extract unique course names from the response data
+      const extractedCourses = new Set(
+        fetchedColleges.flatMap((college: any) =>
+          (college.courses || []) // Ensure courses is an array, even if empty
+            .filter((course: any) => course?.name?.trim()) // Filter courses with valid names
+            .map((course: any) => course.name) // Extract course names
+        )
       );
-     
-      setCourses(extractedCourses);
-     
+  
+      // Convert the Set back to an array
+      setCourses(Array.from(extractedCourses));
+  
     } catch (error) {
       console.error("Error fetching courses:", error);
       setError("Failed to load courses.");
     }
   };
+  
   const fetchStreams = async (selectedCourse:any) => {
     try {
       const response = await axios.get(`/api/college?courseName=${selectedCourse}`);
@@ -149,26 +158,26 @@ const CollegePage = () => {
   
   useEffect(() => {
     fetchCities(selectedState)
-    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState);
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
   },[selectedState])
   useEffect(() => {
     fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
   },[selectedCity])
   useEffect(() => {
     const countryFilter = activeTab === "ABROAD" ? "ABROAD" : "INDIA";
-    fetchCollege(countryFilter,selectedCourse);
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
     fetchCourses()
     fetchStreams(selectedCourse)
   }, [activeTab]);
   useEffect(() => {    
-    fetchCollege(activeTab, selectedCourse);
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
     fetchStreams(selectedCourse)
   }, [selectedCourse]);
   useEffect(() => {    
     fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
   }, [selectedStream, activeTab]);
   useEffect(() => {    
-    fetchCollege(selectedCountry);
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
   }, [selectedCountry]);
   const handleView = (item: any) => {
     router.push(`/college/${item._id}`);
@@ -273,7 +282,7 @@ const CollegePage = () => {
           {options.map((location) => (
             <div
               key={location.value}
-              onClick={() => {setActiveTab(location.value); setSelectedCountry("")}}
+              onClick={() => {setActiveTab(location.value); setSelectedCountry(""); setSelectedState("");setSelectedCity("")}}
               className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
                 activeTab === location.value
                   ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"

@@ -4,43 +4,21 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 
-type Course = {
-  courseId: string;
-  name: string;
-  eligibility: string;
-  applicationDate: string;
-  courses: SubCourse[];
-};
-
-type SubCourse = {
-  subCourseId: string;
-  name: string;
-  fee: string;
-};
-
-type College = {
-  _id: string;
-  name: string;
-  country: string;
-  state: string;
-  district: string;
-  createdAt: string;
-  courses: Course[];
-};
-
 const CollegeTable = () => {
   const params = useParams();
   const { collegeId } = params;
   const router = useRouter();
   const [college, setCollege] = useState<any>({});
   const [loading, setLoading] = useState(true);
+  const [expandedCourse, setExpandedCourse] = useState<string | null>(null);
+  const [expandedSubCourse, setExpandedSubCourse] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchColleges = async () => {
       try {
         const response = await fetch(`/api/college?id=${collegeId}`);
         const data = await response.json();
-        setCollege(data);
+        setCollege(data?.[0]);
       } catch (error) {
         console.error("Error fetching colleges:", error);
       } finally {
@@ -50,6 +28,14 @@ const CollegeTable = () => {
 
     fetchColleges();
   }, []);
+
+  const toggleCourse = (courseId: string) => {
+    setExpandedCourse(expandedCourse === courseId ? null : courseId);
+  };
+
+  const toggleSubCourse = (subCourseId: string) => {
+    setExpandedSubCourse(expandedSubCourse === subCourseId ? null : subCourseId);
+  };
 
   if (loading) {
     return (
@@ -68,66 +54,112 @@ const CollegeTable = () => {
         Back
       </button>
       <div className="flex flex-col gap-6">
-          <div
-            key={college._id}
-            className="border rounded-lg p-4 shadow-sm bg-white space-y-4"
-          >
-            {/* College Header */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <Image
-                src="/university.png" // Replace with actual logo path
-                alt={`${college.name} Logo`}
-                width={200}
-                height={200}
-                className=""
-              />
-              <div>
-                <h2 className="text-lg font-semibold text-gray-800">{college.name}</h2>
-                <p className="text-sm text-gray-500">
-                  {college.country}
-                </p>
-                <p className="text-sm text-gray-500">
-                {college.state && college.state + "," } {college.district && college.district}
-                </p>
-              </div>
+        <div key={college._id} className="border rounded-lg p-4 shadow-sm bg-white space-y-4">
+          {/* College Header */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <Image
+              src="/university.png"
+              alt={`${college.name} Logo`}
+              width={200}
+              height={200}
+            />
+            <div>
+              <h2 className="text-lg font-semibold text-gray-800">{college.name}</h2>
+              <p className="text-sm text-gray-500">{college.country}</p>
+              <p className="text-sm text-gray-500">
+                {college.state && college.state + ","} {college.city && college.city}
+              </p>
             </div>
+          </div>
 
-            {/* Courses Section */}
-            <div className="space-y-4">
-              {college?.courses?.map((course:any) => (
-                <div key={course.courseId} className="border-t pt-4 space-y-2">
-                  <div className="text-m">
-                    <span className="font-medium text-gray-800">{course.name}</span>{" "}
-                    <span className="text-gray-600">- {course.eligibility}</span>
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    Application Date:{" "}
-                    {new Date(course.applicationDate).toLocaleDateString()}
-                  </div>
+          {/* Courses Section */}
+          <div className="space-y-6">
+            {college?.courses?.map((course: any) => (
+              <div key={course.courseId} className="space-y-4">
+                {/* Course Header */}
+                <div
+                  className="p-4 border text-white bg-gradient-to-r from-green-500 to-green-700 rounded-lg cursor-pointer flex items-center justify-between"
+                  onClick={() => toggleCourse(course.courseId)}
+                >
+                  <h3 className="text-lg font-medium">{course.name}</h3>
+                  <span>{expandedCourse === course.courseId ? "▼" : "▶"}</span>
+                </div>
 
-                  {/* Sub-Courses */}
-                  {course?.subcourses?.length > 0 && (
-                    <div className="mt-2">
-                      <p className="text-sm font-semibold text-gray-800">Streams :</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-2">
-                        {course?.subcourses.map((subCourse:any) => (
-                          <div
-                            key={subCourse.subCourseId}
-                            className="p-2 border text-white bg-gradient-to-r from-green-500 to-green-700 rounded-lg"
-                          >
-                            <p className="text-sm font-medium">
-                              {subCourse.name}
-                            </p>
-                            <p className="text-sm">Fee: ₹{subCourse.fee}</p>
+                {/* Course Details Table */}
+                {expandedCourse === course.courseId && (
+                  <div className="p-4 rounded-lg">
+                    <table className="table-auto w-full text-left border-collapse bg-gray-50 rounded-lg p-5">
+                      <tbody>
+                        {Object.entries(course)
+                          .filter(
+                            ([key]) =>
+                              !["courseId", "name", "subcourses", "courses"].includes(key)
+                          )
+                          .map(([key, value]) => (
+                            (key !=="stream" &&<tr key={key}>
+                              <td className="border-b p-5 capitalize font-medium text-gray-700">
+                              {
+                               ( key.includes("semester") 
+                                  ? `semester ${parseInt(key.replace("semester", "")) + 1} fee` 
+                                  : key)
+                              } :
+                              </td>
+                              {/* @ts-ignore */}
+                              <td className="border-b p-5 text-gray-600">{value}</td>
+                            </tr>)
+                          ))}
+                      </tbody>
+                    </table>
+
+                    {/* Subcourses Section */}
+                    {course?.subcourses?.length > 0 && (
+                      <div className="mt-4 space-y-4">
+                        {course.subcourses.map((subCourse: any) => (
+                          <div key={subCourse.subCourseId} className="space-y-2">
+                            <div
+                              className="p-3 border bg-gray-200 rounded-lg cursor-pointer flex items-center justify-between"
+                              onClick={() => toggleSubCourse(subCourse.subCourseId)}
+                            >
+                              <h4 className="text-md font-medium text-gray-800">
+                                {subCourse.name}
+                              </h4>
+                              <span>
+                                {expandedSubCourse === subCourse.subCourseId ? "▼" : "▶"}
+                              </span>
+                            </div>
+
+                            {/* Subcourse Details Table */}
+                            {expandedSubCourse === subCourse.subCourseId && (
+                              <div className="p-3">
+                                <table className="table-auto w-full text-left border-collapse">
+                                  <tbody>
+                                    {Object.entries(subCourse)
+                                      .filter(([key]) =>
+                                        !["subCourseId", "name"].includes(key)
+                                      )
+                                      .map(([key, value]) => (
+                                        <tr key={key}>
+                                          <td className="border-b p-2 capitalize font-medium text-gray-700">
+                                            {key} :
+                                          </td>
+                                          {/* @ts-ignore */}
+                                          <td className="border-b p-2 text-gray-600">{value}</td>
+                                        </tr>
+                                      ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
+        </div>
       </div>
     </div>
   );
