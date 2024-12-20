@@ -177,7 +177,7 @@ const CollegePage = () => {
     fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
   }, [selectedStream, activeTab]);
   useEffect(() => {    
-    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
+    fetchCollege(selectedCountry, selectedCourse, selectedStream, selectedState, selectedCity);
   }, [selectedCountry]);
   const handleView = (item: any) => {
     router.push(`/college/${item._id}`);
@@ -316,14 +316,12 @@ const CollegePage = () => {
                 </option>
               ))}
             </select>
-            {selectedCountry.length>0 && (
               <button
                 className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
                 onClick={() => setSelectedCountry("ABROAD")}
               >
                 ✕
               </button>
-            )}
           </div>
         )}
         {activeTab === "INDIA" && (
