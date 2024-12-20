@@ -10,7 +10,7 @@ import DeleteModal from "@/app/components/deletemodel";
 import Link from "next/link";
 
 const columns = [
-  { header: "Name", accessor: "name", type: "text" },
+  { header: "Course Name", accessor: "name", type: "text" },
   {
     header: "Eligibility",
     accessor: "eligibility",
@@ -41,13 +41,13 @@ const CollegePage = () => {
     setError(null);
     try {
       const response = await axios.get(`/api/college?id=${collegeId}`);
-      const courses = response?.data?.courses || [];
+      const courses = response?.data?.[0]?.courses || [];
       const coursesWithStreamCount = courses?.map((course: any) => ({
         ...course,
         streamCount: course.subcourses?.length || 0,
       }));
       setCourse(coursesWithStreamCount);
-      setOriginalCourses(coursesWithStreamCount); // Save the original list
+      setOriginalCourses(courses); // Save the original list
       setCollege(response?.data?.name || "College Details");
     } catch (err) {
       setError("Failed to load college data.");

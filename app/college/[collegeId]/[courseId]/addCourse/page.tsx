@@ -27,17 +27,72 @@ const CollegeAddPageContent = () => {
       label: "Name",
       name: "name",
       type: "text",
-      placeholder: "Enter Sub-Course Name",
+      placeholder: "Course Name",
       required: true,
     },
     {
-      label: "Fees (₹)",
-      name: "fee",
+      label: "Eligibility",
+      name: "eligibility",
       type: "text",
-      placeholder: "Enter Fees",
+      placeholder: "Eligibility",
       required: true,
     },
+    {
+      label: "Application Date",
+      name: "applicationDate",
+      type: "date",
+      placeholder: "Date",
+    },
+    {
+      label: "Duration",
+      name: "duration",
+      type: "text",
+      placeholder: "Course Duration",
+    },
+    {
+      label: "Application Fee",
+      name: "applicationFee",
+      type: "number",
+      placeholder: "Application Fee (in currency)",
+    },
+    {
+      label: "Admission Charges",
+      name: "admissionCharges",
+      type: "number",
+      placeholder: "Admission Charges (in currency)",
+    },
+    {
+      label: "ERP (Per Year)",
+      name: "erpFee",
+      type: "number",
+      placeholder: "ERP Fee (Per Year)",
+    },
+    {
+      label: "Library / Medical Consultation Fee",
+      name: "libraryMedicalFee",
+      type: "number",
+      placeholder: "Library / Medical Consultation Fee",
+    },
+    {
+      label: "Internal Exam Fee",
+      name: "internalExamFee",
+      type: "number",
+      placeholder: "Internal Exam Fee",
+    },
+    {
+      label: "Tuition Fees (Per Year)",
+      name: "tuitionFee",
+      type: "number",
+      placeholder: "Tuition Fee (Per Year)",
+    },
+    {
+      label: "Total Fees",
+      name: "totalFee",
+      type: "number",
+      placeholder: "Total Fees (in currency)",
+    },
   ];
+  
 
   // Handle adding or editing a sub-course
   const handleAddEditSubCourse = async (data: any) => {

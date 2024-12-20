@@ -382,7 +382,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         </button>
                       </div>
                     );
-                  }                  
+                  }
+                                 
                   if (field.type === "package") {
                     return (
                       <div key={fieldName} className="flex flex-col">

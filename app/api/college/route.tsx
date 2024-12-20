@@ -38,10 +38,16 @@ export async function GET(request: Request) {
   const id = url.searchParams.get("id");
   const country = url.searchParams.get("country");
   const search = url.searchParams.get("search");
+  const courseName = url.searchParams.get("courseName");
+  const streamName = url.searchParams.get("streamName");
 
   try {
     const collegesCollection = await getCollegesCollection();
 
+    // Build the initial filter object
+    const filter: any = {};
+
+    // Add filter for `id` if provided
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
@@ -49,60 +55,63 @@ export async function GET(request: Request) {
           { status: 400 }
         );
       }
-
-      const college = await collegesCollection.findOne({
-        _id: new ObjectId(id),
-      });
-      if (!college) {
-        return NextResponse.json(
-          { error: "College not found" },
-          { status: 404 }
-        );
-      }
-      return NextResponse.json(college, { status: 200 });
-    } else if (country) {
-      let filter = {};
-
-      if (country.toUpperCase() === "INDIA") {
-        filter = { country: "INDIA" };
-      } else if (country.toUpperCase() === "ABROAD") {
-        filter = { country: { $ne: "INDIA" } };
-      }
-
-      const colleges = await collegesCollection.find(filter).toArray();
-
-      if (colleges.length === 0) {
-        return NextResponse.json(
-          { error: `No colleges found for country filter: ${country}` },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json(colleges, { status: 200 });
-    } else if (search) {
-      const searchRegex = new RegExp(search, "i"); // Case-insensitive regex
-      const colleges = await collegesCollection
-        .find({
-          $or: [
-            { name: searchRegex }, // Search in the name field
-            { location: searchRegex }, // Search in the location field
-          ],
-        })
-        .toArray();
-
-      if (colleges.length === 0) {
-        return NextResponse.json(
-          { error: `No colleges found matching search query: "${search}"` },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json(colleges, { status: 200 });
-    } else {
-      // Return all colleges if no filters are applied
-      const colleges = await collegesCollection.find().toArray();
-      return NextResponse.json(colleges, { status: 200 });
+      filter._id = new ObjectId(id);
     }
+
+   // Add filter for `country` if provided
+    // Add filter for `country` if provided
+    if (country) {
+      if (country.toUpperCase() === "INDIA") {
+        filter.country = "INDIA"; // Return only Indian colleges
+      } else if (country.toUpperCase() === "ABROAD") {
+        filter.country = { $ne: "INDIA" }; // Return all colleges except those in India
+      } else {
+        filter.country = country; // Perform exact matching for other country values
+      }
+    }
+
+    // Add filter for `search` if provided
+    if (search) {
+      const searchRegex = new RegExp(search, "i"); // Case-insensitive regex
+      filter.$or = [
+        { name: searchRegex }, // Search in the name field
+        { location: searchRegex }, // Search in the location field
+      ];
+    }
+
+    // Step 1: Filter by `courseName` if provided
+    if (courseName) {
+      const courseRegex = new RegExp(courseName, "i"); // Case-insensitive regex for course name
+      filter.courses = {
+        $elemMatch: {
+          name: courseRegex, // Match the course name
+        },
+      };
+    }
+
+    // Fetch colleges based on the initial filter
+    let colleges = await collegesCollection.find(filter).toArray();
+
+    // Step 2: Further filter by `streamName` if provided
+    if (streamName) {
+      const streamRegex = new RegExp(streamName, "i"); // Case-insensitive regex for stream name
+      colleges = colleges.filter((college) =>
+        college.courses?.some((course: any) =>
+          course.name.match(courseName || /.*/i) && // Ensure the course matches courseName if provided
+          course.subcourses?.some((subcourse: any) =>
+            subcourse.name.match(streamRegex)
+          )
+        )
+      );
+    }
+
+    // Handle no results case
+    if (colleges.length === 0) {
+      return NextResponse.json([], { status: 200 }); // Return empty array if no colleges are found
+    }
+
+    // Return the filtered colleges
+    return NextResponse.json(colleges, { status: 200 });
   } catch (error) {
     console.error("Error fetching college:", error);
     return NextResponse.json(
@@ -111,8 +120,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
-
 
 // PUT API - Update College by ID
 export async function PUT(request: Request) {

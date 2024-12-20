@@ -12,6 +12,8 @@ import { usePermissions } from "../contexts/permissionContext";
 import CollegeModal from "../components/createCollegeModal";
 import Image from "next/image";
 
+const countries = ["USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", "SINGAPORE", "SWITZERLAND", "SWEDEN"
+];
 const options = [
   { value: "ABROAD", label: "ABROAD" },
   { value: "INDIA", label: "INDIA" },
@@ -36,17 +38,27 @@ const CollegePage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
   const [showCollegeModal, setShowCollegeModal] = useState<boolean>(false);
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(
     null
   );
   const [activeTab, setActiveTab] = useState<string>("ABROAD");
+  const [courses, setCourses] = useState<any[]>([]);
+  const [streams, setStreams] = useState<any[]>([]);
+  const [selectedCourse, setSelectedCourse] = useState("");
+  const [selectedStream, setSelectedStream] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState("");
 
-  const fetchCollege = async (filterCountry: string | null = null, searchTerm? : string | "") => {
-    // setLoading(true);
+   const fetchCollege = async (filterCountry: string | null = null, course?: string, stream?: string, searchTerm?: string) => {
     setError(null);
     try {
-      const response = await axios.get(`/api/college?country=${filterCountry}&search=${searchTerm}`);
+      const params = new URLSearchParams();
+      if (filterCountry) params.append('country', filterCountry);
+      if (searchTerm) params.append('search', searchTerm);
+      if (course) params.append('courseName', course);
+      if (stream) params.append('streamName', stream);
+
+      const response = await axios.get(`/api/college?${params.toString()}`);
       const colleges = response.data;
   
       // Add courseCount to each college
@@ -57,26 +69,69 @@ const CollegePage = () => {
 
       setCollege(collegesWithCourseCount);
       setFilteredCollege(collegesWithCourseCount);
+      //@ts-ignore
     } catch (err) {
       setError("Failed to load college.");
     } finally {
       setLoading(false);
     }
   };
+   const fetchCourses = async () => {
+    try {
+      const response = await axios.get('/api/college'); // API to fetch colleges, including courses
+      const fetchedColleges = response.data;
+ 
+      // Extract course names from the response data
+      const extractedCourses = fetchedColleges.flatMap((college: any) =>
+        (college.courses || []) // Ensure courses is an array, even if empty
+          .filter((course: any) => course?.name?.trim()) // Filter courses with valid names
+          .map((course: any) => course.name) // Extract course names
+      );
+     
+      setCourses(extractedCourses);
+     
+    } catch (error) {
+      console.error("Error fetching courses:", error);
+      setError("Failed to load courses.");
+    }
+  };
+  const fetchStreams = async (selectedCourse:any) => {
+    try {
+      const response = await axios.get(`/api/college?courseName=${selectedCourse}`);
+      const colleges = response?.data || [];
   
-
+      // Extract subcourses for matching courses
+      const matchingSubcourses = colleges
+        .flatMap((college:any) =>
+          college.courses
+            .filter((course:any) => course.name === selectedCourse) // Filter courses matching selectedCourse
+            .flatMap((course:any) => course.subcourses || []) // Get subcourses if available
+        );
+      console.log("Matching Subcourses:", matchingSubcourses);
+      setStreams(matchingSubcourses); // Set the subcourses in state
+    } catch (error) {
+      console.error("Error fetching streams:", error);
+      setError("Failed to load streams.");
+      setStreams([]); // Clear streams on error
+    }
+  };
+  
   useEffect(() => {
     const countryFilter = activeTab === "ABROAD" ? "ABROAD" : "INDIA";
-    fetchCollege(countryFilter);
+    fetchCollege(countryFilter,selectedCourse);
+    fetchCourses()
+    fetchStreams(selectedCourse)
   }, [activeTab]);
-
-  useEffect(() => {
-    const filteredData = college.filter((item) =>
-      item.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-    setFilteredCollege(filteredData);
-  }, [searchQuery, college]);
-
+  useEffect(() => {    
+    fetchCollege(activeTab, selectedCourse);
+    fetchStreams(selectedCourse)
+  }, [selectedCourse]);
+  useEffect(() => {    
+    fetchCollege(activeTab, selectedCourse, selectedStream);
+  }, [selectedStream, activeTab]);
+  useEffect(() => {    
+    fetchCollege(selectedCountry);
+  }, [selectedCountry]);
   const handleView = (item: any) => {
     router.push(`/college/${item._id}`);
   };
@@ -99,12 +154,10 @@ const CollegePage = () => {
       }
     }
   };
-
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowDeleteModal(true);
   };
-
   const renderActions = (item: any) => (    
     <>
       <button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
@@ -132,7 +185,6 @@ const CollegePage = () => {
       </button>
     </>
   );
-
   const handleAddCollege = async (data: any) => {
     try {
       await axios.post("/api/college", data);
@@ -143,12 +195,10 @@ const CollegePage = () => {
       setError("Failed to add college.");
     }
   };
-
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     fetchCollege(activeTab,query)
   };
-
   if (loading) {
     return <div>Loading colleges...</div>;
   }
@@ -185,7 +235,7 @@ const CollegePage = () => {
           {options.map((location) => (
             <div
               key={location.value}
-              onClick={() => setActiveTab(location.value)}
+              onClick={() => {setActiveTab(location.value); setSelectedCountry("")}}
               className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
                 activeTab === location.value
                   ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
@@ -202,6 +252,82 @@ const CollegePage = () => {
               </div>
             </div>
           ))}
+        </div>
+        {/* Filters */}
+        <div className="flex mx-4 my-4 gap-4">
+  {activeTab !== "INDIA" && (
+    <div className="flex flex-col mb-4 relative">
+      <select
+        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+        value={selectedCountry || ""}
+        onChange={(e) => setSelectedCountry(e.target.value)}
+      >
+        <option value="" label="Select Country" />
+        {countries.map((country) => (
+          <option key={country} value={country}>
+            {country}
+          </option>
+        ))}
+      </select>
+      {selectedCountry.length>0 && (
+        <button
+          className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
+          onClick={() => setSelectedCountry("ABROAD")}
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  )}
+  <div className="flex flex-col mb-4 relative">
+    <select
+      className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+      value={selectedCourse || ""}
+      onChange={async (e) => {
+        const selectedCourse = e.target.value;
+        setSelectedCourse(selectedCourse);
+      }}
+    >
+      <option value="" label="Select Course" />
+      {courses?.map((course) => (
+        <option key={course} value={course}>
+          {course}
+        </option>
+      ))}
+    </select>
+    {selectedCourse.length>0 && (
+      <button
+        className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
+        onClick={() => setSelectedCourse("")}
+      >
+        ✕
+      </button>
+    )}
+  </div>
+  {selectedCourse && (
+    <div className="flex flex-col mb-4 relative">
+      <select
+        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+        value={selectedStream || ""}
+        onChange={(e) => setSelectedStream(e.target.value)}
+      >
+        <option value="" label="Select Stream" />
+        {streams.map((stream) => (
+          <option key={stream.id} value={stream.id}>
+            {stream.name}
+          </option>
+        ))}
+      </select>
+      {selectedStream.length>0 && (
+        <button
+          className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
+          onClick={() => setSelectedStream("")}
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  )}
         </div>
         <div className="my-5 px-2">
           <Table

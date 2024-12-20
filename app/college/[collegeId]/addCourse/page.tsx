@@ -43,7 +43,56 @@ const CollegeAddPageContent = () => {
       type: "date",
       placeholder: "Date",
     },
+    {
+      label: "Duration",
+      name: "duration",
+      type: "text",
+      placeholder: "Course Duration",
+    },
+    {
+      label: "Application Fee",
+      name: "applicationFee",
+      type: "number",
+      placeholder: "Application Fee (in currency)",
+    },
+    {
+      label: "Admission Charges",
+      name: "admissionCharges",
+      type: "number",
+      placeholder: "Admission Charges (in currency)",
+    },
+    {
+      label: "ERP (Per Year)",
+      name: "erpFee",
+      type: "number",
+      placeholder: "ERP Fee (Per Year)",
+    },
+    {
+      label: "Library / Medical Consultation Fee",
+      name: "libraryMedicalFee",
+      type: "number",
+      placeholder: "Library / Medical Consultation Fee",
+    },
+    {
+      label: "Internal Exam Fee",
+      name: "internalExamFee",
+      type: "number",
+      placeholder: "Internal Exam Fee",
+    },
+    {
+      label: "Tuition Fees (Per Year)",
+      name: "tuitionFee",
+      type: "number",
+      placeholder: "Tuition Fee (Per Year)",
+    },
+    {
+      label: "Total Fees",
+      name: "totalFee",
+      type: "number",
+      placeholder: "Total Fees (in currency)",
+    },
   ];
+  
 
   // Fetch existing data if editing
   useEffect(() => {

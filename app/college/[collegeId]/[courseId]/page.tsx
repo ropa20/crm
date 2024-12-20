@@ -10,7 +10,7 @@ import DeleteModal from "@/app/components/deletemodel";
 import Link from "next/link";
 
 const columns = [
-  { header: "Name", accessor: "name", type: "text" },
+  { header: "Stream Name", accessor: "name", type: "text" },
   {
     header: "Fees",
     accessor: "fee",
@@ -39,7 +39,7 @@ const CollegePage = () => {
       const response = await axios.get(`/api/college?id=${collegeId}`);
 
       // Find the main course matching the courseId
-      const mainCourse = response?.data?.courses?.find(
+      const mainCourse = response?.data?.[0]?.courses?.find(
         (course: any) => course.courseId === courseId
       );
 
