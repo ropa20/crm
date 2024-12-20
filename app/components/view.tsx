@@ -12,7 +12,7 @@ import {
 interface Field {
   label: string;
   value: string; // Should match the field name in `item`, e.g., "basic.name"
-  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link";
+  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester";
 }
 
 interface ViewProps {
@@ -73,51 +73,64 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
       </div>
 
       <div className="grid md:grid-cols-3 grid-cols-1 gap-2 md:mb-6">
-        {fields
-          .filter((field) => field.type !== "file")
-          .map((field, index) => {
-            const fieldValue = getNestedObjectValue(item, field.value);
-            return (
-              <div className="flex flex-col md:my-2" key={index}>
-                <label className="text-gray-400 md:font-medium font-[10px] md:my-2 my-1">
-                  {field.label}
-                </label>
-                {field.type === "boolean" ? (
-                  <p className="text-deepblue md:font-medium">
-                    {fieldValue ? (
-                      <FontAwesomeIcon
-                        icon={faCheck}
-                        className="text-green-500"
-                      />
-                    ) : (
-                      <FontAwesomeIcon
-                        icon={faTimes}
-                        className="text-red-500"
-                      />
-                    )}
+  {fields
+    .filter((field) => field.type !== "file")
+    .map((field, index) => {
+      const fieldValue = getNestedObjectValue(item, field.value);
+
+      return (
+        <div className="flex flex-col md:my-2" key={index}>
+          <label className="text-gray-400 md:font-medium font-[10px] md:my-2 my-1">
+            {field.label}
+          </label>
+          {field.type === "boolean" ? (
+            <p className="text-deepblue md:font-medium">
+              {fieldValue ? (
+                <FontAwesomeIcon
+                  icon={faCheck}
+                  className="text-green-500"
+                />
+              ) : (
+                <FontAwesomeIcon
+                  icon={faTimes}
+                  className="text-red-500"
+                />
+              )}
+            </p>
+          ) : field.type === "array" ? (
+            <p className="text-deepblue md:font-medium font-xs">
+              {Array.isArray(fieldValue) ? fieldValue.join(", ") : "N/A"}
+            </p>
+          ) : field.type === "link" ? (
+            <a
+              href={fieldValue}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-500 underline hover:text-blue-700"
+            >
+              {fieldValue || "Open Link"}
+            </a>
+          ) : field.type === "semester" ? (
+            <div className="text-deepblue md:font-medium">
+              {Object.keys(item)
+                .filter((key) => key.startsWith("semester"))
+                .map((semesterKey, semesterIndex) => (
+                  <p key={semesterIndex} className="font-xs my-1">
+                    <span className="font-semibold">Semester {semesterIndex + 1}: </span>
+                    {item[semesterKey] || "N/A"}
                   </p>
-                ) : field.type === "array" ? (
-                  <p className="text-deepblue md:font-medium font-xs">
-                    {Array.isArray(fieldValue) ? fieldValue.join(", ") : "N/A"}
-                  </p>
-                ) : field.type === "link" ? (
-                  <a
-                    href={fieldValue}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-500 underline hover:text-blue-700"
-                  >
-                    {fieldValue || "Open Link"}
-                  </a>
-                ) : (
-                  <p className="text-deepblue md:font-medium font-[10px]">
-                    {fieldValue || "N/A"}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-      </div>
+                ))}
+            </div>
+          ) : (
+            <p className="text-deepblue md:font-medium font-[10px]">
+              {fieldValue || "N/A"}
+            </p>
+          )}
+        </div>
+      );
+    })}
+     </div>
+
 
       <div className="grid md:grid-cols-3 grid-cols-1 gap-2 mt-6">
         {fields

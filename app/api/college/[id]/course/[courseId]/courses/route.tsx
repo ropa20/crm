@@ -17,18 +17,11 @@ export async function POST(
 ) {
   try {
     const { id, courseId } = params; // College ID and Course ID
-    const { name, fee } = await request.json(); // Name and fee of the sub-course to add
+    const subCourseData = await request.json(); // Accept any fields for sub-course
 
     console.log(id, courseId);
 
-    // Input validation
-    if (!name || !fee) {
-      return NextResponse.json(
-        { error: "Need all required fields (name, fee)" },
-        { status: 400 }
-      );
-    }
-
+    // Validate College ID
     if (!id || !ObjectId.isValid(id)) {
       return NextResponse.json(
         { error: "Invalid or missing College ID" },
@@ -48,7 +41,7 @@ export async function POST(
       {
         //@ts-ignore
         $push: {
-          "courses.$.subcourses": { subCourseId: subCourseId, name, fee },
+          "courses.$.subcourses": { subCourseId, ...subCourseData },
         },
       }
     );
@@ -63,7 +56,7 @@ export async function POST(
 
     return NextResponse.json({
       message: "Sub-course added successfully",
-      subCourse: { id: subCourseId, name, fee },
+      subCourse: { subCourseId, ...subCourseData },
     });
   } catch (error) {
     console.error("Error adding sub-course:", error);
@@ -185,17 +178,17 @@ export async function GET(
   }
 }
 
-//PUT API
+// PUT API - Update a Sub-Course Inside a Specific Course
 export async function PUT(
   request: Request,
   { params }: { params: { id: string; courseId: string } }
 ) {
   try {
     const { id, courseId } = params; // College ID and Course ID
-    const { subCourseId, name, fee } = await request.json(); // Sub-course ID and updated data
+    const { subCourseId, ...updateData } = await request.json(); // Accept dynamic fields for update
 
     // Validate inputs
-    if (!id || !ObjectId.isValid(id) || !courseId || !subCourseId || !name || !fee) {
+    if (!id || !ObjectId.isValid(id) || !courseId || !subCourseId) {
       return NextResponse.json(
         { error: "Invalid or missing inputs" },
         { status: 400 }
@@ -204,13 +197,15 @@ export async function PUT(
 
     const collegesCollection = await getCollegesCollection();
 
-    // Update the specific sub-course
+    // Update the specific sub-course with dynamic fields
     const result = await collegesCollection.updateOne(
       { _id: new ObjectId(id), "courses.courseId": courseId, "courses.subcourses.subCourseId": subCourseId },
       {
         $set: {
-          "courses.$[courseFilter].subcourses.$[subCourseFilter].name": name,
-          "courses.$[courseFilter].subcourses.$[subCourseFilter].fee": fee,
+          "courses.$[courseFilter].subcourses.$[subCourseFilter]": {
+            subCourseId,
+            ...updateData, // Allow all fields from the request
+          },
         },
       },
       {
@@ -237,3 +232,4 @@ export async function PUT(
     );
   }
 }
+

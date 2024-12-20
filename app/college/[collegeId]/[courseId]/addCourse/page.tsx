@@ -5,6 +5,7 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
 import axios from "axios";
 import { useForm } from "react-hook-form";
+import AddEditClient from "@/app/components/addeditClient";
 
 const CollegeAddPageContent = () => {
   const router = useRouter();
@@ -27,7 +28,7 @@ const CollegeAddPageContent = () => {
       label: "Name",
       name: "name",
       type: "text",
-      placeholder: "Course Name",
+      placeholder: "Stream Name",
       required: true,
     },
     {
@@ -47,7 +48,7 @@ const CollegeAddPageContent = () => {
       label: "Duration",
       name: "duration",
       type: "text",
-      placeholder: "Course Duration",
+      placeholder: "Stream Duration",
     },
     {
       label: "Application Fee",
@@ -90,6 +91,11 @@ const CollegeAddPageContent = () => {
       name: "totalFee",
       type: "number",
       placeholder: "Total Fees (in currency)",
+    },
+    {
+      label: "Semester fees",
+      name: "semester",
+      type: "semester",
     },
   ];
   
@@ -143,7 +149,7 @@ const CollegeAddPageContent = () => {
       >
         Back
       </button>
-      <AddEdit
+      <AddEditClient
         //@ts-ignore
         fields={contactFields}
         initialData={initialData}

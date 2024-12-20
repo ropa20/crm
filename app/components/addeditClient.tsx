@@ -44,6 +44,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [loading, setLoading] = useState(false);
   const [europassPackage, setEuropassPackage] = useState("");
   const [invoiceFiles, setInvoiceFiles] = useState([{}]);
+  const [semesterFiles, setSemesterFiles] = useState([{}]);
+
   const [showModal, setShowModal] = useState(false);
   const [customPackage, setCustomPackage] = useState("");
   const [selectedPackage, setSelectedPackage] = useState("");
@@ -383,7 +385,76 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </div>
                     );
                   }
-                                 
+                  if (field.type === "semester") {
+                    const getInvoiceValue = (name: string) => {
+                      const fieldParts = name;
+                      return formValues[fieldParts]; // Access the existing file value based on the name
+                    };
+                    
+                    return (
+                      <div className="flex flex-col gap-4">
+                        {semesterFiles.map((_, index) => {
+                          const semesterFileName = `semester${index}`;
+                          const existingSemester = getInvoiceValue(semesterFileName);
+                  
+                          return (
+                            <div key={index} className="flex flex-col">
+                              <label
+                                htmlFor={semesterFileName}
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                Semester {index + 1}
+                              </label>
+                  
+                              {/* Display the existing value in a text input if available */}
+                              {existingSemester && (
+                                <div className="flex flex-col mb-2">
+                                  <input
+                                    type="text"
+                                    name={semesterFileName}
+                                    //@ts-ignore
+                                    value={existingSemester}
+                                    onChange={(event) => {
+                                      const value = event.target.value;
+                                      setFieldValue(semesterFileName, value); // Set the updated file path
+                                    }}
+                                    className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                                  />
+                                </div>
+                              )}
+                  
+                              {/* Text input for new file */}
+                              {!existingSemester && (
+                                <input
+                                  type="text"
+                                  name={semesterFileName}
+                                  onChange={(event) => {
+                                    const value = event.target.value;
+                                    setFieldValue(semesterFileName, value); // Set the new file path
+                                  }}
+                                  className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                                />
+                              )}
+                  
+                              <ErrorMessage
+                                name={semesterFileName}
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          );
+                        })}
+                  
+                        <button
+                          type="button"
+                          onClick={() => setSemesterFiles([...semesterFiles, {}])}
+                          className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg transition duration-300"
+                        >
+                          Another Semester
+                        </button>
+                      </div>
+                    );
+                  }                        
                   if (field.type === "package") {
                     return (
                       <div key={fieldName} className="flex flex-col">

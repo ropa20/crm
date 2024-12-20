@@ -13,11 +13,59 @@ const CollegeViewPage = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<any>(null);
 
-  const collegeFields = [
-    { label: "Name", value: "name" },
-    { label: "Fees", value: "fee" },
-  ];
 
+  const collegeFields = [
+    {
+      label: "Name",
+      value: "name",
+    },
+    {
+      label: "Eligibility",
+      value: "eligibility",
+    },
+    {
+      label: "Application Date",
+      value: "applicationDate",
+      type: "date",
+    },
+    {
+      label: "Duration",
+      value: "duration",
+    },
+    {
+      label: "Application Fee",
+      value: "applicationFee",
+    },
+    {
+      label: "Admission Charges",
+      value: "admissionCharges",
+    },
+    {
+      label: "ERP (Per Year)",
+      value: "erpFee",
+    },
+    {
+      label: "Library / Medical Consultation Fee",
+      value: "libraryMedicalFee",
+    },
+    {
+      label: "Internal Exam Fee",
+      value: "internalExamFee",
+    },
+    {
+      label: "Tuition Fees (Per Year)",
+      value: "tuitionFee",
+    },
+    {
+      label: "Total Fees",
+      value: "totalFee",
+    },
+    {
+      label: "Semester Fees",
+      value: "semester",
+      type: "semester"
+    },
+  ];
   useEffect(() => {
     const fetchCourseData = async () => {
       try {
@@ -52,6 +100,7 @@ const CollegeViewPage = () => {
         Back
       </button>
         <View item={data}
+        //@ts-ignore
          fields={collegeFields}
          handleEdit={handleEdit} />
     </div>

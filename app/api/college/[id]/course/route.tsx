@@ -59,18 +59,10 @@ export async function GET(request: any, { params }: { params: { id: string } }) 
 }
 
 // POST API - Add a Course to a College
-export async function POST(request :any , { params }: { params: { id: string } }) {
+export async function POST(request: any, { params }: { params: { id: string } }) {
   try {
     const { id } = params; // College ID
-    const { name, eligibility, applicationDate } = await request.json();
-
-    // Validate required fields
-    if (!name || !eligibility || !applicationDate) {
-      return NextResponse.json(
-        { error: "All course fields (name, eligibility, applicationDate) are required" },
-        { status: 400 }
-      );
-    }
+    const courseData = await request.json(); // Accept any data sent in the body
 
     // Validate College ID
     if (!id || !ObjectId.isValid(id)) {
@@ -82,10 +74,7 @@ export async function POST(request :any , { params }: { params: { id: string } }
     // Generate unique ID for the course
     const newCourse = {
       courseId: uuidv4(), // Unique course ID
-      name,
-      eligibility,
-      applicationDate,
-      courses: [], // Initialize nested courses as an empty array
+      ...courseData, // Include all fields from the request body
     };
 
     // Add the new course to the college's courses array
@@ -109,12 +98,13 @@ export async function POST(request :any , { params }: { params: { id: string } }
   }
 }
 
+
 // PUT API - Update a Course in a College
 //@ts-ignore
 export async function PUT(request, { params }: { params: { id: string } }) {
   try {
     const { id } = params; // College ID
-    const { courseId, name, eligibility, applicationDate } = await request.json();
+    const { courseId, ...updateData } = await request.json(); // Allow any fields for update
 
     // Validate inputs
     if (!id || !ObjectId.isValid(id) || !courseId) {
@@ -127,11 +117,13 @@ export async function PUT(request, { params }: { params: { id: string } }) {
     const result = await collegesCollection.updateOne(
       { _id: new ObjectId(id), "courses.courseId": courseId },
       {
-        $set: {
-          "courses.$.name": name,
-          "courses.$.eligibility": eligibility,
-          "courses.$.applicationDate": applicationDate,
-        },
+        $set: Object.entries(updateData).reduce(
+          (acc, [key, value]) => ({
+            ...acc,
+            [`courses.$.${key}`]: value, // Dynamically set fields
+          }),
+          {}
+        ),
       }
     );
 
