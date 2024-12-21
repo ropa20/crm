@@ -16,7 +16,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
   if (!show) return null;
 
   const countries = [
-    "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
+    "INDIA","USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
     "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", 
     "SINGAPORE", "SWITZERLAND", "SWEDEN", "GERMANY", "GEORGIA", 
     "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY"

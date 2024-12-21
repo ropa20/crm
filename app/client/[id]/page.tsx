@@ -68,12 +68,6 @@ const ClientViewPage = () => {
       label: "Country Applying For",
       value: "studentReg.countryApplyingFor",
       type: "select",
-      options: [
-        { value: "GERMANY", label: "Germany" },
-        { value: "UK", label: "UK" },
-        { value: "USA", label: "USA" },
-        // Add more countries as needed
-      ],
     },
     {
       label: "Course Applying For",

@@ -13,7 +13,7 @@ import CollegeModal from "../components/createCollegeModal";
 import Image from "next/image";
 
 const countries = [
-  "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
+  "INDIA","USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
   "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", 
   "SINGAPORE", "SWITZERLAND", "SWEDEN", "GERMANY", "GEORGIA", 
   "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY"
