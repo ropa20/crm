@@ -27,6 +27,7 @@ interface AddEditProps {
   onSubmit: (data: { [key: string]: any }) => void;
   validation?: any; // Validation schema(s)
   academic?: boolean;
+  grid?: string;
 }
 
 const AddEditClient: React.FC<AddEditProps> = ({
@@ -35,6 +36,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
   onSubmit,
   validation,
   academic,
+  grid
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
   const [stream, setStream] = useState("");
@@ -177,7 +179,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
 
           return (
             <Form className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className={`grid grid-cols-1 md:grid-cols-${grid ? 2 : 3} gap-6`}>
                 {orderedFields.map((field) => {
                   const fieldName = field.name;
                   if (field.type === "textarea") {

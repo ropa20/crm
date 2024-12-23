@@ -570,6 +570,7 @@ const ClientAddPage = () => {
                 onSubmit={handleAcademicFormSubmit}
                 initialData={initialData}
                 //@ts-ignore
+                grid={"2"}
                 academic={true}
               />
             </div>
