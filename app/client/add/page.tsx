@@ -82,6 +82,13 @@ const ClientAddPage = () => {
       { value: "ITALY", label: "ITALY" }
     ],},
     { label: "Course Applying For", name: "studentReg.courseApplyingFor", type: "text", required: true },
+    {
+      label: "Relationship Manager",
+      name: "studentReg.rm",
+      type: "select",
+      options: employeeData,
+      required: true,
+    },
   ];
   const personalDetails = [
     { label: "Country", name: "studentReg.country", type: "country", required: true, options: [{ value: "INDIA", label: "INDIA" }] },
