@@ -101,7 +101,10 @@ const options: ApexOptions = {
   },
   xaxis: {
     type: "category",
-
+    categories: [
+      "January", "February", "March", "April", "May", "June", "July",
+      "August", "September", "October", "November", "December",
+    ],
     axisBorder: {
       show: true,
       color: "#DADADA", // Adds a border to the x-axis
@@ -135,8 +138,8 @@ interface SeriesData {
 
 const ChartOne: React.FC = () => {
   const [series, setSeries] = useState<SeriesData[]>([
-    { name: "India", data: [] },
-    { name: "Abroad", data: [] },
+    { name: "India", data: Array(12).fill(0) },
+    { name: "Abroad", data: Array(12).fill(0) },
   ]);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("month");
 
@@ -145,18 +148,26 @@ const ChartOne: React.FC = () => {
       try {
         const response = await axios.get("api/college");
         const colleges = response.data;
-   
 
-        const indiaCount = colleges.filter(
-          (college: any) => college.country?.trim().toLowerCase() === "india"
-        ).length;
-        const abroadCount = colleges.filter(
-          (college: any) => college.country?.trim().toLowerCase() !== "india"
-        ).length;
+        // Initialize empty counts for each month
+        const indiaCount = Array(12).fill(0);
+        const abroadCount = Array(12).fill(0);
+
+        colleges.forEach((college: any) => {
+          const country = college.country?.trim().toLowerCase();
+          const date = new Date(college.createdAt); // Assuming createdAt is the date field
+          const month = date.getMonth(); 
+          
+          if (country === "india") {
+            indiaCount[month] += 1;
+          } else {
+            abroadCount[month] += 1;
+          }
+        });
 
         setSeries([
-          { name: "India", data: [indiaCount] },
-          { name: "Abroad", data: [abroadCount] },
+          { name: "India", data: indiaCount },
+          { name: "Abroad", data: abroadCount },
         ]);
       } catch (error) {
         console.error("Error fetching college data:", error);
@@ -170,13 +181,13 @@ const ChartOne: React.FC = () => {
   const handlePeriodChange = (period: string) => {
     setSelectedPeriod(period);
     // You can add logic here to update the chart data dynamically based on the period
-    // For example, fetch data for Day, Week, or Month
+    
     if (period === "day") {
-      // Replace with dynamic data fetching for daily stats
+     
     } else if (period === "week") {
-      // Replace with dynamic data fetching for weekly stats
+      
     } else if (period === "month") {
-      // Default or monthly data fetching
+      
     }
   };
 
