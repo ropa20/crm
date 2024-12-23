@@ -281,7 +281,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           {field.label}
                         </label>
                         {getValue(field.name) && (
-                          <><img
+                          <div className="flex flex-col justify-center items-center"><img
                             src={getValue(field.name)?.endsWith("pdf") ? "/dummy.png" : getValue(field.name) || ""}
                             alt={field.label}
                             className="w-auto h-[100px] mb-2" /><div className="flex space-x-4 mt-2">
@@ -299,7 +299,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                 Download
                               </button>
-                            </div></>
+                            </div></div>
                         )}
                         <input
                           type="file"
@@ -350,7 +350,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   //@ts-ignore
                                     src={existingInvoice.endsWith("pdf") ? "/dummy.png" : existingInvoice}
                                     alt={`Invoice ${index + 1}`}
-                                    className="h-auto md:w-[200px] w-[200px] mb-2"
+                                    className="h-auto md:w-[100px] w-[100px] mb-2"
                                   />
                                 </div>
                               )}
@@ -396,7 +396,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                   
                     return (
                       <div className="flex flex-col gap-4">
-                        {invoiceFiles.map((_, index) => {
+                        {lorFiles.map((_, index) => {
                           const lorFileName = `docField.lorFile${index}`;
                           const existingLor = getLorValue(lorFileName);
                   
@@ -416,7 +416,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   //@ts-ignore
                                     src={existingLor.endsWith("pdf") ? "/dummy.png" : existingLor}
                                     alt={`LOR ${index + 1}`}
-                                    className="h-auto md:w-[200px] w-[200px] mb-2"
+                                    className="h-auto md:w-[100px] w-[100px] mb-2"
                                   />
                                 </div>
                               )}
@@ -482,7 +482,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   //@ts-ignore
                                     src={existingLom.endsWith("pdf") ? "/dummy.png" : existingLom}
                                     alt={`LOM ${index + 1}`}
-                                    className="h-auto md:w-[200px] w-[200px] mb-2"
+                                    className="h-auto md:w-[100px] w-[100px] mb-2"
                                   />
                                 </div>
                               )}
@@ -548,7 +548,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   //@ts-ignore
                                     src={existingSop.endsWith("pdf") ? "/dummy.png" : existingSop}
                                     alt={`SOP ${index + 1}`}
-                                    className="h-auto md:w-[200px] w-[200px] mb-2"
+                                    className="h-auto md:w-[100px] w-[100px] mb-2"
                                   />
                                 </div>
                               )}
@@ -1189,109 +1189,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               />
                               <ErrorMessage
                                 name="docField.ieltsReceipt"
-                                component="div"
-                                className="text-red-500 text-xs mt-1"
-                              />
-                            </div>
-
-                            {/* ielts Student Authorized letter */}
-                            <div className="flex flex-col mb-4">
-                              <label
-                                htmlFor="ieltsStudentAuthLetter"
-                                className="text-sm font-semibold text-deepblue"
-                              >
-                                IELTS Student Authorized letter (pdf only)
-                              </label>
-                              {values?.docField.ieltsAuthLetter && (
-                                <><img
-                                  src={values?.docField.ieltsAuthLetter?.endsWith("pdf") ? "/dummy.png" : values?.docField.ieltsAuthLetter || ""}
-                                  alt={"ielts Auth Letter"}
-                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
-                                    <button
-                                      onClick={() => openPDF(values?.docField.ieltsAuthLetter)}
-                                      className="text-blue-500 hover:text-blue-700 flex items-center"
-                                    >
-                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
-                                      View PDF
-                                    </button>
-                                    <button
-                                      onClick={() => handleDownload(values?.docField.ieltsAuthLetter, `ieltsAuthLetter`)}
-                                      className="text-blue-500 hover:text-blue-700 flex items-center"
-                                    >
-                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                                      Download
-                                    </button>
-                                  </div></>
-                              )}
-                              <input
-                                type="file"
-                                name="docField.ieltsAuthLetter"
-                                onChange={(event) => {
-                                  const file = event.target.files?.[0];
-                                  if (file) {
-                                    handleFileUpload(
-                                      file,
-                                      "docField.ieltsAuthLetter",
-                                      setFieldValue
-                                    );
-                                  }
-                                }}
-                                accept=".pdf"
-                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                              />
-                              <ErrorMessage
-                                name="docField.ieltsAuthLetter"
-                                component="div"
-                                className="text-red-500 text-xs mt-1"
-                              />
-                            </div>
-                            {/* ielts Consent letter */}
-                            <div className="flex flex-col mb-4">
-                              <label
-                                htmlFor="ieltsConsentLetter"
-                                className="text-sm font-semibold text-deepblue"
-                              >
-                                IELTS Student Consent letter (pdf only)
-                              </label>
-                              {values?.docField.ieltsConsentLetter && (
-                                <><img
-                                  src={values?.docField.ieltsConsentLetter?.endsWith("pdf") ? "/dummy.png" : values?.docField.ieltsConsentLetter || ""}
-                                  alt={"ielts Consent Letter"}
-                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
-                                    <button
-                                      onClick={() => openPDF(values?.docField.ieltsConsentLetter)}
-                                      className="text-blue-500 hover:text-blue-700 flex items-center"
-                                    >
-                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
-                                      View PDF
-                                    </button>
-                                    <button
-                                      onClick={() => handleDownload(values?.docField.ieltsConsentLetter, `ieltsConsentLetter`)}
-                                      className="text-blue-500 hover:text-blue-700 flex items-center"
-                                    >
-                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                                      Download
-                                    </button>
-                                  </div></>
-                              )}
-                              <input
-                                type="file"
-                                name="docField.ieltsConsentLetter"
-                                onChange={(event) => {
-                                  const file = event.target.files?.[0];
-                                  if (file) {
-                                    handleFileUpload(
-                                      file,
-                                      "docField.ieltsConsentLetter",
-                                      setFieldValue
-                                    );
-                                  }
-                                }}
-                                accept=".pdf"
-                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
-                              />
-                              <ErrorMessage
-                                name="docField.ieltsConsentLetter"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />

@@ -89,12 +89,39 @@ const ClientAddPage = () => {
       options: employeeData,
       required: true,
     },
+    {
+      label: "Passport Size Photo (Photo size must be < 30KB",
+      name: "academicField.passportSizePhoto",
+      type: "file",
+      required: true
+      },
+      {
+        label: "Student Agreement",
+        name: "studentReg.studentAgreement",
+        type: "file",
+        required: true,
+      },
   ];
   const personalDetails = [
     { label: "Country", name: "studentReg.country", type: "country", required: true, options: [{ value: "INDIA", label: "INDIA" }] },
     { label: "State", name: "studentReg.state", type: "state", options: stateData, required: true },
     { label: "District", name: "studentReg.district", type: "text", required: true },
     { label: "Complete Address", name: "studentReg.address", type: "text", required: true },
+    {
+      label: "Adhaar Number",
+      name: "academicField.adhaar",
+      type: "text",
+      },
+      {
+      label: "PAN Number",
+      name: "academicField.pan",
+      type: "text",
+      },
+      {
+      label: "Passport Number",
+      name: "academicField.passport",
+      type: "text",
+      },
   ];
   const tenthDetailsDocuments = [
     { label: "10th Percentage", name: "academicField.tenthPercent", type: "text", placeholder: "Percentage", required: true },
