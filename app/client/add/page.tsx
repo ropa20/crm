@@ -332,7 +332,42 @@ const ClientAddPage = () => {
       label: "Invoice",
       name: "invoice",
       type: "invoice",
-    },];
+    },
+    {
+      label: "Europass Package",
+      name: "studentReg.europassPackage",
+      type: "package",
+      options: [
+        { value: "335000", label: "3.35 Lakh" },
+        { value: "650000", label: "6.5 Lakh" },
+      ],
+    },
+    {
+      label: "Registration Amount",
+      name: "studentReg.registration",
+      type: "text",
+    },
+    {
+      label: "Total Paid Amount",
+      name: "studentReg.paidAmt",
+      type: "text",
+    },
+    {
+      label: "First Installment",
+      name: "studentReg.firstInstallment",
+      type: "text",
+    },
+    {
+      label: "Second Installment",
+      name: "studentReg.secondInstallment",
+      type: "text",
+    },
+    {
+      label: "Third Installment",
+      name: "studentReg.thirdInstallment",
+      type: "text",
+    },
+  ];
   const otherDocuments = [
     { label: "Other Docs", name: "docField.otherDoc", type: "file" },
   ];
