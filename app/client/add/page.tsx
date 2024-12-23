@@ -59,7 +59,6 @@ const ClientAddPage = () => {
       { value: "PHD", label: "PHD" },
     ], },
     { label: "Country Applying For", name: "studentReg.countryApplyingFor", type: "select", required: true,  options:[
-      { value: "INDIA", label: "INDIA" },
       { value: "USA", label: "USA" },
       { value: "CANADA", label: "CANADA" },
       { value: "UK", label: "UK" },
@@ -463,10 +462,11 @@ const ClientAddPage = () => {
         const response = await axios.get(url);
         setInitialData(response?.data)
         reset(response.data); // Reset form with initial data
+        setClientId(response?.data?._id)
       }
     };
     fetchClientData();
-  }, [id, activeAccordion1,activeAccordion2, activeAccordion3, reset, clientId]);
+  }, [id, activeAccordion1,activeAccordion2, activeAccordion3, activeAccordion4,activeAccordion5,activeAccordion6,activeAccordion7, activeAccordion8,activeAccordion9,activeAccordion10,activeAccordion11,activeAccordion12, reset, clientId]);
 
   return (
     <div className="container">
@@ -496,224 +496,219 @@ const ClientAddPage = () => {
           </div>
         )}
       </div>
-
-      {/* Accordion 2: PERSONAL Details */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion2(true)}
-        >
-          <span>2. Personal Info</span>
-          <span>{activeAccordion2  ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion2 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={personalDetails}
-              onSubmit={handleBasicFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Accordion 3: 10TH */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion3(true)}
-        >
-          <span>3. 10th Details & Documents</span>
-          <span>{activeAccordion3 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion3 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={tenthDetailsDocuments}
-              onSubmit={handleAcademicFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Accordion 4: 12TH */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion4(true)}
-        >
-          <span>4. 12th Details & Documents</span>
-          <span>{activeAccordion4 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion4 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={twelfthDetailsDocuments}
-              onSubmit={handleAcademicFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Accordion 5: UG & PG */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion5(true)}
-        >
-          <span>5. UG & PG (Details & Documents)</span>
-          <span>{activeAccordion5 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion5 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={ugPgDetailsDocuments}
-              onSubmit={handleAcademicFormSubmit}
-              initialData={initialData}
-              //@ts-ignore
-              academic={true}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Accordion 6: TESTAS */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion6(true)}
-        >
-          <span>6. Testas</span>
-          <span>{activeAccordion6 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion6 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={testasDetailsDocuments}
-              onSubmit={handleDocFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Accordion 7: APS */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion7(true)}
-        >
-          <span>7. APS</span>
-          <span>{activeAccordion7 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion7 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={apsDetailsDocuments}
-              onSubmit={handleDocFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Accordion 8: IELTS */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion8(true)}
-        >
-          <span>8. IELTS</span>
-          <span>{activeAccordion8 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion8 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={ieltsDetailsDocuments}
-              onSubmit={handleDocFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
-      {/* Accordion 9: INVOICES */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion9(true)}
-        >
-          <span>9. Invoices</span>
-          <span>{activeAccordion9 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion9 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={invoices}
-              onSubmit={handleDocFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
+      {clientId && <div className="">
+        {/* Accordion 2: PERSONAL Details */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion2(true)}
+          >
+            <span>2. Personal Info</span>
+            <span>{activeAccordion2  ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion2 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={personalDetails}
+                onSubmit={handleBasicFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 3: 10TH */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion3(true)}
+          >
+            <span>3. 10th Details & Documents</span>
+            <span>{activeAccordion3 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion3 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={tenthDetailsDocuments}
+                onSubmit={handleAcademicFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 4: 12TH */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion4(true)}
+          >
+            <span>4. 12th Details & Documents</span>
+            <span>{activeAccordion4 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion4 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={twelfthDetailsDocuments}
+                onSubmit={handleAcademicFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 5: UG & PG */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion5(true)}
+          >
+            <span>5. UG & PG (Details & Documents)</span>
+            <span>{activeAccordion5 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion5 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={ugPgDetailsDocuments}
+                onSubmit={handleAcademicFormSubmit}
+                initialData={initialData}
+                //@ts-ignore
+                academic={true}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 6: TESTAS */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion6(true)}
+          >
+            <span>6. Testas</span>
+            <span>{activeAccordion6 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion6 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={testasDetailsDocuments}
+                onSubmit={handleDocFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 7: APS */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion7(true)}
+          >
+            <span>7. APS</span>
+            <span>{activeAccordion7 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion7 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={apsDetailsDocuments}
+                onSubmit={handleDocFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 8: IELTS */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion8(true)}
+          >
+            <span>8. IELTS</span>
+            <span>{activeAccordion8 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion8 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={ieltsDetailsDocuments}
+                onSubmit={handleDocFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 9: INVOICES */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion9(true)}
+          >
+            <span>9. Invoices</span>
+            <span>{activeAccordion9 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion9 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={invoices}
+                onSubmit={handleDocFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
         {/* Accordion 10: APPLICATION PROCESS */}
         <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion10(true)}
-        >
-          <span>10. Application process</span>
-          <span>{activeAccordion10 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion10 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={docFields}
-              onSubmit={handleDocFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
-       {/* Accordion 11: EXP LETTER */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion11(true)}
-        >
-          <span>11. Experience Letter</span>
-          <span>{activeAccordion11 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion11 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={expDocuments}
-              onSubmit={handleDocFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
-       {/* Accordion 12: OTHER */}
-      <div className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion12(true)}
-        >
-          <span>12. Other Documents</span>
-          <span>{activeAccordion12 ? "▲" : "▼"}</span>
-        </button>
-        {activeAccordion12 && (
-          <div className="p-4">
-            <AddEditClient
-              fields={otherDocuments}
-              onSubmit={handleDocFormSubmit}
-              initialData={initialData}
-            />
-          </div>
-        )}
-      </div>
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion10(true)}
+          >
+            <span>10. Application process</span>
+            <span>{activeAccordion10 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion10 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={docFields}
+                onSubmit={handleDocFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 11: EXP LETTER */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion11(true)}
+          >
+            <span>11. Experience Letter</span>
+            <span>{activeAccordion11 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion11 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={expDocuments}
+                onSubmit={handleDocFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+        {/* Accordion 12: OTHER */}
+        <div className="border-b mb-4">
+          <button
+            className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+            onClick={() => setActiveAccordion12(true)}
+          >
+            <span>12. Other Documents</span>
+            <span>{activeAccordion12 ? "▲" : "▼"}</span>
+          </button>
+          {activeAccordion12 && (
+            <div className="p-4">
+              <AddEditClient
+                fields={otherDocuments}
+                onSubmit={handleDocFormSubmit}
+                initialData={initialData}
+              />
+            </div>
+          )}
+        </div>
+      </div>}  
     </div>
   );
 };

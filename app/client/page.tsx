@@ -137,12 +137,27 @@ const ClientPage = () => {
           <div className="md:text-3xl text-lg text-deepblue">Clients</div>
           <div className="flex items-center w-full justify-end pr-2 md:pr-4">
             {checkButtonVisibility(permissions, "client", "add") && (
-              <Link
-                href={`/client/add`}
-                className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+              <div className="flex items-center">
+              <div
+                className="bg-gradient-to-r from-blue-900 to-deepblue ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
               >
-                + Add Client
+                <select
+                  className="mx-2 bg-white text-black px-2 py-1 rounded-md text-sm md:text-base"
+                  onChange={(e) => console.log(e.target.value)} // Add appropriate event handling
+                >
+                  <option value="INDIAN">INDIAN</option>
+                  <option value="ABROAD">ABROAD</option>
+                  <option value="WORKING_VISA">WORKING VISA</option>
+                  <option value="COACHING_CLASS">COACHING CLASS</option>
+                </select>
+                Client
+              </div >
+              <Link href={`client/add`} className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
+              >
+                ADD
               </Link>
+            </div>
+            
             )}
           </div>
         </div>
