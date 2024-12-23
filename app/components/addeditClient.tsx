@@ -34,7 +34,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
   initialData = {},
   onSubmit,
   validation,
-  academic
+  academic,
 }) => {
   const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
   const [stream, setStream] = useState("");
@@ -44,6 +44,10 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [loading, setLoading] = useState(false);
   const [europassPackage, setEuropassPackage] = useState("");
   const [invoiceFiles, setInvoiceFiles] = useState([{}]);
+  const [lorFiles, setLorFiles] = useState([{}]);
+  const [lomFiles, setLomFiles] = useState([{}]);
+  const [sopFiles, setSopFiles] = useState([{}]);
+
   const [semesterFiles, setSemesterFiles] = useState([{}]);
 
   const [showModal, setShowModal] = useState(false);
@@ -161,7 +165,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
             setEuropassPackage(values?.studentReg?.europassPackage || "");
             setCountry(values?.studentReg?.country || "");
             setState(values?.studentReg?.state || "")
-
           }, [
             values?.studentReg?.stream,
             values?.docField?.testas,
@@ -381,6 +384,204 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen` text-white px-4 py-2 rounded-lg transition duration-300"
                         >
                           Add Another Invoice
+                        </button>
+                      </div>
+                    );
+                  }
+                  if (field.type === "lor") {
+                    const getLorValue = (name: string) => {
+                      const fieldParts = name.split(".");
+                      return fieldParts.reduce((acc, part) => acc?.[part], formValues); // Access the existing file value based on the name
+                    };
+                  
+                    return (
+                      <div className="flex flex-col gap-4">
+                        {invoiceFiles.map((_, index) => {
+                          const lorFileName = `docField.lorFile${index}`;
+                          const existingLor = getLorValue(lorFileName);
+                  
+                          return (
+                            <div key={index} className="flex flex-col">
+                              <label
+                                htmlFor={lorFileName}
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                LOR {index + 1}
+                              </label>
+                  
+                              {/* Display the existing file if available */}
+                              {existingLor && (
+                                <div className="flex flex-col items-center mb-2">
+                                  <img
+                                  //@ts-ignore
+                                    src={existingLor.endsWith("pdf") ? "/dummy.png" : existingLor}
+                                    alt={`LOR ${index + 1}`}
+                                    className="h-auto md:w-[200px] w-[200px] mb-2"
+                                  />
+                                </div>
+                              )}
+                  
+                              {/* File input for uploading new file */}
+                              <input
+                                type="file"
+                                name={lorFileName}
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(file, lorFileName, setFieldValue);
+                                  }
+                                }}
+                                accept=".pdf, .jpg, .jpeg, .png"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                  
+                              <ErrorMessage
+                                name={lorFileName}
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          );
+                        })}
+                  
+                        <button
+                          type="button"
+                          onClick={() => setLorFiles([...lorFiles, {}])}
+                          className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen` text-white px-4 py-2 rounded-lg transition duration-300"
+                        >
+                          Another LOR
+                        </button>
+                      </div>
+                    );
+                  }
+                  if (field.type === "lom") {
+                    const getLomValue = (name: string) => {
+                      const fieldParts = name.split(".");
+                      return fieldParts.reduce((acc, part) => acc?.[part], formValues); // Access the existing file value based on the name
+                    };
+                  
+                    return (
+                      <div className="flex flex-col gap-4">
+                        {lomFiles.map((_, index) => {
+                          const lomFileName = `docField.lomFile${index}`;
+                          const existingLom = getLomValue(lomFileName);
+                  
+                          return (
+                            <div key={index} className="flex flex-col">
+                              <label
+                                htmlFor={lomFileName}
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                LOM {index + 1}
+                              </label>
+                  
+                              {/* Display the existing file if available */}
+                              {existingLom && (
+                                <div className="flex flex-col items-center mb-2">
+                                  <img
+                                  //@ts-ignore
+                                    src={existingLom.endsWith("pdf") ? "/dummy.png" : existingLom}
+                                    alt={`LOM ${index + 1}`}
+                                    className="h-auto md:w-[200px] w-[200px] mb-2"
+                                  />
+                                </div>
+                              )}
+                  
+                              {/* File input for uploading new file */}
+                              <input
+                                type="file"
+                                name={lomFileName}
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(file, lomFileName, setFieldValue);
+                                  }
+                                }}
+                                accept=".pdf, .jpg, .jpeg, .png"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                  
+                              <ErrorMessage
+                                name={lomFileName}
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          );
+                        })}
+                  
+                        <button
+                          type="button"
+                          onClick={() => setLomFiles([...lomFiles, {}])}
+                          className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen` text-white px-4 py-2 rounded-lg transition duration-300"
+                        >
+                          Another LOM
+                        </button>
+                      </div>
+                    );
+                  }
+                  if (field.type === "sop") {
+                    const getSopValue = (name: string) => {
+                      const fieldParts = name.split(".");
+                      return fieldParts.reduce((acc, part) => acc?.[part], formValues); // Access the existing file value based on the name
+                    };
+                  
+                    return (
+                      <div className="flex flex-col gap-4">
+                        {sopFiles.map((_, index) => {
+                          const sopFileName = `docField.lomFile${index}`;
+                          const existingSop = getSopValue(sopFileName);
+                  
+                          return (
+                            <div key={index} className="flex flex-col">
+                              <label
+                                htmlFor={sopFileName}
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                SOP {index + 1}
+                              </label>
+                  
+                              {/* Display the existing file if available */}
+                              {existingSop && (
+                                <div className="flex flex-col items-center mb-2">
+                                  <img
+                                  //@ts-ignore
+                                    src={existingSop.endsWith("pdf") ? "/dummy.png" : existingSop}
+                                    alt={`SOP ${index + 1}`}
+                                    className="h-auto md:w-[200px] w-[200px] mb-2"
+                                  />
+                                </div>
+                              )}
+                  
+                              {/* File input for uploading new file */}
+                              <input
+                                type="file"
+                                name={sopFileName}
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(file, sopFileName, setFieldValue);
+                                  }
+                                }}
+                                accept=".pdf, .jpg, .jpeg, .png"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                  
+                              <ErrorMessage
+                                name={sopFileName}
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          );
+                        })}
+                  
+                        <button
+                          type="button"
+                          onClick={() => setSopFiles([...sopFiles, {}])}
+                          className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen` text-white px-4 py-2 rounded-lg transition duration-300"
+                        >
+                          Another SOP
                         </button>
                       </div>
                     );
@@ -905,6 +1106,239 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </>
                     );
                   }
+                  if (field.type === "ielts") {
+                    return (
+                      <>
+                        {/* Dropdown for ielts */}
+                        <div className="flex flex-col mb-4">
+                          <label
+                            htmlFor="ielts"
+                            className="text-sm font-semibold text-deepblue"
+                          >
+                            IELTS
+                          </label>
+                          <select
+                            id="ieltsDropdown"
+                            name="docField.ielts"
+                            value={values?.docField?.ielts || ""} // Ensure the selected value is properly set for edit mode
+                            onChange={(e) => {
+                              setFieldValue("docField.ielts", e.target.value);
+                            }}
+                            className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                          >
+                            <option value="">Select an option</option>
+                            {field.options?.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ErrorMessage
+                            name="docField.ielts"
+                            component="div"
+                            className="text-red-500 text-xs mt-1"
+                          />
+                        </div>
+                        {/* Conditionally render input fields if the selected option is "REQUIRED" */}
+                        {values?.docField?.ielts === "REQUIRED" && (
+                          <>
+                            {/* ielts Receipt */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="ieltsReceipt"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                IELTS Receipt (pdf only)
+                              </label>
+                              {values?.docField.ieltsReceipt && (
+                                <><img
+                                  src={values?.docField.ieltsReceipt?.endsWith("pdf") ? "/dummy.png" : values?.docField.ieltsReceipt || ""}
+                                  alt={"ielts Receipt"}
+                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField.ieltsReceipt)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField.ieltsReceipt, `ieltsReceipt`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div></>
+                              )}
+                              <input
+                                type="file"
+                                name="docField.ieltsReceipt"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.ieltsReceipt",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.ieltsReceipt"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+
+                            {/* ielts Student Authorized letter */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="ieltsStudentAuthLetter"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                IELTS Student Authorized letter (pdf only)
+                              </label>
+                              {values?.docField.ieltsAuthLetter && (
+                                <><img
+                                  src={values?.docField.ieltsAuthLetter?.endsWith("pdf") ? "/dummy.png" : values?.docField.ieltsAuthLetter || ""}
+                                  alt={"ielts Auth Letter"}
+                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField.ieltsAuthLetter)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField.ieltsAuthLetter, `ieltsAuthLetter`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div></>
+                              )}
+                              <input
+                                type="file"
+                                name="docField.ieltsAuthLetter"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.ieltsAuthLetter",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.ieltsAuthLetter"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                            {/* ielts Consent letter */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="ieltsConsentLetter"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                IELTS Student Consent letter (pdf only)
+                              </label>
+                              {values?.docField.ieltsConsentLetter && (
+                                <><img
+                                  src={values?.docField.ieltsConsentLetter?.endsWith("pdf") ? "/dummy.png" : values?.docField.ieltsConsentLetter || ""}
+                                  alt={"ielts Consent Letter"}
+                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField.ieltsConsentLetter)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField.ieltsConsentLetter, `ieltsConsentLetter`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div></>
+                              )}
+                              <input
+                                type="file"
+                                name="docField.ieltsConsentLetter"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.ieltsConsentLetter",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.ieltsConsentLetter"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+
+                            {/* ielts Certificate */}
+                            <div className="flex flex-col mb-4">
+                              <label
+                                htmlFor="ieltsCertificate"
+                                className="text-sm font-semibold text-deepblue"
+                              >
+                                IELTS Certificate (pdf only)
+                              </label>
+                              {values?.docField.ieltsCertificate && (
+                                <img
+                                  src={values?.docField.ieltsCertificate?.endsWith("pdf") ? "/dummy.png": values?.docField?.ieltsCertificate || ""}
+                                  alt={"ielts Certificate"}
+                                  className="w-[100px] h-auto mb-2"
+                                />
+                              )}
+                              <input
+                                type="file"
+                                name="docField.ieltsCertificate"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(
+                                      file,
+                                      "docField.ieltsCertificate",
+                                      setFieldValue
+                                    );
+                                  }
+                                }}
+                                accept=".pdf"
+                                className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
+                              />
+                              <ErrorMessage
+                                name="docField.ieltsCertificate"
+                                component="div"
+                                className="text-red-500 text-xs mt-1"
+                              />
+                            </div>
+                          </>
+                        )}
+                      </>
+                    );
+                  }
                   if (field.type === "language") {
                     return (
                       <>
@@ -1148,8 +1582,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         />
                       </div>
                     );
-                  }
-                                                    
+                  }                                               
                   return (
                     <div key={fieldName} className="flex flex-col">
                       <label

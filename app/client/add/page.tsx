@@ -14,6 +14,16 @@ const ClientAddPage = () => {
   const [activeAccordion1, setActiveAccordion1] = useState<boolean>(false);
   const [activeAccordion2, setActiveAccordion2] = useState<boolean>(false);
   const [activeAccordion3, setActiveAccordion3] = useState<boolean>(false);
+  const [activeAccordion4, setActiveAccordion4] = useState<boolean>(false);
+  const [activeAccordion5, setActiveAccordion5] = useState<boolean>(false);
+  const [activeAccordion6, setActiveAccordion6] = useState<boolean>(false);
+  const [activeAccordion7, setActiveAccordion7] = useState<boolean>(false);
+  const [activeAccordion8, setActiveAccordion8] = useState<boolean>(false);
+  const [activeAccordion9, setActiveAccordion9] = useState<boolean>(false);
+  const [activeAccordion10, setActiveAccordion10] = useState<boolean>(false);
+  const [activeAccordion11, setActiveAccordion11] = useState<boolean>(false);
+  const [activeAccordion12, setActiveAccordion12] = useState<boolean>(false);
+
   const [clientId, setClientId] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,79 +31,13 @@ const ClientAddPage = () => {
   const [employeeData, setEmployeeData] = useState<any[]>([]);
   const [stateData, setStateData] = useState<any[]>([]);
 
-  const studentReg = [
-    {
-      label: "Name",
-      name: "studentReg.studentName",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "Email",
-      name: "studentReg.studentEmail",
-      type: "email",
-      required: true,
-    },
-    {
-      label: "Contact Number",
-      name: "studentReg.contact",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "Parent's Number",
-      name: "studentReg.parentContact",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "Registration Number",
-      name: "studentReg.regNo",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "Registration Date",
-      name: "studentReg.regDate",
-      type: "date",
-      required: true,
-    },
-    {
-      label: "Gender",
-      name: "studentReg.gender",
-      required: true,
-      type: "select",
-      options: [
-        { value: "MALE", label: "Male" },
-        { value: "FEMALE", label: "Female" },
-      ],
-    },
-    {
-      label: "Country",
-      name: "studentReg.country",
-      type: "country",
-      options: [
-        { value: "INDIA", label: "INDIA" },
-      ],
-      required: true,
-    },
-    { label: "State", 
-      name: "studentReg.state", 
-      type: "state",
-      options:stateData, 
-      required: true },
-    {
-      label: "District",
-      name: "studentReg.district",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "Complete Address",
-      name: "studentReg.address",
-      type: "text",
-      required: true,
-    },
+  const studentInfo = [
+    { label: "Name", name: "studentReg.studentName", type: "text", required: true },
+    { label: "Email", name: "studentReg.studentEmail", type: "email", required: true },
+    { label: "Contact Number", name: "studentReg.contact", type: "text", required: true },
+    { label: "Parent's Number", name: "studentReg.parentContact", type: "text", required: true },
+    { label: "Registration Number", name: "studentReg.regNo", type: "text", required: true },
+    { label: "Registration Date", name: "studentReg.regDate", type: "date", required: true },
     {
       label: "Registration Office",
       name: "studentReg.regOffice",
@@ -104,279 +48,86 @@ const ClientAddPage = () => {
       ],
       required: true,
     },
-    {
-      label: "Country Applying For",
-      name: "studentReg.countryApplyingFor",
-      type: "select",
-      options:[
-        { value: "USA", label: "USA" },
-        { value: "CANADA", label: "CANADA" },
-        { value: "UK", label: "UK" },
-        { value: "FINLAND", label: "FINLAND" },
-        { value: "MALTA", label: "MALTA" },
-        { value: "LUXEMBOURG", label: "LUXEMBOURG" },
-        { value: "CHINA", label: "CHINA" },
-        { value: "NEPAL", label: "NEPAL" },
-        { value: "BANGLADESH", label: "BANGLADESH" },
-        { value: "BHUTAN", label: "BHUTAN" },
-        { value: "NEW ZEALAND", label: "NEW ZEALAND" },
-        { value: "SINGAPORE", label: "SINGAPORE" },
-        { value: "SWITZERLAND", label: "SWITZERLAND" },
-        { value: "SWEDEN", label: "SWEDEN" },
-        { value: "GERMANY", label: "GERMANY" },
-        { value: "GEORGIA", label: "GEORGIA" },
-        { value: "AUSTRIA", label: "AUSTRIA" },
-        { value: "AUSTRALIA", label: "AUSTRALIA" },
-        { value: "RUSSIA", label: "RUSSIA" },
-        { value: "ITALY", label: "ITALY" }
-      ],      
-      required: true,
+    { label: "Gender", name: "studentReg.gender", type: "select", required: true, options: [
+        { value: "MALE", label: "Male" },
+        { value: "FEMALE", label: "Female" }
+      ]
     },
-    {
-      label: "Course Applying For",
-      name: "studentReg.courseApplyingFor",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "Stream (UG/PG)",
-      name: "studentReg.stream",
-      required: true,
-      type: "select",
-      options: [
-        { value: "UG", label: "UG" },
-        { value: "PG", label: "PG" },
-        { value: "PHD", label: "PHD" },
-      ],
-    },
-    {
-      label: "Relationship Manager",
-      name: "studentReg.rm",
-      type: "select",
-      options: employeeData,
-      required: true,
-    },
-    {
-      label: "Europass Package",
-      name: "studentReg.europassPackage",
-      type: "package",
-      options: [
-        { value: "335000", label: "3.35 Lakh" },
-        { value: "650000", label: "6.5 Lakh" },
-      ],
-    },
-    {
-      label: "Registration Amount",
-      name: "studentReg.registration",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "Total Paid Amount",
-      name: "studentReg.paidAmt",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "First Installment",
-      name: "studentReg.firstInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-      required: true,
-    },
-    {
-      label: "Second Installment",
-      name: "studentReg.secondInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-      required: true,
-    },
-    {
-      label: "Third Installment",
-      name: "studentReg.thirdInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-      required: true,
-    },
-
-    // { label: "Balance Amount", name: "studentReg.balanceAmount", type: "text" },
-    {
-      label: "Block Account",
-      name: "studentReg.blockAccount",
-      type: "select",
-      options: [
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-        { value: "OPEN", label: "OPEN" },
-        { value: "PENDING", label: "PENDING" },
-      ],
-      required: true,
-    },
-    {
-      label: "Student Agreement",
-      name: "studentReg.studentAgreement",
-      type: "file",
-      required: true,
-    },
-
-    {
-      label: "Invoice",
-      name: "invoice",
-      type: "invoice",
-    },
+    { label: "Stream Applying for (UG/PG/PHD)", name: "studentReg.stream", type: "select", required: true, options: [
+      { value: "UG", label: "UG" },
+      { value: "PG", label: "PG" },
+      { value: "PHD", label: "PHD" },
+    ], },
+    { label: "Country Applying For", name: "studentReg.countryApplyingFor", type: "select", required: true,  options:[
+      { value: "INDIA", label: "INDIA" },
+      { value: "USA", label: "USA" },
+      { value: "CANADA", label: "CANADA" },
+      { value: "UK", label: "UK" },
+      { value: "FINLAND", label: "FINLAND" },
+      { value: "MALTA", label: "MALTA" },
+      { value: "LUXEMBOURG", label: "LUXEMBOURG" },
+      { value: "CHINA", label: "CHINA" },
+      { value: "NEPAL", label: "NEPAL" },
+      { value: "BANGLADESH", label: "BANGLADESH" },
+      { value: "BHUTAN", label: "BHUTAN" },
+      { value: "NEW ZEALAND", label: "NEW ZEALAND" },
+      { value: "SINGAPORE", label: "SINGAPORE" },
+      { value: "SWITZERLAND", label: "SWITZERLAND" },
+      { value: "SWEDEN", label: "SWEDEN" },
+      { value: "GERMANY", label: "GERMANY" },
+      { value: "GEORGIA", label: "GEORGIA" },
+      { value: "AUSTRIA", label: "AUSTRIA" },
+      { value: "AUSTRALIA", label: "AUSTRALIA" },
+      { value: "RUSSIA", label: "RUSSIA" },
+      { value: "ITALY", label: "ITALY" }
+    ],},
+    { label: "Course Applying For", name: "studentReg.courseApplyingFor", type: "text", required: true },
   ];
-  const academicFields = [
-    {
-      label: "Adhaar Number",
-      name: "academicField.adhaar",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "PAN Number",
-      name: "academicField.pan",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "Passport Number",
-      name: "academicField.passport",
-      type: "text",
-      required: true,
-    },
-    {
-      label: "D.O.B",
-      name: "academicField.dob",
-      type: "date",
-      required: true,
-    },
-    {
-      label: "10th Percentage",
-      name: "academicField.tenthPercent",
-      type: "text",
-      placeholder: "Percentage",
-      required: true,
-    },
-    {
-      label: "12th Percentage",
-      name: "academicField.twelfthPercent",
-      type: "text",
-      placeholder: "Percentage",
-      required: true,
-    },
-    {
-      label: "UG Percentage",
-      name: "academicField.ugPercent",
-      type: "text",
-      placeholder: "Percentage",
-      required: true,
-    },
-    {
-      label: "PG Percentage",
-      name: "academicField.pgPercent",
-      type: "text",
-      placeholder: "Percentage",
-      required: true,
-    },
-    {
-      label: "10th Marksheet",
-      name: "academicField.tenthMarksheet",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "10th Admit Card",
-      name: "academicField.tenthAdmitCard",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "10th Migration",
-      name: "academicField.tenthMigration",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "10th Passing Certificate",
-      name: "academicField.tenthPassingCertificate",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "10th Character Certificate",
-      name: "academicField.tenthCharacterCertificate",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "10th Transfer Certificate",
-      name: "academicField.tenthTransferCertificate",
-      type: "file",
-      required: true,
-    },
-
-    {
-      label: "12th Marksheet",
-      name: "academicField.twelfthMarksheet",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "12th Admit Card",
-      name: "academicField.twelfthAdmitCard",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "12th Migration",
-      name: "academicField.twelfthMigration",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "12th Passing Certificate",
-      name: "academicField.twelfthPassingCertificate",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "12th Character Certificate",
-      name: "academicField.twelfthCharacterCertificate",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "12th Transfer Certificate",
-      name: "academicField.twelfthTransferCertificate",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "Passport Size Photo (Size must be < 30 KB)",
-      name: "academicField.passportSizePhoto",
-      type: "file",
-      required: true,
-    },
-    // {
-    //   label: "UG all semesters marksheet PDF",
-    //   name: "ugPdf",
-    //   type: "file",
-    //   required: true,
-    // },
-    // {
-    //   label: "PG all semesters marksheet PDF",
-    //   name: "pgPdf",
-    //   type: "file",
-    //   required: true,
-    // },
+  const personalDetails = [
+    { label: "Country", name: "studentReg.country", type: "country", required: true, options: [{ value: "INDIA", label: "INDIA" }] },
+    { label: "State", name: "studentReg.state", type: "state", options: stateData, required: true },
+    { label: "District", name: "studentReg.district", type: "text", required: true },
+    { label: "Complete Address", name: "studentReg.address", type: "text", required: true },
+  ];
+  const tenthDetailsDocuments = [
+    { label: "10th Percentage", name: "academicField.tenthPercent", type: "text", placeholder: "Percentage", required: true },
+    { label: "10th Marksheet", name: "academicField.tenthMarksheet", type: "file", required: true },
+    { label: "10th Admit Card", name: "academicField.tenthAdmitCard", type: "file", required: true },
+    { label: "10th Migration", name: "academicField.tenthMigration", type: "file", required: true },
+    { label: "10th Passing Certificate", name: "academicField.tenthPassingCertificate", type: "file", required: true },
+    { label: "10th Character Certificate", name: "academicField.tenthCharacterCertificate", type: "file", required: true },
+    { label: "10th Transfer Certificate", name: "academicField.tenthTransferCertificate", type: "file", required: true },
+  ];
+  const twelfthDetailsDocuments = [
+    { label: "12th Percentage", name: "academicField.twelfthPercent", type: "text", placeholder: "Percentage", required: true },
+    { label: "12th Marksheet", name: "academicField.twelfthMarksheet", type: "file", required: true },
+    { label: "12th Admit Card", name: "academicField.twelfthAdmitCard", type: "file", required: true },
+    { label: "12th Migration", name: "academicField.twelfthMigration", type: "file", required: true },
+    { label: "12th Passing Certificate", name: "academicField.twelfthPassingCertificate", type: "file", required: true },
+    { label: "12th Character Certificate", name: "academicField.twelfthCharacterCertificate", type: "file", required: true },
+    { label: "12th Transfer Certificate", name: "academicField.twelfthTransferCertificate", type: "file", required: true },
+  ];
+  const ugPgDetailsDocuments = [
+    { label: "UG Percentage", name: "academicField.ugPercent", type: "text", placeholder: "Percentage", required: true },
+    { label: "PG Percentage", name: "academicField.pgPercent", type: "text", placeholder: "Percentage", required: true },
+  ];
+  const testasDetailsDocuments = [
+    { label: "TestAS", name: "docField.testas", type: "testas",  options: [
+      { value: "REQUIRED", label: "REQUIRED" },
+      { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    ], },
+  ];
+  const apsDetailsDocuments = [
+    { label: "APS", name: "docField.aps", type: "aps", options: [
+      { value: "REQUIRED", label: "REQUIRED" },
+      { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    ], },
+  ];
+  const ieltsDetailsDocuments = [
+    { label: "IELTS", name: "docField.ielts", type: "ielts", options: [
+      { value: "REQUIRED", label: "REQUIRED" },
+      { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    ], },
   ];
   const docFields = [
     {
@@ -386,33 +137,11 @@ const ClientAddPage = () => {
       required: true,
     },
     {
-      label: "TestAS",
-      name: "docField.testas",
-      type: "testas",
-      options: [
-        { value: "REQUIRED", label: "REQUIRED" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-      ],
-    },
-    {
-      label: "APS",
-      name: "docField.aps",
-      type: "aps",
-      options: [
-        { value: "REQUIRED", label: "REQUIRED" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-      ],
-    },
-
-    {
       label: "European CV ",
       name: "docField.europeanCV",
       type: "file",
       required: true,
     },
-    { label: "LOR", name: "docField.lor", type: "file", required: true },
-    { label: "LOM", name: "docField.lom", type: "file", required: true },
-    { label: "SOP", name: "docField.sop", type: "file", required: true },
     {
       label: "German Language",
       name: "docField.germanLanguage",
@@ -561,8 +290,23 @@ const ClientAddPage = () => {
       type: "file",
       required: true,
     },
+    { label: "LOR", name: "docField.lor", type: "lor", required: true },
+    { label: "LOM", name: "docField.lom", type: "lom", required: true },
+    { label: "SOP", name: "docField.sop", type: "sop", required: true },
+  ];
+  const invoices=[
+   {
+      label: "Invoice",
+      name: "invoice",
+      type: "invoice",
+    },];
+  const otherDocuments = [
     { label: "Other Docs", name: "docField.otherDoc", type: "file" },
   ];
+  const expDocuments = [
+    { label: "Experience letter", name: "docField.expLetter", type: "file" },
+  ];
+                    
   const fetchEmployees = async () => {
     setLoading(true);
     setError(null);
@@ -588,7 +332,7 @@ const ClientAddPage = () => {
   };
   useEffect(() => {
     fetchEmployees();
-  }, []);
+  },[]);
   // Setup react-hook-form with Yup validation
   const {
     register,
@@ -601,13 +345,14 @@ const ClientAddPage = () => {
   // API call for personal details using PUT
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
-     if (id) {
+     if (id || clientId) {
         delete data._id;
       }
       const payload = data;
       const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const payloadId= clientId? clientId :id;
       const url = initialData
-        ? `/api/client?id=${id}`
+        ? `/api/client?id=${payloadId}`
         : "/api/client";
       const response = await fetch(url, {
         method,
@@ -623,6 +368,7 @@ const ClientAddPage = () => {
         console.log("Client ID stored:", result.clientId);
         alert("Student details added successfully");
         setActiveAccordion1(false);
+
       } else {
         console.log("Failed to create Client");
       }
@@ -676,14 +422,17 @@ const ClientAddPage = () => {
   };
   useEffect(() => {
     const fetchClientData = async () => {
-      if (id) {
-        const response = await axios.get(`/api/client?id=${id}`);
+      if (id || clientId) {
+        const url = clientId
+        ? `/api/client?id=${clientId}`
+        : `/api/client?id=${id}`;
+        const response = await axios.get(url);
         setInitialData(response?.data)
         reset(response.data); // Reset form with initial data
       }
     };
     fetchClientData();
-  }, [id, activeAccordion1,activeAccordion2, activeAccordion3, reset]);
+  }, [id, activeAccordion1,activeAccordion2, activeAccordion3, reset, clientId]);
 
   return (
     <div className="container">
@@ -694,7 +443,7 @@ const ClientAddPage = () => {
         Back
       </button>
 
-      {/* Accordion 1: Personal Details */}
+      {/* Accordion 1: Student Details */}
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
@@ -706,7 +455,7 @@ const ClientAddPage = () => {
         {activeAccordion1 && (
           <div className="p-4">
             <AddEditClient
-              fields={studentReg}
+              fields={studentInfo}
               onSubmit={handleBasicFormSubmit}
               initialData={initialData}
             />
@@ -714,19 +463,79 @@ const ClientAddPage = () => {
         )}
       </div>
 
-      {/* Accordion 2: Bank Details */}
+      {/* Accordion 2: PERSONAL Details */}
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
           onClick={() => setActiveAccordion2(true)}
         >
-          <span>2. Academic Info</span>
+          <span>2. Personal Info</span>
           <span>{activeAccordion2  ? "▲" : "▼"}</span>
         </button>
         {activeAccordion2 && (
           <div className="p-4">
             <AddEditClient
-              fields={academicFields}
+              fields={personalDetails}
+              onSubmit={handleBasicFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 3: 10TH */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion3(true)}
+        >
+          <span>3. 10th Details & Documents</span>
+          <span>{activeAccordion3 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion3 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={tenthDetailsDocuments}
+              onSubmit={handleAcademicFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 4: 12TH */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion4(true)}
+        >
+          <span>4. 12th Details & Documents</span>
+          <span>{activeAccordion4 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion4 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={twelfthDetailsDocuments}
+              onSubmit={handleAcademicFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 5: UG & PG */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion5(true)}
+        >
+          <span>5. UG & PG (Details & Documents)</span>
+          <span>{activeAccordion5 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion5 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={ugPgDetailsDocuments}
               onSubmit={handleAcademicFormSubmit}
               initialData={initialData}
               //@ts-ignore
@@ -736,19 +545,135 @@ const ClientAddPage = () => {
         )}
       </div>
 
-      {/* Accordion 3: Documents */}
+      {/* Accordion 6: TESTAS */}
       <div className="border-b mb-4">
         <button
           className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => setActiveAccordion3(true)}
+          onClick={() => setActiveAccordion6(true)}
         >
-          <span>3. Admission Process Documents</span>
-          <span>{activeAccordion3 ? "▲" : "▼"}</span>
+          <span>6. Testas</span>
+          <span>{activeAccordion6 ? "▲" : "▼"}</span>
         </button>
-        {activeAccordion3 && (
+        {activeAccordion6 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={testasDetailsDocuments}
+              onSubmit={handleDocFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 7: APS */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion7(true)}
+        >
+          <span>7. APS</span>
+          <span>{activeAccordion7 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion7 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={apsDetailsDocuments}
+              onSubmit={handleDocFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 8: IELTS */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion8(true)}
+        >
+          <span>8. IELTS</span>
+          <span>{activeAccordion8 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion8 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={ieltsDetailsDocuments}
+              onSubmit={handleDocFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+      {/* Accordion 9: INVOICES */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion9(true)}
+        >
+          <span>9. Invoices</span>
+          <span>{activeAccordion9 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion9 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={invoices}
+              onSubmit={handleDocFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+        {/* Accordion 10: APPLICATION PROCESS */}
+        <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion10(true)}
+        >
+          <span>10. Application process</span>
+          <span>{activeAccordion10 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion10 && (
           <div className="p-4">
             <AddEditClient
               fields={docFields}
+              onSubmit={handleDocFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+       {/* Accordion 11: EXP LETTER */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion11(true)}
+        >
+          <span>11. Experience Letter</span>
+          <span>{activeAccordion11 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion11 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={expDocuments}
+              onSubmit={handleDocFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+       {/* Accordion 12: OTHER */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion12(true)}
+        >
+          <span>12. Other Documents</span>
+          <span>{activeAccordion12 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion12 && (
+          <div className="p-4">
+            <AddEditClient
+              fields={otherDocuments}
               onSubmit={handleDocFormSubmit}
               initialData={initialData}
             />
