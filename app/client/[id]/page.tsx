@@ -518,9 +518,9 @@ const ClientViewPage = () => {
       >
         Back
       </button>
-      <div className="flex items-center gap-5 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r rounded-lg">
+      <div className="flex items-center gap-5 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r rounded-lg py-2 px-2">
         <img
-          src={"/profilepic.png"}
+          src={selectedItem?.academicField?.passportSizePhoto || "/profilepic.png"}
           alt="Profile Picture"
           className="md:w-32 md:h-32 w-12 h-12 rounded-full mb-4"
         />
