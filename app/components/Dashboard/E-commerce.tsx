@@ -20,12 +20,12 @@ const ECommerce: React.FC = () => {
         <div className="border p-2 bg-gradient-to-r from-blue-900 to-deepblue">
           <ChartOne />
         </div>
-        <div className="border p-2 bg-gradient-to-r from-blue-900 to-deepblue">
+       {/*  <div className="border p-2 bg-gradient-to-r from-blue-900 to-deepblue">
           <ChartTwo />
-        </div>
-        <div className="border p-2 bg-gradient-to-r from-blue-900 to-deepblue">
+        </div> */}
+       {/*  <div className="border p-2 bg-gradient-to-r from-blue-900 to-deepblue">
           <ChartThree />
-        </div>
+        </div> */}
         <div className="border p-2 bg-gradient-to-r from-blue-900 to-deepblue">
           <MapOne />
         </div>
