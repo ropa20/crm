@@ -36,6 +36,7 @@ const ClientPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>("BIHAR");
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [addpageNav, setAddpageNav] = useState<string>("");
 
   const fetchContacts = useCallback(async () => {
     setLoading(true);
@@ -143,16 +144,16 @@ const ClientPage = () => {
               >
                 <select
                   className="mx-2 bg-white text-black px-2 py-1 rounded-md text-sm md:text-base"
-                  onChange={(e) => console.log(e.target.value)} // Add appropriate event handling
+                  onChange={(e) => setAddpageNav(e.target.value)} // Add appropriate event handling
                 >
-                  <option value="INDIAN">INDIAN</option>
-                  <option value="ABROAD">ABROAD</option>
-                  <option value="WORKING_VISA">WORKING VISA</option>
-                  <option value="COACHING_CLASS">COACHING CLASS</option>
+                  <option value="client/add">ABROAD</option>
+                  <option value="client/india/add">INDIAN</option>
+                  <option value="client/visa/add">WORKING VISA</option>
+                  <option value="client/coaching/add">COACHING CLASS</option>
                 </select>
                 Client
               </div >
-              <Link href={`client/add`} className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
+              <Link href={addpageNav} className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
               >
                 ADD
               </Link>
