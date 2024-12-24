@@ -100,9 +100,17 @@ const ClientViewPage = () => {
   ];
   const testasDetailsDocuments = [
     { label: "TestAS", value: "docField.testas" },
+    { label: "TestAS Admit Card", value: "docField.testasAdmitCard" },
+    { label: "TestAS Certificate", value: "docField.testasCertificate" },
+    { label: "TestAS Registration", value: "docField.testasRegistration" },
+
   ];
   const apsDetailsDocuments = [
     { label: "APS", value: "docField.aps", type: "aps" },
+    { label: "APS Auth", value: "docField.apsAuthLetter" },
+    { label: "APS Certificate", value: "docField.apsCertificate" },
+    { label: "APS Consent", value: "docField.apsConsentLetter" },
+    { label: "APS Receipt", value: "docField.apsReceipt" },
   ];
   const ieltsDetailsDocuments = [
     { label: "IELTS", value: "docField.ielts", type: "ielts" },

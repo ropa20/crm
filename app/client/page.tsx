@@ -36,7 +36,7 @@ const ClientPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>("BIHAR");
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [addpageNav, setAddpageNav] = useState<string>("");
+  const [addpageNav, setAddpageNav] = useState<string>("client/add");
 
   const fetchContacts = useCallback(async () => {
     setLoading(true);
