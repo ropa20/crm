@@ -12,8 +12,8 @@ import Link from "next/link";
 const columns = [
   { header: "Stream Name", accessor: "name", type: "text" },
   {
-    header: "Fees",
-    accessor: "fee",
+    header: "Total Fees",
+    accessor: "totalFee",
     type: "text",
   },
 ];
