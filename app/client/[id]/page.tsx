@@ -198,7 +198,6 @@ const ClientViewPage = () => {
   const invoices=[
    {
       label: "Invoice",
-      value: "invoice",
       type: "invoice",
     },
     {
