@@ -245,6 +245,7 @@ const Dashboard = () => {
 
   return (
     <RouteGuard requiredPermission="dashboard">
+      
       <div className="container">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Section 1: Today's Achievement */}
@@ -374,6 +375,9 @@ const Dashboard = () => {
      
     </RouteGuard>
   );
+
+
+  
 };
 
 export default Dashboard;
