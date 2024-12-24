@@ -354,6 +354,22 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     alt={`Invoice ${index + 1}`}
                                     className="h-auto md:w-[100px] w-[100px] mb-2"
                                   />
+                                  <div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(`docField.invoiceFile${index}`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(`docField.invoiceFile${index}`, `invoiceFile${index}`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                   
@@ -385,7 +401,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           onClick={() => setInvoiceFiles([...invoiceFiles, {}])}
                           className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen` text-white px-4 py-2 rounded-lg transition duration-300"
                         >
-                          Add Another Invoice
+                          Another Invoice
                         </button>
                       </div>
                     );
@@ -420,6 +436,22 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     alt={`LOR ${index + 1}`}
                                     className="h-auto md:w-[100px] w-[100px] mb-2"
                                   />
+                                  <div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(`docField.lorFile${index}`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(`docField.lorFile${index}`, `lorFile${index}`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                   
@@ -486,6 +518,22 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     alt={`LOM ${index + 1}`}
                                     className="h-auto md:w-[100px] w-[100px] mb-2"
                                   />
+                                  <div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(`docField.lomFile${index}`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(`docField.lomFile${index}`, `lomFile${index}`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                   
@@ -552,6 +600,22 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     alt={`SOP ${index + 1}`}
                                     className="h-auto md:w-[100px] w-[100px] mb-2"
                                   />
+                                  <div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(`docField.sopFile${index}`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(`docField.sopFile${index}`, `sopFile${index}`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                   
@@ -817,6 +881,29 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 Testas Admit Card
                               </label>
+                              {values?.docField?.testasAdmitCard && (
+                                <><img
+                                  src={values?.docField?.testasAdmitCard?.endsWith("pdf") ? "/dummy.png" : values?.docField?.testasAdmitCard || ""}
+                                  alt={"TESTAS ADMIT"}
+                                  className="w-[100px] h-auto mb-2" />
+                                  <div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField?.testasAdmitCard)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField?.testasAdmitCard, `testasAdmitCard`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div>
+                                  </>
+                              )}
                               <input
                                 type="file"
                                 name="docField.testasAdmitCard"
@@ -848,6 +935,27 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 Testas Certificate
                               </label>
+                              {values?.docField.testasCertificate && (
+                                <><img
+                                  src={values?.docField.testasCertificate?.endsWith("pdf") ? "/dummy.png" : values?.docField.testasCertificate || ""}
+                                  alt={"TESTAS CERTIFICATE"}
+                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField?.testasCertificate)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField?.testasCertificate, `testasCertificate`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                  </div></>
+                              )}
                               <input
                                 type="file"
                                 name="docField.testasCertificate"
@@ -1075,11 +1183,29 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 APS Certificate (pdf only)
                               </label>
                               {values?.docField.apsCertificate && (
+                                <>
                                 <img
                                   src={values?.docField.apsCertificate?.endsWith("pdf") ? "/dummy.png": values?.docField?.apsCertificate || ""}
                                   alt={"APS Certificate"}
                                   className="w-[100px] h-auto mb-2"
                                 />
+                                <div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField?.testasAdmitCard)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField?.testasAdmitCard, `testasAdmitCard`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                </div>
+                                </>
                               )}
                               <input
                                 type="file"
@@ -1156,7 +1282,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 <><img
                                   src={values?.docField.ieltsReceipt?.endsWith("pdf") ? "/dummy.png" : values?.docField.ieltsReceipt || ""}
                                   alt={"ielts Receipt"}
-                                  className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
+                                  className="w-[100px] h-auto mb-2" />
+                                  <div className="flex space-x-4 mt-2">
                                     <button
                                       onClick={() => openPDF(values?.docField.ieltsReceipt)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
@@ -1171,7 +1298,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
                                     </button>
-                                  </div></>
+                                  </div>
+                                </>
                               )}
                               <input
                                 type="file"
@@ -1205,11 +1333,30 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 IELTS Certificate (pdf only)
                               </label>
                               {values?.docField.ieltsCertificate && (
+                                <>
                                 <img
                                   src={values?.docField.ieltsCertificate?.endsWith("pdf") ? "/dummy.png": values?.docField?.ieltsCertificate || ""}
                                   alt={"ielts Certificate"}
                                   className="w-[100px] h-auto mb-2"
                                 />
+                                <div className="flex space-x-4 mt-2">
+                                    <button
+                                      onClick={() => openPDF(values?.docField?.ieltsCertificate)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faEye} className="mr-2" />
+                                      View PDF
+                                    </button>
+                                    <button
+                                      onClick={() => handleDownload(values?.docField?.ieltsCertificate, `ieltsCertificate`)}
+                                      className="text-blue-500 hover:text-blue-700 flex items-center"
+                                    >
+                                      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                                      Download
+                                    </button>
+                                </div>
+                                </>
+                                
                               )}
                               <input
                                 type="file"

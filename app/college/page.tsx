@@ -13,7 +13,7 @@ import CollegeModal from "../components/createCollegeModal";
 import Image from "next/image";
 
 const countries = [
-  "INDIA","USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
+  "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
   "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", 
   "SINGAPORE", "SWITZERLAND", "SWEDEN", "GERMANY", "GEORGIA", 
   "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY"
@@ -158,26 +158,26 @@ const CollegePage = () => {
   
   useEffect(() => {
     fetchCities(selectedState)
-    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   },[selectedState])
   useEffect(() => {
-    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   },[selectedCity])
   useEffect(() => {
     const countryFilter = activeTab === "ABROAD" ? "ABROAD" : "INDIA";
-    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
     fetchCourses()
     fetchStreams(selectedCourse)
   }, [activeTab]);
   useEffect(() => {    
-    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
     fetchStreams(selectedCourse)
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   }, [selectedCourse]);
   useEffect(() => {    
-    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity);
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   }, [selectedStream, activeTab]);
   useEffect(() => {    
-    fetchCollege(selectedCountry, selectedCourse, selectedStream, selectedState, selectedCity);
+    fetchCollege(selectedCountry, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   }, [selectedCountry]);
   const handleView = (item: any) => {
     router.push(`/college/${item._id}`);
@@ -247,7 +247,7 @@ const CollegePage = () => {
     fetchCollege(activeTab,selectedCourse,selectedStream,selectedState,selectedCity,query)
   };
   if (loading) {
-    return <div>Loading colleges...</div>;
+    return <div className="container">Loading colleges...</div>;
   }
 
   return (

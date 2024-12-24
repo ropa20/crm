@@ -41,6 +41,11 @@ const ClientViewPage = () => {
         type: "text",
         },
         {
+        label: "D.O.B",
+        value: "academicField.dob",
+        type: "date",
+        },
+        {
         label: "Registration Number",
         value: "studentReg.regNo",
         type: "text",
@@ -105,11 +110,6 @@ const ClientViewPage = () => {
         label: "Passport Number",
         value: "academicField.passport",
         type: "text",
-        },
-        {
-        label: "D.O.B",
-        value: "academicField.dob",
-        type: "date",
         },
         {
         label: "Passport Size Photo",
@@ -225,7 +225,7 @@ const ClientViewPage = () => {
         type: "text",
         },
         {
-        label: "German Language Receipt",
+        label: "German Language Certificate",
         value: "docField.germanLanguageReceipt",
         type: "file",
         },
@@ -276,8 +276,8 @@ const ClientViewPage = () => {
         ],
         },
         {
-        label: "Accommodation Ticket",
-        value: "docField.accommodationTicket",
+        label: "Ticket",
+        value: "docField.ticket",
         type: "select",
         options: [
           { value: "PENDING", label: "PENDING" },

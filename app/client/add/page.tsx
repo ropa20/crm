@@ -37,6 +37,11 @@ const ClientAddPage = () => {
     { label: "Email", name: "studentReg.studentEmail", type: "email", required: true },
     { label: "Contact Number", name: "studentReg.contact", type: "text", required: true },
     { label: "Parent's Number", name: "studentReg.parentContact", type: "text", required: true },
+    {
+      label: "D.O.B",
+      name: "studentReg.dob",
+      type: "date",
+    },
     { label: "Registration Number", name: "studentReg.regNo", type: "text", required: true },
     { label: "Registration Date", name: "studentReg.regDate", type: "date", required: true },
     {
