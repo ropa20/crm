@@ -114,7 +114,8 @@ export async function PUT(request: Request) {
       );
     }
 
-    return NextResponse.json({ message: "client updated successfully" });
+    return NextResponse.json({message: "client created successfully",
+      clientId: id});
   } catch (error) {
     console.error("Failed to update client:", error);
     return NextResponse.json(

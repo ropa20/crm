@@ -23,6 +23,7 @@ const ClientAddPage = () => {
   const [activeAccordion10, setActiveAccordion10] = useState<boolean>(false);
   const [activeAccordion11, setActiveAccordion11] = useState<boolean>(false);
   const [activeAccordion12, setActiveAccordion12] = useState<boolean>(false);
+  const [viewFields, setViewFields] = useState<boolean>(false);
 
   const [clientId, setClientId] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -185,7 +186,7 @@ const ClientAddPage = () => {
       ],
       required: true,
     },
-    {
+    { 
       label: "Application for University/College",
       name: "docField.applicationForUniversity",
       type: "select",
@@ -326,6 +327,13 @@ const ClientAddPage = () => {
     { label: "LOR", name: "docField.lor", type: "lor", required: true },
     { label: "LOM", name: "docField.lom", type: "lom", required: true },
     { label: "SOP", name: "docField.sop", type: "sop", required: true },
+    { label: "Block Account", name: "studentReg.blockAccount", type: "select", 
+      options: [
+      { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+      { value: "OPEN", label: "OPEN" },
+      { value: "PENDING", label: "PENDING" },
+    ], },
+
   ];
   const invoices=[
    {
@@ -355,17 +363,29 @@ const ClientAddPage = () => {
     {
       label: "First Installment",
       name: "studentReg.firstInstallment",
-      type: "text",
+      type: "select",
+      options: [
+        { value: "PAID", label: "PAID" },
+        { value: "NOT PAID", label: "NOT PAID" },
+      ],
     },
     {
       label: "Second Installment",
       name: "studentReg.secondInstallment",
-      type: "text",
+      type: "select",
+      options: [
+        { value: "PAID", label: "PAID" },
+        { value: "NOT PAID", label: "NOT PAID" },
+      ],
     },
     {
       label: "Third Installment",
       name: "studentReg.thirdInstallment",
-      type: "text",
+      type: "select",
+      options: [
+        { value: "PAID", label: "PAID" },
+        { value: "NOT PAID", label: "NOT PAID" },
+      ],
     },
   ];
   const otherDocuments = [
@@ -386,11 +406,8 @@ const ClientAddPage = () => {
         value: item?.basicField.email,
         label: item?.basicField.email,
       }));
-    
       setEmployeeData(transformedData);
-      setStateData(res?.data)
-      console.log(res?.data);
-      
+      setStateData(res?.data)      
       console.log(transformedData);
     } catch (err) {
       setError("Failed to load.");
@@ -410,15 +427,15 @@ const ClientAddPage = () => {
   } = useForm({
     resolver: yupResolver(contacts), // Use the Yup schema
   });
-  // API call for personal details using PUT
-  const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
+  // API call for student details using PUT
+  const handleBasicFormIdCreationSubmit = async (data: { [key: string]: any }) => {
     try {
      if (id || clientId) {
         delete data._id;
       }
       const payload = data;
       const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const payloadId= clientId? clientId :id;
+      const payloadId= clientId? clientId : id;
       const url = initialData
         ? `/api/client?id=${payloadId}`
         : "/api/client";
@@ -431,21 +448,46 @@ const ClientAddPage = () => {
       });
       if (response.ok) {
         const result = await response.json();
-        console.log("Client created:", result);
         setClientId(result.clientId);
-        console.log("Client ID stored:", result.clientId);
         alert("Student details added successfully");
         setActiveAccordion1(false);
-
+        setActiveAccordion2(false)
+        setViewFields(true)
       } else {
-        console.log("Failed to create Client");
+        alert("Failed to submit Client data");
       }
     } catch (error) {
       console.error("Error creating Client:", error);
     }
   };
+    // API call for personal details using PUT
+  const handleBasicPersonalFormSubmit = async (data: { [key: string]: any }) => {
+    const refreshClientId = data._id
+      delete data._id
+      try {
+        const url = id
+        ? `/api/client?id=${id}`
+        : `/api/client?id=${clientId}`;
+        const response = await fetch(url, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        if (response.ok) {
+          alert("Personal details updated successfully");
+          setActiveAccordion2(false);
+          setClientId(refreshClientId)
+
+        } else {
+          alert("Failed to update Personal details");
+        }
+      } catch (error) {
+        console.error("Error updating Personal Details form:", error);
+      }
+  };
   // API call for bank details using PUT
   const handleAcademicFormSubmit = async (data: { [key: string]: any }) => {
+    const refreshClientId = data._id
     delete data._id
     try {
       const url = id
@@ -458,7 +500,10 @@ const ClientAddPage = () => {
       });
       if (response.ok) {
         alert("Academic details updated successfully");
-        setActiveAccordion2(false);
+        setActiveAccordion3(false);
+        setActiveAccordion4(false);
+        setActiveAccordion5(false);
+        setClientId(refreshClientId)
       } else {
         console.log("Failed to update Academic details");
       }
@@ -468,6 +513,7 @@ const ClientAddPage = () => {
   };
   // API call for document details using PUT
   const handleDocFormSubmit = async (data: { [key: string]: any }) => {
+    const refreshClientId = data._id
     delete data._id
     try {
       const url = id
@@ -480,7 +526,14 @@ const ClientAddPage = () => {
       });
       if (response.ok) {
         alert("Documents form updated successfully");
-        setActiveAccordion3(false);
+        setActiveAccordion6(false);
+        setActiveAccordion7(false);
+        setActiveAccordion8(false);
+        setActiveAccordion9(false);
+        setActiveAccordion10(false);
+        setActiveAccordion11(false);
+        setActiveAccordion12(false);
+        setClientId(refreshClientId)
       } else {
         console.log("Failed to update documents form");
       }
@@ -488,20 +541,28 @@ const ClientAddPage = () => {
       console.error("Error updating documents form:", error);
     }
   };
-  useEffect(() => {
-    const fetchClientData = async () => {
-      if (id || clientId) {
-        const url = clientId
-        ? `/api/client?id=${clientId}`
-        : `/api/client?id=${id}`;
-        const response = await axios.get(url);
-        setInitialData(response?.data)
-        reset(response.data); // Reset form with initial data
-        setClientId(response?.data?._id)
-      }
-    };
+  const fetchClientData = async () => {
+    console.log(clientId);
+    
+    if (id || clientId) {
+      const url = clientId
+      ? `/api/client?id=${clientId}`
+      : `/api/client?id=${id}`;
+      const response = await axios.get(url);
+      setInitialData(response?.data)
+      reset(response.data); // Reset form with initial data
+      setClientId(response?.data?._id)
+      console.log(response?.data?._id);
+      
+      setViewFields(true)
+    }
+  };
+  useEffect(() => { 
     fetchClientData();
-  }, [id, activeAccordion1,activeAccordion2, activeAccordion3, activeAccordion4,activeAccordion5,activeAccordion6,activeAccordion7, activeAccordion8,activeAccordion9,activeAccordion10,activeAccordion11,activeAccordion12, reset, clientId]);
+  }, [id, reset, clientId]);
+  useEffect(() => {
+    fetchClientData();
+  },[activeAccordion1,activeAccordion2, activeAccordion3, activeAccordion4,activeAccordion5,activeAccordion6,activeAccordion7, activeAccordion8,activeAccordion9,activeAccordion10,activeAccordion11,activeAccordion12])
 
   return (
     <div className="container">
@@ -525,13 +586,13 @@ const ClientAddPage = () => {
           <div className="p-4">
             <AddEditClient
               fields={studentInfo}
-              onSubmit={handleBasicFormSubmit}
+              onSubmit={handleBasicFormIdCreationSubmit}
               initialData={initialData}
             />
           </div>
         )}
       </div>
-      {clientId && <div className="">
+      {viewFields && <div className="">
         {/* Accordion 2: PERSONAL Details */}
         <div className="border-b mb-4">
           <button
@@ -545,7 +606,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={personalDetails}
-                onSubmit={handleBasicFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>

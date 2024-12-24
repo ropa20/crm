@@ -1284,7 +1284,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 htmlFor="germanLanguageReceipt"
                                 className="text-sm font-semibold text-deepblue"
                               >
-                                German Language Receipt (pdf only)
+                                German Language Certificate (pdf only)
                               </label>
                               <input
                                 type="file"
