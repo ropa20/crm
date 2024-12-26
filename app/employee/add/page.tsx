@@ -197,6 +197,18 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Colleges",
+      name: "permissions.college",
+      type: "multiselect",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      required: true,
+    },
+    {
       label: "Counselling",
       name: "permissions.counselling",
       type: "multiselect",

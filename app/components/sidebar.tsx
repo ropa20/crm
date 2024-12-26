@@ -35,7 +35,7 @@ const Sidebar = () => {
     { icon: faStore, label: "Clients", link: "/client", permission: "client" },
     { icon: faDatabase, label: "Database Management", link: "/database", permission: "database" },
     { icon: faTable, label: "My Database", link: "/mydatabase", permission: "mydatabase" },
-    { icon: faBuilding, label: "Colleges", link: "/college", permission: "mydatabase" },
+    { icon: faBuilding, label: "Colleges", link: "/college", permission: "college" },
     { icon: faBook, label: "Counselling", link: "/counselling", permission: "counselling" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry" },
     { icon: faFile, label: "Document Format", link: "/format", permission: "format" },
