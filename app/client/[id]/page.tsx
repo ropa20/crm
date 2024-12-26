@@ -99,21 +99,23 @@ const ClientViewPage = () => {
     { label: "PG Percentage", value: "academicField.pgPercent", type: "text", placeholder: "Percentage" },
   ];
   const testasDetailsDocuments = [
-    { label: "TestAS", value: "docField.testas" },
-    { label: "TestAS Admit Card", value: "docField.testasAdmitCard" },
-    { label: "TestAS Certificate", value: "docField.testasCertificate" },
-    { label: "TestAS Registration", value: "docField.testasRegistration" },
+    { label: "TestAS", value: "docField.testas", type:"text" },
+    { label: "TestAS Admit Card", value: "docField.testasAdmitCard", type:"file" },
+    { label: "TestAS Certificate", value: "docField.testasCertificate", type:"file"},
+    { label: "TestAS Registration", value: "docField.testasRegistration", type:"text" },
 
   ];
   const apsDetailsDocuments = [
-    { label: "APS", value: "docField.aps", type: "aps" },
-    { label: "APS Auth", value: "docField.apsAuthLetter" },
-    { label: "APS Certificate", value: "docField.apsCertificate" },
-    { label: "APS Consent", value: "docField.apsConsentLetter" },
-    { label: "APS Receipt", value: "docField.apsReceipt" },
+    { label: "APS", value: "docField.aps", type: "text" },
+    { label: "APS Auth", value: "docField.apsAuthLetter", type:"file" },
+    { label: "APS Certificate", value: "docField.apsCertificate", type:"file" },
+    { label: "APS Consent", value: "docField.apsConsentLetter", type:"file" },
+    { label: "APS Receipt", value: "docField.apsReceipt", type:"file" },
   ];
   const ieltsDetailsDocuments = [
-    { label: "IELTS", value: "docField.ielts", type: "ielts" },
+    { label: "IELTS", value: "docField.ielts", type: "text" },
+    { label: "IELTS Certificate", value: "docField.ieltsCertificate", type:"file" },
+    { label: "IELTS Receipt", value: "docField.ieltsReceipt", type:"file" },
   ];
   const docFields = [
     {
@@ -349,6 +351,7 @@ const ClientViewPage = () => {
                   ? checkEditPermission("client")
                   : undefined
               }
+              multiple={section?.title}
             />
           </div>
         )}

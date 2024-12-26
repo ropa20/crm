@@ -12,13 +12,14 @@ import {
 interface Field {
   label: string;
   value: string; // Should match the field name in `item`, e.g., "basic.name"
-  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester";
+  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop" ;
 }
 
 interface ViewProps {
   item: Record<string, any>;
   fields: Field[];
   handleEdit?: (item: any) => void;
+  multiple?: string;
 }
 
 // Helper function to retrieve nested values
@@ -32,7 +33,7 @@ const getNestedObjectValue = (obj: any, path: string) => {
     );
 };
 
-const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
+const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
   const handleDownload = async (url: string, label: string) => {
     try {
       const response = await fetch(url);
@@ -73,10 +74,17 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
       </div>
 
       <div className="grid md:grid-cols-3 grid-cols-1 gap-2 md:mb-6">
-  {fields
-    .filter((field) => field.type !== "file")
-    .map((field, index) => {
-      const fieldValue = getNestedObjectValue(item, field.value);
+      {fields
+        .filter(
+          (field) =>
+            field.type !== "file" &&
+            field.type !== "lom" &&
+            field.type !== "sop" &&
+            field.type !== "lor" &&
+            field.type !== "invoice"
+        )
+        .map((field, index) => {
+          const fieldValue = getNestedObjectValue(item, field.value);
 
       return (
         <div className="flex flex-col md:my-2" key={index}>
@@ -86,15 +94,9 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
           {field.type === "boolean" ? (
             <p className="text-deepblue md:font-medium">
               {fieldValue ? (
-                <FontAwesomeIcon
-                  icon={faCheck}
-                  className="text-green-500"
-                />
+                <FontAwesomeIcon icon={faCheck} className="text-green-500" />
               ) : (
-                <FontAwesomeIcon
-                  icon={faTimes}
-                  className="text-red-500"
-                />
+                <FontAwesomeIcon icon={faTimes} className="text-red-500" />
               )}
             </p>
           ) : field.type === "array" ? (
@@ -116,7 +118,9 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                 .filter((key) => key.startsWith("semester"))
                 .map((semesterKey, semesterIndex) => (
                   <p key={semesterIndex} className="font-xs my-1">
-                    <span className="font-semibold">Semester {semesterIndex + 1}: </span>
+                    <span className="font-semibold">
+                      Semester {semesterIndex + 1}:
+                    </span>
                     {item[semesterKey] || "N/A"}
                   </p>
                 ))}
@@ -129,75 +133,337 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
         </div>
       );
     })}
-     </div>
-
-
-      <div className="grid md:grid-cols-3 grid-cols-1 gap-2 mt-6">
-        {fields
-          .filter((field) => field.type === "file")
-          .map((field, index) => {
-            const fileUrl = getNestedObjectValue(item, field.value);
-            return (
-              fileUrl?.length > 0 && (
-                <div className="flex flex-col my-2" key={index}>
-                  <label className="text-gray-400 md:font-medium font-sm my-2">
-                    {field.label}
-                  </label>
-                  {/* Check if file is a PDF */}
-                  {fileUrl.endsWith(".pdf") ? (
-                    <div className="flex flex-col items-center">
-                      {/* Dummy Image */}
-                      <img
-                        src="\dummy.png" // Replace with actual dummy image path
-                        alt="Dummy PDF Thumbnail"
-                        className="h-auto md:w-[100px] w-[100px] mb-2"
-                      />
-                      {/* View PDF and Download buttons */}
-                      <div className="flex space-x-4 mt-2">
-                        <button
-                          onClick={() => openPDF(fileUrl)}
-                          className="text-blue-500 hover:text-blue-700 flex items-center"
-                        >
-                          <FontAwesomeIcon icon={faEye} className="mr-2" />
-                          View PDF
-                        </button>
-                        <button
-                          onClick={() => handleDownload(fileUrl, field.label)}
-                          className="text-blue-500 hover:text-blue-700 flex items-center"
-                        >
-                          <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                          Download
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <><img
-                        src={fileUrl}
-                        alt={field.label}
-                        className="w-[200px] md:h-auto h-auto mb-2" /><div className="flex space-x-4 mt-2">
-                          <button
-                            onClick={() => openPDF(fileUrl)}
-                            className="text-blue-500 hover:text-blue-700 flex items-center"
-                          >
-                            <FontAwesomeIcon icon={faEye} className="mr-2" />
-                            View PDF
-                          </button>
-                          <button
-                            onClick={() => handleDownload(fileUrl, field.label)}
-                            className="text-blue-500 hover:text-blue-700 flex items-center"
-                          >
-                            <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                            Download
-                          </button>
-                        </div></>
-                  )}
+</div>
+<div className="grid md:grid-cols-3 grid-cols-1 gap-2 mt-6">
+  {/* General file fields */}
+  {fields
+    .filter((field) => field.type === "file") // Filter for file type fields
+    .map((field, index) => {
+      const fileUrl = getNestedObjectValue(item, field.value);
+      return (
+        fileUrl?.length > 0 && (
+          <div className="flex flex-col my-2" key={index}>
+            <label className="text-gray-400 md:font-medium font-sm my-2">
+              {field.label}
+            </label>
+            {fileUrl.endsWith(".pdf") ? (
+              <div className="flex flex-col items-center">
+                <img
+                  src="\dummy.png" // Replace with actual dummy image path
+                  alt="Dummy PDF Thumbnail"
+                  className="h-auto md:w-[100px] w-[100px] mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View PDF
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, field.label)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
                 </div>
-              )
-            );
-          })}
+              </div>
+            ) : (
+              <>
+                <img
+                  src={fileUrl}
+                  alt={field.label}
+                  className="w-[200px] md:h-auto h-auto mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View File
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, field.label)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )
+      );
+    })}
+
+  {/* Invoice Files */}
+  {multiple==="Invoices" && Object.keys(item?.docField)
+    .filter((key) => key.includes("invoiceFile")) // Filter by invoice type files
+    .map((fileKey, index) => {
+      const fileUrl = item?.docField?.[fileKey];
+      return (
+        fileUrl?.length > 0 && (
+          <div className="flex flex-col my-2" key={index}>
+            <label className="text-gray-400 md:font-medium font-sm my-2">
+              Invoice File {index + 1}
+            </label>
+            {fileUrl.endsWith(".pdf") ? (
+              <div className="flex flex-col items-center">
+                <img
+                  src="\dummy.png" // Replace with actual dummy image path
+                  alt="Dummy PDF Thumbnail"
+                  className="h-auto md:w-[100px] w-[100px] mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View PDF
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, `Invoice File ${index + 1}`)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <img
+                  src={fileUrl}
+                  alt={`Invoice File ${index + 1}`}
+                  className="w-[200px] md:h-auto h-auto mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View File
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, `Invoice File ${index + 1}`)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )
+      );
+    })}
+
+  {/* LOR Files */}
+  {multiple==="Admission Process Details" && Object.keys(item?.docField)
+    .filter((key) => key.includes("lorFile")) // Filter by lor type files
+    .map((fileKey, index) => {
+      const fileUrl = item?.docField?.[fileKey];
+      return (
+        fileUrl?.length > 0 && (
+          <div className="flex flex-col my-2" key={index}>
+            <label className="text-gray-400 md:font-medium font-sm my-2">
+              LOR File {index + 1}
+            </label>
+            {fileUrl.endsWith(".pdf") ? (
+              <div className="flex flex-col items-center">
+                <img
+                  src="\dummy.png" // Replace with actual dummy image path
+                  alt="Dummy PDF Thumbnail"
+                  className="h-auto md:w-[100px] w-[100px] mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View PDF
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, `LOR File ${index + 1}`)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <img
+                  src={fileUrl}
+                  alt={`LOR File ${index + 1}`}
+                  className="w-[200px] md:h-auto h-auto mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View File
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, `LOR File ${index + 1}`)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )
+      );
+    })}
+
+  {/* LOM Files */}
+  {multiple==="Admission Process Details" && Object.keys(item?.docField)
+    .filter((key) => key.includes("lomFile")) // Filter by lom type files
+    .map((fileKey, index) => {
+      const fileUrl = item?.docField?.[fileKey];
+      return (
+        fileUrl?.length > 0 && (
+          <div className="flex flex-col my-2" key={index}>
+            <label className="text-gray-400 md:font-medium font-sm my-2">
+              LOM File {index + 1}
+            </label>
+            {fileUrl.endsWith(".pdf") ? (
+              <div className="flex flex-col items-center">
+                <img
+                  src="\dummy.png" // Replace with actual dummy image path
+                  alt="Dummy PDF Thumbnail"
+                  className="h-auto md:w-[100px] w-[100px] mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View PDF
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, `LOM File ${index + 1}`)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <img
+                  src={fileUrl}
+                  alt={`LOM File ${index + 1}`}
+                  className="w-[200px] md:h-auto h-auto mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View File
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, `LOM File ${index + 1}`)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )
+      );
+    })}
+
+{multiple==="Admission Process Details" && Object.keys(item?.docField)
+    .filter((key) => key.includes("sopFile")) // Filter by lom type files
+    .map((fileKey, index) => {
+      const fileUrl = item?.docField?.[fileKey];
+      return (
+        fileUrl?.length > 0 && (
+          <div className="flex flex-col my-2" key={index}>
+            <label className="text-gray-400 md:font-medium font-sm my-2">
+              SOP File {index + 1}
+            </label>
+            {fileUrl.endsWith(".pdf") ? (
+              <div className="flex flex-col items-center">
+                <img
+                  src="\dummy.png" // Replace with actual dummy image path
+                  alt="Dummy PDF Thumbnail"
+                  className="h-auto md:w-[100px] w-[100px] mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View PDF
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, `SOP File ${index + 1}`)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <img
+                  src={fileUrl}
+                  alt={`SOP File ${index + 1}`}
+                  className="w-[200px] md:h-auto h-auto mb-2"
+                />
+                <div className="flex space-x-4 mt-2">
+                  <button
+                    onClick={() => openPDF(fileUrl)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="mr-2" />
+                    View File
+                  </button>
+                  <button
+                    onClick={() => handleDownload(fileUrl, `LOM File ${index + 1}`)}
+                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    Download
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )
+      );
+    })}
+</div>
+
+
       </div>
-    </div>
   );
 };
 
 export default View;
+
