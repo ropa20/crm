@@ -71,6 +71,16 @@ const ClientViewPage = () => {
       type: "text",
       },
       {
+        label: "Adhaar Card",
+        value: "academicField.adhaarFile",
+        type: "file",
+        },
+        {
+        label: "PAN Card",
+        value: "academicField.panFile",
+        type: "file",
+        },
+      {
       label: "Passport Number",
       value: "academicField.passport",
       type: "text",

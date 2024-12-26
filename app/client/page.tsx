@@ -140,7 +140,7 @@ const ClientPage = () => {
             {checkButtonVisibility(permissions, "client", "add") && (
               <div className="flex items-center">
               <div
-                className="bg-gradient-to-r from-blue-900 to-deepblue ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
+                className="bg-gradient-to-r from-blue-900 to-deepblue ml-2 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
               >
                 <select
                   className="mx-2 bg-white text-black px-2 py-1 rounded-md text-sm md:text-base"

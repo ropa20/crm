@@ -123,6 +123,16 @@ const ClientAddPage = () => {
       type: "text",
       },
       {
+        label: "Adhaar Card",
+        name: "academicField.adhaarFile",
+        type: "file",
+        },
+        {
+        label: "PAN Card",
+        name: "academicField.panFile",
+        type: "file",
+       },
+      {
       label: "Passport Number",
       name: "academicField.passport",
       type: "text",
