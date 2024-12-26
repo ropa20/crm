@@ -157,6 +157,11 @@ const ClientViewPage = () => {
       label: "German Language",
       value: "docField.germanLanguage",
     },
+    {
+      label: "German Language Certificate",
+      value: "docField.germanLanguageReceipt",
+      type: "file"
+    },
     { 
       label: "Application for University/College",
       value: "docField.applicationForUniversity",
