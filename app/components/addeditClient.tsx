@@ -575,11 +575,10 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       const fieldParts = name.split(".");
                       return fieldParts.reduce((acc, part) => acc?.[part], formValues); // Access the existing file value based on the name
                     };
-                  
                     return (
                       <div className="flex flex-col gap-4">
                         {sopFiles.map((_, index) => {
-                          const sopFileName = `docField.lomFile${index}`;
+                          const sopFileName = `docField.sopFile${index}`;
                           const existingSop = getSopValue(sopFileName);
                   
                           return (

@@ -1,5 +1,4 @@
 "use client";
-import View from "@/app/components/view";
 import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -8,6 +7,7 @@ import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
+import ViewClient from "@/app/components/viewClient";
 
 const ClientViewPage = () => {
   const params = useParams();
@@ -95,7 +95,7 @@ const ClientViewPage = () => {
     { label: "12th Transfer Certificate", value: "academicField.twelfthTransferCertificate", type: "file" },
   ];
   const ugPgDetailsDocuments = [
-    { label: "UG Percentage", value: "academicField.ugPercent", type: "text", placeholder: "Percentage" },
+    { label: "UG Percentage", value: "academicField.ugPercent", type: "text" },
     { label: "PG Percentage", value: "academicField.pgPercent", type: "text", placeholder: "Percentage" },
   ];
   const testasDetailsDocuments = [
@@ -342,7 +342,7 @@ const ClientViewPage = () => {
         </button>
         {activeIndex === index && (
           <div className="accordion-content p-4 bg-deepblue rounded-lg">
-            <View
+            <ViewClient
               item={selectedItem}
               //@ts-ignore
               fields={section.fields}
