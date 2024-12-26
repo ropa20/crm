@@ -384,11 +384,7 @@ const ClientViewPage = () => {
               item={selectedItem}
               //@ts-ignore
               fields={section.fields}
-              handleEdit={
-                section.title === "Student Info"
-                  ? checkEditPermission("client")
-                  : undefined
-              }
+              handleEdit={checkEditPermission("client")}
               multiple={section?.title}
             />
           </div>
