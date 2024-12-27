@@ -129,7 +129,7 @@ export async function PUT(request: Request) {
       );
     }
 
-    const { name, email, phoneNumber, action } = await request.json();
+    const { name, email, phoneNumber, action, calledAt, remark, course } = await request.json();
 
     // Create updates object
     const updates: Partial<{
@@ -137,11 +137,17 @@ export async function PUT(request: Request) {
       email: string;
       phoneNumber: string;
       action: string;
+      calledAt: string;
+      remark: string;
+      course: string;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
     if (phoneNumber) updates.phoneNumber = phoneNumber;
     if (action) updates.action = action;
+    if (calledAt) updates.calledAt = calledAt;
+    if (remark) updates.remark = remark;
+    if (course) updates.course = course;
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(

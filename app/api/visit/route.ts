@@ -98,6 +98,9 @@ export async function PUT(request: Request) {
     time,
     address,
     action,
+    calledAt,
+    remark,
+    course,
   }: Partial<{
     name: string;
     email: string;
@@ -106,14 +109,10 @@ export async function PUT(request: Request) {
     time: string;
     address: string;
     action: string;
+    calledAt: string;
+    remark: string;
+    course: string;
   }> = await request.json();
-
-  if (!name && !email && !phoneNumber && !date && !time && !address) {
-    return NextResponse.json(
-      { error: "No valid fields to update" },
-      { status: 400 }
-    );
-  }
 
   try {
     const visitsCollection = await getVisitsCollection();
@@ -125,6 +124,9 @@ export async function PUT(request: Request) {
       time: string;
       address: string;
       action: string;
+      calledAt: string;
+      remark: string;
+      course: string;
     }> = {};
 
     if (name) updates.name = name;
@@ -134,6 +136,9 @@ export async function PUT(request: Request) {
     if (time) updates.time = time;
     if (action) updates.action = action;
     if (address) updates.address = address;
+    if (calledAt) updates.calledAt = calledAt;
+    if (remark) updates.remark = remark;
+    if (course) updates.course = course;
     const result = await visitsCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updates }

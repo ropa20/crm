@@ -28,12 +28,14 @@ const ContactViewPage = () => {
     {
       label: "Action taken",
       value: "action",
-      options: [
-        { value: "CONTACTED", label: "Contacted" },
-        { value: "PENDING", label: "Pending" },
-        { value: "SPAM", label: "Spam" },
-      ],
     },
+    {
+      label: "Called at",
+      value: "calledAt",
+      type: "dateTime",
+    },
+    { label: "Looking for", value: "course", type: "text" },
+    { label: "Remark", value: "remark", type: "text" },
   ];
 
   const fetchContact = async (id: any) => {
@@ -68,6 +70,7 @@ const ContactViewPage = () => {
         Back
       </button>
       {selectedItem ? (
+        //@ts-ignore
         <View item={selectedItem} fields={contactFields} />
       ) : (
         <p>No contact found</p>
