@@ -49,10 +49,12 @@ export async function POST(request: Request) {
   }
 }
 
-// GET API - Fetch Visit by ID or Get All Visits
+// GET API - Fetch Visit by ID or Get All Visits with Pagination
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
+  const page = parseInt(url.searchParams.get("page") || "1", 10); // Default page is 1
+  const limit = 10; // Number of documents per page
 
   try {
     const visitsCollection = await getVisitsCollection();
@@ -65,9 +67,33 @@ export async function GET(request: Request) {
       }
       return NextResponse.json(visit, { status: 200 });
     } else {
-      // Fetch all visits if no ID is provided
-      const visits = await visitsCollection.find().toArray();
-      return NextResponse.json(visits, { status: 200 });
+      // Fetch all visits with pagination
+      const totalDocuments = await visitsCollection.countDocuments(); // Count total visits
+      const totalPages = Math.ceil(totalDocuments / limit); // Calculate total pages
+      const skip = (page - 1) * limit; // Calculate documents to skip
+
+      if (page > totalPages && totalPages > 0) {
+        return NextResponse.json(
+          { error: "Page number exceeds total pages", totalPages },
+          { status: 400 }
+        );
+      }
+
+      const visits = await visitsCollection
+        .find()
+        .sort({ _id: -1 }) // Sort by _id in descending order
+        .skip(skip)
+        .limit(limit)
+        .toArray();
+
+      return NextResponse.json(
+        {
+          contacts: visits,
+          totalPages,
+          currentPage: page,
+        },
+        { status: 200 }
+      );
     }
   } catch (error) {
     console.error("Error fetching visit:", error);

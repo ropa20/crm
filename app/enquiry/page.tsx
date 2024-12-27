@@ -59,43 +59,45 @@ const EnquiryPage = () => {
   const fetchEnquiries = async (tab: any, page: any) => {
     setLoading(true);
     setError(null);
+  
     try {
-      if(tab.url === "contact")
-      {
-        const response = await axios.get(`/api/${tab.url}?flag=${tab.value}&page=${page}`);
-        let data = response.data?.contacts;
-        if (tab.url === "contact") {
-          data = data.filter((enquiry: any) => enquiry.flag === tab.value);
-        }
-        setEnquiries(data);
-        setTotalPages(response?.data?.totalPages)
-        setFilteredEnquiries(data);
+      // Build the API URL based on the tab
+      let url = `/api/${tab.url}?page=${page}`;
+      if (tab.url === "contact") {
+        url += `&flag=${tab.value}`;
       }
-      else
-      {
-        const response = await axios.get(`/api/${tab.url}`);
-        let data = response.data;
-        setEnquiries(data);
-        setTotalPages(response?.data?.totalPages)
-        setFilteredEnquiries(data);
+  
+      // Fetch data from the API
+      const response = await axios.get(url);
+      let data = response.data?.contacts || [];
+      const totalPages = response?.data?.totalPages || 0;
+  
+      // Filter data for "contact" tab
+      if (tab.url === "contact") {
+        data = data.filter((enquiry: any) => enquiry.flag === tab.value);
       }
+  
+      // Update state variables
+      setEnquiries(data);
+      setTotalPages(totalPages);
+      setFilteredEnquiries(data);
     } catch (err) {
+      console.error("Error fetching enquiries:", err);
       setError("Failed to load enquiries.");
     } finally {
       setLoading(false);
     }
-  };
-
+  }; 
   useEffect(() => {
     fetchEnquiries(activeTab, 1);
   }, [activeTab]);
-
   useEffect(() => {
-    if (filterDate) {
+    if (filterDate) {      
       const filtered = enquiries?.filter((enquiry) => {
         const enquiryDate = new Date(enquiry?.createdAt)
           .toISOString()
           .split("T")[0];
+          console.log(enquiryDate, enquiry?.createdAt);
         return enquiryDate === filterDate;
       });
       setFilteredEnquiries(filtered);
@@ -103,11 +105,9 @@ const EnquiryPage = () => {
       setFilteredEnquiries(enquiries);
     }
   }, [filterDate, enquiries]);
-
   const handleView = (item: any) => {
     router.push(`/${activeTab.url}/${item._id}`);
   };
-
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -261,7 +261,7 @@ const EnquiryPage = () => {
   );
 
   if (loading) {
-    return <div>Loading enquiries...</div>;
+    return <div className="container">Loading enquiries...</div>;
   }
 
   if (error) {
@@ -274,14 +274,14 @@ const EnquiryPage = () => {
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="md:text-3xl text-lg text-deepblue">Enquiries</div>
         </div>
-        <div className="flex justify-start mt-5 md:px-4 px-2">
+        {/* <div className="flex justify-start mt-5 md:px-4 px-2">
           <input
             type="date"
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
             className="md:px-4 md:py-2 p-2 border rounded-md"
           />
-        </div>
+        </div> */}
         <div className="flex overflow-x-auto space-x-4 mt-5 px-2 md:px-4 gap-3 md:gap-5 scrollbar-hide">
           {options.map((tab) => (
             <div
@@ -304,7 +304,6 @@ const EnquiryPage = () => {
             </div>
           ))}
         </div>
-
         <div className="my-10 px-2">
           <Table
             data={filteredEnquiries}
@@ -316,7 +315,7 @@ const EnquiryPage = () => {
             onCourseChangeClick={openCourseModal}
           />
         </div>
-        <div className="flex items-center justify-center py-4">
+        {totalPages > 1 &&<div className="flex items-center justify-center py-4">
         <button
           onClick={handlePreviousPage}
           className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
@@ -343,7 +342,7 @@ const EnquiryPage = () => {
         >
           Next
         </button>
-      </div>
+        </div>}
         <DeleteModal
           show={showModal}
           onClose={() => setShowModal(false)}

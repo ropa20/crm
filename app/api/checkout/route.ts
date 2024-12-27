@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb"; // Adjust the path if necessary
 import { ObjectId } from "mongodb";
 
+// GET API - Fetch Payment by ID or All Payments with Pagination, returning 'contacts' in the response
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -11,8 +12,11 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
+    const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1 if not provided
+    const limit = 10; // Number of documents per page
 
     if (id) {
+      // Validate the ID format
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -20,7 +24,7 @@ export async function GET(request: Request) {
         );
       }
 
-      // Fetch a single blog by ID
+      // Fetch a single payment by ID
       const payment = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!payment) {
@@ -30,17 +34,46 @@ export async function GET(request: Request) {
         );
       }
 
-      return NextResponse.json(payment);
+      return NextResponse.json(payment, { status: 200 });
     } else {
-      // Fetch all blogs if no ID is provided
-      const items = await collection.find({}).toArray();
-      return NextResponse.json(items);
+      // Fetch all payments with pagination
+      const totalDocuments = await collection.countDocuments(); // Count total documents
+      const totalPages = Math.ceil(totalDocuments / limit); // Calculate total pages
+      const skip = (page - 1) * limit; // Calculate documents to skip for the current page
+
+      if (page > totalPages && totalPages > 0) {
+        return NextResponse.json(
+          { error: "Page number exceeds total pages", totalPages },
+          { status: 400 }
+        );
+      }
+
+      const payments = await collection
+        .find()
+        .sort({ _id: -1 }) // Sort by _id in descending order
+        .skip(skip)
+        .limit(limit)
+        .toArray();
+
+      return NextResponse.json(
+        {
+          contacts: payments, // Change 'payments' to 'contacts' in the response
+          totalPages,
+          currentPage: page,
+        },
+        { status: 200 }
+      );
     }
   } catch (e) {
-    console.error(e);
-    return NextResponse.error();
+    console.error("Error fetching payments:", e);
+    return NextResponse.json(
+      { error: "Failed to fetch payments" },
+      { status: 500 }
+    );
   }
 }
+
+
 export async function POST(request: Request) {
   try {
     const client = await clientPromise;

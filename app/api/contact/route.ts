@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     );
   }
 }
-// Handle READ requests to fetch all contacts or a specific contact by ID or flag
+// Handle READ requests to fetch all contacts or a specific contact by ID, flag, or createdAt
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -54,10 +54,14 @@ export async function GET(request: Request) {
     const id = url.searchParams.get("id");
     const flag = url.searchParams.get("flag");
     const page = parseInt(url.searchParams.get("page") || "1", 10); // Default page is 1
+    const date = url.searchParams.get("date"); // Specific date for createdAt filter
     const limit = 10; // Number of documents per page
 
+    // Construct the base query object
+    const query: any = {};
+
+    // Add filters based on query parameters
     if (id) {
-      // Query by ID if `id` is provided
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -66,7 +70,6 @@ export async function GET(request: Request) {
       }
 
       const contact = await collection.findOne({ _id: new ObjectId(id) });
-
       if (!contact) {
         return NextResponse.json(
           { error: "No document found with that ID" },
@@ -78,41 +81,28 @@ export async function GET(request: Request) {
     }
 
     if (flag) {
-      // Query by `flag` and handle pagination
-      const query = { flag };
+      query.flag = flag;
+    }
 
-      const totalDocuments = await collection.countDocuments(query);
-      const totalPages = Math.ceil(totalDocuments / limit);
-
-      const skip = (page - 1) * limit;
-
-      if (page > totalPages && totalPages > 0) {
+    if (date) {
+      const parsedDate = new Date(date);
+      if (isNaN(parsedDate.getTime())) {
         return NextResponse.json(
-          { error: "Page number exceeds total pages", totalPages },
+          { error: "Invalid date format" },
           { status: 400 }
         );
       }
 
-      const contacts = await collection
-        .find(query)
-        .sort({ _id: -1 }) // Sort by _id in descending order
-        .skip(skip)
-        .limit(limit)
-        .toArray();
-
-      const reversedContacts = contacts.reverse(); // Reverse for chronological order
-
-      return NextResponse.json({
-        contacts: reversedContacts,
-        totalPages,
-        currentPage: page,
-      });
+      // Match the date (ignoring time)
+      query.createdAt = {
+        $gte: new Date(parsedDate.setUTCHours(0, 0, 0, 0)), // Start of the day
+        $lt: new Date(parsedDate.setUTCHours(23, 59, 59, 999)), // End of the day
+      };
     }
 
-    // Default to paginated results if no specific query is present
-    const totalDocuments = await collection.countDocuments();
+    // Handle pagination
+    const totalDocuments = await collection.countDocuments(query);
     const totalPages = Math.ceil(totalDocuments / limit);
-
     const skip = (page - 1) * limit;
 
     if (page > totalPages && totalPages > 0) {
@@ -123,7 +113,7 @@ export async function GET(request: Request) {
     }
 
     const contacts = await collection
-      .find({})
+      .find(query)
       .sort({ _id: -1 }) // Sort by _id in descending order
       .skip(skip)
       .limit(limit)
@@ -144,6 +134,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 // Handle PUT requests to UPDATE an existing contact
 export async function PUT(request: Request) {
