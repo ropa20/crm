@@ -18,7 +18,6 @@ import DbStatusModal from "../components/dbStatusModal";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  { header: "Email", accessor: "email", type: "text" },
   { header: "Enquired At", accessor: "createdAt", type: "dateTime" },
   {
     header: "Called at",
@@ -208,7 +207,13 @@ const EnquiryPage = () => {
   };
   const renderActions = (item: any) => (
     <>
-       {checkButtonVisibility(permissions, "enquiry", "delete") && (
+      <button className="h-5 w-5" onClick={() => openCallModal(item)}>
+        <FontAwesomeIcon icon={faPhone} />
+      </button>
+      <button className="h-5 w-5" onClick={() => handleView(item)}>
+        <FontAwesomeIcon icon={faEye} />
+      </button>
+      {checkButtonVisibility(permissions, "enquiry", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"
           onClick={(e) => {
@@ -219,9 +224,6 @@ const EnquiryPage = () => {
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
-      <button className="h-5 w-5" onClick={() => openCallModal(item)}>
-        <FontAwesomeIcon icon={faPhone} />
-      </button>
     </>
   );
 
