@@ -56,7 +56,7 @@ const ClientAddPage = () => {
         { value: "FEMALE", label: "Female" }
       ]
     },
-    { label: "Stream Applying for (UG/PG/PHD)", name: "studentReg.stream", type: "select", required: true, options: [
+    { label: "Degree Applying for (UG/PG/PHD)", name: "studentReg.stream", type: "select", required: true, options: [
       { value: "UG", label: "UG" },
       { value: "PG", label: "PG" },
       { value: "PHD", label: "PHD" },
@@ -64,9 +64,9 @@ const ClientAddPage = () => {
     { label: "Country Applying For", name: "studentReg.countryApplyingFor", type: "country", required: true,  options:[
       { value: "INDIA", label: "INDIA" },
     ],},
-    { label: "College Applying For", name: "studentReg.collegeApplyingFor", type: "text", required: true },
     { label: "State Applying For", name: "studentReg.stateApplyingFor", type: "state", options: stateData, required: true },
     { label: "City Applying For", name: "studentReg.cityApplyingFor", type: "city", options: cityData, required: true },
+    { label: "College Applying For", name: "studentReg.collegeApplyingFor", type: "text", required: true },  
     { label: "Course Applying For", name: "studentReg.courseApplyingFor", type: "course", required: true,
       options:[
         { label: "B.TECH", value: "B_TECH" },
@@ -115,6 +115,29 @@ const ClientAddPage = () => {
         { label: "ANIMATION", value: "ANIMATION" }
     ]    
      },
+     { label: "Stream Applying For", name: "studentReg.streamApplyingFor", type: "text", required: true },
+     {
+        label: "Session",
+        name: "studentReg.session",
+        type: "session",
+        options:[
+            { value: "2023-2024", label: "2023-2024" },
+            { value: "2024-2025", label: "2024-2025" },
+            { value: "2025-2026", label: "2025-2026" },
+            { value: "2026-2027", label: "2026-2027" },
+            { value: "2027-2028", label: "2027-2028" },
+            { value: "2028-2029", label: "2028-2029" },
+            { value: "2029-2030", label: "2029-2030" },
+            { value: "2030-2031", label: "2030-2031" }
+        ],
+        required: true,
+      },
+      {
+        label: "Entrance Exam",
+        name: "studentReg.entrance",
+        type: "text",
+        required: true
+        },
     {
       label: "Relationship Manager",
       name: "studentReg.rm",
@@ -122,24 +145,7 @@ const ClientAddPage = () => {
       options: employeeData,
       required: true,
     },
-    {
-        label: "Session",
-        name: "studentReg.session",
-        type: "session",
-        options: [
-            { value: "2021-2022", label: "2021-2022" },
-            { value: "2022-2023", label: "2022-2023" },
-            { value: "2023-2024", label: "2023-2024" },
-            { value: "2024-2025", label: "2024-2025" },
-        ],
-        required: true,
-      },
-    {
-        label: "Entrance Exam",
-        name: "studentReg.entrance",
-        type: "text",
-        required: true
-        },
+   
         {
             label: "Entrance Exam pdf",
             name: "studentReg.entranceFile",

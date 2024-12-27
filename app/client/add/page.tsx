@@ -59,7 +59,7 @@ const ClientAddPage = () => {
         { value: "FEMALE", label: "Female" }
       ]
     },
-    { label: "Stream Applying for (UG/PG/PHD)", name: "studentReg.stream", type: "select", required: true, options: [
+    { label: "Degree Applying for (UG/PG/PHD)", name: "studentReg.stream", type: "select", required: true, options: [
       { value: "UG", label: "UG" },
       { value: "PG", label: "PG" },
       { value: "PHD", label: "PHD" },
