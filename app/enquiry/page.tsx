@@ -4,19 +4,30 @@ import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan, faStore } from "@fortawesome/free-solid-svg-icons";
+import { faEye, faTrashCan, faStore, faPhone } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import StatusModal from "../components/statusModal";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
+import CallModal from "../components/callModal";
+import RemarkModal from "../components/remarkModal";
+import CourseModal from "../components/courseModal";
+import DbStatusModal from "../components/dbStatusModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Email", accessor: "email", type: "text" },
-  { header: "Created At", accessor: "createdAt", type: "dateTime" },
+  { header: "Enquired At", accessor: "createdAt", type: "dateTime" },
+  {
+    header: "Called at",
+    accessor: "calledAt",
+    type: "dateTime",
+  },
   { header: "Status", accessor: "action", type: "status" },
+  { header: "Looking for", accessor: "course", type: "course" },
+  { header: "Remark", accessor: "remark", type: "remark" },
 ];
 const options = [
   { value: "FREE COUNSELLING", label: "FREE COUNSELLING", url: "contact" },
@@ -36,6 +47,9 @@ const EnquiryPage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
+  const [showCallModal, setShowCallModal] = useState<boolean>(false);
+  const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
 
   const [filterDate, setFilterDate] = useState<string>("");
   const [activeTab, setActiveTab] = useState<any>(options[0]);
@@ -96,10 +110,7 @@ const EnquiryPage = () => {
       }
     }
   };
-
   const handleStatus = async (status: string) => {
-    console.log("status", status);
-
     if (selectedItem) {
       const payload = { ...selectedItem, action: status }; // Set status from the argument
       try {
@@ -116,19 +127,85 @@ const EnquiryPage = () => {
       }
     }
   };
-
+  const handleCourse = async (course: string) => {
+    if (selectedItem) {
+      const payload = { ...selectedItem, course: course };
+      try {
+        const response = await axios.put(
+          `/api/${activeTab.url}?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchEnquiries(activeTab); 
+          setShowCourseModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleCalling = async () => {
+    if (selectedItem) {
+      const now = new Date();
+      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const payload = {
+        ...selectedItem, // Include other fields if needed
+        calledAt: istDate, // Add the full date and time
+      };
+      try {
+        const response = await axios.put(
+          `/api/${activeTab.url}?id=${selectedItem._id}`,
+          payload
+        );
+        const phoneNumber = selectedItem.phoneNumber;
+        console.log("Dialing:", phoneNumber);
+        window.open(`tel:${phoneNumber}`);
+        if (response.status === 200) {
+          fetchEnquiries(activeTab); 
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleRemark = async (remark: string) => {
+    if (selectedItem) {
+      const payload = { ...selectedItem, remark: remark };
+      try {
+        const response = await axios.put(
+          `/api/${activeTab.url}?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchEnquiries(activeTab); 
+          setShowRemarkModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
   };
-
+  const openRemarkModal = (item: any) => {
+    setSelectedItem(item);
+    setShowRemarkModal(true);
+  };
   const openStatusModal = (item: any) => {
-    console.log(item);
-
     setSelectedItem(item);
     setShowStatusModal(true);
   };
-
+  const openCallModal = (item: any) => {
+    setSelectedItem(item);
+    setShowCallModal(true);
+  };
+  const openCourseModal = (item: any) => {
+    setSelectedItem(item);
+    setShowCourseModal(true);
+  };
   const renderActions = (item: any) => (
     <>
        {checkButtonVisibility(permissions, "enquiry", "delete") && (
@@ -142,6 +219,9 @@ const EnquiryPage = () => {
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
+      <button className="h-5 w-5" onClick={() => openCallModal(item)}>
+        <FontAwesomeIcon icon={faPhone} />
+      </button>
     </>
   );
 
@@ -197,7 +277,8 @@ const EnquiryPage = () => {
             columns={columns}
             actions={renderActions}
             onStatusChangeClick={openStatusModal}
-             handleView={handleView}
+            onRemarkChangeClick={openRemarkModal}
+            onCourseChangeClick={openCourseModal}
           />
         </div>
         <DeleteModal
@@ -205,12 +286,29 @@ const EnquiryPage = () => {
           onClose={() => setShowModal(false)}
           onDelete={handleDelete}
         />
-        <StatusModal
-          show={showStatusModal}
-          onClose={() => setShowStatusModal(false)}
-          //@ts-ignore
-          onStatusChange={handleStatus}
+        <CallModal
+        show={showCallModal}
+        onClose={() => setShowCallModal(false)}
+        onCall={handleCalling}
+        contact={selectedItem}
         />
+        <RemarkModal
+        show={showRemarkModal}
+        onClose={() => setShowRemarkModal(false)}
+        onSave={handleRemark}
+        />
+        <CourseModal
+        show={showCourseModal}
+        onClose={() => setShowCourseModal(false)}
+        //@ts-ignore
+        onCourseChange={handleCourse}
+        />
+        <DbStatusModal
+        show={showStatusModal}
+        onClose={() => setShowStatusModal(false)}
+        //@ts-ignore
+        onStatusChange={handleStatus}
+      />
       </div>
     </RouteGuard>
   );
