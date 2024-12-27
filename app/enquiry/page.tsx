@@ -53,17 +53,32 @@ const EnquiryPage = () => {
   const [filterDate, setFilterDate] = useState<string>("");
   const [activeTab, setActiveTab] = useState<any>(options[0]);
 
-  const fetchEnquiries = async (tab: any) => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const fetchEnquiries = async (tab: any, page: any) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/${tab.url}`);
-      let data = response.data;
-      if (tab.url === "contact") {
-        data = data.filter((enquiry: any) => enquiry.flag === tab.value);
+      if(tab.url === "contact")
+      {
+        const response = await axios.get(`/api/${tab.url}?flag=${tab.value}&page=${page}`);
+        let data = response.data?.contacts;
+        if (tab.url === "contact") {
+          data = data.filter((enquiry: any) => enquiry.flag === tab.value);
+        }
+        setEnquiries(data);
+        setTotalPages(response?.data?.totalPages)
+        setFilteredEnquiries(data);
       }
-      setEnquiries(data);
-      setFilteredEnquiries(data);
+      else
+      {
+        const response = await axios.get(`/api/${tab.url}`);
+        let data = response.data;
+        setEnquiries(data);
+        setTotalPages(response?.data?.totalPages)
+        setFilteredEnquiries(data);
+      }
     } catch (err) {
       setError("Failed to load enquiries.");
     } finally {
@@ -72,13 +87,13 @@ const EnquiryPage = () => {
   };
 
   useEffect(() => {
-    fetchEnquiries(activeTab);
+    fetchEnquiries(activeTab, 1);
   }, [activeTab]);
 
   useEffect(() => {
     if (filterDate) {
-      const filtered = enquiries.filter((enquiry) => {
-        const enquiryDate = new Date(enquiry.createdAt)
+      const filtered = enquiries?.filter((enquiry) => {
+        const enquiryDate = new Date(enquiry?.createdAt)
           .toISOString()
           .split("T")[0];
         return enquiryDate === filterDate;
@@ -105,7 +120,7 @@ const EnquiryPage = () => {
         console.error("Error deleting enquiry:", error);
         setError("Failed to delete enquiry.");
       } finally {
-        await fetchEnquiries(activeTab);
+        await fetchEnquiries(activeTab, currentPage);
       }
     }
   };
@@ -118,7 +133,7 @@ const EnquiryPage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab); // Refresh the list after successful update
+          fetchEnquiries(activeTab, currentPage); // Refresh the list after successful update
           setShowStatusModal(false); // Close the modal
         }
       } catch (error) {
@@ -135,7 +150,7 @@ const EnquiryPage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab); 
+          fetchEnquiries(activeTab, currentPage); 
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -160,7 +175,7 @@ const EnquiryPage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchEnquiries(activeTab); 
+          fetchEnquiries(activeTab, currentPage); 
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -177,12 +192,30 @@ const EnquiryPage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab); 
+          fetchEnquiries(activeTab, currentPage); 
           setShowRemarkModal(false);
         }
       } catch (error) {
         console.error("Error updating status:", error);
       }
+    }
+  };
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      fetchEnquiries(activeTab, page); 
+    }
+  }; 
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      fetchEnquiries(activeTab,currentPage - 1);
+    }
+  }; 
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      fetchEnquiries(activeTab,currentPage + 1);
     }
   };
   const openDeleteModal = (item: any) => {
@@ -283,6 +316,34 @@ const EnquiryPage = () => {
             onCourseChangeClick={openCourseModal}
           />
         </div>
+        <div className="flex items-center justify-center py-4">
+        <button
+          onClick={handlePreviousPage}
+          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+          disabled={currentPage === 1} // Disable when on the first page
+        >
+          Previous
+        </button>
+        {/* Page number buttons */}
+        <div className="flex space-x-2 mx-4 overflow-x-auto">
+          {Array.from({ length: totalPages }, (_, index) => (
+            <button
+              key={index}
+              onClick={() => handlePageChange(index + 1)}
+              className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
+            >
+              {index + 1}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={handleNextPage}
+          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+          disabled={currentPage === totalPages} // Disable when on the last page
+        >
+          Next
+        </button>
+      </div>
         <DeleteModal
           show={showModal}
           onClose={() => setShowModal(false)}

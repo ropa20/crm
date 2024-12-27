@@ -42,19 +42,22 @@ export async function POST(request: Request) {
     );
   }
 }
-// Handle READ requests to fetch all contacts or a specific contact by ID
+// Handle READ requests to fetch all contacts or a specific contact by ID or flag
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("contacts");
 
-    // Extract the contact ID from the request URL if provided
+    // Extract parameters from the request URL
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
+    const flag = url.searchParams.get("flag");
+    const page = parseInt(url.searchParams.get("page") || "1", 10); // Default page is 1
+    const limit = 10; // Number of documents per page
 
     if (id) {
-      // Validate if the id is a valid ObjectId before querying the database
+      // Query by ID if `id` is provided
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -62,7 +65,6 @@ export async function GET(request: Request) {
         );
       }
 
-      // Fetch a single contact by ID
       const contact = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!contact) {
@@ -73,11 +75,67 @@ export async function GET(request: Request) {
       }
 
       return NextResponse.json(contact);
-    } else {
-      // Fetch all contacts if no ID is provided
-      const contacts = await collection.find({}).toArray();
-      return NextResponse.json(contacts);
     }
+
+    if (flag) {
+      // Query by `flag` and handle pagination
+      const query = { flag };
+
+      const totalDocuments = await collection.countDocuments(query);
+      const totalPages = Math.ceil(totalDocuments / limit);
+
+      const skip = (page - 1) * limit;
+
+      if (page > totalPages && totalPages > 0) {
+        return NextResponse.json(
+          { error: "Page number exceeds total pages", totalPages },
+          { status: 400 }
+        );
+      }
+
+      const contacts = await collection
+        .find(query)
+        .sort({ _id: -1 }) // Sort by _id in descending order
+        .skip(skip)
+        .limit(limit)
+        .toArray();
+
+      const reversedContacts = contacts.reverse(); // Reverse for chronological order
+
+      return NextResponse.json({
+        contacts: reversedContacts,
+        totalPages,
+        currentPage: page,
+      });
+    }
+
+    // Default to paginated results if no specific query is present
+    const totalDocuments = await collection.countDocuments();
+    const totalPages = Math.ceil(totalDocuments / limit);
+
+    const skip = (page - 1) * limit;
+
+    if (page > totalPages && totalPages > 0) {
+      return NextResponse.json(
+        { error: "Page number exceeds total pages", totalPages },
+        { status: 400 }
+      );
+    }
+
+    const contacts = await collection
+      .find({})
+      .sort({ _id: -1 }) // Sort by _id in descending order
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+
+    const reversedContacts = contacts.reverse(); // Reverse for chronological order
+
+    return NextResponse.json({
+      contacts: reversedContacts,
+      totalPages,
+      currentPage: page,
+    });
   } catch (e) {
     console.error(e);
     return NextResponse.json(
