@@ -65,6 +65,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [customState, setCustomState] = useState("");
   const [customCity, setCustomCity] = useState("");
   const [customCourse, setCustomCourse] = useState("");
+  const [customSession, setCustomSession] = useState("");
+
 
 
   useEffect(() => {
@@ -1672,8 +1674,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <ErrorMessage name={fieldName} component="div" className="text-red-500 text-xs mt-1" />
                       </div>
                     );
-                  }
-                              
+                  }                          
                   if (field.type === "session") {
                     return (
                       <div key={fieldName} className="flex flex-col">
@@ -1740,7 +1741,74 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <ErrorMessage name={fieldName} component="div" className="text-red-500 text-xs mt-1" />
                       </div>
                     );
-                  }                                                                               
+                  }
+                  if (field.type === "course") {
+                    return (
+                      <div key={fieldName} className="flex flex-col">
+                        {/* Label */}
+                        <label htmlFor={fieldName} className="text-sm font-semibold text-deepblue">
+                          {field.label}
+                        </label>
+                  
+                        {/* Dynamic Field Rendering for Session */}
+                        {course === "OTHERS" ? (
+                          // Input field for custom session when "OTHERS" is selected
+                          <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
+                            <input
+                              type="text"
+                              value={customCourse || ""}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setCustomCourse(value);
+                                setFieldValue(fieldName, value);
+                              }}
+                              placeholder="Enter custom course"
+                              className="w-full focus:outline-none"
+                            />
+                            {/* Reset Button */}
+                            <p
+                              className="cursor-pointer text-gray-500 ml-2"
+                              onClick={() => {
+                                setCustomCourse("");
+                                setCourse("");
+                                setFieldValue(fieldName, ""); // Reset to dropdown
+                              }}
+                            >
+                              X
+                            </p>
+                          </div>
+                        ) : (
+                          // Dropdown for Sessions
+                          <Field
+                            as="select"
+                            name={fieldName}
+                            className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
+                            value={course || ""}
+                            onChange={(event: any) => {
+                              const selectedCourse = event.target.value;
+                              setCourse(selectedCourse);
+                              if (selectedCourse !== "OTHERS") {
+                                setCustomSession("");
+                              }
+                              setFieldValue(fieldName, selectedCourse);
+                            }}
+                            required={field.required}
+                          >
+                            <option value="">Select Course</option>
+                            {field?.options?.map((courseOption) => (
+                              <option key={courseOption?.value} value={courseOption?.value}>
+                                {courseOption?.label}
+                              </option>
+                            ))}
+                            <option value="OTHERS">OTHERS</option>
+                          </Field>
+                        )}
+                  
+                        {/* Error Message */}
+                        <ErrorMessage name={fieldName} component="div" className="text-red-500 text-xs mt-1" />
+                      </div>
+                    );
+                  }                                                                                
                   return (
                     <div key={fieldName} className="flex flex-col">
                       <label
