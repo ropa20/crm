@@ -55,11 +55,17 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [showModal, setShowModal] = useState(false);
   const [customPackage, setCustomPackage] = useState("");
   const [selectedPackage, setSelectedPackage] = useState("");
-  const [selectedCountry, setSelectedCountry]=useState("");
+  const [selectedCountry, setSelectedCountry]=useState("INDIA");
   const [country, setCountry] = useState("");
   const [customCountry, setCustomCountry] = useState("");
   const [state, setState] = useState("");
+  const [city, setCity] = useState("");
+  const [course, setCourse] = useState("");
+  const [session, setSession] = useState("")
   const [customState, setCustomState] = useState("");
+  const [customCity, setCustomCity] = useState("");
+  const [customCourse, setCustomCourse] = useState("");
+
 
   useEffect(() => {
     if (initialData) {
@@ -167,6 +173,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
             setEuropassPackage(values?.studentReg?.europassPackage || "");
             setCountry(values?.studentReg?.country || "");
             setState(values?.studentReg?.state || "")
+            setCity(values?.studentReg?.cityApplyingFor || "")
+            setCourse(values?.studentReg?.courseApplyingFor || "")
           }, [
             values?.studentReg?.stream,
             values?.docField?.testas,
@@ -175,6 +183,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
             values?.studentReg?.europassPackage,
             values?.studentReg?.country,
             values?.studentReg?.state,
+            // values?.studentReg?.cityApplyingFor,
+            values?.studentReg?.courseApplyingFor
           ]);
 
           return (
@@ -1466,8 +1476,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label htmlFor={fieldName} className="text-sm font-semibold text-deepblue">
                           {field.label}
                         </label>
-                  
-                        {/* Dynamic Field Rendering */}
                         {selectedCountry !== " " &&
                         (!country ||
                           field.options?.some((option) => option.value === country)) ? (
@@ -1547,56 +1555,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         {(selectedCountry === "INDIA" ||country!=="INDIA" || selectedCountry === " ") ? (
                           // If "India" is selected or "Others" is selected
                           selectedCountry === "INDIA" ? (
-                            // Dropdown for States when India is selected
-                            <Field
-                              as="select"
-                              name={fieldName}
-                              className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
-                              value={state || ""}
-                              onChange={(event: any) => {
-                                const selectedState = event.target.value;
-                                setState(selectedState);
-                                setFieldValue(fieldName, selectedState);
-                              }}
-                              required={field.required}
-                            >
-                              <option value="">Select State</option>
-                              {/* @ts-ignore */}
-                              {field?.options.map((stateOption) => (
-                                <option key={stateOption.value} value={stateOption.value}>
-                                  {stateOption.label}
-                                </option>
-                              ))}
-                            </Field>
-                          ) : (
-                            // Input field for custom state when "Others" is selected
-                            <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
-                              <input
-                                type="text"
-                                value={customState || state || ""} // Show customState or existing state value
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  setCustomState(value);
-                                  setFieldValue(fieldName, value);
-                                }}
-                                placeholder="Enter custom state"
-                                className="w-full focus:outline-none"
-                              />
-                              {/* Reset Button */}
-                              <p
-                                className="cursor-pointer text-gray-500 ml-2"
-                                onClick={() => {
-                                  // Reset to initial dropdown state
-                                  setCustomState(""); // Clear custom state input
-                                  setFieldValue(fieldName, ""); // Reset form value
-                                }}
-                              >
-                                X
-                              </p>
-                            </div>
-                          )
-                        ) : (
-                          // Dropdown for other countries' states
+                          // Dropdown for States when India is selected
                           <Field
                             as="select"
                             name={fieldName}
@@ -1606,28 +1565,182 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               const selectedState = event.target.value;
                               setState(selectedState);
                               setFieldValue(fieldName, selectedState);
+                              setFieldValue("city", ""); // Reset the city field value
                             }}
                             required={field.required}
                           >
                             <option value="">Select State</option>
-                            {/* Add other state options or dynamic options here */}
-                            {field.options?.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
+                            {/* @ts-ignore */}
+                            {field?.options.map((stateOption) => (
+                              <option key={stateOption.value} value={stateOption.value}>
+                                {stateOption.label}
                               </option>
                             ))}
+                          </Field>
+                        ) : (
+                          // Input field for custom state when "Others" is selected
+                          <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
+                            <input
+                              type="text"
+                              value={customState || state || ""} // Show customState or existing state value
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setCustomState(value);
+                                setFieldValue(fieldName, value);
+                              }}
+                              placeholder="Enter custom state"
+                              className="w-full focus:outline-none"
+                            />
+                            {/* Reset Button */}
+                            <p
+                              className="cursor-pointer text-gray-500 ml-2"
+                              onClick={() => {
+                                setCustomState(""); // Clear custom state input
+                                setFieldValue(fieldName, ""); // Reset form value
+                              }}
+                            >
+                              X
+                            </p>
+                          </div>
+                          )
+                        ) : (
+                          // Dropdown for other countries' states
+                          <Field
+                            as="select"
+                            name={fieldName}
+                            className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
+                            value={course || ""}
+                            onChange={(event: any) => {
+                              const selectedCourse = event.target.value;
+                              setCourse(selectedCourse);
+                              if (selectedCourse !== "OTHERS") {
+                                setCustomCourse("");
+                              }
+                              setFieldValue(fieldName, selectedCourse);
+                            }}
+                            required={field.required}
+                          >
+                            <option value="">Select Course</option>
+                            {/* @ts-ignore */}
+                            {field.options.map((courseOption) => (
+                              //@ts-ignore
+                              <option key={courseOption} value={courseOption.value}>
+                                {/* @ts-ignore */}
+                                {courseOption.label}
+                              </option>
+                            ))}
+                            <option value="OTHERS">OTHERS</option>
                           </Field>
                         )}
                   
                         {/* Error Message */}
-                        <ErrorMessage
-                          name={fieldName}
-                          component="div"
-                          className="text-red-500 text-xs mt-1"
-                        />
+                        <ErrorMessage name={fieldName} component="div" className="text-red-500 text-xs mt-1" />
                       </div>
                     );
-                  }                                               
+                  }  
+                  if (field.type === "city") {
+                    return (
+                      <div key={fieldName} className="flex flex-col">
+                        {/* Label */}
+                        <label htmlFor={fieldName} className="text-sm font-semibold text-deepblue">
+                          {field.label}
+                        </label>
+                  
+                        {/* Dropdown for Cities based on selected state */}
+                        <Field
+                          as="select"
+                          name={fieldName}
+                          className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
+                          value={city}
+                          onChange={(event: any) => {
+                            const selectedCity = event.target.value;
+                            setCity(selectedCity); // Set selected city value
+                            setFieldValue(fieldName, selectedCity); // Update form field value
+                          }}
+                          required={field.required}
+                        >
+                          <option value="">Select City</option>
+                          {/* @ts-ignore */}
+                          {state && field.options[state]?.map((cityOption) => (
+                            <option key={cityOption} value={cityOption}>
+                              {cityOption}
+                            </option>
+                          ))}
+                        </Field>
+                  
+                        {/* Error Message */}
+                        <ErrorMessage name={fieldName} component="div" className="text-red-500 text-xs mt-1" />
+                      </div>
+                    );
+                  }
+                              
+                  if (field.type === "session") {
+                    return (
+                      <div key={fieldName} className="flex flex-col">
+                        {/* Label */}
+                        <label htmlFor={fieldName} className="text-sm font-semibold text-deepblue">
+                          {field.label}
+                        </label>
+                  
+                        {/* Dynamic Field Rendering for Session */}
+                        {session === "OTHERS" ? (
+                          // Input field for custom session when "OTHERS" is selected
+                          <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
+                            <input
+                              type="text"
+                              value={customSession || ""}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setCustomSession(value);
+                                setFieldValue(fieldName, value);
+                              }}
+                              placeholder="Enter custom session"
+                              className="w-full focus:outline-none"
+                            />
+                            {/* Reset Button */}
+                            <p
+                              className="cursor-pointer text-gray-500 ml-2"
+                              onClick={() => {
+                                setCustomSession("");
+                                setSession("");
+                                setFieldValue(fieldName, ""); // Reset to dropdown
+                              }}
+                            >
+                              X
+                            </p>
+                          </div>
+                        ) : (
+                          // Dropdown for Sessions
+                          <Field
+                            as="select"
+                            name={fieldName}
+                            className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
+                            value={session || ""}
+                            onChange={(event: any) => {
+                              const selectedSession = event.target.value;
+                              setSession(selectedSession);
+                              if (selectedSession !== "OTHERS") {
+                                setCustomSession("");
+                              }
+                              setFieldValue(fieldName, selectedSession);
+                            }}
+                            required={field.required}
+                          >
+                            <option value="">Select Session</option>
+                            {field?.options?.map((sessionOption) => (
+                              <option key={sessionOption?.value} value={sessionOption?.value}>
+                                {sessionOption?.label}
+                              </option>
+                            ))}
+                            <option value="OTHERS">OTHERS</option>
+                          </Field>
+                        )}
+                  
+                        {/* Error Message */}
+                        <ErrorMessage name={fieldName} component="div" className="text-red-500 text-xs mt-1" />
+                      </div>
+                    );
+                  }                                                                               
                   return (
                     <div key={fieldName} className="flex flex-col">
                       <label
