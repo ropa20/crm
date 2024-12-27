@@ -61,11 +61,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
   const [course, setCourse] = useState("");
-  const [session, setSession] = useState("")
+  const [session, setSession] = useState("");
+  const [exam, setExam] = useState("")
   const [customState, setCustomState] = useState("");
   const [customCity, setCustomCity] = useState("");
   const [customCourse, setCustomCourse] = useState("");
   const [customSession, setCustomSession] = useState("");
+  const [customExam, setCustomExam] = useState("");
 
 
 
@@ -1750,9 +1752,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           {field.label}
                         </label>
                   
-                        {/* Dynamic Field Rendering for Session */}
+                        {/* Dynamic Field Rendering for Course */}
                         {course === "OTHERS" ? (
-                          // Input field for custom session when "OTHERS" is selected
+                          // Input field for custom Course when "OTHERS" is selected
                           <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
                             <input
                               type="text"
@@ -1778,7 +1780,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </p>
                           </div>
                         ) : (
-                          // Dropdown for Sessions
+                          // Dropdown for Course
                           <Field
                             as="select"
                             name={fieldName}
@@ -1788,7 +1790,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               const selectedCourse = event.target.value;
                               setCourse(selectedCourse);
                               if (selectedCourse !== "OTHERS") {
-                                setCustomSession("");
+                                setCustomCourse("");
                               }
                               setFieldValue(fieldName, selectedCourse);
                             }}
@@ -1808,7 +1810,74 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <ErrorMessage name={fieldName} component="div" className="text-red-500 text-xs mt-1" />
                       </div>
                     );
-                  }                                                                                
+                  }   
+                  if (field.type === "exam") {
+                    return (
+                      <div key={fieldName} className="flex flex-col">
+                        {/* Label */}
+                        <label htmlFor={fieldName} className="text-sm font-semibold text-deepblue">
+                          {field.label}
+                        </label>
+                  
+                        {/* Dynamic Field Rendering for Exam */}
+                        {exam === "OTHERS" ? (
+                          // Input field for custom Exam when "OTHERS" is selected
+                          <div className="flex justify-between items-center border border-gray-300 rounded-lg px-4 py-2 mt-1">
+                            <input
+                              type="text"
+                              value={customExam || ""}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setCustomExam(value);
+                                setFieldValue(fieldName, value);
+                              }}
+                              placeholder="Enter custom exam"
+                              className="w-full focus:outline-none"
+                            />
+                            {/* Reset Button */}
+                            <p
+                              className="cursor-pointer text-gray-500 ml-2"
+                              onClick={() => {
+                                setCustomExam("");
+                                setExam("");
+                                setFieldValue(fieldName, ""); // Reset to dropdown
+                              }}
+                            >
+                              X
+                            </p>
+                          </div>
+                        ) : (
+                          // Dropdown for Sessions
+                          <Field
+                            as="select"
+                            name={fieldName}
+                            className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
+                            value={course || ""}
+                            onChange={(event: any) => {
+                              const selectedExam = event.target.value;
+                              setExam(selectedExam);
+                              if (selectedExam !== "OTHERS") {
+                                setCustomExam("");
+                              }
+                              setFieldValue(fieldName, selectedExam);
+                            }}
+                            required={field.required}
+                          >
+                            <option value="">Select Exam</option>
+                            {field?.options?.map((examOption) => (
+                              <option key={examOption?.value} value={examOption?.value}>
+                                {examOption?.label}
+                              </option>
+                            ))}
+                            <option value="OTHERS">OTHERS</option>
+                          </Field>
+                        )}
+                  
+                        {/* Error Message */}
+                        <ErrorMessage name={fieldName} component="div" className="text-red-500 text-xs mt-1" />
+                      </div>
+                    );
+                  }                                                                               
                   return (
                     <div key={fieldName} className="flex flex-col">
                       <label

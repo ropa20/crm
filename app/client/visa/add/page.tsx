@@ -58,7 +58,7 @@ const ClientAddPage = () => {
         { value: "FEMALE", label: "Female" }
       ]
     },
-    { label: "Country Applying For", name: "studentReg.countryApplyingFor", type: "country", required: true,  options:[
+    { label: "Country Applying For", name: "studentReg.countryApplyingFor", type: "country", required: true,  options: [
         // { value: "INDIA", label: "INDIA" },
         { value: "USA", label: "USA" },
         { value: "CANADA", label: "CANADA" },
@@ -80,8 +80,8 @@ const ClientAddPage = () => {
         { value: "AUSTRALIA", label: "AUSTRALIA" },
         { value: "RUSSIA", label: "RUSSIA" },
         { value: "ITALY", label: "ITALY" }
-      ],},
-      { label: "Job Profile Applying for", name: "studentReg.jobProfile", type: "select", required: true, options: [
+    ],},
+    { label: "Job Profile Applying for", name: "studentReg.jobProfile", type: "select", required: true, options: [
         { value: "SKILLED", label: "SKILLED" },
         { value: "UNSKILLED", label: "UNSKILLED" }
       ]
