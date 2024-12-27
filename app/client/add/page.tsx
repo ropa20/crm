@@ -587,6 +587,7 @@ const ClientAddPage = () => {
       >
         Back
       </button>
+      <div className="mx-5 my-5 text-lg underline">Abroad Client</div>
 
       {/* Accordion 1: Student Details */}
       <div className="border-b mb-4">
