@@ -20,8 +20,10 @@ const columns = [
 ];
 
 const options = [
-  { value: "BIHAR", label: "BIHAR" },
-  { value: "DEHRADUN", label: "DEHRADUN" },
+  { value: "ABROAD", label: "ABROAD", link:"client/add" },
+  { value: "INDIA", label: "INDIAN", link:"client/india/add" },
+  { value: "VISA", label: "WORKING VISA", link:"client/visa/add" },
+  { value: "COACHING", label: "COACHING CLASSES", link:"client/coaching/add" },
 ];
 
 const ClientPage = () => {
@@ -34,18 +36,17 @@ const ClientPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<string>("BIHAR");
+  const [activeTab, setActiveTab] = useState<string>(options[0].value);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [addpageNav, setAddpageNav] = useState<string>("client/add");
 
-  const fetchContacts = useCallback(async () => {
+  const fetchContacts = useCallback(async (clientType:any) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/client");
+      const response = await axios.get(`/api/client?clientType=${clientType}`);
       const data = response.data;
       setClients(data);
-      filterClients(data, activeTab, "");
     } catch (err) {
       setError("Failed to load clients.");
     } finally {
@@ -54,7 +55,7 @@ const ClientPage = () => {
   }, [activeTab]);
 
   useEffect(() => {
-    fetchContacts();
+    fetchContacts(activeTab);
   }, [fetchContacts]);
 
   useEffect(() => {
@@ -128,7 +129,7 @@ const ClientPage = () => {
   );
 
   if (loading) {
-    return <div>Loading contacts...</div>;
+    return <div className="container">Loading clients...</div>;
   }
 
   return (
@@ -146,10 +147,11 @@ const ClientPage = () => {
                   className="mx-2 bg-white text-black px-2 py-1 rounded-md text-sm md:text-base"
                   onChange={(e) => setAddpageNav(e.target.value)} // Add appropriate event handling
                 >
-                  <option value="client/add">ABROAD</option>
-                  <option value="client/india/add">INDIAN</option>
-                  <option value="client/visa/add">WORKING VISA</option>
-                  <option value="client/coaching/add">COACHING CLASS</option>
+                  {options.map((option) => (
+                    <option key={option.value} value={option.link}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
                 Client
               </div >
@@ -195,7 +197,7 @@ const ClientPage = () => {
         </div>
         <div className="md:my-10 my-10 px-2">
           <Table
-            data={filteredClients}
+            data={clients}
             columns={columns}
             actions={renderActions}
             handleView={handleView}

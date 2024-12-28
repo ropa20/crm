@@ -321,6 +321,7 @@ console.log(resCity);
      if (id || clientId) {
         delete data._id;
       }
+      data.clientType="INDIA";
       const payload = data;
       const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
       const payloadId= clientId? clientId : id;

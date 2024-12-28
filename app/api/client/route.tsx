@@ -35,15 +35,17 @@ export async function POST(request: Request) {
   }
 }
 
-// GET API - Fetch client by ID or Get All clients
+// GET API - Fetch client by ID, by clientType, or Get All clients
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
+  const clientType = url.searchParams.get("clientType");
 
   try {
     const clientsCollection = await getclientsCollection();
 
     if (id) {
+      // Fetch a specific client by ID
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid client ID" },
@@ -56,15 +58,27 @@ export async function GET(request: Request) {
       });
       if (!client) {
         return NextResponse.json(
-          { error: "client not found" },
-          { status: 404 }
+          { error: "Client not found" },
+          { status: 200 }
         );
       }
       return NextResponse.json(client, { status: 200 });
-    } else {
-      const clients = await clientsCollection.find().toArray();
+    }
+
+    if (clientType) {
+      // Fetch clients by clientType
+      const clients = await clientsCollection.find({ clientType }).toArray();
+
+      if (clients.length === 0) {
+        return NextResponse.json([], { status: 200 });
+      }
+
       return NextResponse.json(clients, { status: 200 });
     }
+
+    // Fetch all clients if no specific filter is provided
+    const clients = await clientsCollection.find().toArray();
+    return NextResponse.json(clients, { status: 200 });
   } catch (error) {
     console.error("Error fetching client:", error);
     return NextResponse.json(
