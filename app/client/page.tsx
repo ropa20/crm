@@ -32,7 +32,7 @@ const ClientPage = () => {
 
   const [clients, setClients] = useState<any[]>([]);
   const [filteredClients, setFilteredClients] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -40,54 +40,36 @@ const ClientPage = () => {
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [addpageNav, setAddpageNav] = useState<string>("client/add");
 
-  const fetchContacts = useCallback(async (clientType:any) => {
-    setLoading(true);
+  const fetchContacts = useCallback(async (clientType:any, search:any) => {
     setError(null);
     try {
-      const response = await axios.get(`/api/client?clientType=${clientType}`);
+      const params = new URLSearchParams();
+      if (clientType) params.append('clientType', clientType);
+      if (search) params.append('search', search);
+
+      const response = await axios.get(`/api/client?${params.toString()}`);
       const data = response.data;
       setClients(data);
     } catch (err) {
       setError("Failed to load clients.");
-    } finally {
-      setLoading(false);
-    }
+    } 
   }, [activeTab]);
 
   useEffect(() => {
-    fetchContacts(activeTab);
+    fetchContacts(activeTab, searchTerm);
   }, [fetchContacts]);
-
-  useEffect(() => {
-    filterClients(clients, activeTab, searchTerm);
-  }, [searchTerm, activeTab, clients]);
-
-  const filterClients = (allClients: any[], office: string, term: string) => {
-    let filtered = allClients.filter(
-      (client) => client.studentReg.regOffice === office
-    );
-
-    if (term) {
-      filtered = filtered.filter((client) => {
-        const { studentReg } = client;
-        return (
-          studentReg.studentName?.toLowerCase().includes(term.toLowerCase()) ||
-          studentReg.studentEmail?.toLowerCase().includes(term.toLowerCase()) ||
-          studentReg.contact?.toLowerCase().includes(term.toLowerCase())
-        );
-      });
-    }
-    setFilteredClients(filtered);
-  };
-
+  // useEffect(() => {
+  //   fetchContacts(activeTab, searchTerm);
+  // }, [searchTerm]);
   const handleSearch = (term: string) => {
     setSearchTerm(term);
+    fetchContacts(activeTab, term);
+    console.log("term", term);
+    
   };
-
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
   };
-
   const handleView = (item: any) => {
     router.push(`/client/${item._id}`);
   };

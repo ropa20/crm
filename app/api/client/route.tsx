@@ -35,11 +35,11 @@ export async function POST(request: Request) {
   }
 }
 
-// GET API - Fetch client by ID, by clientType, or Get All clients
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
   const clientType = url.searchParams.get("clientType");
+  const search = url.searchParams.get("search"); // Search query
 
   try {
     const clientsCollection = await getclientsCollection();
@@ -65,19 +65,26 @@ export async function GET(request: Request) {
       return NextResponse.json(client, { status: 200 });
     }
 
+    let query: any = {};
+
     if (clientType) {
-      // Fetch clients by clientType
-      const clients = await clientsCollection.find({ clientType }).toArray();
-
-      if (clients.length === 0) {
-        return NextResponse.json([], { status: 200 });
-      }
-
-      return NextResponse.json(clients, { status: 200 });
+      query.clientType = clientType;
     }
 
-    // Fetch all clients if no specific filter is provided
-    const clients = await clientsCollection.find().toArray();
+    if (search) {
+      const searchQuery = {
+        $or: [
+          { "studentReg.studentName": { $regex: search, $options: "i" } },
+          { "studentReg.studentEmail": { $regex: search, $options: "i" } },
+        ],
+      };
+
+      query = { $and: [query, searchQuery] };
+    }
+
+    // Fetch clients based on the query
+    const clients = await clientsCollection.find(query).toArray();
+
     return NextResponse.json(clients, { status: 200 });
   } catch (error) {
     console.error("Error fetching client:", error);
@@ -87,6 +94,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 // PUT API - Update client by ID
 export async function PUT(request: Request) {
