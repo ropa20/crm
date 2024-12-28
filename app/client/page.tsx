@@ -171,7 +171,7 @@ const ClientPage = () => {
                   <FontAwesomeIcon icon={faHome} className="text-green-800" />
                 </div>
                 <div className="lg:text-sm text-[10px] font-semibold text-center">
-                  {location.value}
+                  {location.label}
                 </div>
               </div>
             </div>
