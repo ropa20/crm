@@ -313,6 +313,8 @@ const EnquiryPage = () => {
             onStatusChangeClick={openStatusModal}
             onRemarkChangeClick={openRemarkModal}
             onCourseChangeClick={openCourseModal}
+            //@ts-ignore
+            db={currentPage - 1}
           />
         </div>
         {totalPages > 1 &&<div className="flex items-center justify-center py-4">
