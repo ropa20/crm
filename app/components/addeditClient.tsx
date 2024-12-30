@@ -173,6 +173,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
             setState(values?.personalInfo?.state || "")
             setCity(values?.studentInfo?.cityApplyingFor || "")
             setCourse(values?.studentInfo?.courseApplyingFor || "")
+            setExam(values?.studentInfo?.testExam || "")
           }, [
             values?.studentInfo?.degree,
             values?.testasInfo?.testas,
@@ -182,7 +183,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
             values?.personalInfo?.country,
             values?.personalInfo?.state,
             // values?.studentReg?.cityApplyingFor,
-            values?.studentInfo?.courseApplyingFor
+            values?.studentInfo?.courseApplyingFor,
+            values?.studentInfo?.testExam
           ]);
           return (
             <Form className="space-y-6">
@@ -1843,7 +1845,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             as="select"
                             name={fieldName}
                             className="border border-gray-300 rounded-lg px-4 py-2 mt-1"
-                            value={course || ""}
+                            value={exam || ""}
                             onChange={(event: any) => {
                               const selectedExam = event.target.value;
                               setExam(selectedExam);

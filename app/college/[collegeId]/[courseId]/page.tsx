@@ -8,6 +8,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "@/app/components/deletemodel";
 import Link from "next/link";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { usePermissions } from "@/app/contexts/permissionContext";
 
 const columns = [
   { header: "Stream Name", accessor: "name", type: "text" },
@@ -21,6 +23,8 @@ const columns = [
 const CollegePage = () => {
   const router = useRouter();
   const params = useParams();
+  const { permissions } = usePermissions();
+
   const { collegeId, courseId } = params;
   const [stream, setStream] = useState<any[]>([]);
   const [originalStreams, setOriginalStreams] = useState<any[]>([]); // Unfiltered streams
@@ -114,12 +118,14 @@ const CollegePage = () => {
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      <button
-        className="h-5 w-5 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      {checkButtonVisibility(permissions, "college", "delete") && (
+        <button
+          className="h-5 w-5 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
     </>
   );
 
@@ -140,12 +146,13 @@ const CollegePage = () => {
         <h1 className="lg:text-lg font-bold text-deepblue">
           Streams for {course}
         </h1>
-        <button
+        {checkButtonVisibility(permissions, "college", "add") && (
+          <button
           className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg"
           onClick={handleAddCourse}
         >
           + Add Streams
-        </button>
+        </button>)}
       </div>
 
       <div className="my-4">

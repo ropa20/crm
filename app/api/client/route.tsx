@@ -74,8 +74,8 @@ export async function GET(request: Request) {
     if (search) {
       const searchQuery = {
         $or: [
-          { "studentReg.studentName": { $regex: search, $options: "i" } },
-          { "studentReg.studentEmail": { $regex: search, $options: "i" } },
+          { "studentInfo.name": { $regex: search, $options: "i" } },
+          { "studentInfo.email": { $regex: search, $options: "i" } },
         ],
       };
 
