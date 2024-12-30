@@ -132,7 +132,7 @@ const MapWithPins: React.FC = () => {
       <h4 className="mb-2 text-xl font-semibold text-black">
         Clients all over India
       </h4>
-      <div className="h-[500px]">
+      <div className="h-[500px] relative z-10 india-map-container">
         <MapContainer
           center={[20.5937, 78.9629]} // Center of India
           zoom={5}
