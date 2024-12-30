@@ -201,10 +201,8 @@ const ViewClient: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple })
     })}
 
   {/* Invoice Files */}
-  {multiple==="Invoices" && Object.keys(item?.docField)
-    .filter((key) => key.includes("invoiceFile")) // Filter by invoice type files
-    .map((fileKey, index) => {
-      const fileUrl = item?.docField?.[fileKey];
+  {multiple==="Invoices" && Object?.keys?.(item?.invoiceInfo)?.filter((key) => key?.includes("invoiceFile"))?.map((fileKey, index) => {
+      const fileUrl = item?.invoiceInfo?.[fileKey];
       return (
         fileUrl?.length > 0 && (
           <div className="flex flex-col my-2" key={index}>
@@ -266,10 +264,10 @@ const ViewClient: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple })
     })}
 
   {/* LOR Files */}
-  {multiple==="Admission Process Details" && Object.keys(item?.docField)
+  {multiple==="Admission Process Details" && Object.keys(item?.admissionInfo)
     .filter((key) => key.includes("lorFile")) // Filter by lor type files
     .map((fileKey, index) => {
-      const fileUrl = item?.docField?.[fileKey];
+      const fileUrl = item?.admissionInfo?.[fileKey];
       return (
         fileUrl?.length > 0 && (
           <div className="flex flex-col my-2" key={index}>
@@ -331,10 +329,10 @@ const ViewClient: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple })
     })}
 
   {/* LOM Files */}
-  {multiple==="Admission Process Details" && Object.keys(item?.docField)
+  {multiple==="Admission Process Details" && Object.keys(item?.admissionInfo)
     .filter((key) => key.includes("lomFile")) // Filter by lom type files
     .map((fileKey, index) => {
-      const fileUrl = item?.docField?.[fileKey];
+      const fileUrl = item?.admissionInfo?.[fileKey];
       return (
         fileUrl?.length > 0 && (
           <div className="flex flex-col my-2" key={index}>
@@ -395,10 +393,10 @@ const ViewClient: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple })
       );
     })}
 
-{multiple==="Admission Process Details" && Object.keys(item?.docField)
+{multiple==="Admission Process Details" && Object.keys(item?.admissionInfo)
     .filter((key) => key.includes("sopFile")) // Filter by lom type files
     .map((fileKey, index) => {
-      const fileUrl = item?.docField?.[fileKey];
+      const fileUrl = item?.admissionInfo?.[fileKey];
       return (
         fileUrl?.length > 0 && (
           <div className="flex flex-col my-2" key={index}>

@@ -12,11 +12,11 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 
 const columns = [
-  { header: "Name", accessor: "studentReg.studentName" },
-  { header: "Reg No.", accessor: "studentReg.regNo" },
-  { header: "RM", accessor: "studentReg.rm" },
-  { header: "Email", accessor: "studentReg.studentEmail" },
-  { header: "Contact", accessor: "studentReg.contact" },
+  { header: "Name", accessor: "studentInfo.name" },
+  { header: "Reg No.", accessor: "studentInfo.regNo" },
+  { header: "RM", accessor: "studentInfo.rm" },
+  { header: "Email", accessor: "studentInfo.email" },
+  { header: "Contact", accessor: "studentInfo.contact" },
 ];
 
 const options = [
@@ -29,7 +29,6 @@ const options = [
 const ClientPage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
-
   const [clients, setClients] = useState<any[]>([]);
   const [filteredClients, setFilteredClients] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -71,9 +70,12 @@ const ClientPage = () => {
     setActiveTab(tab);
   };
   const handleView = (item: any) => {
-    router.push(`/client/${item._id}`);
-  };
-
+    const lowerTab = activeTab.toLowerCase(); // Convert activeTab to lowercase
+    if (lowerTab === "abroad")
+      router.push(`/client/${item._id}`);
+    else
+      router.push(`/client/${lowerTab}/${item._id}`);
+  };  
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -88,12 +90,10 @@ const ClientPage = () => {
       }
     }
   };
-
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
   };
-
   const renderActions = (item: any) => (
     <>
       {/* <button className="h-5 w-5" onClick={() => handleView(item)}>

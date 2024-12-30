@@ -215,8 +215,8 @@ const ClientAddPage = () => {
     { label: "12th Transfer Certificate", name: "academicField.twelfthTransferCertificate", type: "file", required: true },
   ];
   const ugPgDetailsDocuments = [
-    { label: "UG Percentage", name: "academicField.ugPercent", type: "text", placeholder: "Percentage", required: true },
-    { label: "PG Percentage", name: "academicField.pgPercent", type: "text", placeholder: "Percentage", required: true },
+    { label: "UG Percentage", name: "academicField.ugPercent", type: "text", placeholder: "Percentage" },
+    { label: "PG Percentage", name: "academicField.pgPercent", type: "text", placeholder: "Percentage"},
   ];
   const invoices=[
    {
@@ -322,6 +322,7 @@ console.log(resCity);
         delete data._id;
       }
       data.clientType="INDIA";
+      data.studentReg.countryApplyingFor="INDIA";
       const payload = data;
       const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
       const payloadId= clientId? clientId : id;

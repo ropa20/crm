@@ -51,8 +51,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [sopFiles, setSopFiles] = useState([{}]);
 
   const [semesterFiles, setSemesterFiles] = useState([{}]);
-
-  const [showModal, setShowModal] = useState(false);
   const [customPackage, setCustomPackage] = useState("");
   const [selectedPackage, setSelectedPackage] = useState("");
   const [selectedCountry, setSelectedCountry]=useState("INDIA");
@@ -64,12 +62,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [session, setSession] = useState("");
   const [exam, setExam] = useState("")
   const [customState, setCustomState] = useState("");
-  const [customCity, setCustomCity] = useState("");
   const [customCourse, setCustomCourse] = useState("");
   const [customSession, setCustomSession] = useState("");
   const [customExam, setCustomExam] = useState("");
-
-
 
   useEffect(() => {
     if (initialData) {
@@ -84,7 +79,6 @@ const AddEditClient: React.FC<AddEditProps> = ({
       setFormValues({});
     }
   }, [initialData, fields]);
-
   const handleFileUpload = async (
     file: File,
     fieldName: string,
@@ -92,7 +86,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
   ) => {
     setLoading(true); // Activate loading state
     if (
-      fieldName === "academicField.passportSizePhoto" &&
+      fieldName === "studentInfo.passportSizePhoto" &&
       file.size > 30 * 1024
     ) {
       // 30KB in bytes
@@ -170,27 +164,26 @@ const AddEditClient: React.FC<AddEditProps> = ({
       >
         {({ setFieldValue, values }) => {
           useEffect(() => {
-            setStream(values?.studentReg?.stream || "");
-            setTestas(values?.docField?.testas || null);
-            setUgDuration(values?.academicField?.ugDuration);
-            setPgDuration(values?.academicField?.pgDuration);
-            setEuropassPackage(values?.studentReg?.europassPackage || "");
-            setCountry(values?.studentReg?.country || "");
-            setState(values?.studentReg?.state || "")
-            setCity(values?.studentReg?.cityApplyingFor || "")
-            setCourse(values?.studentReg?.courseApplyingFor || "")
+            setStream(values?.studentInfo?.degree || "");
+            setTestas(values?.testasInfo?.testas || null);
+            setUgDuration(values?.ugpgInfo?.ugDuration);
+            setPgDuration(values?.ugpgInfo?.pgDuration);
+            setEuropassPackage(values?.invoiceInfo?.europassPackage || "");
+            setCountry(values?.personalInfo?.country || "");
+            setState(values?.personalInfo?.state || "")
+            setCity(values?.studentInfo?.cityApplyingFor || "")
+            setCourse(values?.studentInfo?.courseApplyingFor || "")
           }, [
-            values?.studentReg?.stream,
-            values?.docField?.testas,
-            values?.academicField?.ugDuration,
-            values?.academicField?.pgDuration,
-            values?.studentReg?.europassPackage,
-            values?.studentReg?.country,
-            values?.studentReg?.state,
+            values?.studentInfo?.degree,
+            values?.testasInfo?.testas,
+            values?.ugpgInfo?.ugDuration,
+            values?.ugpgInfo?.pgDuration,
+            values?.invoiceInfo?.europassPackage,
+            values?.personalInfo?.country,
+            values?.personalInfo?.state,
             // values?.studentReg?.cityApplyingFor,
-            values?.studentReg?.courseApplyingFor
+            values?.studentInfo?.courseApplyingFor
           ]);
-
           return (
             <Form className="space-y-6">
               <div className={`grid grid-cols-1 md:grid-cols-${grid ? 2 : 3} gap-6`}>
@@ -347,7 +340,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     return (
                       <div className="flex flex-col gap-4">
                         {invoiceFiles.map((_, index) => {
-                          const invoiceFileName = `docField.invoiceFile${index}`;
+                          const invoiceFileName = `invoiceInfo.invoiceFile${index}`;
                           const existingInvoice = getInvoiceValue(invoiceFileName);
                   
                           return (
@@ -370,14 +363,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(`docField.invoiceFile${index}`)}
+                                      onClick={() => openPDF(`invoiceInfo.invoiceFile${index}`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(`docField.invoiceFile${index}`, `invoiceFile${index}`)}
+                                      onClick={() => handleDownload(`invoiceInfo.invoiceFile${index}`, `invoiceFile${index}`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -429,7 +422,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     return (
                       <div className="flex flex-col gap-4">
                         {lorFiles.map((_, index) => {
-                          const lorFileName = `docField.lorFile${index}`;
+                          const lorFileName = `admissionInfo.lorFile${index}`;
                           const existingLor = getLorValue(lorFileName);
                   
                           return (
@@ -452,14 +445,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(`docField.lorFile${index}`)}
+                                      onClick={() => openPDF(`admissionInfo.lorFile${index}`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(`docField.lorFile${index}`, `lorFile${index}`)}
+                                      onClick={() => handleDownload(`admissionInfo.lorFile${index}`, `lorFile${index}`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -506,12 +499,11 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     const getLomValue = (name: string) => {
                       const fieldParts = name.split(".");
                       return fieldParts.reduce((acc, part) => acc?.[part], formValues); // Access the existing file value based on the name
-                    };
-                  
+                    };    
                     return (
                       <div className="flex flex-col gap-4">
                         {lomFiles.map((_, index) => {
-                          const lomFileName = `docField.lomFile${index}`;
+                          const lomFileName = `admissionInfo.lomFile${index}`;
                           const existingLom = getLomValue(lomFileName);
                   
                           return (
@@ -534,14 +526,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(`docField.lomFile${index}`)}
+                                      onClick={() => openPDF(`admissionInfo.lomFile${index}`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(`docField.lomFile${index}`, `lomFile${index}`)}
+                                      onClick={() => handleDownload(`admissionInfo.lomFile${index}`, `lomFile${index}`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -592,7 +584,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     return (
                       <div className="flex flex-col gap-4">
                         {sopFiles.map((_, index) => {
-                          const sopFileName = `docField.sopFile${index}`;
+                          const sopFileName = `admissionInfo.sopFile${index}`;
                           const existingSop = getSopValue(sopFileName);
                   
                           return (
@@ -615,14 +607,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(`docField.sopFile${index}`)}
+                                      onClick={() => openPDF(`admissionInfo.sopFile${index}`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(`docField.sopFile${index}`, `sopFile${index}`)}
+                                      onClick={() => handleDownload(`admissionInfo.sopFile${index}`, `sopFile${index}`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -669,8 +661,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     const getInvoiceValue = (name: string) => {
                       const fieldParts = name;
                       return formValues[fieldParts]; // Access the existing file value based on the name
-                    };
-                    
+                    }; 
                     return (
                       <div className="flex flex-col gap-4">
                         {semesterFiles.map((_, index) => {
@@ -829,10 +820,10 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           </label>
                           <select
                             id="testasDropdown"
-                            name="docField.testas"
-                            value={values?.docField?.testas || ""} // Ensure the selected value is properly set for edit mode
+                            name="testasInfo.testas"
+                            value={values?.testasInfo?.testas || ""} // Ensure the selected value is properly set for edit mode
                             onChange={(e) => {
-                              setFieldValue("docField.testas", e.target.value);
+                              setFieldValue("testasInfo.testas", e.target.value);
                             }}
                             className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                           >
@@ -844,14 +835,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             ))}
                           </select>
                           <ErrorMessage
-                            name="docField.testas"
+                            name="testasInfo.testas"
                             component="div"
                             className="text-red-500 text-xs mt-1"
                           />
                         </div>
 
                         {/* Conditionally render input fields if the selected option is "REQUIRED" */}
-                        {values?.docField?.testas === "REQUIRED" && (
+                        {values?.testasInfo?.testas === "REQUIRED" && (
                           <>
                             {/* Testas Registration */}
                             <div className="flex flex-col mb-4">
@@ -863,13 +854,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               </label>
                               <select
                                 id="testasRegistration"
-                                name="docField.testasRegistration"
+                                name="testasInfo.testasRegistration"
                                 value={
-                                  values?.docField?.testasRegistration || ""
+                                  values?.testasInfo?.testasRegistration || ""
                                 }
                                 onChange={(e) => {
                                   setFieldValue(
-                                    "docField.testasRegistration",
+                                    "testasInfo.testasRegistration",
                                     e.target.value
                                   );
                                 }}
@@ -880,7 +871,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 <option value="PENDING">PENDING</option>
                               </select>
                               <ErrorMessage
-                                name="docField.testasRegistration"
+                                name="testasInfo.testasRegistration"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -894,21 +885,21 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 Testas Admit Card
                               </label>
-                              {values?.docField?.testasAdmitCard && (
+                              {values?.testasInfo?.testasAdmitCard && (
                                 <><img
-                                  src={values?.docField?.testasAdmitCard?.endsWith("pdf") ? "/dummy.png" : values?.docField?.testasAdmitCard || ""}
+                                  src={values?.testasInfo?.testasAdmitCard?.endsWith("pdf") ? "/dummy.png" : values?.testasInfo?.testasAdmitCard || ""}
                                   alt={"TESTAS ADMIT"}
                                   className="w-[100px] h-auto mb-2" />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(values?.docField?.testasAdmitCard)}
+                                      onClick={() => openPDF(values?.testasInfo?.testasAdmitCard)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(values?.docField?.testasAdmitCard, `testasAdmitCard`)}
+                                      onClick={() => handleDownload(values?.testasInfo?.testasAdmitCard, `testasAdmitCard`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -919,13 +910,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                               <input
                                 type="file"
-                                name="docField.testasAdmitCard"
+                                name="testasInfo.testasAdmitCard"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.testasAdmitCard",
+                                      "testasInfo.testasAdmitCard",
                                       setFieldValue
                                     );
                                   }
@@ -934,7 +925,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.testasAdmitCard"
+                                name="testasInfo.testasAdmitCard"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -948,20 +939,20 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 Testas Certificate
                               </label>
-                              {values?.docField.testasCertificate && (
+                              {values?.testasInfo.testasCertificate && (
                                 <><img
-                                  src={values?.docField.testasCertificate?.endsWith("pdf") ? "/dummy.png" : values?.docField.testasCertificate || ""}
+                                  src={values?.testasInfo.testasCertificate?.endsWith("pdf") ? "/dummy.png" : values?.testasInfo.testasCertificate || ""}
                                   alt={"TESTAS CERTIFICATE"}
                                   className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(values?.docField?.testasCertificate)}
+                                      onClick={() => openPDF(values?.testasInfo?.testasCertificate)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(values?.docField?.testasCertificate, `testasCertificate`)}
+                                      onClick={() => handleDownload(values?.testasInfo?.testasCertificate, `testasCertificate`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -971,13 +962,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                               <input
                                 type="file"
-                                name="docField.testasCertificate"
+                                name="testasInfo.testasCertificate"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.testasCertificate",
+                                      "testasInfo.testasCertificate",
                                       setFieldValue
                                     );
                                   }
@@ -986,7 +977,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.testasCertificate"
+                                name="testasInfo.testasCertificate"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -1009,10 +1000,10 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           </label>
                           <select
                             id="apsDropdown"
-                            name="docField.aps"
-                            value={values?.docField?.aps || ""} // Ensure the selected value is properly set for edit mode
+                            name="apsInfo.aps"
+                            value={values?.apsInfo?.aps || ""} // Ensure the selected value is properly set for edit mode
                             onChange={(e) => {
-                              setFieldValue("docField.aps", e.target.value);
+                              setFieldValue("apsInfo.aps", e.target.value);
                             }}
                             className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                           >
@@ -1024,13 +1015,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             ))}
                           </select>
                           <ErrorMessage
-                            name="docField.aps"
+                            name="apsInfo.aps"
                             component="div"
                             className="text-red-500 text-xs mt-1"
                           />
                         </div>
                         {/* Conditionally render input fields if the selected option is "REQUIRED" */}
-                        {values?.docField?.aps === "REQUIRED" && (
+                        {values?.apsInfo?.aps === "REQUIRED" && (
                           <>
                             {/* APS Receipt */}
                             <div className="flex flex-col mb-4">
@@ -1040,20 +1031,20 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 APS Receipt (pdf only)
                               </label>
-                              {values?.docField.apsReceipt && (
+                              {values?.apsInfo.apsReceipt && (
                                 <><img
-                                  src={values?.docField.apsReceipt?.endsWith("pdf") ? "/dummy.png" : values?.docField.apsReceipt || ""}
+                                  src={values?.apsInfo.apsReceipt?.endsWith("pdf") ? "/dummy.png" : values?.apsInfo.apsReceipt || ""}
                                   alt={"APS Receipt"}
                                   className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(values?.docField.apsReceipt)}
+                                      onClick={() => openPDF(values?.apsInfo.apsReceipt)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(values?.docField.apsReceipt, `apsReceipt`)}
+                                      onClick={() => handleDownload(values?.apsInfo.apsReceipt, `apsReceipt`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -1063,13 +1054,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                               <input
                                 type="file"
-                                name="docField.apsReceipt"
+                                name="apsInfo.apsReceipt"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.apsReceipt",
+                                      "apsInfo.apsReceipt",
                                       setFieldValue
                                     );
                                   }
@@ -1078,7 +1069,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.apsReceipt"
+                                name="apsInfo.apsReceipt"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -1092,20 +1083,20 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 APS Student Authorized letter (pdf only)
                               </label>
-                              {values?.docField.apsAuthLetter && (
+                              {values?.apsInfo.apsAuthLetter && (
                                 <><img
-                                  src={values?.docField.apsAuthLetter?.endsWith("pdf") ? "/dummy.png" : values?.docField.apsAuthLetter || ""}
+                                  src={values?.apsInfo.apsAuthLetter?.endsWith("pdf") ? "/dummy.png" : values?.apsInfo.apsAuthLetter || ""}
                                   alt={"APS Auth Letter"}
                                   className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(values?.docField.apsAuthLetter)}
+                                      onClick={() => openPDF(values?.apsInfo.apsAuthLetter)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(values?.docField.apsAuthLetter, `apsAuthLetter`)}
+                                      onClick={() => handleDownload(values?.apsInfo.apsAuthLetter, `apsAuthLetter`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -1115,13 +1106,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                               <input
                                 type="file"
-                                name="docField.apsAuthLetter"
+                                name="apsInfo.apsAuthLetter"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.apsAuthLetter",
+                                      "apsInfo.apsAuthLetter",
                                       setFieldValue
                                     );
                                   }
@@ -1130,7 +1121,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.apsAuthLetter"
+                                name="apsInfo.apsAuthLetter"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -1143,20 +1134,20 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 APS Student Consent letter (pdf only)
                               </label>
-                              {values?.docField.apsConsentLetter && (
+                              {values?.apsInfo.apsConsentLetter && (
                                 <><img
-                                  src={values?.docField.apsConsentLetter?.endsWith("pdf") ? "/dummy.png" : values?.docField.apsConsentLetter || ""}
+                                  src={values?.apsInfo.apsConsentLetter?.endsWith("pdf") ? "/dummy.png" : values?.apsInfo.apsConsentLetter || ""}
                                   alt={"APS Consent Letter"}
                                   className="w-[100px] h-auto mb-2" /><div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(values?.docField.apsConsentLetter)}
+                                      onClick={() => openPDF(values?.apsInfo.apsConsentLetter)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(values?.docField.apsConsentLetter, `apsConsentLetter`)}
+                                      onClick={() => handleDownload(values?.apsInfo.apsConsentLetter, `apsConsentLetter`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -1166,13 +1157,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                               <input
                                 type="file"
-                                name="docField.apsConsentLetter"
+                                name="apsInfo.apsConsentLetter"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.apsConsentLetter",
+                                      "apsInfo.apsConsentLetter",
                                       setFieldValue
                                     );
                                   }
@@ -1181,7 +1172,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.apsConsentLetter"
+                                name="apsInfo.apsConsentLetter"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -1195,23 +1186,23 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 APS Certificate (pdf only)
                               </label>
-                              {values?.docField.apsCertificate && (
+                              {values?.apsInfo.apsCertificate && (
                                 <>
                                 <img
-                                  src={values?.docField.apsCertificate?.endsWith("pdf") ? "/dummy.png": values?.docField?.apsCertificate || ""}
+                                  src={values?.apsInfo.apsCertificate?.endsWith("pdf") ? "/dummy.png": values?.apsInfo?.apsCertificate || ""}
                                   alt={"APS Certificate"}
                                   className="w-[100px] h-auto mb-2"
                                 />
                                 <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(values?.docField?.testasAdmitCard)}
+                                      onClick={() => openPDF(values?.apsInfo?.apsAdmitCard)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(values?.docField?.testasAdmitCard, `testasAdmitCard`)}
+                                      onClick={() => handleDownload(values?.apsInfo?.apsAdmitCard, `apsAdmitCard`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -1222,13 +1213,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                               <input
                                 type="file"
-                                name="docField.apsCertificate"
+                                name="apsInfo.apsCertificate"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.apsCertificate",
+                                      "apsInfo.apsCertificate",
                                       setFieldValue
                                     );
                                   }
@@ -1237,7 +1228,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.apsCertificate"
+                                name="apsInfo.apsCertificate"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -1260,10 +1251,10 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           </label>
                           <select
                             id="ieltsDropdown"
-                            name="docField.ielts"
-                            value={values?.docField?.ielts || ""} // Ensure the selected value is properly set for edit mode
+                            name="ieltsInfo.ielts"
+                            value={values?.ieltsInfo?.ielts || ""} // Ensure the selected value is properly set for edit mode
                             onChange={(e) => {
-                              setFieldValue("docField.ielts", e.target.value);
+                              setFieldValue("ieltsInfo.ielts", e.target.value);
                             }}
                             className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                           >
@@ -1275,13 +1266,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             ))}
                           </select>
                           <ErrorMessage
-                            name="docField.ielts"
+                            name="ieltsInfo.ielts"
                             component="div"
                             className="text-red-500 text-xs mt-1"
                           />
                         </div>
                         {/* Conditionally render input fields if the selected option is "REQUIRED" */}
-                        {values?.docField?.ielts === "REQUIRED" && (
+                        {values?.ieltsInfo?.ielts === "REQUIRED" && (
                           <>
                             {/* ielts Receipt */}
                             <div className="flex flex-col mb-4">
@@ -1291,21 +1282,21 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 IELTS Receipt (pdf only)
                               </label>
-                              {values?.docField.ieltsReceipt && (
+                              {values?.ieltsInfo.ieltsReceipt && (
                                 <><img
-                                  src={values?.docField.ieltsReceipt?.endsWith("pdf") ? "/dummy.png" : values?.docField.ieltsReceipt || ""}
+                                  src={values?.ieltsInfo.ieltsReceipt?.endsWith("pdf") ? "/dummy.png" : values?.ieltsInfo.ieltsReceipt || ""}
                                   alt={"ielts Receipt"}
                                   className="w-[100px] h-auto mb-2" />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(values?.docField.ieltsReceipt)}
+                                      onClick={() => openPDF(values?.ieltsInfo.ieltsReceipt)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(values?.docField.ieltsReceipt, `ieltsReceipt`)}
+                                      onClick={() => handleDownload(values?.ieltsInfo.ieltsReceipt, `ieltsReceipt`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -1316,13 +1307,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                               <input
                                 type="file"
-                                name="docField.ieltsReceipt"
+                                name="ieltsInfo.ieltsReceipt"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.ieltsReceipt",
+                                      "ieltsInfo.ieltsReceipt",
                                       setFieldValue
                                     );
                                   }
@@ -1331,7 +1322,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.ieltsReceipt"
+                                name="ieltsInfo.ieltsReceipt"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -1345,23 +1336,23 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               >
                                 IELTS Certificate (pdf only)
                               </label>
-                              {values?.docField.ieltsCertificate && (
+                              {values?.ieltsInfo.ieltsCertificate && (
                                 <>
                                 <img
-                                  src={values?.docField.ieltsCertificate?.endsWith("pdf") ? "/dummy.png": values?.docField?.ieltsCertificate || ""}
+                                  src={values?.ieltsInfo.ieltsCertificate?.endsWith("pdf") ? "/dummy.png": values?.ieltsInfo?.ieltsCertificate || ""}
                                   alt={"ielts Certificate"}
                                   className="w-[100px] h-auto mb-2"
                                 />
                                 <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(values?.docField?.ieltsCertificate)}
+                                      onClick={() => openPDF(values?.ieltsInfo?.ieltsCertificate)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
                                       View PDF
                                     </button>
                                     <button
-                                      onClick={() => handleDownload(values?.docField?.ieltsCertificate, `ieltsCertificate`)}
+                                      onClick={() => handleDownload(values?.ieltsInfo?.ieltsCertificate, `ieltsCertificate`)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -1373,13 +1364,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                               <input
                                 type="file"
-                                name="docField.ieltsCertificate"
+                                name="ieltsInfo.ieltsCertificate"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.ieltsCertificate",
+                                      "ieltsInfo.ieltsCertificate",
                                       setFieldValue
                                     );
                                   }
@@ -1388,7 +1379,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.ieltsCertificate"
+                                name="ieltsInfo.ieltsCertificate"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -1411,11 +1402,11 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           </label>
                           <select
                             id="germanLanguage"
-                            name="docField.germanLanguage"
-                            value={values?.docField?.germanLanguage || ""} // Ensure the selected value is properly set for edit mode
+                            name="admissionInfo.germanLanguage"
+                            value={values?.admissionInfo?.germanLanguage || ""} // Ensure the selected value is properly set for edit mode
                             onChange={(e) => {
                               setFieldValue(
-                                "docField.germanLanguage",
+                                "admissionInfo.germanLanguage",
                                 e.target.value
                               );
                             }}
@@ -1429,14 +1420,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             ))}
                           </select>
                           <ErrorMessage
-                            name="docField.germanLanguage"
+                            name="admissionInfo.germanLanguage"
                             component="div"
                             className="text-red-500 text-xs mt-1"
                           />
                         </div>
 
                         {/* Conditionally render input fields if the selected option is "REQUIRED" */}
-                        {values?.docField?.germanLanguage === "REQUIRED" && (
+                        {values?.admissionInfo?.germanLanguage === "REQUIRED" && (
                           <>
                             {/* Language Admission receipt */}
                             <div className="flex flex-col mb-4">
@@ -1448,13 +1439,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               </label>
                               <input
                                 type="file"
-                                name="docField.germanLanguageReceipt"
+                                name="admissionInfo.germanLanguageReceipt"
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   if (file) {
                                     handleFileUpload(
                                       file,
-                                      "docField.germanLanguageReceipt",
+                                      "admissionInfo.germanLanguageReceipt",
                                       setFieldValue
                                     );
                                   }
@@ -1463,7 +1454,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                               />
                               <ErrorMessage
-                                name="docField.germanLanguageReceipt"
+                                name="admissionInfo.germanLanguageReceipt"
                                 component="div"
                                 className="text-red-500 text-xs mt-1"
                               />
@@ -1914,13 +1905,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </label>
                       <Field
                         as="select"
-                        name="academicField.ugDuration"
+                        name="ugpgInfo.ugDuration"
                         className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
                           const selectedValue = Number(e.target.value);
                           setUgDuration(selectedValue);
                           setFieldValue(
-                            "academicField.ugDuration",
+                            "ugpgInfo.ugDuration",
                             selectedValue
                           ); // Update Formik's value
                         }}
@@ -1937,9 +1928,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           length:
                             ugDuration === 2 ? 4 : ugDuration === 3 ? 6 : 8,
                         }).map((_, idx) => {
-                          const fieldKey = `academicField.ugFile${idx + 1}`;
+                          const fieldKey = `ugpgInfo.ugFile${idx + 1}`;
                           const existingFileURL =
-                            values?.academicField?.[`ugFile${idx + 1}`];
+                            values?.ugpgInfo?.[`ugFile${idx + 1}`];
                           return (
                             <div key={`ug-upload-${idx}`} className="mt-4">
                               <label className="text-sm font-semibold text-deepblue mb-2">
@@ -2010,9 +2001,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Transcript
                         </label>
-                          {values?.academicField?.ug_transcript && 
+                          {values?.ugpgInfo?.ug_transcript && 
                           (
-                                values?.academicField?.ug_transcript?.endsWith(".pdf") ? (
+                                values?.ugpgInfo?.ug_transcript?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -2022,14 +2013,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
-                                  onClick={() => openPDF(values?.academicField?.ug_transcript)}
+                                  onClick={() => openPDF(values?.ugpgInfo?.ug_transcript)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faEye} className="mr-2" />
                                   View PDF
                                   </button>
                                   <button
-                                  onClick={() => handleDownload(values?.academicField?.ug_transcript, `ug_transcript`)}
+                                  onClick={() => handleDownload(values?.ugpgInfo?.ug_transcript, `ug_transcript`)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2039,7 +2030,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
                             ) : (
                                 <img
-                                 src={values?.academicField?.ug_transcript}
+                                 src={values?.ugpgInfo?.ug_transcript}
                                  alt={`ug transcript`}
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
@@ -2048,13 +2039,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               }
                         <input
                           type="file"
-                          name="academicField.ug_transcript"
+                          name="ugpgInfo.ug_transcript"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.ug_transcript",
+                                "ugpgInfo.ug_transcript",
                                 setFieldValue
                               );
                             }
@@ -2063,7 +2054,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.ug_transcript"
+                          name="ugpgInfo.ug_transcript"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -2072,8 +2063,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Provisional degree
                         </label>
-                        {values?.academicField?.ug_provisionalDegree &&  (
-                                values?.academicField?.ug_provisionalDegree?.endsWith(".pdf") ? (
+                        {values?.ugpgInfo?.ug_provisionalDegree &&  (
+                                values?.ugpgInfo?.ug_provisionalDegree?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -2083,14 +2074,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
-                                  onClick={() => openPDF(values?.academicField?.ug_provisionalDegree)}
+                                  onClick={() => openPDF(values?.ugpgInfo?.ug_provisionalDegree)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faEye} className="mr-2" />
                                   View PDF
                                   </button>
                                   <button
-                                  onClick={() => handleDownload(values?.academicField?.ug_provisionalDegree, `ug_provisionalDegree`)}
+                                  onClick={() => handleDownload(values?.ugpgInfo?.ug_provisionalDegree, `ug_provisionalDegree`)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2100,7 +2091,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
                             ) : (
                                 <img
-                                 src={values?.academicField?.ug_provisionalDegree}
+                                 src={values?.ugpgInfo?.ug_provisionalDegree}
                                  alt={`ug transcript`}
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
@@ -2108,13 +2099,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                         <input
                           type="file"
-                          name="academicField.ug_provisionalDegree"
+                          name="ugpgInfo.ug_provisionalDegree"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.ug_provisionalDegree",
+                                "ugpgInfo.ug_provisionalDegree",
                                 setFieldValue
                               );
                             }
@@ -2123,7 +2114,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.ug_provisionalDegree"
+                          name="ugpgInfo.ug_provisionalDegree"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -2132,9 +2123,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Complete degree
                         </label>
-                        {values?.academicField?.ug_completeDegree && 
+                        {values?.ugpgInfo?.ug_completeDegree && 
                         ((
-                          values?.academicField?.ug_completeDegree?.endsWith(".pdf") ? (
+                          values?.ugpgInfo?.ug_completeDegree?.endsWith(".pdf") ? (
                            <div className="flex flex-col items-center">
                            {/* Dummy Image */}
                            <img
@@ -2144,14 +2135,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                            />
                            <div className="flex space-x-4 mt-2">
                            <button
-                            onClick={() => openPDF(values?.academicField?.ug_completeDegree)}
+                            onClick={() => openPDF(values?.ugpgInfo?.ug_completeDegree)}
                             className="text-blue-500 hover:text-blue-700 flex items-center"
                             >
                             <FontAwesomeIcon icon={faEye} className="mr-2" />
                             View PDF
                             </button>
                             <button
-                            onClick={() => handleDownload(values?.academicField?.ug_completeDegree, `ug_completeDegree`)}
+                            onClick={() => handleDownload(values?.ugpgInfo?.ug_completeDegree, `ug_completeDegree`)}
                             className="text-blue-500 hover:text-blue-700 flex items-center"
                             >
                             <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2161,7 +2152,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </div>
                       ) : (
                           <img
-                           src={values?.academicField?.ug_completeDegree}
+                           src={values?.ugpgInfo?.ug_completeDegree}
                            alt={`ug transcript`}
                            className="w-full md:h-[100px] h-[100px] mb-2"
                           />
@@ -2171,13 +2162,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         }
                         <input
                           type="file"
-                          name="academicField.ug_completeDegree"
+                          name="ugpgInfo.ug_completeDegree"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.ug_completeDegree",
+                                "ugpgInfo.ug_completeDegree",
                                 setFieldValue
                               );
                             }
@@ -2186,7 +2177,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.ug_completeDegree"
+                          name="ugpgInfo.ug_completeDegree"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -2207,13 +2198,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </label>
                       <Field
                         as="select"
-                        name="academicField.ugDuration"
+                        name="ugpgInfo.ugDuration"
                         className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
                           const selectedValue = Number(e.target.value);
                           setUgDuration(selectedValue);
                           setFieldValue(
-                            "academicField.ugDuration",
+                            "ugpgInfo.ugDuration",
                             selectedValue
                           );
                         }}
@@ -2230,9 +2221,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           length:
                             ugDuration === 2 ? 4 : ugDuration === 3 ? 6 : 8,
                         }).map((_, idx) => {
-                          const fieldKey = `academicField.ugFile${idx + 1}`;
+                          const fieldKey = `ugpgInfo.ugFile${idx + 1}`;
                           const existingFileURL =
-                            values?.academicField?.[`ugFile${idx + 1}`];
+                            values?.ugpgInfo?.[`ugFile${idx + 1}`];
                           return (
                             <div key={`ug-upload-${idx}`} className="mt-4">
                               <label className="text-sm font-semibold text-deepblue mb-2">
@@ -2302,8 +2293,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Transcript
                         </label>
-                        {values?.academicField?.ug_transcript && (
-                                values?.academicField?.ug_transcript?.endsWith(".pdf") ? (
+                        {values?.ugpgInfo?.ug_transcript && (
+                                values?.ugpgInfo?.ug_transcript?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -2313,14 +2304,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
-                                  onClick={() => openPDF(values?.academicField?.ug_transcript)}
+                                  onClick={() => openPDF(values?.ugpgInfo?.ug_transcript)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faEye} className="mr-2" />
                                   View PDF
                                   </button>
                                   <button
-                                  onClick={() => handleDownload(values?.academicField?.ug_transcript, `ug_transcript`)}
+                                  onClick={() => handleDownload(values?.ugpgInfo?.ug_transcript, `ug_transcript`)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2330,7 +2321,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
                             ) : (
                                 <img
-                                 src={values?.academicField?.ug_transcript}
+                                 src={values?.ugpgInfo?.ug_transcript}
                                  alt={`ug transcript`}
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
@@ -2338,13 +2329,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                         <input
                           type="file"
-                          name="academicField.ug_transcript"
+                          name="ugpgInfo.ug_transcript"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.ug_transcript",
+                                "ugpgInfo.ug_transcript",
                                 setFieldValue
                               );
                             }
@@ -2353,7 +2344,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.ug_transcript"
+                          name="ugpgInfo.ug_transcript"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -2362,8 +2353,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Provisional degree
                         </label>
-                        {values?.academicField?.ug_provisionalDegree && (
-                                values?.academicField?.ug_provisionalDegree?.endsWith(".pdf") ? (
+                        {values?.ugpgInfo?.ug_provisionalDegree && (
+                                values?.ugpgInfo?.ug_provisionalDegree?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -2373,14 +2364,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
-                                  onClick={() => openPDF(values?.academicField?.ug_provisionalDegree)}
+                                  onClick={() => openPDF(values?.ugpgInfo?.ug_provisionalDegree)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faEye} className="mr-2" />
                                   View PDF
                                   </button>
                                   <button
-                                  onClick={() => handleDownload(values?.academicField?.ug_provisionalDegree, `ug_provisionalDegree`)}
+                                  onClick={() => handleDownload(values?.ugpgInfo?.ug_provisionalDegree, `ug_provisionalDegree`)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2390,7 +2381,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
                             ) : (
                                 <img
-                                 src={values?.academicField?.ug_provisionalDegree}
+                                 src={values?.ugpgInfo?.ug_provisionalDegree}
                                  alt={`ug_provisionalDegree`}
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
@@ -2398,13 +2389,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         )}
                         <input
                           type="file"
-                          name="academicField.ug_provisionalDegree"
+                          name="ugpgInfo.ug_provisionalDegree"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.ug_provisionalDegree",
+                                "ugpgInfo.ug_provisionalDegree",
                                 setFieldValue
                               );
                             }
@@ -2413,7 +2404,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.ug_provisionalDegree"
+                          name="ugpgInfo.ug_provisionalDegree"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -2422,8 +2413,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           UG Complete degree
                         </label>
-                        {values?.academicField?.ug_completeDegree && (
-                                values?.academicField?.ug_completeDegree?.endsWith(".pdf") ? (
+                        {values?.ugpgInfo?.ug_completeDegree && (
+                                values?.ugpgInfo?.ug_completeDegree?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -2433,14 +2424,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
-                                  onClick={() => openPDF(values?.academicField?.ug_completeDegree)}
+                                  onClick={() => openPDF(values?.ugpgInfo?.ug_completeDegree)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faEye} className="mr-2" />
                                   View PDF
                                   </button>
                                   <button
-                                  onClick={() => handleDownload(values?.academicField?.ug_completeDegree, `ug_completeDegree`)}
+                                  onClick={() => handleDownload(values?.ugpgInfo?.ug_completeDegree, `ug_completeDegree`)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2450,7 +2441,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
                             ) : (
                                 <img
-                                 src={values?.academicField?.ug_completeDegree}
+                                 src={values?.ugpgInfo?.ug_completeDegree}
                                  alt={`ug_completeDegree`}
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
@@ -2458,13 +2449,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         )}
                         <input
                           type="file"
-                          name="academicField.ug_completeDegree"
+                          name="ugpgInfo.ug_completeDegree"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.ug_completeDegree",
+                                "ugpgInfo.ug_completeDegree",
                                 setFieldValue
                               );
                             }
@@ -2473,7 +2464,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.ug_completeDegree"
+                          name="ugpgInfo.ug_completeDegree"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -2491,13 +2482,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                       </label>
                       <Field
                         as="select"
-                        name="academicField.pgDuration"
+                        name="ugpgInfo.pgDuration"
                         className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
                           const selectedValue = Number(e.target.value);
                           setPgDuration(selectedValue);
                           setFieldValue(
-                            "academicField.pgDuration",
+                            "ugpgInfo.pgDuration",
                             selectedValue
                           ); // Update Formik's value
                         }}
@@ -2514,9 +2505,9 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           length:
                             pgDuration === 1 ? 2 : pgDuration === 2 ? 4 : 6,
                         }).map((_, idx) => {
-                          const fieldKey = `academicField.pgFile${idx + 1}`;
+                          const fieldKey = `ugpgInfo.pgFile${idx + 1}`;
                           const existingFileURL =
-                            values?.academicField?.[`pgFile${idx + 1}`];
+                            values?.ugpgInfo?.[`pgFile${idx + 1}`];
                           return (
                             <div key={`pg-upload-${idx}`} className="mt-4">
                               <label className="text-sm font-semibold text-deepblue mb-2">
@@ -2584,8 +2575,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           PG Transcript
                         </label>
-                        {values?.academicField?.pg_transcript && (
-                                values?.academicField?.pg_transcript?.endsWith(".pdf") ? (
+                        {values?.ugpgInfo?.pg_transcript && (
+                                values?.ugpgInfo?.pg_transcript?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -2595,14 +2586,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
-                                  onClick={() => openPDF(values?.academicField?.pg_transcript)}
+                                  onClick={() => openPDF(values?.ugpgInfo?.pg_transcript)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faEye} className="mr-2" />
                                   View PDF
                                   </button>
                                   <button
-                                  onClick={() => handleDownload(values?.academicField?.pg_transcript, `pg_transcript`)}
+                                  onClick={() => handleDownload(values?.ugpgInfo?.pg_transcript, `pg_transcript`)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2612,7 +2603,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
                             ) : (
                                 <img
-                                 src={values?.academicField?.pg_transcript}
+                                 src={values?.ugpgInfo?.pg_transcript}
                                  alt={`ug transcript`}
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
@@ -2620,13 +2611,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                               )}
                         <input
                           type="file"
-                          name="academicField.pg_transcript"
+                          name="ugpgInfo.pg_transcript"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.pg_transcript",
+                                "ugpgInfo.pg_transcript",
                                 setFieldValue
                               );
                             }
@@ -2635,7 +2626,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.pg_transcript"
+                          name="ugpgInfo.pg_transcript"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -2644,8 +2635,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           PG Provisional degree
                         </label>
-                        {values?.academicField?.pg_provisionalDegree && (
-                                values?.academicField?.pg_provisionalDegree?.endsWith(".pdf") ? (
+                        {values?.ugpgInfo?.pg_provisionalDegree && (
+                                values?.ugpgInfo?.pg_provisionalDegree?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -2655,14 +2646,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
-                                  onClick={() => openPDF(values?.academicField?.pg_provisionalDegree)}
+                                  onClick={() => openPDF(values?.ugpgInfo?.pg_provisionalDegree)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faEye} className="mr-2" />
                                   View PDF
                                   </button>
                                   <button
-                                  onClick={() => handleDownload(values?.academicField?.pg_provisionalDegree, `pg_provisionalDegree`)}
+                                  onClick={() => handleDownload(values?.ugpgInfo?.pg_provisionalDegree, `pg_provisionalDegree`)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2672,7 +2663,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
                             ) : (
                                 <img
-                                 src={values?.academicField?.pg_provisionalDegree}
+                                 src={values?.ugpgInfo?.pg_provisionalDegree}
                                  alt={`pg_provisionalDegree`}
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
@@ -2680,13 +2671,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         )}
                         <input
                           type="file"
-                          name="academicField.pg_provisionalDegree"
+                          name="ugpgInfo.pg_provisionalDegree"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.pg_provisionalDegree",
+                                "ugpgInfo.pg_provisionalDegree",
                                 setFieldValue
                               );
                             }
@@ -2695,7 +2686,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.pg_provisionalDegree"
+                          name="ugpgInfo.pg_provisionalDegree"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />
@@ -2704,8 +2695,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         <label className="text-sm font-semibold text-deepblue">
                           PG Complete degree
                         </label>
-                        {values?.academicField?.pg_completeDegree && (
-                                values?.academicField?.pg_completeDegree?.endsWith(".pdf") ? (
+                        {values?.ugpgInfo?.pg_completeDegree && (
+                                values?.ugpgInfo?.pg_completeDegree?.endsWith(".pdf") ? (
                                  <div className="flex flex-col items-center">
                                  {/* Dummy Image */}
                                  <img
@@ -2715,14 +2706,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                  />
                                  <div className="flex space-x-4 mt-2">
                                  <button
-                                  onClick={() => openPDF(values?.academicField?.pg_completeDegree)}
+                                  onClick={() => openPDF(values?.ugpgInfo?.pg_completeDegree)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faEye} className="mr-2" />
                                   View PDF
                                   </button>
                                   <button
-                                  onClick={() => handleDownload(values?.academicField?.pg_completeDegree, `pg_completeDegree`)}
+                                  onClick={() => handleDownload(values?.ugpgInfo?.pg_completeDegree, `pg_completeDegree`)}
                                   className="text-blue-500 hover:text-blue-700 flex items-center"
                                   >
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
@@ -2732,7 +2723,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             </div>
                             ) : (
                                 <img
-                                 src={values?.academicField?.pg_completeDegree}
+                                 src={values?.ugpgInfo?.pg_completeDegree}
                                  alt={`pg_completeDegree`}
                                  className="w-full md:h-[100px] h-[100px] mb-2"
                                 />
@@ -2740,13 +2731,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
                         )}
                         <input
                           type="file"
-                          name="academicField.pg_completeDegree"
+                          name="ugpgInfo.pg_completeDegree"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (file) {
                               handleFileUpload(
                                 file,
-                                "academicField.pg_completeDegree",
+                                "ugpgInfo.pg_completeDegree",
                                 setFieldValue
                               );
                             }
@@ -2755,7 +2746,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <ErrorMessage
-                          name="academicField.pg_completeDegree"
+                          name="ugpgInfo.pg_completeDegree"
                           component="div"
                           className="text-red-500 text-xs mt-1"
                         />

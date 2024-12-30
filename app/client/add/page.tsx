@@ -32,383 +32,395 @@ const ClientAddPage = () => {
   const [employeeData, setEmployeeData] = useState<any[]>([]);
   const [stateData, setStateData] = useState<any[]>([]);
 
-  const studentInfo = [
-    { label: "Name", name: "studentReg.studentName", type: "text", required: true },
-    { label: "Email", name: "studentReg.studentEmail", type: "email", required: true },
-    { label: "Contact Number", name: "studentReg.contact", type: "text", required: true },
-    { label: "Parent's Number", name: "studentReg.parentContact", type: "text", required: true },
-    {
-      label: "D.O.B",
-      name: "studentReg.dob",
-      type: "date",
-    },
-    { label: "Registration Number", name: "studentReg.regNo", type: "text", required: true },
-    { label: "Registration Date", name: "studentReg.regDate", type: "date", required: true },
-    {
-      label: "Registration Office",
-      name: "studentReg.regOffice",
-      type: "select",
-      options: [
-        { value: "BIHAR", label: "BIHAR" },
-        { value: "DEHRADUN", label: "DEHRADUN" },
-      ],
-      required: true,
-    },
-    { label: "Gender", name: "studentReg.gender", type: "select", required: true, options: [
-        { value: "MALE", label: "Male" },
-        { value: "FEMALE", label: "Female" }
-      ]
-    },
-    { label: "Degree Applying for (UG/PG/PHD)", name: "studentReg.stream", type: "select", required: true, options: [
-      { value: "UG", label: "UG" },
-      { value: "PG", label: "PG" },
-      { value: "PHD", label: "PHD" },
-    ], },
-    { label: "Country Applying For", name: "studentReg.countryApplyingFor", type: "select", required: true,  options:[
-      { value: "USA", label: "USA" },
-      { value: "CANADA", label: "CANADA" },
-      { value: "UK", label: "UK" },
-      { value: "FINLAND", label: "FINLAND" },
-      { value: "MALTA", label: "MALTA" },
-      { value: "LUXEMBOURG", label: "LUXEMBOURG" },
-      { value: "CHINA", label: "CHINA" },
-      { value: "NEPAL", label: "NEPAL" },
-      { value: "BANGLADESH", label: "BANGLADESH" },
-      { value: "BHUTAN", label: "BHUTAN" },
-      { value: "NEW ZEALAND", label: "NEW ZEALAND" },
-      { value: "SINGAPORE", label: "SINGAPORE" },
-      { value: "SWITZERLAND", label: "SWITZERLAND" },
-      { value: "SWEDEN", label: "SWEDEN" },
-      { value: "GERMANY", label: "GERMANY" },
-      { value: "GEORGIA", label: "GEORGIA" },
-      { value: "AUSTRIA", label: "AUSTRIA" },
-      { value: "AUSTRALIA", label: "AUSTRALIA" },
-      { value: "RUSSIA", label: "RUSSIA" },
-      { value: "ITALY", label: "ITALY" }
-    ],},
-    { label: "Course Applying For", name: "studentReg.courseApplyingFor", type: "text", required: true },
-    {
-      label: "Relationship Manager",
-      name: "studentReg.rm",
-      type: "select",
-      options: employeeData,
-      required: true,
-    },
-    {
-      label: "Passport Size Photo (Photo size must be < 30KB",
-      name: "academicField.passportSizePhoto",
+//studentInfo
+const studentInfo = [
+  { label: "Name", name: "studentInfo.name", type: "text", required: true },
+  { label: "Email", name: "studentInfo.email", type: "email", required: true },
+  { label: "Contact Number", name: "studentInfo.contact", type: "text", required: true },
+  { label: "Parent's Number", name: "studentInfo.parentContact", type: "text", required: true },
+  {
+    label: "D.O.B",
+    name: "studentInfo.dob",
+    type: "date",
+  },
+  { label: "Registration Number", name: "studentInfo.regNo", type: "text", required: true },
+  { label: "Registration Date", name: "studentInfo.regDate", type: "date", required: true },
+  {
+    label: "Registration Office",
+    name: "studentInfo.regOffice",
+    type: "select",
+    options: [
+      { value: "BIHAR", label: "BIHAR" },
+      { value: "DEHRADUN", label: "DEHRADUN" },
+    ],
+    required: true,
+  },
+  { label: "Gender", name: "studentInfo.gender", type: "select", required: true, options: [
+      { value: "MALE", label: "Male" },
+      { value: "FEMALE", label: "Female" }
+    ]
+  },
+  { label: "Degree Applying for (UG/PG/PHD)", name: "studentInfo.degree", type: "select", required: true, options: [
+    { value: "UG", label: "UG" },
+    { value: "PG", label: "PG" },
+    { value: "PHD", label: "PHD" },
+  ], },
+  { label: "Country Applying For", name: "studentInfo.countryApplyingFor", type: "select", required: true,  options:[
+    { value: "USA", label: "USA" },
+    { value: "CANADA", label: "CANADA" },
+    { value: "UK", label: "UK" },
+    { value: "FINLAND", label: "FINLAND" },
+    { value: "MALTA", label: "MALTA" },
+    { value: "LUXEMBOURG", label: "LUXEMBOURG" },
+    { value: "CHINA", label: "CHINA" },
+    { value: "NEPAL", label: "NEPAL" },
+    { value: "BANGLADESH", label: "BANGLADESH" },
+    { value: "BHUTAN", label: "BHUTAN" },
+    { value: "NEW ZEALAND", label: "NEW ZEALAND" },
+    { value: "SINGAPORE", label: "SINGAPORE" },
+    { value: "SWITZERLAND", label: "SWITZERLAND" },
+    { value: "SWEDEN", label: "SWEDEN" },
+    { value: "GERMANY", label: "GERMANY" },
+    { value: "GEORGIA", label: "GEORGIA" },
+    { value: "AUSTRIA", label: "AUSTRIA" },
+    { value: "AUSTRALIA", label: "AUSTRALIA" },
+    { value: "RUSSIA", label: "RUSSIA" },
+    { value: "ITALY", label: "ITALY" }
+  ],},
+  { label: "Course Applying For", name: "studentInfo.courseApplyingFor", type: "text", required: true },
+  {
+    label: "Relationship Manager",
+    name: "studentInfo.rm",
+    type: "select",
+    options: employeeData,
+    required: true,
+  },
+  {
+    label: "Passport Size Photo (Photo size must be < 30KB",
+    name: "studentInfo.passportSizePhoto",
+    type: "file",
+    required: true
+  },
+  {
+      label: "Student Agreement",
+      name: "studentInfo.studentAgreement",
       type: "file",
-      required: true
-      },
-      {
-        label: "Student Agreement",
-        name: "studentReg.studentAgreement",
-        type: "file",
-        required: true,
-      },
-  ];
-  const personalDetails = [
-    { label: "Country", name: "studentReg.country", type: "country", required: true, options: [{ value: "INDIA", label: "INDIA" }] },
-    { label: "State", name: "studentReg.state", type: "state", options: stateData, required: true },
-    { label: "District", name: "studentReg.district", type: "text", required: true },
-    { label: "Complete Address", name: "studentReg.address", type: "text", required: true },
-    {
-      label: "Adhaar Number",
-      name: "academicField.adhaar",
-      type: "text",
-      },
-      {
-      label: "PAN Number",
-      name: "academicField.pan",
-      type: "text",
-      },
-      {
-        label: "Adhaar Card",
-        name: "academicField.adhaarFile",
-        type: "file",
-        },
-        {
-        label: "PAN Card",
-        name: "academicField.panFile",
-        type: "file",
-       },
-      {
-      label: "Passport Number",
-      name: "academicField.passport",
-      type: "text",
-      },
-  ];
-  const tenthDetailsDocuments = [
-    { label: "10th Percentage", name: "academicField.tenthPercent", type: "text", placeholder: "Percentage", required: true },
-    { label: "10th Marksheet", name: "academicField.tenthMarksheet", type: "file", required: true },
-    { label: "10th Admit Card", name: "academicField.tenthAdmitCard", type: "file", required: true },
-    { label: "10th Migration", name: "academicField.tenthMigration", type: "file", required: true },
-    { label: "10th Passing Certificate", name: "academicField.tenthPassingCertificate", type: "file", required: true },
-    { label: "10th Character Certificate", name: "academicField.tenthCharacterCertificate", type: "file", required: true },
-    { label: "10th Transfer Certificate", name: "academicField.tenthTransferCertificate", type: "file", required: true },
-  ];
-  const twelfthDetailsDocuments = [
-    { label: "12th Percentage", name: "academicField.twelfthPercent", type: "text", placeholder: "Percentage", required: true },
-    { label: "12th Marksheet", name: "academicField.twelfthMarksheet", type: "file", required: true },
-    { label: "12th Admit Card", name: "academicField.twelfthAdmitCard", type: "file", required: true },
-    { label: "12th Migration", name: "academicField.twelfthMigration", type: "file", required: true },
-    { label: "12th Passing Certificate", name: "academicField.twelfthPassingCertificate", type: "file", required: true },
-    { label: "12th Character Certificate", name: "academicField.twelfthCharacterCertificate", type: "file", required: true },
-    { label: "12th Transfer Certificate", name: "academicField.twelfthTransferCertificate", type: "file", required: true },
-  ];
-  const ugPgDetailsDocuments = [
-    { label: "UG Percentage", name: "academicField.ugPercent", type: "text", placeholder: "Percentage", required: true },
-    { label: "PG Percentage", name: "academicField.pgPercent", type: "text", placeholder: "Percentage", required: true },
-  ];
-  const testasDetailsDocuments = [
-    { label: "TestAS", name: "docField.testas", type: "testas",  options: [
+      required: true,
+  },
+];
+//personalInfo
+const personalDetails = [
+  { label: "Country", name: "personalInfo.country", type: "country", required: true, options: [{ value: "INDIA", label: "INDIA" }] },
+  { label: "State", name: "personalInfo.state", type: "state", options: stateData, required: true },
+  { label: "District", name: "personalInfo.district", type: "text", required: true },
+  { label: "Complete Address", name: "personalInfo.address", type: "text", required: true },
+  {
+    label: "Adhaar Number",
+    name: "personalInfo.adhaar",
+    type: "text",
+  },
+  {
+    label: "PAN Number",
+    name: "personalInfo.pan",
+    type: "text",
+  },
+  {
+    label: "Adhaar Card",
+    name: "personalInfo.adhaarFile",
+    type: "file",
+  },
+  {
+    label: "PAN Card",
+    name: "personalInfo.panFile",
+    type: "file",
+  },
+  {
+    label: "Passport Number",
+    name: "personalInfo.passport",
+    type: "text",
+  },
+];
+//tenthInfo
+const tenthDetailsDocuments = [
+  { label: "10th Percentage", name: "tenthInfo.tenthPercent", type: "text", placeholder: "Percentage", required: true },
+  { label: "10th Marksheet", name: "tenthInfo.tenthMarksheet", type: "file", required: true },
+  { label: "10th Admit Card", name: "tenthInfo.tenthAdmitCard", type: "file", required: true },
+  { label: "10th Migration", name: "tenthInfo.tenthMigration", type: "file", required: true },
+  { label: "10th Passing Certificate", name: "tenthInfo.tenthPassingCertificate", type: "file", required: true },
+  { label: "10th Character Certificate", name: "tenthInfo.tenthCharacterCertificate", type: "file", required: true },
+  { label: "10th Transfer Certificate", name: "tenthInfo.tenthTransferCertificate", type: "file", required: true },
+];
+//twelfthInfo
+const twelfthDetailsDocuments = [
+  { label: "12th Percentage", name: "twelfthInfo.twelfthPercent", type: "text", placeholder: "Percentage", required: true },
+  { label: "12th Marksheet", name: "twelfthInfo.twelfthMarksheet", type: "file", required: true },
+  { label: "12th Admit Card", name: "twelfthInfo.twelfthAdmitCard", type: "file", required: true },
+  { label: "12th Migration", name: "twelfthInfo.twelfthMigration", type: "file", required: true },
+  { label: "12th Passing Certificate", name: "twelfthInfo.twelfthPassingCertificate", type: "file", required: true },
+  { label: "12th Character Certificate", name: "twelfthInfo.twelfthCharacterCertificate", type: "file", required: true },
+  { label: "12th Transfer Certificate", name: "twelfthInfo.twelfthTransferCertificate", type: "file", required: true },
+];
+//ugpgInfo
+const ugPgDetailsDocuments = [
+  { label: "UG Percentage", name: "ugpgInfo.ugPercent", type: "text", placeholder: "Percentage", required: true },
+  { label: "PG Percentage", name: "ugpgInfo.pgPercent", type: "text", placeholder: "Percentage", required: true },
+];
+//testasInfo
+const testasDetailsDocuments = [
+  { label: "TestAS", name: "testasInfo.testas", type: "testas",  options: [
+    { value: "REQUIRED", label: "REQUIRED" },
+    { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+  ], },
+];
+//apsInfo
+const apsDetailsDocuments = [
+  { label: "APS", name: "apsInfo.aps", type: "aps", options: [
+    { value: "REQUIRED", label: "REQUIRED" },
+    { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+  ], },
+];
+//ieltsInfo
+const ieltsDetailsDocuments = [
+  { label: "IELTS", name: "ieltsInfo.ielts", type: "ielts", options: [
+    { value: "REQUIRED", label: "REQUIRED" },
+    { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+  ], },
+];
+//admissionInfo
+const docFields = [
+  {
+    label: "Passport",
+    name: "admissionInfo.passport",
+    type: "file",
+    required: true,
+  },
+  {
+    label: "European CV ",
+    name: "admissionInfo.europeanCV",
+    type: "file",
+    required: true,
+  },
+  {
+    label: "German Language",
+    name: "admissionInfo.germanLanguage",
+    type: "language",
+    options: [
       { value: "REQUIRED", label: "REQUIRED" },
       { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-    ], },
-  ];
-  const apsDetailsDocuments = [
-    { label: "APS", name: "docField.aps", type: "aps", options: [
-      { value: "REQUIRED", label: "REQUIRED" },
-      { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-    ], },
-  ];
-  const ieltsDetailsDocuments = [
-    { label: "IELTS", name: "docField.ielts", type: "ielts", options: [
-      { value: "REQUIRED", label: "REQUIRED" },
-      { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-    ], },
-  ];
-  const docFields = [
-    {
-      label: "Passport",
-      name: "docField.passport",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "European CV ",
-      name: "docField.europeanCV",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "German Language",
-      name: "docField.germanLanguage",
-      type: "language",
-      options: [
-        { value: "REQUIRED", label: "REQUIRED" },
-        { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-      ],
-      required: true,
-    },
-    { 
-      label: "Application for University/College",
-      name: "docField.applicationForUniversity",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Conditional Offer Letter ",
-      name: "docField.conditionalOfferLetter",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "Offer Letter",
-      name: "docField.offerLetter",
-      type: "file",
-      required: true,
-    },
-    {
-      label: "Visa Appointment Date",
-      name: "docField.visaAppointmentDate",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Visa Interview Preparation",
-      name: "docField.visaInterviewPreparation",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Visa Interview",
-      name: "docField.visaInterview",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Visa Arrives",
-      name: "docField.visaArrives",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Ticket",
-      name: "docField.ticket",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Accommodation",
-      name: "docField.accommodation",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Pre-Departure Counselling",
-      name: "docField.preDepartureCounselling",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Airport Pickup",
-      name: "docField.airportPickup",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "City Registration",
-      name: "docField.cityRegistration",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "German Bank Account",
-      name: "docField.germanBankAccount",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Agreement Cancellation",
-      name: "docField.agreementCancellation",
-      type: "select",
-      options: [
-        { value: "PENDING", label: "PENDING" },
-        { value: "DONE", label: "DONE" },
-      ],
-      required: true,
-    },
-    {
-      label: "Release Form ",
-      name: "docField.releaseForm",
-      type: "file",
-      required: true,
-    },
-    { label: "LOR", name: "docField.lor", type: "lor", required: true },
-    { label: "LOM", name: "docField.lom", type: "lom", required: true },
-    { label: "SOP", name: "docField.sop", type: "sop", required: true },
-    { label: "Block Account", name: "studentReg.blockAccount", type: "select", 
-      options: [
-      { value: "NOT REQUIRED", label: "NOT REQUIRED" },
-      { value: "OPEN", label: "OPEN" },
+    ],
+    required: true,
+  },
+  { 
+    label: "Application for University/College",
+    name: "admissionInfo.applicationForUniversity",
+    type: "select",
+    options: [
       { value: "PENDING", label: "PENDING" },
-    ], },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Conditional Offer Letter ",
+    name: "admissionInfo.conditionalOfferLetter",
+    type: "file",
+    required: true,
+  },
+  {
+    label: "Offer Letter",
+    name: "admissionInfo.offerLetter",
+    type: "file",
+    required: true,
+  },
+  {
+    label: "Visa Appointment Date",
+    name: "admissionInfo.visaAppointmentDate",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Visa Interview Preparation",
+    name: "admissionInfo.visaInterviewPreparation",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Visa Interview",
+    name: "admissionInfo.visaInterview",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Visa Arrives",
+    name: "admissionInfo.visaArrives",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Ticket",
+    name: "admissionInfo.ticket",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Accommodation",
+    name: "admissionInfo.accommodation",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Pre-Departure Counselling",
+    name: "admissionInfo.preDepartureCounselling",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Airport Pickup",
+    name: "admissionInfo.airportPickup",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "City Registration",
+    name: "admissionInfo.cityRegistration",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "German Bank Account",
+    name: "admissionInfo.germanBankAccount",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Agreement Cancellation",
+    name: "admissionInfo.agreementCancellation",
+    type: "select",
+    options: [
+      { value: "PENDING", label: "PENDING" },
+      { value: "DONE", label: "DONE" },
+    ],
+    required: true,
+  },
+  {
+    label: "Release Form ",
+    name: "admissionInfo.releaseForm",
+    type: "file",
+    required: true,
+  },
+  { label: "LOR", name: "admissionInfo.lor", type: "lor", required: true },
+  { label: "LOM", name: "admissionInfo.lom", type: "lom", required: true },
+  { label: "SOP", name: "admissionInfo.sop", type: "sop", required: true },
+  { label: "Block Account", name: "admissionInfo.blockAccount", type: "select", 
+    options: [
+    { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+    { value: "OPEN", label: "OPEN" },
+    { value: "PENDING", label: "PENDING" },
+  ], },
 
-  ];
-  const invoices=[
-   {
-      label: "Invoice",
-      name: "invoice",
-      type: "invoice",
-    },
-    {
-      label: "Europass Package",
-      name: "studentReg.europassPackage",
-      type: "package",
-      options: [
-        { value: "335000", label: "3.35 Lakh" },
-        { value: "650000", label: "6.5 Lakh" },
-      ],
-    },
-    {
-      label: "Registration Amount",
-      name: "studentReg.registration",
-      type: "text",
-    },
-    {
-      label: "Total Paid Amount",
-      name: "studentReg.paidAmt",
-      type: "text",
-    },
-    {
-      label: "First Installment",
-      name: "studentReg.firstInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-    },
-    {
-      label: "Second Installment",
-      name: "studentReg.secondInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-    },
-    {
-      label: "Third Installment",
-      name: "studentReg.thirdInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-    },
-  ];
-  const otherDocuments = [
-    { label: "Other Docs", name: "docField.otherDoc", type: "file" },
-  ];
-  const expDocuments = [
-    { label: "Experience letter", name: "docField.expLetter", type: "file" },
-  ];
+];
+//invoiceInfo
+const invoices=[
+ {
+    label: "Invoice",
+    name: "invoice",
+    type: "invoice",
+  },
+  {
+    label: "Europass Package",
+    name: "invoiceInfo.europassPackage",
+    type: "package",
+    options: [
+      { value: "335000", label: "3.35 Lakh" },
+      { value: "650000", label: "6.5 Lakh" },
+    ],
+  },
+  {
+    label: "Registration Amount",
+    name: "invoiceInfo.registration",
+    type: "text",
+  },
+  {
+    label: "Total Paid Amount",
+    name: "invoiceInfo.paidAmt",
+    type: "text",
+  },
+  {
+    label: "First Installment",
+    name: "invoiceInfo.firstInstallment",
+    type: "select",
+    options: [
+      { value: "PAID", label: "PAID" },
+      { value: "NOT PAID", label: "NOT PAID" },
+    ],
+  },
+  {
+    label: "Second Installment",
+    name: "invoiceInfo.secondInstallment",
+    type: "select",
+    options: [
+      { value: "PAID", label: "PAID" },
+      { value: "NOT PAID", label: "NOT PAID" },
+    ],
+  },
+  {
+    label: "Third Installment",
+    name: "invoiceInfo.thirdInstallment",
+    type: "select",
+    options: [
+      { value: "PAID", label: "PAID" },
+      { value: "NOT PAID", label: "NOT PAID" },
+    ],
+  },
+];
+//otherInfo
+const otherDocuments = [
+  { label: "Other Docs", name: "otherInfo.otherDoc", type: "file" },
+];
+//expInfo
+const expDocuments = [
+  { label: "Experience letter", name: "expInfo.expLetter", type: "file" },
+];
                     
   const fetchEmployees = async () => {
     setLoading(true);
@@ -448,6 +460,7 @@ const ClientAddPage = () => {
      if (id || clientId) {
         delete data._id;
       }
+      data.clientType="ABROAD";
       const payload = data;
       const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
       const payloadId= clientId? clientId : id;
@@ -466,7 +479,6 @@ const ClientAddPage = () => {
         setClientId(result.clientId);
         alert("Student details added successfully");
         setActiveAccordion1(false);
-        setActiveAccordion2(false)
         setViewFields(true)
       } else {
         alert("Failed to submit Client data");
@@ -500,62 +512,7 @@ const ClientAddPage = () => {
         console.error("Error updating Personal Details form:", error);
       }
   };
-  // API call for bank details using PUT
-  const handleAcademicFormSubmit = async (data: { [key: string]: any }) => {
-    const refreshClientId = data._id
-    delete data._id
-    try {
-      const url = id
-      ? `/api/client?id=${id}`
-      : `/api/client?id=${clientId}`;
-      const response = await fetch(url, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (response.ok) {
-        alert("Academic details updated successfully");
-        setActiveAccordion3(false);
-        setActiveAccordion4(false);
-        setActiveAccordion5(false);
-        setClientId(refreshClientId)
-      } else {
-        console.log("Failed to update Academic details");
-      }
-    } catch (error) {
-      console.error("Error updating bank form:", error);
-    }
-  };
-  // API call for document details using PUT
-  const handleDocFormSubmit = async (data: { [key: string]: any }) => {
-    const refreshClientId = data._id
-    delete data._id
-    try {
-      const url = id
-      ? `/api/client?id=${id}`
-      : `/api/client?id=${clientId}`;
-      const response = await fetch(url, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (response.ok) {
-        alert("Documents form updated successfully");
-        setActiveAccordion6(false);
-        setActiveAccordion7(false);
-        setActiveAccordion8(false);
-        setActiveAccordion9(false);
-        setActiveAccordion10(false);
-        setActiveAccordion11(false);
-        setActiveAccordion12(false);
-        setClientId(refreshClientId)
-      } else {
-        console.log("Failed to update documents form");
-      }
-    } catch (error) {
-      console.error("Error updating documents form:", error);
-    }
-  };
+
   const fetchClientData = async () => {
     console.log(clientId);
     
@@ -641,7 +598,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={tenthDetailsDocuments}
-                onSubmit={handleAcademicFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
@@ -660,7 +617,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={twelfthDetailsDocuments}
-                onSubmit={handleAcademicFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
@@ -679,7 +636,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={ugPgDetailsDocuments}
-                onSubmit={handleAcademicFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
                 //@ts-ignore
                 grid={"2"}
@@ -701,7 +658,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={testasDetailsDocuments}
-                onSubmit={handleDocFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
@@ -720,7 +677,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={apsDetailsDocuments}
-                onSubmit={handleDocFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
@@ -739,7 +696,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={ieltsDetailsDocuments}
-                onSubmit={handleDocFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
@@ -758,7 +715,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={invoices}
-                onSubmit={handleDocFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
@@ -777,7 +734,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={docFields}
-                onSubmit={handleDocFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
@@ -796,7 +753,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={expDocuments}
-                onSubmit={handleDocFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
@@ -815,7 +772,7 @@ const ClientAddPage = () => {
             <div className="p-4">
               <AddEditClient
                 fields={otherDocuments}
-                onSubmit={handleDocFormSubmit}
+                onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
               />
             </div>
