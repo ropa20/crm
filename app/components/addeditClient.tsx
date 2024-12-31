@@ -10,7 +10,7 @@ import {
 } from "formik";
 import axios from "axios";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDownload, faEye } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faEye, faTrash } from "@fortawesome/free-solid-svg-icons";
 
 interface FieldConfig {
   label: string;
@@ -85,36 +85,46 @@ const AddEditClient: React.FC<AddEditProps> = ({
     setFieldValue: (field: string, value: any) => void
   ) => {
     setLoading(true); // Activate loading state
-    if (
-      fieldName === "studentInfo.passportSizePhoto" &&
-      file.size > 30 * 1024
-    ) {
-      // 30KB in bytes
-      alert("File size exceeds 30KB. Please select a smaller image.");
-      return;
-    }
-    try {
-      const response = await axios.post("/api/auth/sign_s3", {
-        fileName: file.name,
-        fileType: file.type,
-      });
-
-      const { uploadURL, fileURL } = response.data;
-
-      await axios.put(uploadURL, file, {
-        headers: {
-          "Content-Type": file.type,
-        },
-      });
-
-      setFieldValue(fieldName, fileURL);
-    } catch (error) {
-      console.error("Error uploading file:", error);
-      alert("File upload failed. Please try again.");
-    } finally {
+  
+    if (file) {
+      if (
+        fieldName === "studentInfo.passportSizePhoto" &&
+        file.size > 30 * 1024
+      ) {
+        // 30KB in bytes
+        alert("File size exceeds 30KB. Please select a smaller image.");
+        setLoading(false); // Ensure loading state is deactivated
+        return;
+      }
+  
+      try {
+        const response = await axios.post("/api/auth/sign_s3", {
+          fileName: file.name,
+          fileType: file.type,
+        });
+  
+        const { uploadURL, fileURL } = response.data;
+  
+        await axios.put(uploadURL, file, {
+          headers: {
+            "Content-Type": file.type,
+          },
+        });
+  
+        setFieldValue(fieldName, fileURL);
+      } catch (error) {
+        console.error("Error uploading file:", error);
+        alert("File upload failed. Please try again.");
+      } finally {
+        setLoading(false); // Deactivate loading state
+      }
+    } else {
+      // Clear field if no file is provided
+      setFieldValue(fieldName, "");
       setLoading(false); // Deactivate loading state
     }
   };
+  
   const handleDownload = async (url: string, label: string) => {
     try {
       const response = await fetch(url);
@@ -298,7 +308,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             className="w-auto h-[100px] mb-2" /><div className="flex space-x-4 mt-2">
                               <button
                                 onClick={() => openPDF(getValue(field.name))}
-                                className="text-blue-500 hover:text-blue-700 flex items-center"
+                                className="text-green-500 hover:text-green-700 flex items-center"
                               >
                                 <FontAwesomeIcon icon={faEye} className="mr-2" />
                                 View PDF
@@ -310,17 +320,25 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                 Download
                               </button>
+                              <button
+                                //@ts-ignore
+                                onClick={() => handleFileUpload("", field.name, setFieldValue)}
+                                className="text-red-500 hover:text-red-700 flex items-center"
+                              >
+                                <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                Remove
+                              </button>
                             </div></div>
                         )}
                         <input
                           type="file"
                           name={field.name}
                           onChange={(event) => {
-                            const file = event.target.files?.[0];
-                            if (file) {
-                              // Handle the file upload and update the nested field
-                              handleFileUpload(file, field.name, setFieldValue);
-                            }
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            // Handle the file upload and update the nested field
+                            handleFileUpload(file, field.name, setFieldValue);
+                          }
                           }}
                           accept=".pdf, .jpg, .jpeg, .png"
                           className="border border-gray-300 rounded-lg px-4 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none"
@@ -377,6 +395,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
+                                    </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("", invoiceFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
                                     </button>
                                   </div>
                                 </div>
@@ -460,6 +486,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
                                     </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                                 </div>
                               )}
@@ -541,6 +575,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
                                     </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("", lomFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                                 </div>
                               )}
@@ -621,6 +663,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
+                                    </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("", sopFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
                                     </button>
                                   </div>
                                 </div>
@@ -907,8 +957,16 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
                                     </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("", "testasInfo.testasAdmitCard", setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
-                                  </>
+                                </>
                               )}
                               <input
                                 type="file"
@@ -959,6 +1017,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
+                                    </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("", "testasInfo.testasCertificate", setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
                                     </button>
                                   </div></>
                               )}
@@ -1052,6 +1118,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
                                     </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload(file,"apsInfo.apsReceipt", setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div></>
                               )}
                               <input
@@ -1103,6 +1177,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
+                                    </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("apsInfo.apsAuthLetter", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
                                     </button>
                                   </div></>
                               )}

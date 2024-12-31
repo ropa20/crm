@@ -277,7 +277,7 @@ const ClientViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/client/add?id=${item._id}`);
+    router.push(`/client/visa/add?id=${item._id}`);
   };
 
   if (loading) {

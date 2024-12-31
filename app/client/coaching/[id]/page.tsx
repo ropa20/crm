@@ -187,7 +187,7 @@ useEffect(() => {
 
 const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/client/add?id=${item._id}`);
+    router.push(`/client/coaching/add?id=${item._id}`);
 };
 
 if (loading) {
