@@ -5,7 +5,7 @@ import axios from "axios";
 import Table from "@/app/components/table";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "@/app/components/deletemodel";
 import Link from "next/link";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
@@ -112,12 +112,23 @@ const CollegePage = () => {
   const handleAddCourse = () => {
     router.push(`/college/${collegeId}/${courseId}/addCourse`);
   };
+  const handleEdit = (item: any) => {
+    router.push(`/college/${collegeId}/${courseId}/addCourse?subCourseId=${item.subCourseId}`);
+  };
 
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
+      {checkButtonVisibility(permissions, "college", "edit") && (
+        <button
+          className="h-5 w-5 text-bloodred"
+          onClick={() => handleEdit(item)}
+        >
+          <FontAwesomeIcon icon={faEdit} />
+        </button>
+      )}
       {checkButtonVisibility(permissions, "college", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"

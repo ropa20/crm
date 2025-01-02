@@ -121,9 +121,9 @@ const CollegePage = () => {
       {item?.stream=== "REQUIRED" &&<button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
         {item?.streamCount} Streams
       </button>}
-      <button className="h-5 w-5 hover:text-bloodred" onClick={() => handleEditCourse(item)}>
+      {checkButtonVisibility(permissions, "college", "edit") && (<button className="h-5 w-5 hover:text-bloodred" onClick={() => handleEditCourse(item)}>
         <FontAwesomeIcon icon={faEdit} />
-      </button>
+      </button>)}
       {checkButtonVisibility(permissions, "college", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"
