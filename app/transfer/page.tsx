@@ -23,13 +23,15 @@ const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
-  { header: "State", accessor: "state", type: "text", hideOnMobile: true },
+  // { header: "State", accessor: "state", type: "text", hideOnMobile: true },
   {
     header: "Called at",
     accessor: "calledAt",
     type: "dateTime",
   },
   { header: "Status", accessor: "status", type: "status" },
+  { header: "Transferred from", accessor: "transferFrom.name", type: "text" },
+
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
@@ -53,7 +55,7 @@ const DatabasePage = () => {
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -90,6 +92,8 @@ const DatabasePage = () => {
         setContacts(response?.data?.students);
         setFilteredContacts(response?.data?.students);
         setTotalPages(response?.data?.totalPages);
+        console.log(response?.data?.students);
+        
       }
     } catch (err) {
       setError("Failed to load student database.");
@@ -300,7 +304,7 @@ const DatabasePage = () => {
     }
   };  
   if (loading) {
-    return <div>Loading contacts...</div>;
+    return <div className="container">Loading contacts...</div>;
   }
   return (
     <div className="container">
@@ -373,7 +377,7 @@ const DatabasePage = () => {
 
       <div className="my-10">
         <Table
-          data={filteredContacts}
+          data={contacts}
           //@ts-ignore
           columns={columns}
           actions={renderActions}
@@ -431,7 +435,7 @@ const DatabasePage = () => {
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
-        onTransferClient={handleTransfer}
+        // onTransferClient={handleTransfer}
       />
       <RemarkModal
         show={showRemarkModal}

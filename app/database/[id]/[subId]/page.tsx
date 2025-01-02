@@ -49,6 +49,10 @@ const ContactViewPage = () => {
       label: "Remark",
       value: "remark",
     },
+    { label: "Transfer to", value: "transferTo.name"},
+    { label: "Transfer from", value: "transferFrom.name"},
+    { label: "Transfer at", value: "transferAt"},
+
   ];
 
   const fetchContact = async (id: any) => {

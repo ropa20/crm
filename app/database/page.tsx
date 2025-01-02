@@ -45,6 +45,7 @@ const DatabasePage = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [totalInterested, setTotalInterested] = useState<number>(0);
   const [totalFollowUp, setTotalFollowUp] = useState<number>(0);
+  const [totalTransfer, setTotalTransfer] = useState<number>(0);
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
 
   const fetchDatabase = async () => {
@@ -70,6 +71,9 @@ const DatabasePage = () => {
         setInterestedFollowClients(response?.data?.students);
       } else if (status === "FOLLOW UP") {
         setTotalFollowUp(response.data.totalCount);
+        setInterestedFollowClients(response?.data?.students);
+      } else if (status === "TRANSFER"){
+        setTotalTransfer(response.data.totalCount);
         setInterestedFollowClients(response?.data?.students);
       }
     } catch (err) {
@@ -110,6 +114,8 @@ const DatabasePage = () => {
     fetchDatabase();
     fetchTotalByStatus("INTERESTED", ""); // Fetch total interested on page load
     fetchTotalByStatus("FOLLOW UP", ""); // Fetch total follow-up on page load
+    fetchTotalByStatus("TRANSFER", ""); // Fetch total follow-up on page load
+
   }, [showInterestedClients]);
 
   const handleView = (item: any) => {
@@ -240,6 +246,12 @@ const DatabasePage = () => {
           >
             Total Follow up ({totalFollowUp})
           </div>
+          <div
+            onClick={() => handleInterestedClick("TRANSFER")}
+            className="px-5 py-4 rounded-lg bg-purple-400 text-deepblue text-sm font-medium hover:bg-purple-500 hover:text-white cursor-pointer"
+          >
+            Total Transferred ({totalTransfer})
+          </div>
         </div>
 
         <div className="my-5 px-2">
@@ -253,43 +265,46 @@ const DatabasePage = () => {
         </div>
 
         {showInterestedClients && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-    <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-deepblue">Students Table</h2>
-        <button
-          onClick={handleCloseInterestedClientsModal} // Reusing the same close function
-          className="text-bloodred hover:text-red-700 transition"
-        >
-          Close
-        </button>
-      </div>
-      <div className="my-4 flex gap-1">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}  // Trigger debounced search
-          placeholder="Search by name"
-          className="border p-2 w-full lg:w-1/2 rounded-lg"
-        />
-      </div>
-      <div className="h-[400px] overflow-y-auto">
-        <Table
-          data={interestedFollowClients}
-          //@ts-ignore
-          columns={[
-            { header: "Name", accessor: "name", type: "text" },
-            { header: "Mobile", accessor: "phoneNumber", type: "text" },
-            { header: "Status", accessor: "status", type: "text" },
-          ]}
-          //@ts-ignore
-          actions={renderStudent}
-          handleView={handleViewStudent}
-        />
-      </div>
-    </div>
-  </div>
-)}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-deepblue">Students Table</h2>
+              <button
+                onClick={handleCloseInterestedClientsModal} // Reusing the same close function
+                className="text-bloodred hover:text-red-700 transition"
+              >
+                Close
+              </button>
+            </div>
+            <div className="my-4 flex gap-1">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}  // Trigger debounced search
+                placeholder="Search by name"
+                className="border p-2 w-full lg:w-1/2 rounded-lg"
+              />
+            </div>
+            <div className="h-[400px] overflow-y-auto">
+              <Table
+                data={interestedFollowClients}
+                //@ts-ignore
+                columns={[
+                  { header: "Name", accessor: "name", type: "text" },
+                  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+                  { header: "Status", accessor: "status", type: "text" },
+                  { header: "Transferred to", accessor: "transferTo.name", type: "text" },
+                  { header: "Transferred From", accessor: "transferFrom.name", type: "text" },
+
+                ]}
+                //@ts-ignore
+                actions={renderStudent}
+                handleView={handleViewStudent}
+              />
+            </div>
+          </div>
+        </div>
+        )}
 
         {/* Delete Modal */}
         <DeleteModal

@@ -7,12 +7,36 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
+  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  const fetchEmployees = async () => {
+    try {
+      const response = await axios.get(`/api/employees`);
+      let employeesData = response.data || [];
+
+      // Map the data into { label, value } format
+      const segmentedData = employeesData.map((employee: any) => ({
+        label: employee.basicField.name,
+        value: employee._id,
+      }));
+
+      setEmployees(segmentedData);
+    } catch (error: any) {
+      setError(error.message);
+    }
+  };
 
   // Define form fields
   const contactFields = [
@@ -68,6 +92,12 @@ const ContactAddPageContent = () => {
       name: "remark",
       type: "textarea",
       placeholder: "Remark",
+    },
+    {
+      label: "Transfer to",
+      name: "transferTo.id",
+      type: "select",
+      options: employees, // Ensure `employees` is an array
     },
   ];
 
@@ -137,6 +167,7 @@ const ContactAddPageContent = () => {
 
       {/* Form component (AddEdit) */}
       <AddEdit
+        //@ts-ignore
         fields={contactFields}
         initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form

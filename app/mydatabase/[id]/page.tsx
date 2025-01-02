@@ -12,12 +12,12 @@ import CallModal from "@/app/components/callModal";
 import DbStatusModal from "@/app/components/dbStatusModal";
 import CourseModal from "@/app/components/courseModal";
 import RemarkModal from "@/app/components/remarkModal";
+import TransferModal from "@/app/components/transferModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
-  { header: "State", accessor: "state", type: "text", hideOnMobile: true },
   {
     header: "Called at",
     accessor: "calledAt",
@@ -54,6 +54,7 @@ const DatabasePage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
+  const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
@@ -191,6 +192,30 @@ const DatabasePage = () => {
       }
     }
   };
+  const handleTransfer = async (employee: any) => {
+    if (selectedItem) {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      employee.transferredAt= createdAt
+      const payload = {
+        ...selectedItem,
+        employee,
+      };
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating transfer:", error);
+      }
+    }
+  };
   const handleCourse = async (course: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
@@ -273,53 +298,9 @@ const DatabasePage = () => {
     </>
   );
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Check if the file is a CSV or Excel file
-      if (file.name.endsWith(".csv")) {
-        Papa.parse(file, {
-          header: true,
-          complete: (results: any) => {
-            const importedData = results.data;
-            importContacts(importedData);
-          },
-          error: (error: any) => {
-            console.error("Error parsing CSV file:", error);
-          },
-        });
-      } else if (file.name.endsWith(".xlsx")) {
-        const reader = new FileReader();
-        reader.onload = (event: any) => {
-          const data = event.target.result;
-          const workbook = XLSX.read(data, { type: "binary" });
-
-          // Assuming you want to parse the first sheet
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const sheetData = XLSX.utils.sheet_to_json(sheet);
-
-          importContacts(sheetData);
-        };
-        reader.readAsBinaryString(file);
-      }
-    }
-  };
-
-  const importContacts = async (data: any[]) => {
-    try {
-      // Send the array with the id in the request
-      await axios.post(`/api/database/student-database/import?id=${id}`, data);
-      fetchStudentDatabasebyDatabaseId(); // Refresh data after import
-    } catch (error) {
-      console.error("Error importing contacts:", error);
-      alert(
-        "Missing required headers: name, email, phoneNumber, state, date, time"
-      );
-    }
-  };
 
   if (loading) {
-    return <div>Loading contacts...</div>;
+    return <div className="container">Loading contacts...</div>;
   }
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
@@ -480,6 +461,11 @@ const DatabasePage = () => {
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
+      />
+      <TransferModal
+        show={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        onTransferClient={handleTransfer}
       />
       <RemarkModal
         show={showRemarkModal}
