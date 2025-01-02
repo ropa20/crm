@@ -118,21 +118,18 @@ const EmployeePage = () => {
 
   const renderActions = (item: any) => (
     <>
-      {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
-        <FontAwesomeIcon icon={faEye} />
-      </button> */}
-      {checkButtonVisibility(permissions, "employee", "delete") && (
+      {checkButtonVisibility(permissions, "employee", "delete") ? (
         <button
           className="h-5 w-5 text-bloodred"
           onClick={() => openDeleteModal(item)}
         >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
-      )}
-      {console.log(checkButtonVisibility(permissions, "employee", "delete"), permissions)
-      }
+      ) : null}
+      {/* Any other conditional renderings should also return null instead of false */}
     </>
   );
+  
 
   if (loading) {
     return <div>Loading employees...</div>;
