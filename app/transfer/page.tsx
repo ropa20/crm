@@ -72,22 +72,25 @@ const DatabasePage = () => {
     // setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(
-        `/api/database/student-database?employeeId=${employeeId}&page=${page}&status=${status}&searchTerm=${searchTerm}`
-      );
-      const res = await axios.get(
-        `/api/database/student-database?employeeId=${employeeId}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
-      );
-      setTotalCalls(res?.data?.totalCount)
-      if(status === "ALL")
+      if(employeeId)
       {
-        setTotalStatus(response?.data?.totalStatusCount)
-        setTotalAllCount(response?.data?.totalCount)
-        setTotalCount(response?.data?.totalCount)
+        const response = await axios.get(
+          `/api/database/student-database?employeeId=${employeeId}&page=${page}&status=${status}&searchTerm=${searchTerm}`
+        );
+        const res = await axios.get(
+          `/api/database/student-database?employeeId=${employeeId}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
+        );
+        setTotalCalls(res?.data?.totalCount)
+        if(status === "ALL")
+        {
+          setTotalStatus(response?.data?.totalStatusCount)
+          setTotalAllCount(response?.data?.totalCount)
+          setTotalCount(response?.data?.totalCount)
+        }
+        setContacts(response?.data?.students);
+        setFilteredContacts(response?.data?.students);
+        setTotalPages(response?.data?.totalPages);
       }
-      setContacts(response?.data?.students);
-      setFilteredContacts(response?.data?.students);
-      setTotalPages(response?.data?.totalPages);
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
@@ -101,7 +104,7 @@ const DatabasePage = () => {
 
   useEffect(() => {
     fetchStudentDatabasebyEmployeeId();
-  }, []);
+  }, [employeeId]);
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   // }, []);
