@@ -4,7 +4,7 @@ interface StatusModalProps {
   show: boolean;
   onClose: () => void;
   onStatusChange: (item: string) => void;
-  onTransferClient: (item: any) => void;
+  onTransferClient?: (item: any) => void;
 }
 
 const DbStatusModal: React.FC<StatusModalProps> = ({
@@ -59,7 +59,8 @@ const DbStatusModal: React.FC<StatusModalProps> = ({
       id: selectedEmployee._id,
       name: selectedEmployee?.basicField.name,
     }
-    onTransferClient(payload)
+    if (onTransferClient)
+      onTransferClient(payload)
   };
 
   return (
