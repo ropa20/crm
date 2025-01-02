@@ -111,7 +111,7 @@ const DatabasePage = () => {
   };
 
   const handleViewStudent = (item: any) => {
-    router.push(`/mydatabase/${item.databaseId}}/${item._id}`);
+    router.push(`/mydatabase/${item.databaseId}/${item._id}`);
   };
 
   const handleSearch = (query: string) => {

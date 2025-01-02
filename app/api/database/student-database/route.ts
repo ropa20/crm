@@ -136,6 +136,7 @@ export async function PUT(request: Request) {
       calledAt,
       course,
       remark,
+      employee
     } = await request.json();
 
     // Create updates object
@@ -149,6 +150,7 @@ export async function PUT(request: Request) {
       course: string;
       remark: string;
       statusUpdatedAt: string;
+      employee: any;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
@@ -159,6 +161,8 @@ export async function PUT(request: Request) {
     if (course) updates.course = course;
     if (remark) updates.remark = remark;
     if (statusUpdatedAt) updates.statusUpdatedAt = statusUpdatedAt;
+    if (employee) updates.employee = employee;
+
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "No fields to update" },

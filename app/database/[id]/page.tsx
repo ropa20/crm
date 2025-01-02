@@ -192,6 +192,30 @@ const DatabasePage = () => {
       }
     }
   };
+  const handleTransfer = async (employee: any) => {
+    if (selectedItem) {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      employee.transferredAt= createdAt
+      const payload = {
+        ...selectedItem,
+        employee,
+      };
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating transfer:", error);
+      }
+    }
+  };
   const handleCourse = async (course: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
@@ -533,6 +557,7 @@ const DatabasePage = () => {
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
+        onTransferClient={handleTransfer}
       />
       <RemarkModal
         show={showRemarkModal}
