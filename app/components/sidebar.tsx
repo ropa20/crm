@@ -19,7 +19,8 @@ import {
   faFile,
   faTable,
   faBuilding,
-  faExchangeAlt, 
+  faExchangeAlt,
+  faFileInvoice, // Added Invoice Icon
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -34,12 +35,13 @@ const Sidebar = () => {
     { icon: faTv, label: "Dashboard", link: "/dashboard", permission: "dashboard" },
     { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee" },
     { icon: faStore, label: "Clients", link: "/client", permission: "client" },
-    { icon: faExchangeAlt, label: "Transferred Client", link: "/transferclient", permission: "transferclient" }, 
+    { icon: faExchangeAlt, label: "Transferred Client", link: "/transferclient", permission: "transferclient" },
     { icon: faDatabase, label: "Database Management", link: "/database", permission: "database" },
     { icon: faTable, label: "My Database", link: "/mydatabase", permission: "mydatabase" },
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college" },
     { icon: faBook, label: "Counselling", link: "/counselling", permission: "counselling" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry" },
+    { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice" }, 
     { icon: faFile, label: "Document Format", link: "/format", permission: "format" },
     { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer" },
     { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job" },
@@ -120,8 +122,8 @@ const Sidebar = () => {
               key={nav.label}
               className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
                 pathname?.includes(nav.link)
-                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
               }`}
             >
               <Link
