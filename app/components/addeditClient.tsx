@@ -1237,6 +1237,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
                                     </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("apsInfo.apsConsentLetter", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div></>
                               )}
                               <input
@@ -1291,6 +1299,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
+                                    </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("apsInfo.apsCertificate", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
                                     </button>
                                 </div>
                                 </>
@@ -1386,6 +1402,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
                                     </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ieltsInfo.ieltsReceipt", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                                 </>
                               )}
@@ -1441,6 +1465,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     >
                                       <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                       Download
+                                    </button>
+                                    <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ieltsInfo.ieltsCertificate", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
                                     </button>
                                 </div>
                                 </>
@@ -2053,6 +2085,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  
                               </div>
                                 </>  
                               )
@@ -2110,6 +2143,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ugpgInfo.ug_transcript", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                             </div>
                             ) : (
@@ -2171,6 +2212,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ugpgInfo.ug_provisionalDegree", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                             </div>
                             ) : (
@@ -2232,6 +2281,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                             <FontAwesomeIcon icon={faDownload} className="mr-2" />
                               Download
                             </button>
+                            <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ugpgInfo.ug_completeDegree", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                             </div>
                       </div>
                       ) : (
@@ -2346,6 +2403,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  
                               </div>
                                 </>  
                               )}
@@ -2401,6 +2459,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ugpgInfo.ug_transcript", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                             </div>
                             ) : (
@@ -2461,6 +2527,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ugpgInfo.ug_provisionalDegree", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                             </div>
                             ) : (
@@ -2521,6 +2595,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ugpgInfo.ug_completeDegree", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                             </div>
                             ) : (
@@ -2621,6 +2703,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  
                                   </div>
                             </div>
                             ) : (
@@ -2683,6 +2766,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("ugpgInfo.pg_transcript", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                             </div>
                             ) : (
@@ -2743,6 +2834,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("pg_provisionalDegree", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                             </div>
                             ) : (
@@ -2803,6 +2902,14 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   <FontAwesomeIcon icon={faDownload} className="mr-2" />
                                     Download
                                   </button>
+                                  <button
+                                    //@ts-ignore
+                                    onClick={() => handleFileUpload("pg_completeDegree", lorFileName, setFieldValue)}
+                                    className="text-red-500 hover:text-red-700 flex items-center"
+                                    >
+                                    <FontAwesomeIcon icon={faTrash} className="mr-2" />
+                                    Remove
+                                    </button>
                                   </div>
                             </div>
                             ) : (
