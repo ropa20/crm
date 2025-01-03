@@ -23,7 +23,7 @@ const Profile = () => {
       }
 
       try {
-        if (email && role === "EMPLOYEE") {
+        if (email && role === "EMPLOYEE") {          
           const response = await axios.get(`/api/employees?email=${email}`, {
             headers: {
               Authorization: `Bearer ${token}`,

@@ -49,6 +49,13 @@ const Sidebar = () => {
     { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid", showFor: "ALL" },
     { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog", showFor: "ALL" },
   ];
+  // useEffect(() => {
+  //   const timer = setTimeout(() => {
+  //     window.location.load();
+  //   }, 2000); // 2 seconds
+
+  //   return () => clearTimeout(timer); // Clean up the timer
+  // }, []);
 
   useEffect(() => {
     if (!loading && !role && !hasRedirected) {

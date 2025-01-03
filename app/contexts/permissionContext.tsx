@@ -32,15 +32,16 @@ export const PermissionsProvider = ({
   // Fetch permissions logic
   const fetchPermissions = async () => {
     setLoading(true);
+    console.log("Fetching permissions...");
     try {
       const token = localStorage.getItem("token");
       const userRole = localStorage.getItem("role");
       const email = localStorage.getItem("email");
-  
+
       if (!token || !userRole || !email) {
         throw new Error("Invalid session. Please log in again.");
       }
-  
+
       let fetchedPermissions = {};
       if (userRole === "EMPLOYEE") {
         const response = await axios.get(`/api/employees?email=${email}`, {
@@ -53,7 +54,7 @@ export const PermissionsProvider = ({
         });
         fetchedPermissions = response.data.admin.permissions || "all";
       }
-  
+
       setPermissions(fetchedPermissions);
       setRole(userRole);
     } catch (err) {
@@ -63,20 +64,23 @@ export const PermissionsProvider = ({
       setLoading(false);
     }
   };
-  
 
   // Fetch permissions only on first load or when the user logs in
   useEffect(() => {
-    // Check if we're in the client-side (window is available)
     if (typeof window !== "undefined") {
       const token = localStorage.getItem("token");
-      if (token) {
+      const userRole = localStorage.getItem("role");
+      const email = localStorage.getItem("email");
+      
+      console.log("Token:", token, "Role:", userRole, "Email:", email); // Add log statements
+  
+      if (token && userRole && email) {
         fetchPermissions();
       } else {
-        setLoading(false); // No token found, set loading to false
+        setLoading(false); // If missing, stop loading
       }
     }
-  }, []); // Empty dependency ensures this runs only on component mount
+  }, []);
 
   // Reset state when logging out
   const resetPermissions = () => {
