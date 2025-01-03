@@ -105,7 +105,7 @@ const InvoiceViewPage = () =>{
           {/* Table */}
           <table className="w-full text-sm text-left text-gray-600 border-collapse border border-gray-200">
             <thead>
-              <tr className="bg-blue-200 text-gray-800">
+              <tr className="bg-deepblue text-white">
                 <th className="border border-gray-300 px-4 py-2">Description</th>
                 <th className="border border-gray-300 px-4 py-2">Qty</th>
                 <th className="border border-gray-300 px-4 py-2">Price</th>
