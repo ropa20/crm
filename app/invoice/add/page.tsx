@@ -15,7 +15,7 @@ const InvoiceAddPageInvoice = () => {
   const [initialData, setInitialData] = useState(null);
 
   // Define form fields
-  const contactFields = [
+  const invoiceFields = [
     {
       label: "To",
       name: "to",
@@ -33,7 +33,7 @@ const InvoiceAddPageInvoice = () => {
     {
       label: "Invoice number",
       name: "invoiceNumber",
-      type: "number",
+      type: "text",
       placeholder: "Invoice number",
       required: true,
     },
@@ -75,14 +75,14 @@ const InvoiceAddPageInvoice = () => {
   });
 
   useEffect(() => {
-    const fetchContactData = async () => {
+    const fetchInvoiceData = async () => {
       if (id) {
-        const response = await axios.get(`/api/contact?id=${id}`);
+        const response = await axios.get(`/api/invoice?id=${id}`);
         setInitialData(response.data);
         reset(response.data); // Reset form with initial data
       }
     };
-    fetchContactData();
+    fetchInvoiceData();
   }, [id, reset]);
 
   // Form submit handler
@@ -93,7 +93,7 @@ const InvoiceAddPageInvoice = () => {
       }
       const payload = data;
       const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = initialData ? `/api/contact?id=${id}` : "/api/contact";
+      const url = initialData ? `/api/invoice?id=${id}` : "/api/invoice";
       const response = await fetch(url, {
         method,
         headers: {
@@ -105,7 +105,7 @@ const InvoiceAddPageInvoice = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/enquiry"); // Redirect after successful submission
+        router.push("/invoice"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -129,7 +129,7 @@ const InvoiceAddPageInvoice = () => {
       {/* Form component (AddEdit) */}
       <AddEdit
         //@ts-ignore
-        fields={contactFields}
+        fields={invoiceFields}
         initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
       />
@@ -145,4 +145,4 @@ const InvoiceAddPage = () => {
   );
 };
 
-export default InvoiceAddPageInvoice;
+export default InvoiceAddPage;

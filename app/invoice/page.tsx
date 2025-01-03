@@ -10,77 +10,77 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 
 const columns = [
-  { header: "Name", accessor: "name", type: "text" },
-  { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  { header: "Email", accessor: "email", type: "text" },
-  { header: "Date/Time", accessor: "createdAt", type: "dateTime" },
-  { header: "Action", accessor: "action", type: "text" },
+  { header: "Bill to", accessor: "to", type: "text" },
+  { header: "Date", accessor: "date", type: "date" },
+  { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
+  { header: "Price", accessor: "price", type: "text" },
+  { header: "Quantity", accessor: "quantity", type: "text" },
 ];
 
 const InvoicePage = () => {
   const router = useRouter();
-  const [contacts, setContacts] = useState<any[]>([]);
-  const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [filteredInvoices, setFilteredInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [filterDate, setFilterDate] = useState<string>("");
 
-  const fetchContacts = async () => {
+  const fetchInvoices = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/contact");
-      setContacts(response.data);
-      setFilteredContacts(response.data); // Initialize with all contacts
+      const response = await axios.get("/api/invoice");
+      setInvoices(response.data);
+      setFilteredInvoices(response.data); // Initialize with all invoices
     } catch (err) {
-      setError("Failed to load contacts.");
+      setError("Failed to load invoices.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchContacts();
+    fetchInvoices();
   }, []);
 
   useEffect(() => {
     if (filterDate) {
-      const filtered = contacts.filter((contact) => {
+      const filtered = invoices.filter((invoice) => {
         // Ensure createdAt is a valid date before proceeding
         const isValidDate =
-          contact.createdAt && !isNaN(new Date(contact.createdAt).getTime());
+          invoice.createdAt && !isNaN(new Date(invoice.createdAt).getTime());
         if (!isValidDate) return false;
 
-        const contactDate = new Date(contact.createdAt)
+        const invoiceDate = new Date(invoice.createdAt)
           .toISOString()
           .split("T")[0];
-        return contactDate === filterDate;
+        return invoiceDate === filterDate;
       });
-      setFilteredContacts(filtered);
+      setFilteredInvoices(filtered);
     } else {
-      setFilteredContacts(contacts); // Show all contacts if no filter is applied
+      setFilteredInvoices(invoices); // Show all invoices if no filter is applied
     }
-  }, [filterDate, contacts]);
+  }, [filterDate, invoices]);
 
   const handleView = (item: any) => {
-    router.push(`/contact/${item._id}`);
+    router.push(`/invoice/${item._id}`);
   };
 
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/contact?id=${selectedItem._id}`);
-        setContacts((prevContacts) =>
-          prevContacts.filter((contact) => contact._id !== selectedItem._id)
+        await axios.delete(`/api/invoice?id=${selectedItem._id}`);
+        setInvoices((prevInvoices) =>
+          prevInvoices.filter((invoice) => invoice._id !== selectedItem._id)
         );
         setShowModal(false);
       } catch (error) {
-        console.error("Error deleting contact:", error);
-        setError("Failed to delete contact.");
+        console.error("Error deleting invoice:", error);
+        setError("Failed to delete invoice.");
       } finally {
-        await fetchContacts();
+        await fetchInvoices();
       }
     }
   };
@@ -109,7 +109,7 @@ const InvoicePage = () => {
   }
 
   return (
-    <RouteGuard requiredPermission="Invoice">
+    // <RouteGuard requiredPermission="profile">
       <div className="container">
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="text-3xl text-deepblue">Invoices</div>
@@ -135,7 +135,7 @@ const InvoicePage = () => {
 
         <div className="my-10 px-2">
           <Table
-            data={filteredContacts}
+            data={filteredInvoices}
             //@ts-ignore
             columns={columns}
             actions={renderActions}
@@ -150,7 +150,7 @@ const InvoicePage = () => {
           onDelete={handleDelete}
         />
       </div>
-    </RouteGuard>
+    // </RouteGuard>
   );
 };
 

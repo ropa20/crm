@@ -1,41 +1,56 @@
 "use client";
-import View from "@/app/components/view";
-import { useParams } from "next/navigation";
-import React, {useEffect} from "react";
-
-
-const fields = [
-    {
-        label: "To",
-        value: "to"
-    },
-    {
-        label:"Date",
-        value:"date",
-    },
-    {
-        label:"Invoice number",
-        value:"invoiceNumber",
-
-    },
-    {
-        label:"Description",
-        value:"description"
-    },
-    {
-        label:"Quantity",
-        value:"quantity",
-    },
-    {
-        label:"Gst",
-        value:"gst",
-    },
-    
-]
+import { usePermissions } from "@/app/contexts/permissionContext";
+import { faEdit } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import axios from "axios";
+import { useParams, useRouter } from "next/navigation";
+import React, {useEffect, useState} from "react";
 
 const InvoiceViewPage = () =>{
+  const router = useRouter();
+  const { permissions } = usePermissions();
+  const params = useParams();
+  const { id } = params;
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true); // Loading state
+
+  const fetchInvoice = async (id: any) => {
+    try {
+      const response = await axios.get(`/api/invoice?id=${id}`);
+      setSelectedItem(response.data);
+    } catch (error) {
+      console.error("Error fetching formatdata:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const handleEdit = () => {
+    router.push(`/invoice/add?id=${selectedItem._id}`);
+  };
+  useEffect(() => {
+    if (id) {
+      fetchInvoice(id);
+    }
+  }, [id]);
     return(
-        <div className="relative max-w-3xl mx-auto p-6 bg-gradient-to-br from-blue-50 via-deepblue-50 to-blue-100 shadow-md overflow-hidden">
+        <div className="container">
+          <div className="flex justify-between">
+          <button
+            className="text-blue-500 underline hover:text-deepblue cursor-pointer"
+            onClick={() => {
+              router.back();
+            }}
+          >
+            Back
+          </button>
+          <button
+            className="text-blue-500 hover:text-deepblue cursor-pointer"
+            onClick={handleEdit}
+          >
+            <FontAwesomeIcon icon={faEdit} />
+          </button>
+          </div>
+           
         <div className="absolute inset-0 pointer-events-none opacity-10 flex justify-center items-center">
           <img
             src="/logo.png" 
@@ -43,7 +58,7 @@ const InvoiceViewPage = () =>{
             className="w-3/4 h-auto"
           />
         </div>
-        <div className="relative z-10">
+        <div className="relative z-10 my-5">
           <div className="flex justify-between items-center border-b-2 border-gray-300 pb-4">
             <div>
               <h1 className="text-2xl font-bold text-deepblue">
@@ -66,13 +81,13 @@ const InvoiceViewPage = () =>{
           <div className="grid grid-cols-2 gap-4 py-4 text-sm text-gray-800">
             <div>
               <p>
-                <span className="font-bold">Bill to:</span> Swati Singh
+                <span className="font-bold">Bill to:</span> {selectedItem?.to}
               </p>
               <p>
-                <span className="font-bold">Date:</span> 28/12/2024
+                <span className="font-bold">Date:</span> {selectedItem?.date}
               </p>
               <p>
-                <span className="font-bold">Invoice No.:</span> Swa242
+                <span className="font-bold">Invoice No.:</span> {selectedItem?.invoiceNumber}
               </p>
               <p>
                 <span className="font-bold">GST No.:</span> 10AAHCE6130D1ZD
@@ -101,12 +116,12 @@ const InvoiceViewPage = () =>{
             <tbody>
               <tr>
                 <td className="border border-gray-300 px-4 py-2">
-                  375€ + 18% GST
+                  {selectedItem?.description}
                 </td>
-                <td className="border border-gray-300 px-4 py-2">1</td>
-                <td className="border border-gray-300 px-4 py-2">33,388/-</td>
-                <td className="border border-gray-300 px-4 py-2">6,010/-</td>
-                <td className="border border-gray-300 px-4 py-2">39,398/-</td>
+                <td className="border border-gray-300 px-4 py-2">{selectedItem?.quantity}</td>
+                <td className="border border-gray-300 px-4 py-2">{selectedItem?.price}/-</td>
+                <td className="border border-gray-300 px-4 py-2">{selectedItem?.gst}/-</td>
+                <td className="border border-gray-300 px-4 py-2">{selectedItem?.price + selectedItem?.gst}/-</td>
               </tr>
             </tbody>
           </table>
