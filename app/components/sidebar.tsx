@@ -70,19 +70,32 @@ const Sidebar = () => {
     resetPermissions();
     router.push("/");
   };
-
+  // Helper function: Defines admin-restricted navigation items
+  const isAdminSpecific = (nav : any) =>
+    nav.permission === "mydatabase" || nav.permission === "transfer";
+  
   const filteredNavigations = adminNavigations.filter((nav) => {
-    const isForEmployee = nav.showFor === "EMPLOYEE" && role === "EMPLOYEE";
-    const isForAll = nav.showFor === "ALL";
-    const hasPermission =
-      nav.permission === "profile" || // "Profile" is available for all roles
-      permissions === "all" || // Admins have all permissions
+    const isEmployee = role === "EMPLOYEE";
+    const isAdmin = role === "ADMIN";
+  
+    // "Profile" is visible to all roles
+    const isProfile = nav.permission === "profile";
+  
+    // "My Database" and "Transferred Leads" are visible only to employees
+    const isEmployeeSpecific =
+      (nav.permission === "mydatabase" || nav.permission === "transfer") && isEmployee;
+  
+    // Permissions for general navigation links
+    const hasGeneralPermission =
+      permissions === "all" || // Admins with "all" permissions
       permissions[nav.permission]?.includes("view"); // Specific permissions
-
-    return (isForEmployee || isForAll) && hasPermission;
+  
+    // Filter logic
+    return isProfile || isEmployeeSpecific || (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav));
   });
 
   return (
+  <>
     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
       <div className="bg-white flex flex-col items-center">
         <img
@@ -128,6 +141,8 @@ const Sidebar = () => {
         </div>
       </div>
     </div>
+  </>
+    
   );
 };
 
