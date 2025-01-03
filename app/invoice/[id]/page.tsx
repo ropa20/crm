@@ -129,7 +129,7 @@ const InvoiceViewPage = () =>{
           {/* Footer */}
           <div className="mt-4 text-sm">
             <div className="border-t border-gray-300 pt-4">
-              <p className="text-right font-bold">Balance Amount: NIL/-</p>
+              <p className="text-right font-bold">Balance Amount: {selectedItem?.price + selectedItem?.gst}/-</p>
             </div>
             <div className="mt-4">
               <p className="font-bold">Thank you!</p>
