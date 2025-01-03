@@ -123,16 +123,6 @@ const InvoicePage = () => {
           </div>
         </div>
 
-        {/* Filter by Date */}
-        <div className="flex justify-start mt-5 px-4">
-          <input
-            type="date"
-            value={filterDate}
-            onChange={(e) => setFilterDate(e.target.value)}
-            className="px-4 py-2 border rounded-md"
-          />
-        </div>
-
         <div className="my-10 px-2">
           <Table
             data={filteredInvoices}
