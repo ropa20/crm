@@ -20,6 +20,7 @@ import {
   faTable,
   faBuilding,
   faExchangeAlt,
+  faFileInvoice
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -41,6 +42,7 @@ const Sidebar = () => {
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
     { icon: faBook, label: "Counselling", link: "/counselling", permission: "counselling", showFor: "ALL" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
+    { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice", showFor: "ALL" }, 
     { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },
     { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer", showFor: "ALL" },
     { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job", showFor: "ALL" },
