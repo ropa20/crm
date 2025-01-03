@@ -32,40 +32,38 @@ export const PermissionsProvider = ({
   // Fetch permissions logic
   const fetchPermissions = async () => {
     setLoading(true);
-    const token = localStorage.getItem("token");
-    const userRole = localStorage.getItem("role");
-    const email = localStorage.getItem("email");
-
-    if (!token || !userRole || !email) {
-      setError("Invalid login session. Please log in again.");
-      setLoading(false);
-      return;
-    }
-
     try {
+      const token = localStorage.getItem("token");
+      const userRole = localStorage.getItem("role");
+      const email = localStorage.getItem("email");
+  
+      if (!token || !userRole || !email) {
+        throw new Error("Invalid session. Please log in again.");
+      }
+  
       let fetchedPermissions = {};
-      if (userRole === "EMPLOYEE" && email) {
+      if (userRole === "EMPLOYEE") {
         const response = await axios.get(`/api/employees?email=${email}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        fetchedPermissions = response.data?.permissions || {};
-      } else if (userRole === "ADMIN" && email) {
+        fetchedPermissions = response.data.permissions || {};
+      } else if (userRole === "ADMIN") {
         const response = await axios.get(`/api/auth/admin/login?email=${email}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        fetchedPermissions = response?.data?.admin?.permissions || "all";
+        fetchedPermissions = response.data.admin.permissions || "all";
       }
-
+  
       setPermissions(fetchedPermissions);
       setRole(userRole);
-      setError(null);
     } catch (err) {
       console.error("Error fetching permissions:", err);
-      setError("Failed to fetch permissions.");
+      setError("Failed to fetch permissions. Please log in again.");
     } finally {
       setLoading(false);
     }
   };
+  
 
   // Fetch permissions only on first load or when the user logs in
   useEffect(() => {

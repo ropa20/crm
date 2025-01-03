@@ -37,6 +37,9 @@ const CollegeTable = () => {
     setExpandedSubCourse(expandedSubCourse === subCourseId ? null : subCourseId);
   };
   function convertToSpaceSeparated(input:any) {
+    console.log(input);
+    if(input === "tuitionFee" || input === "totalFee")
+      return input.replace(/([a-z])([A-Z])/g, '$1 $2') + " (per year)";
     return input.replace(/([a-z])([A-Z])/g, '$1 $2');
   }
   if (loading) {
