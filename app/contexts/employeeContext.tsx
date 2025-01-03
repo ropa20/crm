@@ -8,45 +8,56 @@ interface EmployeeContextType {
   employeeId: string | null;
   loading: boolean;
   error: string | null;
+  fetchEmployeeId: () => void; // Add this method
 }
 
 const EmployeeContext = createContext<EmployeeContextType>({
   employeeId: null,
   loading: true,
   error: null,
+  fetchEmployeeId: () => {}, // Default implementation
 });
 
-// Create a provider component
 export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
+
+  const fetchEmployeeId = async () => {
     const email = localStorage.getItem("email");
+    if (!email) {
+      setError("Email not found in local storage.");
+      setLoading(false);
+      return;
+    }
 
-    const fetchEmployeeId = async () => {
-      try {
-        const response = await axios.get(`/api/employees?email=${email}`);
-        setEmployeeId(response.data._id);
-      } catch (err) {
-        console.error("Error fetching employee ID:", err);
-        setError("Failed to fetch employee ID.");
-      } finally {
-        setLoading(false);
-      }
-    };
+    try {
+      setLoading(true);
+      const response = await axios.get(`/api/employees?email=${email}`);
+      setEmployeeId(response.data._id);
+    } catch (err) {
+      console.error("Error fetching employee ID:", err);
+      setError("Failed to fetch employee ID.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchEmployeeId();
-  }, []);
+  // useEffect(() => {
+  //   fetchEmployeeId();
+  // }, []);
 
   return (
-    <EmployeeContext.Provider value={{ employeeId, loading, error }}>
+    <EmployeeContext.Provider
+      value={{ employeeId, loading, error, fetchEmployeeId }}
+    >
       {children}
     </EmployeeContext.Provider>
   );
 };
+
 
 // Custom hook to use the context
 export const useEmployeeContext = () => {

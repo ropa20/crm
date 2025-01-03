@@ -220,8 +220,6 @@ const EmployeeViewPage = () => {
   const [loading, setLoading] = useState<boolean>(true);
 
   const fetchEmployee = async (id: any) => {
-    console.log(id);
-
     try {
       const response = await axios.get(`/api/employees?id=${id}`);
       setSelectedItem(response.data);

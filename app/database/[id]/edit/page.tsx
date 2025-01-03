@@ -7,12 +7,36 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
+  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  const fetchEmployees = async () => {
+    try {
+      const response = await axios.get(`/api/employees`);
+      let employeesData = response.data || [];
+
+      // Map the data into { label, value } format
+      const segmentedData = employeesData.map((employee: any) => ({
+        label: employee.basicField.name,
+        value: employee._id,
+      }));
+
+      setEmployees(segmentedData);
+    } catch (error: any) {
+      setError(error.message);
+    }
+  };
 
   // Define form fields
   const contactFields = [
@@ -69,6 +93,12 @@ const ContactAddPageContent = () => {
       type: "textarea",
       placeholder: "Remark",
     },
+    {
+      label: "Transfer to",
+      name: "transferTo.id",
+      type: "select",
+      options: employees, // Ensure `employees` is an array
+    },
   ];
 
   // Setup react-hook-form with Yup validation
@@ -100,6 +130,29 @@ const ContactAddPageContent = () => {
       if (id) {
         delete data._id;
       }
+  
+      // Check if transferTo.id exists in the data
+      if (data.transferTo?.id) {
+        try {
+          // Fetch employee details using transferTo.id
+          const employeeResponse = await fetch(`/api/employees?id=${data.transferTo.id}`);
+          if (employeeResponse.ok) {
+            const employeeData = await employeeResponse.json();
+            // Update transferTo.name with the employee's name
+            data.transferTo.name = employeeData?.basicField?.name;
+          } else {
+            console.error("Error fetching employee details:", await employeeResponse.json());
+            return; // Stop submission if fetching employee fails
+          }
+        } catch (error) {
+          console.error("Error fetching employee details:", error);
+          return; // Stop submission if there's an error
+        }
+      }
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      data.transferAt= createdAt
       const payload = data;
       const method = "PUT";
       const url = `/api/database/student-database?id=${id}`;
@@ -110,7 +163,7 @@ const ContactAddPageContent = () => {
         },
         body: JSON.stringify(payload),
       });
-
+  
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
@@ -123,6 +176,7 @@ const ContactAddPageContent = () => {
       console.error("Error submitting form:", error);
     }
   };
+  
 
   return (
     <div className="container">
@@ -137,6 +191,7 @@ const ContactAddPageContent = () => {
 
       {/* Form component (AddEdit) */}
       <AddEdit
+        //@ts-ignore
         fields={contactFields}
         initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form

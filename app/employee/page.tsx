@@ -61,7 +61,7 @@ const EmployeePage = () => {
         setError(error.message);
         setLoading(false);
       }
-    };
+  };
 
     fetchEmployees();
   }, [employeeId, activeTab]); 

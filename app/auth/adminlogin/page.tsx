@@ -5,9 +5,14 @@ import * as yup from "yup";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
+import { usePermissions } from "@/app/contexts/permissionContext";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 export default function Auth() {
   const router = useRouter();
+  const { fetchPermissions } = usePermissions();
+  const { fetchEmployeeId } = useEmployeeContext();
+
   const [showPassword, setShowPassword] = useState(false);
 
   const validationSchema = yup.object().shape({
@@ -42,6 +47,9 @@ export default function Auth() {
         localStorage.setItem("email", email);
         localStorage.setItem("role", "ADMIN");
         router.push("/profile");
+        // Trigger permission and employeeId fetch after successful login
+        fetchPermissions();
+        fetchEmployeeId();
       } else {
         console.error("Login failed:", data.error);
         alert(data.error);

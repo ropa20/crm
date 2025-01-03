@@ -12,18 +12,21 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
+
     // Initialize the query object
-    let query = {};
+    let query: any = {};
 
     // Build the query based on the provided filters (status, searchTerm)
     if (status !== "ALL") {
-      //@ts-ignore
-      query.status = status;
+      if (status === "TRANSFER") {
+        query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
+      } else {
+        query.status = status;
+      }
     }
 
     // If a search term is provided, search across name, phoneNumber, and email
     if (searchTerm) {
-    //@ts-ignore
       query.$or = [
         { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
         { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
@@ -54,3 +57,4 @@ export async function GET(request: Request) {
     );
   }
 }
+

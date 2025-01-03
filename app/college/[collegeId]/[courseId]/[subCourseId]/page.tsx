@@ -102,7 +102,8 @@ const CollegeViewPage = () => {
         <View item={data}
         //@ts-ignore
          fields={collegeFields}
-         handleEdit={handleEdit} />
+        //handleEdit={handleEdit} 
+        />
     </div>
   );
 };

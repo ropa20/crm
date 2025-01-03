@@ -17,12 +17,13 @@ import CallModal from "@/app/components/callModal";
 import DbStatusModal from "@/app/components/dbStatusModal";
 import CourseModal from "@/app/components/courseModal";
 import RemarkModal from "@/app/components/remarkModal";
+import TransferModal from "@/app/components/transferModal";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
-  { header: "State", accessor: "state", type: "text", hideOnMobile: true },
   {
     header: "Called at",
     accessor: "calledAt",
@@ -31,6 +32,7 @@ const columns = [
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
+  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
 ];
 const statusOptions = [
   "ALL",
@@ -47,6 +49,7 @@ const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
+  const { employeeId } = useEmployeeContext();
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
@@ -60,12 +63,23 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
   const [totalCalls, setTotalCalls] = useState(1);
+  const [employees, setEmployees] = useState({})
+  const fetchEmployee = async (id: any) => {
+    try {
+      const response = await axios.get(`/api/employees?id=${id}`);
+      setEmployees(response.data);
+    } catch (error) {
+      console.error("Error fetching employee data:", error);
+      setLoading(false);
+    }
+  };
 
   const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     // setLoading(true);
@@ -113,6 +127,11 @@ const DatabasePage = () => {
   useEffect(() => {
     if (id) {
       fetchDatabase();
+    }
+  }, [id]);
+  useEffect(() => {
+    if (employeeId) {
+      fetchEmployee(employeeId);
     }
   }, [id]);
   useEffect(() => {
@@ -192,6 +211,35 @@ const DatabasePage = () => {
       }
     }
   };
+  const handleTransfer = async (transferTo: any) => {
+    if (selectedItem && employeeId) {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const transferAt = new Date(now.getTime() + istOffset);
+      const payload = {
+        ...selectedItem,
+        transferAt,
+        transferTo,
+        transferFrom:{
+          id : employeeId,
+          //@ts-ignore
+          name : employees?.basicField?.name
+        }
+      };
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating transfer:", error);
+      }
+    }
+  };
   const handleCourse = async (course: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
@@ -250,6 +298,10 @@ const DatabasePage = () => {
   const openCallModal = (item: any) => {
     setSelectedItem(item);
     setShowCallModal(true);
+  };
+  const openEmployeeSelectModal = (item: any) => {
+    setSelectedItem(item);
+    setShowTransferModal(true);
   };
   const handleView = (item: any) => {
     router.push(`/database/${id}/${item._id}`);
@@ -376,7 +428,7 @@ const DatabasePage = () => {
     }
   };  
   if (loading) {
-    return <div>Loading contacts...</div>;
+    return <div className="container">Loading contacts...</div>;
   }
   return (
     <div className="container">
@@ -482,6 +534,7 @@ const DatabasePage = () => {
           onStatusChangeClick={openStatusModal}
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
+          onEmployeeSelect={openEmployeeSelectModal}
           //@ts-ignore
           db={currentPage - 1}
           // handleView={handleView}
@@ -533,6 +586,11 @@ const DatabasePage = () => {
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
+      />
+      <TransferModal
+        show={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        onTransferClient={handleTransfer}
       />
       <RemarkModal
         show={showRemarkModal}

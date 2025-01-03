@@ -15,6 +15,7 @@ export async function GET(request: Request) {
     const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
     const page = parseInt(url.searchParams.get("page") || "1");
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
+    const employeeId = url.searchParams.get("employeeId"); // Get 'employeeId' from query parameters
     const itemsPerPage = 10; // Set number of items per page
 
     // If 'id' is provided, fetch a single student by ID
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
       return NextResponse.json(student);
     }
 
-    // Build the query based on the provided filters (databaseId, status, searchTerm)
+    // Build the query based on the provided filters (databaseId, status, searchTerm, employeeId)
     const query: any = {};
 
     if (databaseId) {
@@ -50,7 +51,16 @@ export async function GET(request: Request) {
     if (status === "TOTAL CALLS") {
       query.calledAt = { $exists: true }; // Only students with a `calledAt` field
     } else if (status !== "ALL") {
-      query.status = status; // Filter by status if it's not "ALL"
+      if (status === "TRANSFER") {
+        query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
+      } else {
+        query.status = status;
+      }
+    }
+
+    // Filter by employeeId if provided
+    if (employeeId) {
+      query["transferTo.id"] = employeeId; // Match employeeId inside the employee object
     }
 
     // If a search term is provided, search across name, phoneNumber, and email
@@ -136,6 +146,9 @@ export async function PUT(request: Request) {
       calledAt,
       course,
       remark,
+      transferTo,
+      transferFrom,
+      transferAt
     } = await request.json();
 
     // Create updates object
@@ -149,6 +162,9 @@ export async function PUT(request: Request) {
       course: string;
       remark: string;
       statusUpdatedAt: string;
+      transferTo: any;
+      transferFrom: any;
+      transferAt: any;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
@@ -159,6 +175,10 @@ export async function PUT(request: Request) {
     if (course) updates.course = course;
     if (remark) updates.remark = remark;
     if (statusUpdatedAt) updates.statusUpdatedAt = statusUpdatedAt;
+    if (transferTo) updates.transferTo = transferTo;
+    if (transferFrom) updates.transferFrom = transferFrom;
+    if (transferAt) updates.transferAt = transferAt;
+
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "No fields to update" },

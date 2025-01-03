@@ -201,7 +201,11 @@ const ViewClient: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple })
     })}
 
   {/* Invoice Files */}
-  {multiple==="Invoices" && Object?.keys?.(item?.invoiceInfo)?.filter((key) => key?.includes("invoiceFile"))?.map((fileKey, index) => {
+  {multiple === "Invoices" &&
+  item?.invoiceInfo &&
+  Object.keys(item.invoiceInfo)
+    ?.filter((key) => key?.includes("invoiceFile"))
+    ?.map((fileKey, index) => {
       const fileUrl = item?.invoiceInfo?.[fileKey];
       return (
         fileUrl?.length > 0 && (
@@ -262,9 +266,8 @@ const ViewClient: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple })
         )
       );
     })}
-
   {/* LOR Files */}
-  {multiple==="Admission Process Details" && Object.keys(item?.admissionInfo)
+  {multiple==="Admission Process Details" && item?.admissionInfo && Object.keys(item?.admissionInfo)
     .filter((key) => key.includes("lorFile")) // Filter by lor type files
     .map((fileKey, index) => {
       const fileUrl = item?.admissionInfo?.[fileKey];
@@ -329,7 +332,7 @@ const ViewClient: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple })
     })}
 
   {/* LOM Files */}
-  {multiple==="Admission Process Details" && Object.keys(item?.admissionInfo)
+  {multiple==="Admission Process Details" && item?.admissionInfo && Object.keys(item?.admissionInfo)
     .filter((key) => key.includes("lomFile")) // Filter by lom type files
     .map((fileKey, index) => {
       const fileUrl = item?.admissionInfo?.[fileKey];
@@ -393,7 +396,7 @@ const ViewClient: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple })
       );
     })}
 
-{multiple==="Admission Process Details" && Object.keys(item?.admissionInfo)
+{multiple==="Admission Process Details" && item?.admissionInfo &&  Object.keys(item?.admissionInfo)
     .filter((key) => key.includes("sopFile")) // Filter by lom type files
     .map((fileKey, index) => {
       const fileUrl = item?.admissionInfo?.[fileKey];

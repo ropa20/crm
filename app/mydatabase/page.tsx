@@ -39,6 +39,8 @@ const DatabasePage = () => {
   const [showInterestedClients, setShowInterestedClients] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("INTERESTED"); // Default to interested clients
+  const [totalTransfer, setTotalTransfer] = useState<number>(0);
+  const [transferClients, setTransferClients] = useState<any[]>([]);
 
   // Fetch all databases for the employee
   const fetchDatabase = async () => {
@@ -83,6 +85,7 @@ const DatabasePage = () => {
         // Separate the clients based on status and update total counts
         const interested = allClients.filter((client) => client.status === "INTERESTED");
         const followUp = allClients.filter((client) => client.status === "FOLLOW UP");
+        const transfer = allClients.filter((client) => client.status === "TRANSFER");
 
         if (status === "INTERESTED") {
           setTotalInterested(interested.length);
@@ -90,6 +93,9 @@ const DatabasePage = () => {
         } else if (status === "FOLLOW UP") {
           setTotalFollowUp(followUp.length);
           setFollowUpClients(followUp);
+        }else if (status === "TRANSFER") {
+          setTotalTransfer(transfer.length);
+          setTransferClients(transfer);
         }
       }
     } catch (err) {
@@ -104,6 +110,7 @@ const DatabasePage = () => {
     fetchDatabase();
     fetchInterestedFollowClients("INTERESTED");
     fetchInterestedFollowClients("FOLLOW UP");
+    fetchInterestedFollowClients("TRANSFER");
   }, [employeeId, showInterestedClients]);
 
   const handleView = (item: DatabaseItem) => {
@@ -111,7 +118,7 @@ const DatabasePage = () => {
   };
 
   const handleViewStudent = (item: any) => {
-    router.push(`/mydatabase/${item.databaseId}}/${item._id}`);
+    router.push(`/mydatabase/${item.databaseId}/${item._id}`);
   };
 
   const handleSearch = (query: string) => {
@@ -130,7 +137,11 @@ const DatabasePage = () => {
     fetchInterestedFollowClients("FOLLOW UP", searchQuery); // Fetch follow-up clients when clicked
     setShowInterestedClients(true); // Open the modal for follow-up clients
   };
-
+  const handleTransferClick = () => {
+    setStatusFilter("TRANSFER"); // Update status filter
+    fetchInterestedFollowClients("TRANSFER", searchQuery); // Fetch follow-up clients when clicked
+    setShowInterestedClients(true); // Open the modal for follow-up clients
+  };
   const handleCloseInterestedClients = () => {
     setShowInterestedClients(false); // Close the modal
     setSearchQuery(""); // Optionally reset search query
@@ -156,6 +167,12 @@ const DatabasePage = () => {
           className="px-5 py-4 rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white cursor-pointer"
         >
           Total Follow up ({totalFollowUp})
+        </div>
+        <div
+          onClick={() => handleTransferClick}
+          className="px-5 py-4 rounded-lg bg-purple-400 text-deepblue text-sm font-medium hover:bg-purple-500 hover:text-white cursor-pointer"
+        >
+          Total Transferred ({totalTransfer})
         </div>
       </div>
 
@@ -197,7 +214,8 @@ const DatabasePage = () => {
 
             <div className="h-[400px] overflow-y-auto">
               <Table
-                data={statusFilter === "INTERESTED" ? interestedClients : followUpClients}
+              //@ts-ignore
+                data={statusFilter === "INTERESTED" ? (statusFilter==="FOLLOW UP"? interestedClients : followUpClients):[]}
                 //@ts-ignore
                 columns={[
                   { header: "Name", accessor: "name", type: "text" },

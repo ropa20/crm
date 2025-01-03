@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { usePermissions } from "../contexts/permissionContext";
 import {
@@ -20,7 +20,7 @@ import {
   faTable,
   faBuilding,
   faExchangeAlt,
-  faFileInvoice, // Added Invoice Icon
+  faFileInvoice
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -29,71 +29,82 @@ const Sidebar = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { permissions, role, loading, error, resetPermissions, fetchPermissions } = usePermissions();
+  const [hasRedirected, setHasRedirected] = useState(false);
 
   const adminNavigations = [
-    { icon: faUser, label: "Profile", link: "/profile", permission: "profile" },
-    { icon: faTv, label: "Dashboard", link: "/dashboard", permission: "dashboard" },
-    { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee" },
-    { icon: faStore, label: "Clients", link: "/client", permission: "client" },
-    { icon: faExchangeAlt, label: "Transferred Client", link: "/transferclient", permission: "transferclient" },
-    { icon: faDatabase, label: "Database Management", link: "/database", permission: "database" },
-    { icon: faTable, label: "My Database", link: "/mydatabase", permission: "mydatabase" },
-    { icon: faBuilding, label: "Colleges", link: "/college", permission: "college" },
-    { icon: faBook, label: "Counselling", link: "/counselling", permission: "counselling" },
-    { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry" },
-    { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice" }, 
-    { icon: faFile, label: "Document Format", link: "/format", permission: "format" },
-    { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer" },
-    { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job" },
-    { icon: faSync, label: "Forex", link: "/forex", permission: "forex" },
-    { icon: faBank, label: "Loan", link: "/loan", permission: "loan" },
-    { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid" },
-    { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog" },
+    { icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" },
+    { icon: faTv, label: "Dashboard", link: "/dashboard", permission: "dashboard", showFor: "ALL" },
+    { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee", showFor: "ALL" },
+    { icon: faStore, label: "Clients", link: "/client", permission: "client", showFor: "ALL" },
+    { icon: faDatabase, label: "Database Management", link: "/database", permission: "database", showFor: "ALL" },
+    { icon: faTable, label: "My Database", link: "/mydatabase", permission: "mydatabase", showFor: "EMPLOYEE" },
+    { icon: faExchangeAlt, label: "Transferred Leads", link: "/transfer", permission: "transfer", showFor: "EMPLOYEE" },
+    { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
+    { icon: faBook, label: "Counselling", link: "/counselling", permission: "counselling", showFor: "ALL" },
+    { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
+    { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice", showFor: "ALL" }, 
+    { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },
+    { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer", showFor: "ALL" },
+    { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job", showFor: "ALL" },
+    { icon: faSync, label: "Forex", link: "/forex", permission: "forex", showFor: "ALL" },
+    { icon: faBank, label: "Loan", link: "/loan", permission: "loan", showFor: "ALL" },
+    { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid", showFor: "ALL" },
+    { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog", showFor: "ALL" },
   ];
+  // useEffect(() => {
+  //   const timer = setTimeout(() => {
+  //     window.location.load();
+  //   }, 2000); // 2 seconds
+
+  //   return () => clearTimeout(timer); // Clean up the timer
+  // }, []);
 
   useEffect(() => {
-    if (!loading && !role) {
-      router.push("/"); // Redirect if no role is set
+    if (!loading && !role && !hasRedirected) {
+      console.warn("Role is missing. Fetching permissions...");
+      fetchPermissions();
+      setHasRedirected(true);
     }
-  }, [loading, role, router]);
+  }, [loading, role, fetchPermissions, hasRedirected]);
 
   useEffect(() => {
     if (error) {
-      router.push("/"); // Redirect on error or expired session
+      alert("Session expired or invalid. Redirecting to login.");
+      router.push("/");
     }
   }, [error, router]);
 
   const handleLogout = () => {
     localStorage.clear();
-    resetPermissions(); // Clear permissions when logging out
-    router.push("/"); // Redirect after logout
+    resetPermissions();
+    router.push("/");
   };
-
-  const handleLogin = () => {
-    fetchPermissions(); // Fetch permissions after login
-    router.push("/dashboard"); // Redirect after login
-  };
-
-  // Auto logout every 24 hours
-  useEffect(() => {
-    const logoutInterval = setInterval(() => {
-      handleLogout();
-    }, 86400000); // 24 hours in milliseconds
-
-    // Clean up interval on component unmount
-    return () => clearInterval(logoutInterval);
-  }, []);
-
-  if (loading || !permissions || !role) {
-    return (
-      <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white border-opacity-75"></div>
-        <p className="text-white text-lg mt-4 absolute top-2/3">Loading... Wait a while!</p>
-      </div>
-    );
-  }
+  // Helper function: Defines admin-restricted navigation items
+  const isAdminSpecific = (nav : any) =>
+    nav.permission === "mydatabase" || nav.permission === "transfer";
+  
+  const filteredNavigations = adminNavigations.filter((nav) => {
+    const isEmployee = role === "EMPLOYEE";
+    const isAdmin = role === "ADMIN";
+  
+    // "Profile" is visible to all roles
+    const isProfile = nav.permission === "profile";
+  
+    // "My Database" and "Transferred Leads" are visible only to employees
+    const isEmployeeSpecific =
+      (nav.permission === "mydatabase" || nav.permission === "transfer") && isEmployee;
+  
+    // Permissions for general navigation links
+    const hasGeneralPermission =
+      permissions === "all" || // Admins with "all" permissions
+      permissions[nav.permission]?.includes("view"); // Specific permissions
+  
+    // Filter logic
+    return isProfile || isEmployeeSpecific || (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav));
+  });
 
   return (
+  <>
     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
       <div className="bg-white flex flex-col items-center">
         <img
@@ -105,39 +116,27 @@ const Sidebar = () => {
         />
         <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
       </div>
-      <div className={`flex-grow bg-white md:px-2 px-1 ${adminNavigations.length <= 1 ? "justify-start" : ""} flex flex-col`}>
-        {adminNavigations.map((nav) => {
-          const hasPermission =
-            nav.permission === "profile" || (nav.permission === "mydatabase" && role === "EMPLOYEE") ||
-            (typeof permissions === "object" && permissions[nav.permission]?.includes("view")) ||
-            permissions === "all";
-
-          const isEmployeeAndMyDatabase = nav.label === "My Database" && role === "EMPLOYEE";
-          if ((!hasPermission && !isEmployeeAndMyDatabase) || (nav.label === "My Database" && role !== "EMPLOYEE")) {
-            return null;
-          }
-
-          return (
-            <div
-              key={nav.label}
-              className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
-                pathname?.includes(nav.link)
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
-              }`}
+      <div className="flex-grow bg-white md:px-2 px-1 flex flex-col">
+        {filteredNavigations.map((nav) => (
+          <div
+            key={nav.label}
+            className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
+              pathname?.includes(nav.link)
+                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
+            }`}
+          >
+            <Link
+              href={nav.link}
+              className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
             >
-              <Link
-                href={nav.link}
-                className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
-              >
-                <div className="md:pr-5 flex">
-                  <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
-                </div>
-                <div className="text-m font-semibold hidden md:block">{nav.label}</div>
-              </Link>
-            </div>
-          );
-        })}
+              <div className="md:pr-5 flex">
+                <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
+              </div>
+              <div className="text-m font-semibold hidden md:block">{nav.label}</div>
+            </Link>
+          </div>
+        ))}
       </div>
       <div
         onClick={handleLogout}
@@ -151,6 +150,8 @@ const Sidebar = () => {
         </div>
       </div>
     </div>
+  </>
+    
   );
 };
 

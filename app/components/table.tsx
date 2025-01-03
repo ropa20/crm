@@ -15,6 +15,7 @@ interface Column {
     | "date"
     | "dateTime"
     | "status"
+    | "transfer"
     | "course"
     | "remark"
     | "link"
@@ -237,6 +238,16 @@ const Table: React.FC<TableProps> = ({
                             }}
                           >
                             {value === "-" ? "UPDATE" : value}
+                          </button>
+                        );
+                      }
+                      if (col.type === "transfer" && onEmployeeSelect) {
+                        return (
+                          <button
+                            className="px-2 py-1 bg-red-200 rounded-md text-red-800 hover:bg-red-800 hover:text-red-200 text-[12px]"
+                            onClick={() => onEmployeeSelect(item)}
+                          >
+                            {value.length > 2 ? value : "Transfer"}
                           </button>
                         );
                       }

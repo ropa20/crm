@@ -16,12 +16,14 @@ const Profile = () => {
     const role = localStorage.getItem("role");
     const fetchEmployeeDetails = async () => {
       if (!token) {
+        console.log("log in bug1");
+        
         router.push("/");
         return;
       }
 
       try {
-        if (email && role === "EMPLOYEE") {
+        if (email && role === "EMPLOYEE") {          
           const response = await axios.get(`/api/employees?email=${email}`, {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -45,6 +47,8 @@ const Profile = () => {
         console.error("Error fetching employee details:", error);
         setError("Failed to fetch employee details.");
         setLoading(false); // Stop loading even if there is an error
+        console.log("log in bug2");
+
         router.push("/"); // Redirect to login if there is an error
       }
     };
