@@ -250,189 +250,194 @@ const CollegePage = () => {
     return <div className="container">Loading colleges...</div>;
   }
 
-  return (
-    <RouteGuard requiredPermission="college">
-      <div className="container">
-        <div className="flex items-center justify-between px-4 mt-10">
-          <div className="md:text-3xl text-lg text-deepblue w-full">
-            Colleges
-          </div>
-          <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-            {checkButtonVisibility(permissions, "college", "add") && (
-              <button
-                className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
-                onClick={() => setShowCollegeModal(true)}
-              >
-                + Add College
-              </button>
-            )}
-          </div>
+  return ( 
+  <RouteGuard requiredPermission="college">
+    <div className="container">
+      <div className="flex items-center justify-between px-4 mt-10">
+        <div className="md:text-3xl text-lg text-deepblue w-full">
+          Colleges
         </div>
-        <div className="my-5 px-4">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)} 
-          placeholder="Search by college"
-          className="border p-2 w-full lg:w-1/3 rounded-lg"
-        />
-        </div>
-        {/* Tabs */}
-        <div className="flex space-x-4 mt-10 px-4 md:gap-5">
-          {options.map((location) => (
-            <div
-              key={location.value}
-              onClick={() => {setActiveTab(location.value); setSelectedCountry(""); setSelectedState("");setSelectedCity("")}}
-              className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
-                activeTab === location.value
-                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-              }`}
+        <div className="flex items-center w-full justify-end pr-2 md:pr-4">
+          {checkButtonVisibility(permissions, "college", "add") && (
+            <button
+              className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+              onClick={() => setShowCollegeModal(true)}
             >
-              <div className="flex items-center justify-start gap-2">
-                <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
-                  <FontAwesomeIcon icon={faHome} className="text-green-800" />
-                </div>
-                <div className="lg:text-sm text-[10px] font-semibold text-center">
-                  {location.value}
-                </div>
+              + Add College
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="my-5 px-4">
+      <input
+        type="text"
+        value={searchQuery}
+        onChange={(e) => handleSearch(e.target.value)} 
+        placeholder="Search by college"
+        className="border p-2 w-full lg:w-1/3 rounded-lg"
+      />
+      </div>
+      {/* Tabs */}
+      <div className="flex space-x-4 mt-10 px-4 md:gap-5">
+        {options.map((location) => (
+          <div
+            key={location.value}
+            onClick={() => {setActiveTab(location.value); setSelectedCountry(""); setSelectedState("");setSelectedCity("")}}
+            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
+              activeTab === location.value
+                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+            }`}
+          >
+            <div className="flex items-center justify-start gap-2">
+              <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                <FontAwesomeIcon icon={faHome} className="text-green-800" />
+              </div>
+              <div className="lg:text-sm text-[10px] font-semibold text-center">
+                {location.value}
               </div>
             </div>
-          ))}
-        </div>
-        {/* Filters */}
-        <div className="flex mx-4 my-4 gap-4">
-        {activeTab !== "INDIA" && (
-          <div className="flex flex-col mb-4 relative">
-            <select
-              className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-              value={selectedCountry || ""}
-              onChange={(e) => setSelectedCountry(e.target.value)}
-            >
-              <option value="" label="Select Country" />
-              {countries.map((country) => (
-                <option key={country} value={country}>
-                  {country}
-                </option>
-              ))}
-            </select>
-              <button
-                className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
-                onClick={() => setSelectedCountry("ABROAD")}
-              >
-                ✕
-              </button>
           </div>
-        )}
-        {activeTab === "INDIA" && (
-  <>
-    {/* State Dropdown */}
-    <div className="flex flex-col mb-4 relative">
-      <select
-        name="state"
-        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-        value={selectedState}
-        onChange={(e) => {
-          setSelectedState(e.target.value);
-          setSelectedCity(""); // Reset city when state changes
-        }}
-      >
-        <option value="" label="Select state" />
-        {states.map((state) => (
-          <option key={state.value} value={state.value}>
-            {state.label}
-          </option>
         ))}
-      </select>
-      {selectedState.length > 0 && (
-        <button
-          className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
-          onClick={() => setSelectedState("")}
-        >
-          ✕
-        </button>
-      )}
-    </div>
-
-    {/* City Dropdown */}
-    {selectedState.length > 1 && (
+      </div>
+      {/* Filters */}    <div className="flex mx-4 my-4 gap-4">
+    {activeTab !== "INDIA" && (
       <div className="flex flex-col mb-4 relative">
         <select
-          name="city"
           className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-          value={selectedCity}
-          onChange={(e) => setSelectedCity(e.target.value)}
+          value={selectedCountry || ""}
+          onChange={(e) => setSelectedCountry(e.target.value)}
         >
-          <option value="" label="Select city" />
-          {cities.map((city) => (
-            <option key={city} value={city}>
-              {city}
+          <option value="" label="Select Country" />
+          {countries.map((country) => (
+            <option key={country} value={country}>
+              {country}
             </option>
           ))}
         </select>
-        {selectedCity.length > 0 && (
+        {selectedCountry && (
           <button
-            className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
-            onClick={() => setSelectedCity("")}
+            className="absolute right-4 top-2 text-gray-500 hover:text-red-500"
+            onClick={() => setSelectedCountry("")}
           >
             ✕
           </button>
         )}
       </div>
     )}
-  </>
-        )}
+    {activeTab === "INDIA" && (
+      <>
+        {/* State Dropdown */}
         <div className="flex flex-col mb-4 relative">
           <select
+            name="state"
             className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-            value={selectedCourse || ""}
-            onChange={async (e) => {
-              const selectedCourse = e.target.value;
-              setSelectedCourse(selectedCourse);
+            value={selectedState}
+            onChange={(e) => {
+              setSelectedState(e.target.value);
+              setSelectedCity(""); // Reset city when state changes
             }}
           >
-            <option value="" label="Select Course" />
-            {courses?.map((course) => (
-              <option key={course} value={course}>
-                {course}
+            <option value="" label="Select state" />
+            {states.map((state) => (
+              <option key={state.value} value={state.value}>
+                {state.label}
               </option>
             ))}
           </select>
-          {selectedCourse.length>0 && (
+          {selectedState && (
             <button
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
-              onClick={() => setSelectedCourse("")}
+              className="absolute right-4 top-2 text-gray-500 hover:text-red-500"
+              onClick={() => setSelectedState("")}
             >
               ✕
             </button>
           )}
         </div>
-        {selectedCourse && (
+  
+        {/* City Dropdown */}
+        {selectedState && (
           <div className="flex flex-col mb-4 relative">
             <select
+              name="city"
               className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-              value={selectedStream || ""}
-              onChange={(e) => setSelectedStream(e.target.value)}
+              value={selectedCity}
+              onChange={(e) => setSelectedCity(e.target.value)}
             >
-              <option value="" label="Select Stream" />
-              {streams.map((stream) => (
-                <option key={stream.id} value={stream.id}>
-                  {stream.name}
+              <option value="" label="Select city" />
+              {cities.map((city) => (
+                <option key={city} value={city}>
+                  {city}
                 </option>
               ))}
             </select>
-            {selectedStream.length>0 && (
+            {selectedCity && (
               <button
-                className="absolute right-2 top-2 text-gray-500 hover:text-red-500"
-                onClick={() => setSelectedStream("")}
+                className="absolute right-4 top-2 text-gray-500 hover:text-red-500"
+                onClick={() => setSelectedCity("")}
               >
                 ✕
               </button>
             )}
           </div>
         )}
-        </div>
-        <div className="my-5 px-2">
+      </>
+    )}
+  
+    {/* Course Dropdown */}
+    <div className="flex flex-col mb-4 relative">
+      <select
+        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+        value={selectedCourse || ""}
+        onChange={async (e) => {
+          const selectedCourse = e.target.value;
+          setSelectedCourse(selectedCourse);
+        }}
+      >
+        <option value="" label="Select Course" />
+        {courses?.map((course) => (
+          <option key={course} value={course}>
+            {course}
+          </option>
+        ))}
+      </select>
+      {selectedCourse && (
+        <button
+          className="absolute right-4 top-2 text-gray-500 hover:text-red-500"
+          onClick={() => setSelectedCourse("")}
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  
+    {/* Stream Dropdown */}
+    {selectedCourse && (
+      <div className="flex flex-col mb-4 relative">
+        <select
+          className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+          value={selectedStream || ""}
+          onChange={(e) => setSelectedStream(e.target.value)}
+        >
+          <option value="" label="Select Stream" />
+          {streams.map((stream) => (
+            <option key={stream.id} value={stream.id}>
+              {stream.name}
+            </option>
+          ))}
+        </select>
+        {selectedStream && (
+          <button
+            className="absolute right-4 top-2 text-gray-500 hover:text-red-500"
+            onClick={() => setSelectedStream("")}
+          >
+            ✕
+          </button>
+        )}
+      </div>
+    )}
+  </div>
+  <div className="my-5 px-2">
           <Table
             data={filteredCollege}
             //@ts-ignore
@@ -457,7 +462,8 @@ const CollegePage = () => {
           onSave={handleAddCollege}
         />
       </div>
-    </RouteGuard>
+  
+  </RouteGuard>
   );
 };
 
