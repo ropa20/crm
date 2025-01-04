@@ -99,9 +99,11 @@ export async function GET(request: Request) {
         { "courses.totalFeePerYear": { $regex: search, $options: "i" } },
         { "courses.tuitionFeePerYear": { $regex: search, $options: "i" } },
         { "courses.totalFeeFullCourse": { $regex: search, $options: "i" } },
+        { "courses.subcourses.name": { $regex: search, $options: "i" } },
+        { "courses.subcourses.eligibility": { $regex: search, $options: "i" } },
+
       ];
     }
-    
 
     // Step 1: Filter by `courseName` if provided
     if (courseName) {
