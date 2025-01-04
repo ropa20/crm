@@ -82,15 +82,45 @@ const CollegeAddPageContent = () => {
     },
     {
       label: "Tuition Fees (Per Year)",
-      name: "tuitionFee",
+      name: "tuitionFeePerYear",
       type: "number",
       placeholder: "Tuition Fee (Per Year)",
     },
     {
-      label: "Total Fees",
-      name: "totalFee",
+      label: "Total Fees (Per Year)",
+      name: "totalFeePerYear",
       type: "number",
       placeholder: "Total Fees (in currency)",
+    },
+    {
+      label: "Registration Fee",
+      name: "registrationFee",
+      type: "number",
+      placeholder: "Registration Fee",
+    },
+    {
+      label: "Academic Fee",
+      name: "academicFee",
+      type: "number",
+      placeholder: "Academic Fee",
+    },
+    {
+      label: "Soft Skills",
+      name: "softSkills",
+      type: "textarea",
+      placeholder: "Soft Skills",
+    },
+    {
+      label: "Unit Fee",
+      name: "unitFee",
+      type: "number",
+      placeholder: "Unit Fee",
+    },
+    {
+      label: "Total Fee (Full Course)",
+      name: "totalFeeFullCourse",
+      type: "number",
+      placeholder: "Total Course Fee",
     },
     {
       label: "Semester fees",

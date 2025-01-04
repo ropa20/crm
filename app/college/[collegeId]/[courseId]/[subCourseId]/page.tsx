@@ -13,7 +13,6 @@ const CollegeViewPage = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<any>(null);
 
-
   const collegeFields = [
     {
       label: "Name",
@@ -54,11 +53,31 @@ const CollegeViewPage = () => {
     },
     {
       label: "Tuition Fees (Per Year)",
-      value: "tuitionFee",
+      value: "tuitionFeePerYear",
     },
     {
-      label: "Total Fees",
-      value: "totalFee",
+      label: "Total Fees (Per Year)",
+      value: "totalFeePerYear",
+    },
+    {
+      label: "Registration Fee",
+      value: "registrationFee",
+    },
+    {
+      label: "Academic Fee",
+      value: "academicFee",
+    },
+    {
+      label: "Soft Skills",
+      value: "softSkills",
+    },
+    {
+      label: "Unit Fee",
+      value: "unitFee",
+    },
+    {
+      label: "Total Fee (Full Course)",
+      value: "totalFeeFullCourse",
     },
     {
       label: "Semester Fees",

@@ -14,8 +14,8 @@ import { usePermissions } from "@/app/contexts/permissionContext";
 const columns = [
   { header: "Stream Name", accessor: "name", type: "text" },
   {
-    header: "Total Fees",
-    accessor: "totalFee",
+    header: "Total Course Fee",
+    accessor: "totalFeeFullCourse",
     type: "text",
   },
 ];
