@@ -82,12 +82,26 @@ export async function GET(request: Request) {
 
     // Add filter for `search` if provided
     if (search) {
-      const searchRegex = new RegExp(search, "i"); // Case-insensitive regex
       filter.$or = [
-        { name: searchRegex }, // Search in the name field
-        { location: searchRegex }, // Search in the location field
+        { name: { $regex: search, $options: "i" } },
+        { country: { $regex: search, $options: "i" } },
+        { state: { $regex: search, $options: "i" } },
+        { city: { $regex: search, $options: "i" } },
+        { "courses.name": { $regex: search, $options: "i" } },
+        { "courses.eligibility": { $regex: search, $options: "i" } },
+        { "courses.stream": { $regex: search, $options: "i" } },
+        { "courses.duration": { $regex: search, $options: "i" } },
+        { "courses.applicationFee": { $regex: search, $options: "i" } },
+        { "courses.admissionCharges": { $regex: search, $options: "i" } },
+        { "courses.erpFee": { $regex: search, $options: "i" } },
+        { "courses.internalExamFee": { $regex: search, $options: "i" } },
+        { "courses.libraryMedicalFee": { $regex: search, $options: "i" } },
+        { "courses.totalFeePerYear": { $regex: search, $options: "i" } },
+        { "courses.tuitionFeePerYear": { $regex: search, $options: "i" } },
+        { "courses.totalFeeFullCourse": { $regex: search, $options: "i" } },
       ];
     }
+    
 
     // Step 1: Filter by `courseName` if provided
     if (courseName) {
