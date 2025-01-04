@@ -14,10 +14,21 @@ import { usePermissions } from "@/app/contexts/permissionContext";
 const columns = [
   { header: "Stream Name", accessor: "name", type: "text" },
   {
+    header: "Duration",
+    accessor: "duration",
+    type: "text",
+  },
+  {
+    header: "Total Fee (Per Year)",
+    accessor: "totalFeePerYear",
+    type: "text",
+  },
+  {
     header: "Total Course Fee",
     accessor: "totalFeeFullCourse",
     type: "text",
   },
+
 ];
 
 const CollegePage = () => {

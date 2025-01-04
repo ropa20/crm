@@ -25,11 +25,12 @@ const options = [
   { value: "INDIA", label: "INDIA" },
 ];
 const columns = [
-  { header: "Name", accessor: "name", type: "text" },
+  { header: "College Name", accessor: "name", type: "text" },
   { header: "Country", accessor: "country", type: "text" },
 ];
 const columnsInd = [
   { header: "Name", accessor: "name", type: "text" },
+  { header: "Country", accessor: "country", type: "text" },
   { header: "State", accessor: "state", type: "text" },
   { header: "City", accessor: "city", type: "text" },
 ];
@@ -304,7 +305,7 @@ const CollegePage = () => {
     </div>
 
     {/* Filters */}
-    <div className="flex mx-4 my-4 gap-4">
+    <div className="flex mx-4 my-4 gap-4 flex-wrap">
       {activeTab !== "INDIA" && (
         <div className="flex flex-col mb-4 relative">
           <select

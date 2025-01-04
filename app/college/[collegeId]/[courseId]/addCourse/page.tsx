@@ -45,7 +45,7 @@ const CollegeAddPageContent = () => {
       placeholder: "Date",
     },
     {
-      label: "Duration",
+      label: "Stream Duration",
       name: "duration",
       type: "text",
       placeholder: "Stream Duration",

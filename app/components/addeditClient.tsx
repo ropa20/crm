@@ -726,7 +726,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                 htmlFor={semesterFileName}
                                 className="text-sm font-semibold text-deepblue"
                               >
-                                Semester {index + 1}
+                                Semester {index + 1} fee
                               </label>
                   
                               {/* Display the existing value in a text input if available */}

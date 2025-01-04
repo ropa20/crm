@@ -45,7 +45,7 @@ const CollegeAddPageContent = () => {
       placeholder: "Date",
     },
     {
-      label: "Duration",
+      label: "Course Duration",
       name: "duration",
       type: "text",
       placeholder: "Course Duration",
