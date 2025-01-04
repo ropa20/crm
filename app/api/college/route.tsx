@@ -62,7 +62,10 @@ export async function GET(request: Request) {
 
     // Add filter for `country` if provided
     if (country) {
-      if (country.toUpperCase() === "INDIA") {
+      if (country.toUpperCase() === "ALL") {
+        // No filter for country, include all records
+        delete filter.country;
+      } else if (country.toUpperCase() === "INDIA") {
         filter.country = "INDIA"; // Return only Indian colleges
       } else if (country.toUpperCase() === "ABROAD") {
         filter.country = { $ne: "INDIA" }; // Return all colleges except those in India
@@ -70,6 +73,7 @@ export async function GET(request: Request) {
         filter.country = country; // Perform exact matching for other country values
       }
     }
+
 
     // Add filter for `state` if provided
     if (state) {

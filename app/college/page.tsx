@@ -16,10 +16,11 @@ const countries = [
   "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
   "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", 
   "SINGAPORE", "SWITZERLAND", "SWEDEN", "GERMANY", "GEORGIA", 
-  "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY"
+  "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY", "INDIA"
 ];
 
 const options = [
+  { value: "ALL", label: "ALL" },
   { value: "ABROAD", label: "ABROAD" },
   { value: "INDIA", label: "INDIA" },
 ];
@@ -47,7 +48,7 @@ const CollegePage = () => {
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(
     null
   );
-  const [activeTab, setActiveTab] = useState<string>("ABROAD");
+  const [activeTab, setActiveTab] = useState<string>("ALL");
   const [courses, setCourses] = useState<any[]>([]);
   const [streams, setStreams] = useState<any[]>([]);
   const [selectedCourse, setSelectedCourse] = useState("");
@@ -329,7 +330,7 @@ const CollegePage = () => {
         </div>
       )}
 
-      {activeTab === "INDIA" && (
+      {activeTab === "INDIA" ||activeTab === "ALL" && (
         <>
           {/* State Dropdown */}
           <div className="flex flex-col mb-4 relative">
@@ -358,7 +359,6 @@ const CollegePage = () => {
               </button>
             )}
           </div>
-
           {/* City Dropdown */}
           {selectedState && (
             <div className="flex flex-col mb-4 relative">
