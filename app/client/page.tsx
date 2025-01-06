@@ -10,6 +10,7 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
+import Loader from "../components/loader";
 
 const columns = [
   { header: "Name", accessor: "studentInfo.name" },
@@ -40,6 +41,7 @@ const ClientPage = () => {
   const [addpageNav, setAddpageNav] = useState<string>("client/add");
 
   const fetchContacts = useCallback(async (clientType:any, search:any) => {
+    setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
@@ -51,7 +53,9 @@ const ClientPage = () => {
       setClients(data);
     } catch (err) {
       setError("Failed to load clients.");
-    } 
+    } finally{
+      setLoading(false);
+    }
   }, [activeTab]);
 
   useEffect(() => {
@@ -111,7 +115,7 @@ const ClientPage = () => {
   );
 
   if (loading) {
-    return <div className="container">Loading clients...</div>;
+    return <Loader />;
   }
 
   return (

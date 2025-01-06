@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
+import Loader from "../components/loader";  // Import the Loader component
 
 const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
@@ -105,7 +106,7 @@ const InvoicePage = () => {
   );
 
   if (loading) {
-    return <div>Loading invoices...</div>;
+    return <Loader />; // Show full-screen loader when loading is true
   }
 
   return (

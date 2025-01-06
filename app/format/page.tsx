@@ -10,6 +10,7 @@ import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import DeleteModal from "../components/deletemodel";
+import Loader from "../components/loader";
 
 const FormatPage = () => {
   const router = useRouter();
@@ -17,7 +18,7 @@ const FormatPage = () => {
 
   const [formats, setFormats] = useState<any[]>([]);
   const [filteredFormats, setFilteredFormats] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -98,7 +99,7 @@ const FormatPage = () => {
   );
 
   if (loading) {
-    return <div>Loading formats...</div>;
+    return <Loader />;
   }
 
   if (error) {

@@ -10,6 +10,7 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
+import Loader from "../components/loader";
 
 const columns = [
   { header: "Title", accessor: "title" },
@@ -23,13 +24,14 @@ const BlogPage = () => {
   const { permissions } = usePermissions();
 
   const [data, setData] = useState<any[]>([]); // State to hold blog data
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [loading, setLoading] = useState<boolean>(false); // Loading state
   const [error, setError] = useState<string | null>(null); // Error state
   const [selectedItem, setSelectedItem] = useState<any>(null); // Selected visit for deletion
   const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
 
   // Fetch the blogs data from the API
   const fetchBlogs = async () => {
+    setLoading(true);
     try {
       const response = await axios.get("/api/blogs"); // Replace with your actual API endpoint
       setData(response.data); // Assuming the response contains an array of blog data
@@ -84,7 +86,7 @@ const BlogPage = () => {
   );
 
   if (loading) {
-    return <div>Loading...</div>; // Show loading while data is being fetched
+    return <Loader />; // Show loading while data is being fetched
   }
 
   return (

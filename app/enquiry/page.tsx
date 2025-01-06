@@ -14,6 +14,7 @@ import CallModal from "../components/callModal";
 import RemarkModal from "../components/remarkModal";
 import CourseModal from "../components/courseModal";
 import DbStatusModal from "../components/dbStatusModal";
+import Loader from "../components/loader";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -41,7 +42,7 @@ const EnquiryPage = () => {
 
   const [enquiries, setEnquiries] = useState<any[]>([]);
   const [filteredEnquiries, setFilteredEnquiries] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -261,7 +262,7 @@ const EnquiryPage = () => {
   );
 
   if (loading) {
-    return <div className="container">Loading enquiries...</div>;
+    return <Loader />;
   }
 
   if (error) {

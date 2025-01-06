@@ -2,104 +2,103 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import AddEdit from "@/app/components/addedit";
 import axios from "axios";
-import { contacts } from "@/app/utils/validation.utils";
-import { useForm } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
+import { useForm, useFieldArray } from "react-hook-form";
+
+
+// Define the type for Invoice fields
+interface InvoiceItem {
+  description: string;
+  quantity: string;
+  price: string;
+  gst: string;
+}
+
+interface InvoiceFields {
+  _id?: any;
+  to: string;
+  date: string;
+  gstNumber:string;
+  invoiceNumber: string;
+  description: string;
+  quantity: number;
+  price: number;
+  gst: number;
+  from: string;
+  address: string;
+  bank: string;
+  accNo: string;
+  ifsc: string;
+  upi: string;
+  items: InvoiceItem[];
+}
 
 const InvoiceAddPageInvoice = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const [initialData, setInitialData] = useState(null);
+  const [initialData, setInitialData] = useState<InvoiceFields | null>(null);
 
-  // Define form fields
-  const invoiceFields = [
-    {
-      label: "To",
-      name: "to",
-      type: "text",
-      placeholder: "To",
-      required: true,
-    },
-    {
-      label: "Date",
-      name: "date",
-      type: "date",
-      placeholder: "date",
-      required: true,
-    },
-    {
-      label: "Invoice number",
-      name: "invoiceNumber",
-      type: "text",
-      placeholder: "Invoice number",
-      required: true,
-    },
-    {
-      label: "Description",
-      name: "description",
-      type: "text",
-      placeholder: "Add Description",
-      required: true,
-    },
-    {
-      label:"Quantity",
-      name:"quantity",
-      type:"number",
-      required: true,
-    },
-    {
-      label:"Price",
-      name:"price",
-      type:"number",
-      requireed: true,
-    },
-    {
-      label:"Gst",
-      name:"gst",
-      type:"number",
-      required: true,
-    }
-  ];
+  // Set default values for `from`, `address`, `bank`, `accNo`, `ifsc`, and `upi`
+  const defaultInvoiceFields = {
+    from: "Europass Immigration",
+    address: "office No.606,6th Floor,Verma Centre,Boring Rd,crossing,Sri Krishna Puri,Patna,Bihar 800001",
+    bank: "IDFC",
+    accNo: "10145373869",
+    ifsc: "IDFCB0060282",
+    upi: "7488369925@paytm",
+  };
 
-  // Setup react-hook-form with Yup validation
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm({
-    resolver: yupResolver(contacts), // Use the Yup schema
+  // React Hook Form setup without validation
+  const { register, control, handleSubmit, reset, setValue, formState: { errors } } = useForm<InvoiceFields>({
+    defaultValues: {
+      items: [{ description: "", quantity: "", price: "", gst: "" }],
+      ...defaultInvoiceFields,
+      gstNumber: "", // Add default values here
+    },
   });
 
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "items",
+  });
+
+  // Fetch initial data for editing an existing invoice
   useEffect(() => {
     const fetchInvoiceData = async () => {
       if (id) {
-        const response = await axios.get(`/api/invoice?id=${id}`);
-        setInitialData(response.data);
-        reset(response.data); // Reset form with initial data
+        try {
+          const response = await axios.get(`/api/invoice?id=${id}`);
+          const data = response.data;
+          setInitialData(data);
+          reset({
+            ...data, // Populate form with initial data if editing
+            items: data.items || [{ description: "", quantity: "", price: "", gst: "" }],
+          });
+        } catch (error) {
+          console.error("Error fetching invoice data:", error);
+        }
       }
     };
     fetchInvoiceData();
   }, [id, reset]);
 
   // Form submit handler
-  const handleFormSubmit = async (data: { [key: string]: any }) => {
+  const handleFormSubmit = async (data: InvoiceFields) => {
     try {
+      // Remove _id if it's an update (PUT request)
       if (id) {
         delete data._id;
       }
-      const payload = data;
-      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
+
+      const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for adding
       const url = initialData ? `/api/invoice?id=${id}` : "/api/invoice";
       const response = await fetch(url, {
         method,
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(data),
       });
 
       if (response.ok) {
@@ -119,20 +118,228 @@ const InvoiceAddPageInvoice = () => {
     <div className="container">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
-        onClick={() => {
-          router.back();
-        }}
+        onClick={() => router.back()}
       >
         Back
       </button>
+      <div className="absolute inset-0 pointer-events-none opacity-10 flex justify-center items-center">
+        <img
+          src="/logo.png"
+          alt="Watermark"
+          className="w-2/4 h-auto max-w-full max-h-full object-contain"
+        />
+      </div>
 
-      {/* Form component (AddEdit) */}
-      <AddEdit
-        //@ts-ignore
-        fields={invoiceFields}
-        initialData={initialData}
-        onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
+      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+        {/* Invoice Header */}
+        <div className="flex justify-between items-center border-b-2 pb-4">
+          <div className="flex justify-center w-full items-center">
+            <img src="/logo.png" alt="Logo" className="h-11 ml-1" />
+            <h1 className="text-3xl  font-bold text-deepblue">EUROPASS IMMIGRATION(OPC) PRIVATE LIMITED</h1>
+          </div>
+          <div className="text-right">
+            <p className="text-xl font-bold text-deepblue">Invoice</p>
+          </div>
+        </div>
+
+        {/* Invoice Details */}
+        <div className="grid grid-cols-2 gap-4 text-sm text-gray-800">
+          <div>
+            <label htmlFor="to" className="font-bold">Bill to:</label>
+            <input
+              id="to"
+              type="text"
+              {...register("to")}
+              placeholder="To"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          <div>
+            <label htmlFor="date" className="font-bold">Date:</label>
+            <input
+              id="date"
+              type="date"
+              {...register("date")}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          <div>
+      <label htmlFor="gstNumber" className="font-bold">GST Number:</label>
+      <input
+        id="gstNumber"
+        type="text"
+        {...register("gstNumber")}
+        placeholder="GST Number"
+        className="w-full border px-4 py-2 rounded-md mt-2"
       />
+    </div>
+          <div>
+            <label htmlFor="invoiceNumber" className="font-bold">Invoice No.:</label>
+            <input
+              id="invoiceNumber"
+              type="text"
+              {...register("invoiceNumber")}
+              placeholder="Invoice Number"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          {/* Disable these fields */}
+          <div>
+            <label htmlFor="from" className="font-bold">From:</label>
+            <input
+              id="from"
+              type="text"
+              {...register("from")}
+              placeholder="From"
+              value={defaultInvoiceFields.from}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+              disabled
+            />
+          </div>
+          <div>
+            <label htmlFor="address" className="font-bold">Address:</label>
+            <input
+              id="address"
+              type="text"
+              {...register("address")}
+              placeholder="Address"
+              value={defaultInvoiceFields.address}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+              disabled
+            />
+          </div>
+          <div>
+            <label htmlFor="bank" className="font-bold">Bank:</label>
+            <input
+              id="bank"
+              type="text"
+              {...register("bank")}
+              placeholder="Bank"
+              value={defaultInvoiceFields.bank}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+              disabled
+            />
+          </div>
+          <div>
+            <label htmlFor="accNo" className="font-bold">Account Number:</label>
+            <input
+              id="accNo"
+              type="text"
+              {...register("accNo")}
+              placeholder="Account Number"
+              value={defaultInvoiceFields.accNo}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+              disabled
+            />
+          </div>
+          <div>
+            <label htmlFor="ifsc" className="font-bold">IFSC Code:</label>
+            <input
+              id="ifsc"
+              type="text"
+              {...register("ifsc")}
+              placeholder="IFSC Code"
+              value={defaultInvoiceFields.ifsc}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+              disabled
+            />
+          </div>
+          <div>
+            <label htmlFor="upi" className="font-bold">UPI ID:</label>
+            <input
+              id="upi"
+              type="text"
+              {...register("upi")}
+              placeholder="UPI ID"
+              value={defaultInvoiceFields.upi}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+              disabled
+            />
+          </div>
+        </div>
+
+        {/* Items Table */}
+        <div className="my-6">
+          <table className="w-full text-sm text-left border-collapse border border-gray-200">
+            <thead>
+              <tr className="bg-deepblue text-white">
+                <th className="border px-4 py-2">Description</th>
+                <th className="border px-4 py-2">Qty</th>
+                <th className="border px-4 py-2">Price</th>
+                <th className="border px-4 py-2">GST</th>
+                <th className="border px-4 py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fields.map((item, index) => (
+                <tr key={item.id}>
+                  <td>
+                    <input
+                      {...register(`items.${index}.description`)}
+                      className="w-full border px-4 py-2"
+                      placeholder="Description"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      {...register(`items.${index}.quantity`)}
+                      className="w-full border px-4 py-2"
+                      placeholder="Quantity"
+                      type="number"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      {...register(`items.${index}.price`)}
+                      className="w-full border px-4 py-2"
+                      placeholder="Price"
+                      type="number"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      {...register(`items.${index}.gst`)}
+                      className="w-full border px-4 py-2"
+                      placeholder="GST"
+                      type="number"
+                    />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => remove(index)}
+                      className="text-red-500 hover:text-red-700"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <button
+            type="button"
+            onClick={() => append({ description: "", quantity: "", price: "", gst: "" })}
+            className="mt-4 text-blue-500 hover:text-blue-700"
+          >
+            Add Item
+          </button>
+        </div>
+
+        <div className="mt-8 text-right">
+          <button
+            type="submit"
+            className="px-6 py-2  bg-deepblue text-white font-bold rounded-md hover:bg-blue-600"
+          >
+            Submit Invoice
+          </button>
+        </div>
+
+        
+      </form>
+
+     
     </div>
   );
 };

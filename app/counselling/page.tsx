@@ -10,6 +10,7 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
+import Loader from "../components/loader";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -25,7 +26,7 @@ const CounsellingPage = () => {
 
   const [counselling, setCounselling] = useState<any[]>([]);
   const [filteredCounselling, setFilteredCounselling] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -111,7 +112,7 @@ const CounsellingPage = () => {
   );
 
   if (loading) {
-    return <div>Loading counselling...</div>;
+    return <Loader />;
   }
 
   return (

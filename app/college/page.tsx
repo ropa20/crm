@@ -11,7 +11,7 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import CollegeModal from "../components/createCollegeModal";
 import Image from "next/image";
-
+import Loader from "../components/loader";
 const countries = [
   "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
   "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", 
@@ -40,7 +40,7 @@ const CollegePage = () => {
 
   const [college, setCollege] = useState<any[]>([]);
   const [filteredCollege, setFilteredCollege] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
@@ -61,6 +61,7 @@ const CollegePage = () => {
   const [states, setStates] = useState<{ label: string; value: string }[]>([]);
   const [cities, setCities] = useState<string[]>([]);
    const fetchCollege = async (filterCountry: string | null = null, course?: string, stream?: string,state?: string,city?: string, searchTerm?: string) => {
+    setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
@@ -249,7 +250,7 @@ const CollegePage = () => {
     fetchCollege(activeTab,selectedCourse,selectedStream,selectedState,selectedCity,query)
   };
   if (loading) {
-    return <div className="container">Loading colleges...</div>;
+    return <Loader />;
   }
 
   return ( 
