@@ -23,7 +23,7 @@ import RouteGuard from "../components/routegaurd";
 import ECommerce from "../components/Dashboard/E-commerce";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
-
+import Loader from "../components/loader";
 interface IUserDetails {
   studentReg: any;
   email: string;
@@ -242,6 +242,9 @@ const Dashboard = () => {
       </button> */}
     </>
   );
+  if(loading){
+    return<Loader />
+  }
 
   return (
     <RouteGuard requiredPermission="dashboard">

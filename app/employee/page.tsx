@@ -12,6 +12,7 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import { access } from "fs";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import Loader from "../components/loader";
 
 const columns = [
   { header: "Name", accessor: "basicField.name" },
@@ -35,7 +36,7 @@ const EmployeePage = () => {
   const [employees, setEmployees] = useState<any[]>([]);
   const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -43,6 +44,7 @@ const EmployeePage = () => {
 
   useEffect(() => {
     const fetchEmployees = async () => {
+      setLoading(true);
       try {
         const response = await axios.get("api/employees");
         console.log(employeeId);
@@ -59,6 +61,8 @@ const EmployeePage = () => {
         setLoading(false);
       } catch (error: any) {
         setError(error.message);
+        setLoading(false);
+      }finally{
         setLoading(false);
       }
   };
@@ -132,7 +136,7 @@ const EmployeePage = () => {
   
 
   if (loading) {
-    return <div>Loading employees...</div>;
+    return <Loader />;
   }
 
   return (

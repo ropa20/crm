@@ -10,6 +10,7 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
+import Loader from "../components/loader";
 
 const columns = [
   { header: "Name", accessor: "name" },
@@ -29,6 +30,7 @@ const ForexPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
   // Fetch the forex enqueries data from the API
   const fetchForexEnquiries = async () => {
+    setLoading(true);
     try {
       const response = await axios.get("/api/forex"); // Replace with your actual API endpoint
       setData(response.data); // Assuming the response contains an array of forex enqueries
@@ -80,7 +82,7 @@ const ForexPage = () => {
   );
 
   if (loading) {
-    return <div>Loading...</div>; // Show loading while data is being fetched
+    return <Loader />; // Show loading while data is being fetched
   }
 
   if (error) {

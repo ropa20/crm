@@ -10,7 +10,7 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
-
+import Loader from "../components/loader";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Mobile", accessor: "phoneNumber" },
@@ -24,11 +24,12 @@ const LoanPage = () => {
   const { permissions } = usePermissions();
 
   const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const fetchLoanEnquiries = async () => {
+    setLoading(true);
     try {
       const response = await axios.get("/api/loan");
       setData(response.data);
@@ -82,7 +83,7 @@ const LoanPage = () => {
   );
 
   if (loading) {
-    return <div>Loading...</div>;
+    return <Loader />;
   }
 
   return (

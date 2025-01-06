@@ -11,7 +11,7 @@ import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
-
+import Loader from "../components/loader";
 interface DatabaseItem {
   _id: string;
   name: string;
@@ -33,7 +33,7 @@ const DatabasePage = () => {
 
   const [database, setDatabase] = useState<any[]>([]);
   const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
@@ -211,7 +211,7 @@ const DatabasePage = () => {
   
 
   if (loading) {
-    return <div>Loading database...</div>;
+    return <Loader/>;
   }
 
   return (

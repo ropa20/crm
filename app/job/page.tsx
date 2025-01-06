@@ -8,7 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
-
+import Loader from "../components/loader";
 const columns = [
   { header: "Title", accessor: "title", type: "text" },
   { header: "Location", accessor: "location", type: "text" },
@@ -20,7 +20,7 @@ const JobPage = () => {
   const router = useRouter();
   const [jobs, setJobs] = useState<any[]>([]);
   const [filteredJobs, setFilteredJobs] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -102,7 +102,7 @@ const JobPage = () => {
   );
 
   if (loading) {
-    return <div>Loading jobs...</div>;
+    return <Loader />;
   }
 
   return (
