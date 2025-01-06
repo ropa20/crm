@@ -18,7 +18,7 @@ import RemarkModal from "@/app/components/remarkModal";
 import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
-
+import Loader from "../components/loader";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -71,7 +71,7 @@ const DatabasePage = () => {
   const [totalCalls, setTotalCalls] = useState(1);
 
   const fetchStudentDatabasebyEmployeeId = async (page = 1, status="ALL", searchTerm="") => {
-    // setLoading(true);
+    setLoading(true);
     setError(null);
     try {
       if(employeeId)
@@ -98,7 +98,7 @@ const DatabasePage = () => {
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
-      // setLoading(false);
+      setLoading(false);
     }
   }; 
   const handleSearch = (query: string) => {
@@ -304,7 +304,7 @@ const DatabasePage = () => {
     }
   };  
   if (loading) {
-    return <div className="container">Loading contacts...</div>;
+    return <Loader />;
   }
   return (
     <div className="container">
