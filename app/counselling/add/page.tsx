@@ -21,63 +21,54 @@ const CounsellingAddPageContent = () => {
       name: "name",
       type: "text",
       placeholder: "Name",
-      required: true,
     },
     {
       label: "Mobile",
       name: "phoneNumber",
       type: "text",
       placeholder: "Mobile",
-      required: true,
     },
     {
       label: "Email",
       name: "email",
       type: "text",
       placeholder: "Email",
-      required: true,
     },
     {
       label: "Date",
       name: "date",
       type: "date",
       placeholder: "Date",
-      required: true,
     },
     {
       label: "10th Percentage",
       name: "tenthPercent",
       type: "text",
       placeholder: "Percentage",
-      required: true,
     },
     {
       label: "12th Percentage",
       name: "twelfthPercent",
       type: "text",
       placeholder: "Percentage",
-      required: true,
     },
     {
       label: "UG Percentage",
       name: "ugPercent",
       type: "text",
       placeholder: "Percentage",
-      required: true,
     },
     {
       label: "PG Percentage",
       name: "pgPercent",
       type: "text",
       placeholder: "Percentage",
-      required: true,
     },
     {
       label: "Apply for Course",
       name: "course",
       type: "text",
       placeholder: "Apply for",
-      required: true,
     },
     {
       label: "Apply for Country",
@@ -106,7 +97,6 @@ const CounsellingAddPageContent = () => {
         { value: "RUSSIA", label: "RUSSIA" },
         { value: "ITALY", label: "ITALY" }
       ],      
-      required: true,
     },
     {
       label: "Gender",
@@ -122,14 +112,12 @@ const CounsellingAddPageContent = () => {
       name: "counsellorName",
       type: "text",
       placeholder: "Name",
-      required: true,
     },
     {
       label: "Address",
       name: "address",
       type: "textarea",
       placeholder: "Address",
-      required: true,
     },
     {
       label: "Remark",
@@ -141,7 +129,6 @@ const CounsellingAddPageContent = () => {
       label: "Profile picture",
       name: "profilePic",
       type: "file",
-      required: true,
     },
   ];
 

@@ -119,14 +119,14 @@ const CounsellingPage = () => {
     <RouteGuard requiredPermission="counselling">
       <div className="container">
         <div className="flex items-center justify-between px-4 mt-10">
-          <div className="text-3xl text-deepblue w-full">Counselling</div>
+          <div className="text-3xl text-deepblue w-full">Leads</div>
           <div className="flex items-center w-full justify-end pr-4">
             {checkButtonVisibility(permissions, "counselling", "add") && (
               <Link
                 href={`/counselling/add`}
                 className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-6 py-4 rounded-xl"
               >
-                + Add Student
+                + Add Lead
               </Link>
             )}
           </div>

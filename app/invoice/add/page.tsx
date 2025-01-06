@@ -308,11 +308,26 @@ const InvoiceAddPageInvoice = () => {
 
           <button
             type="button"
-            onClick={() => append({ description: "", quantity: "", price: "", gst: "" })}
+            onClick={() => {
+              const hasEmptyFields = fields.some(
+                (item) =>
+                  !item.description.trim() || 
+                  !item.quantity || 
+                  !item.price || 
+                  !item.gst
+              );
+
+              if (hasEmptyFields) {
+                alert("Please fill all fields before adding a new item.");
+                return;
+              }
+              append({ description: "", quantity: "", price: "", gst: "" });
+            }}
             className="mt-4 text-blue-500 hover:text-blue-700"
           >
             Add Item
           </button>
+
         </div>
 
         <div className="mt-8 text-right">

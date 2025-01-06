@@ -61,7 +61,7 @@ const CollegePage = () => {
   const [states, setStates] = useState<{ label: string; value: string }[]>([]);
   const [cities, setCities] = useState<string[]>([]);
    const fetchCollege = async (filterCountry: string | null = null, course?: string, stream?: string,state?: string,city?: string, searchTerm?: string) => {
-    setLoading(true);
+    // setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
@@ -87,7 +87,7 @@ const CollegePage = () => {
     } catch (err) {
       setError("Failed to load college.");
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   };
   const fetchCourses = async () => {

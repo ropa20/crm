@@ -209,7 +209,7 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
-      label: "Counselling",
+      label: "Leads",
       name: "permissions.counselling",
       type: "multiselect",
       options: [
