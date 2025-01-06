@@ -29,7 +29,7 @@ const columns = [
   { header: "Country", accessor: "country", type: "text" },
 ];
 const columnsInd = [
-  { header: "Name", accessor: "name", type: "text" },
+  { header: "College Name", accessor: "name", type: "text" },
   { header: "Country", accessor: "country", type: "text" },
   { header: "State", accessor: "state", type: "text" },
   { header: "City", accessor: "city", type: "text" },

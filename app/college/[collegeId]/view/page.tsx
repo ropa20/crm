@@ -36,12 +36,9 @@ const CollegeTable = () => {
   const toggleSubCourse = (subCourseId: string) => {
     setExpandedSubCourse(expandedSubCourse === subCourseId ? null : subCourseId);
   };
-  // function convertToSpaceSeparated(input:any) {
-  //   console.log(input);
-  //   if(input === "tuitionFee" || input === "totalFee")
-  //     return input.replace(/([a-z])([A-Z])/g, '$1 $2') + " (per year)";
-  //   return input.replace(/([a-z])([A-Z])/g, '$1 $2');
-  // }
+  function convertToSpaceSeparated(input:any) {
+      return input.replace(/([a-z])([A-Z])/g, '$1 $2');
+  }
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen">
@@ -103,9 +100,11 @@ const CollegeTable = () => {
                           .map(([key, value]) => (
                             (key !=="stream" &&<tr key={key}>
                               <td className="border-b p-5 capitalize font-medium text-gray-700">
-                              {key.includes("semester") 
-                                ? `semester ${parseInt(key.replace("semester", "")) + 1} fee` 
-                                : (key)}
+                              {
+                               ( key.includes("semester") 
+                                  ? `semester ${parseInt(key.replace("semester", "")) + 1} fee` 
+                                  : convertToSpaceSeparated(key))
+                              } :
                               </td>
                               {/* @ts-ignore */}
                               <td className="border-b p-5 text-gray-600">{value}</td>
@@ -143,7 +142,7 @@ const CollegeTable = () => {
                                       .map(([key, value]) => (
                                         <tr key={key}>
                                           <td className="border-b p-2 capitalize font-medium text-gray-700">
-                                             {key} :
+                                             {convertToSpaceSeparated(key)} :
                                           </td>
                                           {/* @ts-ignore */}
                                           <td className="border-b p-2 text-gray-600">{value}</td>
