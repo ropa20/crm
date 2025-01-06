@@ -13,7 +13,7 @@ import DbStatusModal from "@/app/components/dbStatusModal";
 import CourseModal from "@/app/components/courseModal";
 import RemarkModal from "@/app/components/remarkModal";
 import TransferModal from "@/app/components/transferModal";
-
+import Loader from "@/app/components/loader";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -49,7 +49,7 @@ const DatabasePage = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [permission, setPermission] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -66,7 +66,7 @@ const DatabasePage = () => {
   const [totalAllCount, setTotalAllCount] = useState(1);
 
   const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
-    // setLoading(true);
+    setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
@@ -88,7 +88,7 @@ const DatabasePage = () => {
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
-      // setLoading(false);
+      setLoading(false);
     }
   };
   const handleSearch = (query: string) => {
@@ -300,7 +300,7 @@ const DatabasePage = () => {
 
 
   if (loading) {
-    return <div className="container">Loading contacts...</div>;
+    return <Loader />;
   }
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {

@@ -19,7 +19,7 @@ import CourseModal from "@/app/components/courseModal";
 import RemarkModal from "@/app/components/remarkModal";
 import TransferModal from "@/app/components/transferModal";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
-
+import Loader from "@/app/components/loader";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -55,7 +55,7 @@ const DatabasePage = () => {
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -72,6 +72,7 @@ const DatabasePage = () => {
   const [totalCalls, setTotalCalls] = useState(1);
   const [employees, setEmployees] = useState({})
   const fetchEmployee = async (id: any) => {
+    setLoading(true);
     try {
       const response = await axios.get(`/api/employees?id=${id}`);
       setEmployees(response.data);
@@ -428,7 +429,7 @@ const DatabasePage = () => {
     }
   };  
   if (loading) {
-    return <div className="container">Loading contacts...</div>;
+    return <Loader />;
   }
   return (
     <div className="container">

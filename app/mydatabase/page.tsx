@@ -8,7 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
-
+import Loader from "../components/loader";
 interface DatabaseItem {
   _id: string;
   name: string;
@@ -29,7 +29,7 @@ const DatabasePage = () => {
   const { employeeId } = useEmployeeContext();
 
   const [database, setDatabase] = useState<DatabaseItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
   const [interestedClients, setInterestedClients] = useState<any[]>([]);
@@ -146,6 +146,9 @@ const DatabasePage = () => {
     setShowInterestedClients(false); // Close the modal
     setSearchQuery(""); // Optionally reset search query
   };
+  if(loading){
+    return<Loader />;
+  }
 
   return (
     <div className="container">
