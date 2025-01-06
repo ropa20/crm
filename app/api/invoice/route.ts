@@ -9,12 +9,24 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("invoices");
 
-    const { to, date, price, invoiceNumber, quantity, description, gst } = await request.json();
+    const {
+      to,
+      date,
+      gstNumber,
+      from,
+      address,
+      bank,
+      accNo,
+      ifsc,
+      upi,
+      items,
+      invoiceNumber,
+    } = await request.json();
 
     // Basic validation
-    if (!to || !date || !price || !invoiceNumber || !quantity || !description || !gst) {
+    if (!to || !date || !invoiceNumber || !items || !Array.isArray(items)) {
       return NextResponse.json(
-        { error: "All fields (to, date, price, invoiceNumber, quantity, description, gst) are required." },
+        { error: "All fields (to, date, invoiceNumber, gst, items) are required." },
         { status: 400 }
       );
     }
@@ -22,11 +34,16 @@ export async function POST(request: Request) {
     const result = await collection.insertOne({
       to,
       date,
-      price,
+      gstNumber,
+      from,
+      address,
+      bank,
+      accNo,
+      ifsc,
+      upi,
+      items,
       invoiceNumber,
-      quantity,
-      description,
-      gst,
+      createdAt: new Date()
     });
 
     return NextResponse.json({
@@ -49,12 +66,10 @@ export async function GET(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("invoices");
 
-    // Extract the invoice ID from the request URL if provided
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
 
     if (id) {
-      // Validate if the id is a valid ObjectId before querying the database
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -62,7 +77,6 @@ export async function GET(request: Request) {
         );
       }
 
-      // Fetch a single invoice by ID
       const invoice = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!invoice) {
@@ -74,7 +88,6 @@ export async function GET(request: Request) {
 
       return NextResponse.json(invoice);
     } else {
-      // Fetch all invoices if no ID is provided
       const invoices = await collection.find({}).toArray();
       return NextResponse.json(invoices);
     }
@@ -104,26 +117,45 @@ export async function PUT(request: Request) {
       );
     }
 
-    const { to, date, price, invoiceNumber, quantity, description, gst } = await request.json();
+    const {
+      to,
+      date,
+      gstNumber,
+      from,
+      address,
+      bank,
+      accNo,
+      ifsc,
+      upi,
+      items,
+      invoiceNumber,
+    } = await request.json();
 
-    // Create updates object
     const updates: Partial<{
       to: string;
       date: string;
-      price: string;
+      gstNumber: string;
+      from: string;
+      address: string;
+      bank: string;
+      accNo: string;
+      ifsc: string;
+      upi: string;
+      items: Array<object>;
       invoiceNumber: string;
-      quantity: string;
-      description: string;
-      gst: string;
     }> = {};
 
     if (to) updates.to = to;
     if (date) updates.date = date;
-    if (price) updates.price = price;
+    if (gstNumber) updates.gstNumber = gstNumber;
+    if (from) updates.from = from;
+    if (address) updates.address = address;
+    if (bank) updates.bank = bank;
+    if (accNo) updates.accNo = accNo;
+    if (ifsc) updates.ifsc = ifsc;
+    if (upi) updates.upi = upi;
+    if (items) updates.items = items;
     if (invoiceNumber) updates.invoiceNumber = invoiceNumber;
-    if (quantity) updates.quantity = quantity;
-    if (description) updates.description = description;
-    if (gst) updates.gst = gst;
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
@@ -132,7 +164,6 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Perform the update
     const result = await collection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updates }
@@ -162,7 +193,6 @@ export async function DELETE(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("invoices");
 
-    // Extract the invoice ID from the request URL
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
 
@@ -173,7 +203,6 @@ export async function DELETE(request: Request) {
       );
     }
 
-    // Perform the deletion
     const result = await collection.deleteOne({ _id: new ObjectId(id) });
 
     if (result.deletedCount === 0) {

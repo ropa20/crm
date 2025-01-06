@@ -14,8 +14,6 @@ const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
   { header: "Date", accessor: "date", type: "date" },
   { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
-  { header: "Price", accessor: "price", type: "text" },
-  { header: "Quantity", accessor: "quantity", type: "text" },
 ];
 
 const InvoicePage = () => {

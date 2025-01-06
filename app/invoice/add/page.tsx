@@ -47,6 +47,7 @@ const InvoiceAddPageInvoice = () => {
     accNo: "10145373869",
     ifsc: "IDFCB0060282",
     upi: "7488369925@paytm",
+    gstNumber:"10AAHCE6130D1ZD"
   };
 
   // React Hook Form setup without validation
@@ -54,7 +55,6 @@ const InvoiceAddPageInvoice = () => {
     defaultValues: {
       items: [{ description: "", quantity: "", price: "", gst: "" }],
       ...defaultInvoiceFields,
-      gstNumber: "", // Add default values here
     },
   });
 
@@ -191,9 +191,7 @@ const InvoiceAddPageInvoice = () => {
               type="text"
               {...register("from")}
               placeholder="From"
-              value={defaultInvoiceFields.from}
               className="w-full border px-4 py-2 rounded-md mt-2"
-              disabled
             />
           </div>
           <div>
@@ -203,9 +201,7 @@ const InvoiceAddPageInvoice = () => {
               type="text"
               {...register("address")}
               placeholder="Address"
-              value={defaultInvoiceFields.address}
               className="w-full border px-4 py-2 rounded-md mt-2"
-              disabled
             />
           </div>
           <div>
@@ -215,9 +211,7 @@ const InvoiceAddPageInvoice = () => {
               type="text"
               {...register("bank")}
               placeholder="Bank"
-              value={defaultInvoiceFields.bank}
               className="w-full border px-4 py-2 rounded-md mt-2"
-              disabled
             />
           </div>
           <div>
@@ -227,9 +221,7 @@ const InvoiceAddPageInvoice = () => {
               type="text"
               {...register("accNo")}
               placeholder="Account Number"
-              value={defaultInvoiceFields.accNo}
               className="w-full border px-4 py-2 rounded-md mt-2"
-              disabled
             />
           </div>
           <div>
@@ -239,9 +231,7 @@ const InvoiceAddPageInvoice = () => {
               type="text"
               {...register("ifsc")}
               placeholder="IFSC Code"
-              value={defaultInvoiceFields.ifsc}
               className="w-full border px-4 py-2 rounded-md mt-2"
-              disabled
             />
           </div>
           <div>
@@ -251,9 +241,7 @@ const InvoiceAddPageInvoice = () => {
               type="text"
               {...register("upi")}
               placeholder="UPI ID"
-              value={defaultInvoiceFields.upi}
               className="w-full border px-4 py-2 rounded-md mt-2"
-              disabled
             />
           </div>
         </div>
