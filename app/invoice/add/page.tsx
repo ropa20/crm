@@ -41,8 +41,8 @@ const InvoiceAddPageInvoice = () => {
 
   // Set default values for `from`, `address`, `bank`, `accNo`, `ifsc`, and `upi`
   const defaultInvoiceFields = {
-    from: "Europass Immigration",
-    address: "office No.606,6th Floor,Verma Centre,Boring Rd,crossing,Sri Krishna Puri,Patna,Bihar 800001",
+    from: "Europass Immigration(OPC) PRIVATE LIMITED",
+    address: "Office No.606,6th Floor,Verma Centre,Boring Rd,crossing,Sri Krishna Puri,Patna,Bihar 800001",
     bank: "IDFC",
     accNo: "10145373869",
     ifsc: "IDFCB0060282",

@@ -20,7 +20,7 @@ export default function RootLayout({
           <head>{/* Add meta tags, links, etc. here */}</head>
           <body>
             {/* Hide Sidebar for paths containing 'auth' or for the root path '/' */}
-            {!pathname.includes("auth") && pathname !== "/" && <Sidebar />}
+            {!pathname.includes("auth") && !pathname.includes("invoicePdf") && pathname !== "/" && <Sidebar />}
             {children}
           </body>
         </html>

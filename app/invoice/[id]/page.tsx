@@ -45,8 +45,8 @@ const InvoiceViewPage = () => {
   }
 
   return (
-    <div className="container">
-      <div className="flex justify-between">
+    <div className="container invoice-container p-5">
+      <div className="flex justify-between mb-4">
         <button
           className="text-blue-500 underline hover:text-deepblue cursor-pointer"
           onClick={() => router.back()}
@@ -60,13 +60,7 @@ const InvoiceViewPage = () => {
           <FontAwesomeIcon icon={faEdit} />
         </button>
       </div>
-      <div className="absolute inset-0 pointer-events-none opacity-10 flex justify-center items-center">
-        <img
-          src="/logo.png"
-          alt="Watermark"
-          className="w-2/4 h-auto max-w-full max-h-full object-contain"
-        />
-      </div>
+
       <div className="relative my-5">
         <div className="flex justify-between items-center border-b-2 border-gray-300 pb-4">
           <div className="flex items-center justify-center w-full">
@@ -104,7 +98,7 @@ const InvoiceViewPage = () => {
           </div>
         </div>
 
-        <table className="w-full text-sm text-left text-gray-600 border-collapse border border-gray-200">
+        <table className="w-full text-sm text-left text-gray-600 border-collapse border border-gray-200 mb-4">
           <thead>
             <tr className="bg-deepblue text-white">
               <th className="border border-gray-300 px-4 py-2">Description</th>
@@ -130,7 +124,9 @@ const InvoiceViewPage = () => {
                   {item.gst}/-
                 </td>
                 <td className="border border-gray-300 px-4 py-2">
-                  {(parseFloat(item.price) + parseFloat(item.gst))* item.quantity}/-
+                  {(parseFloat(item.price) + parseFloat(item.gst)) *
+                    item.quantity}
+                  /-
                 </td>
               </tr>
             ))}
@@ -143,7 +139,8 @@ const InvoiceViewPage = () => {
               Balance Amount:{" "}
               {selectedItem.items.reduce(
                 (total: number, item: any) =>
-                  total + (parseFloat(item.price) + parseFloat(item.gst))*item.quantity,
+                  total + (parseFloat(item.price) + parseFloat(item.gst)) *
+                    item.quantity,
                 0
               )}
               /-
@@ -160,8 +157,7 @@ const InvoiceViewPage = () => {
                 <span className="font-bold">Bank:</span> {selectedItem.bank}
               </p>
               <p>
-                <span className="font-bold">A/c No:</span>{" "}
-                {selectedItem.accNo}
+                <span className="font-bold">A/c No:</span> {selectedItem.accNo}
               </p>
               <p>
                 <span className="font-bold">IFSC:</span> {selectedItem.ifsc}
