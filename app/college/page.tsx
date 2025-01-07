@@ -61,7 +61,7 @@ const CollegePage = () => {
   const [states, setStates] = useState<{ label: string; value: string }[]>([]);
   const [cities, setCities] = useState<string[]>([]);
    const fetchCollege = async (filterCountry: string | null = null, course?: string, stream?: string,state?: string,city?: string, searchTerm?: string) => {
-    // setLoading(true);
+     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
@@ -87,7 +87,8 @@ const CollegePage = () => {
     } catch (err) {
       setError("Failed to load college.");
     } finally {
-      // setLoading(false);
+     
+      if (!searchQuery) setLoading(false);
     }
   };
   const fetchCourses = async () => {
@@ -247,9 +248,55 @@ const CollegePage = () => {
   };
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    fetchCollege(activeTab,selectedCourse,selectedStream,selectedState,selectedCity,query)
+    // Filter the colleges without triggering a new API call if data is already fetched
+    if (query.trim()) {
+      const filtered = college.filter((item) =>
+        item.name.toLowerCase().includes(query.toLowerCase())
+      );
+      setFilteredCollege(filtered);
+    } else {
+      setFilteredCollege(college); // Reset to original data if search is cleared
+    }
   };
-  if (loading) {
+
+  const handleFilterChange = (filter: string, value: string) => {
+    setLoading(true); // Set loading only if filters change
+    setError(null);
+
+    if (filter === "country") {
+      setStates([]); // Reset states when country changes
+      setCities([]); // Reset cities when country changes
+    }
+
+    // Fetch filtered data based on selected filter
+    fetchCollege(
+      filter === "country" ? value : null,
+      filter === "course" ? value : undefined,
+      filter === "stream" ? value : undefined,
+      filter === "state" ? value : undefined,
+      filter === "city" ? value : undefined,
+      searchQuery
+    );
+  };
+  
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      await fetchCollege(activeTab);
+      setLoading(false);
+    };
+
+    fetchData();
+  }, [activeTab]);
+  useEffect(() => {
+    if (searchQuery.trim() === "") {
+      setFilteredCollege(college); // If search is cleared, reset the filter
+    } else {
+      handleSearch(searchQuery);
+    }
+  }, [searchQuery, college]); // Only call this when searchQuery or college changes
+
+  if (loading && !searchQuery) {
     return <Loader />;
   }
 
