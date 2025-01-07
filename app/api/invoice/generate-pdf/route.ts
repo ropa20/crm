@@ -40,10 +40,14 @@ export const POST = async (req: NextRequest) => {
       throw new Error('Base URL is not defined in environment variables');
     }
 
-    await page.goto(`${baseUrl}/invoice/invoicePdf/${id}`, {
-      waitUntil: 'networkidle',
-      timeout: 60000,
-    });
+      // Navigate to the invoice page
+      await page.goto(`${baseUrl}/invoicePdf/${id}`, {
+        waitUntil: 'domcontentloaded', // Wait for the page DOM to load
+        timeout: 120000, // Increased timeout
+      });
+
+      // Ensure that the necessary selector is present indicating the page is ready
+      await page.waitForSelector('.invoice-container', { timeout: 120000 });
 
     const pdfBuffer = await page.pdf({
       format: 'A4',
