@@ -122,6 +122,21 @@ const CollegeAddPageContent = () => {
       type: "number",
       placeholder: "Total Course Fee",
     },
+    { label: "Degree Applying for (UG/PG/PHD)", name: "degree", type: "select",  options: [
+      { value: "UG", label: "UG" },
+      { value: "PG", label: "PG" },
+      { value: "PHD", label: "PHD" },
+    ], },
+    {
+      label: "Language",
+      name: "language",
+      type: "text",
+    },
+    {
+      label: "Stream Applying for ",
+      name: "streamName",
+      type: "text",
+    },
     {
       label: "Semester fees",
       name: "semester",

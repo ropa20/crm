@@ -86,11 +86,25 @@ const InvoiceAddPageInvoice = () => {
   // Form submit handler
   const handleFormSubmit = async (data: InvoiceFields) => {
     try {
+      // Validate if all items in the array have necessary fields filled
+      const hasEmptyFields = data.items.some(
+        (item) =>
+          !item.description.trim() ||
+          !item.quantity ||
+          !item.price ||
+          !item.gst
+      );
+  
+      if (hasEmptyFields) {
+        alert("Please fill all fields in the items list before submitting.");
+        return;
+      }
+  
       // Remove _id if it's an update (PUT request)
       if (id) {
         delete data._id;
       }
-
+  
       const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for adding
       const url = initialData ? `/api/invoice?id=${id}` : "/api/invoice";
       const response = await fetch(url, {
@@ -100,7 +114,7 @@ const InvoiceAddPageInvoice = () => {
         },
         body: JSON.stringify(data),
       });
-
+  
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
@@ -113,7 +127,7 @@ const InvoiceAddPageInvoice = () => {
       console.error("Error submitting form:", error);
     }
   };
-
+  
   return (
     <div className="container">
       <button
@@ -333,8 +347,9 @@ const InvoiceAddPageInvoice = () => {
         <div className="mt-8 text-right">
           <button
             type="submit"
-            className="px-6 py-2  bg-deepblue text-white font-bold rounded-md hover:bg-blue-600"
-          >
+            className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+
+>
             Submit Invoice
           </button>
         </div>

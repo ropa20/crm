@@ -79,6 +79,15 @@ const CollegeViewPage = () => {
       label: "Total Fee (Full Course)",
       value: "totalFeeFullCourse",
     },
+    { label: "Degree Applying for (UG/PG/PHD)", value: "degree" },
+    {
+      label: "Language",
+      value: "language",
+    },
+    {
+      label: "Stream Applying for ",
+      value: "streamName",
+    },
     {
       label: "Semester Fees",
       value: "semester",

@@ -306,11 +306,11 @@ const CollegePage = () => {
     </div>
 
     {/* Filters */}
-    <div className="flex mx-4 my-4 gap-4 flex-wrap">
+    <div className="flex mx-4 my-4 gap-2 flex-wrap">
       {activeTab !== "INDIA" && (
-        <div className="flex flex-col mb-4 relative">
+        <div className="flex flex-col mb-4 relative w-48">
           <select
-            className={`border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCountry ? 'pr-8 appearance-none' : 'pr-4'}`}
+            className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCountry ? 'pr-8 appearance-none' : 'pr-4'}`}
             value={selectedCountry || ""}
             onChange={(e) => setSelectedCountry(e.target.value)}
           >
@@ -332,13 +332,13 @@ const CollegePage = () => {
         </div>
       )}
 
-      {activeTab === "INDIA" ||activeTab === "ALL" && (
+      {activeTab === "INDIA" || activeTab === "ALL" && (
         <>
           {/* State Dropdown */}
-          <div className="flex flex-col mb-4 relative">
+          <div className="flex flex-col mb-4 relative w-48">
             <select
               name="state"
-              className={`border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedState ? 'pr-8 appearance-none' : 'pr-4'}`}
+              className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedState ? 'pr-8 appearance-none' : 'pr-4'}`}
               value={selectedState}
               onChange={(e) => {
                 setSelectedState(e.target.value);
@@ -361,12 +361,13 @@ const CollegePage = () => {
               </button>
             )}
           </div>
+
           {/* City Dropdown */}
           {selectedState && (
-            <div className="flex flex-col mb-4 relative">
+            <div className="flex flex-col mb-4 relative w-48">
               <select
                 name="city"
-                className={`border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCity ? 'pr-8 appearance-none' : 'pr-4'}`}
+                className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCity ? 'pr-8 appearance-none' : 'pr-4'}`}
                 value={selectedCity}
                 onChange={(e) => setSelectedCity(e.target.value)}
               >
@@ -390,58 +391,59 @@ const CollegePage = () => {
         </>
       )}
 
-      {/* Course Dropdown */}
-      <div className="flex flex-col mb-4 relative">
-        <select
-          className={`border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCourse ? 'pr-8 appearance-none' : 'pr-4'}`}
-          value={selectedCourse || ""}
-          onChange={(e) => {
-            setSelectedCourse(e.target.value);
-          }}
-        >
-          <option value="" label="Select Course" />
-          {courses?.map((course) => (
-            <option key={course} value={course}>
-              {course}
-            </option>
-          ))}
-        </select>
-        {selectedCourse && (
-          <button
-            className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
-            onClick={() => setSelectedCourse("")}
-          >
-            ✕
-          </button>
-        )}
-      </div>
+  {/* Course Dropdown */}
+  <div className="flex flex-col mb-4 relative w-48">
+    <select
+      className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCourse ? 'pr-8 appearance-none' : 'pr-4'}`}
+      value={selectedCourse || ""}
+      onChange={(e) => {
+        setSelectedCourse(e.target.value);
+      }}
+    >
+      <option value="" label="Select Course" />
+      {courses?.map((course) => (
+        <option key={course} value={course}>
+          {course}
+        </option>
+      ))}
+    </select>
+    {selectedCourse && (
+      <button
+        className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+        onClick={() => setSelectedCourse("")}
+      >
+        ✕
+      </button>
+    )}
+  </div>
 
-      {/* Stream Dropdown */}
-      {selectedCourse && (
-        <div className="flex flex-col mb-4 relative">
-          <select
-            className={`border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedStream ? 'pr-8 appearance-none' : 'pr-4'}`}
-            value={selectedStream || ""}
-            onChange={(e) => setSelectedStream(e.target.value)}
-          >
-            <option value="" label="Select Stream" />
-            {streams.map((stream) => (
-              <option key={stream.id} value={stream.id}>
-                {stream.name}
-              </option>
-            ))}
-          </select>
-          {selectedStream && (
-            <button
-              className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
-              onClick={() => setSelectedStream("")}
-            >
-              ✕
-            </button>
-          )}
-        </div>
+  {/* Stream Dropdown */}
+  {selectedCourse && (
+    <div className="flex flex-col mb-4 relative w-48">
+      <select
+        className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedStream ? 'pr-8 appearance-none' : 'pr-4'}`}
+        value={selectedStream || ""}
+        onChange={(e) => setSelectedStream(e.target.value)}
+      >
+        <option value="" label="Select Stream" />
+        {streams.map((stream) => (
+          <option key={stream.id} value={stream.id}>
+            {stream.name}
+          </option>
+        ))}
+      </select>
+      {selectedStream && (
+        <button
+          className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+          onClick={() => setSelectedStream("")}
+        >
+          ✕
+        </button>
       )}
     </div>
+  )}
+</div>
+
 
     {/* College Table */}
     <div className="my-5 px-2">

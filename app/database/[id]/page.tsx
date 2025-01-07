@@ -32,7 +32,7 @@ const columns = [
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
-  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
+
 ];
 const statusOptions = [
   "ALL",

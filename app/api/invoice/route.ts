@@ -43,7 +43,8 @@ export async function POST(request: Request) {
       upi,
       items,
       invoiceNumber,
-      createdAt: new Date()
+      createdAt: new Date(),
+      download: false
     });
 
     return NextResponse.json({
@@ -129,6 +130,8 @@ export async function PUT(request: Request) {
       upi,
       items,
       invoiceNumber,
+      download,
+      pdfDownloadedAt
     } = await request.json();
 
     const updates: Partial<{
@@ -143,6 +146,8 @@ export async function PUT(request: Request) {
       upi: string;
       items: Array<object>;
       invoiceNumber: string;
+      download: boolean;
+      pdfDownloadedAt: string
     }> = {};
 
     if (to) updates.to = to;
@@ -156,6 +161,9 @@ export async function PUT(request: Request) {
     if (upi) updates.upi = upi;
     if (items) updates.items = items;
     if (invoiceNumber) updates.invoiceNumber = invoiceNumber;
+    if (download) updates.download = download;
+    if (pdfDownloadedAt) updates.pdfDownloadedAt = pdfDownloadedAt;
+
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(

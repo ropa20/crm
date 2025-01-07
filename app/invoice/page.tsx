@@ -14,6 +14,7 @@ const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
   { header: "Date", accessor: "date", type: "date" },
   { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
+  { header: "Download", accessor: "download", type: "pdf" },
 ];
 
 const InvoicePage = () => {
@@ -83,7 +84,49 @@ const InvoicePage = () => {
       }
     }
   };
-
+  const handlePdf = async (item: any) => {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      const payload = {
+        ...item,
+        download: true,
+        pdfDownloadedAt: createdAt,
+      };
+      // try {
+      //   const response = await axios.put(
+      //     `/api/database/student-database?id=${item._id}`,
+      //     payload
+      //   );
+      //   if (response.status === 200) {
+      //    fetchInvoices(); // Fetch data for previous page
+         handleDownload(item);
+        // }
+      // } catch (error) {
+      //   console.error("Error updating status:", error);
+      // }
+  };
+  const handleDownload = async (item: any) => {
+    try {
+      const response = await axios.post("/api/invoice/generate-pdf", { id: item._id }, {
+        responseType: "blob", // Expect binary data
+      });
+  
+      if (response.status === 200) {
+        // Create a download link for the PDF
+        const url = window.URL.createObjectURL(new Blob([response.data]));
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", `Invoice_${item.invoiceNumber}.pdf`);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+    } catch (error) {
+      console.error("Error downloading PDF:", error);
+    }
+  };
+  
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -115,8 +158,8 @@ const InvoicePage = () => {
           <div className="flex items-center w-full justify-end pr-4">
             <Link
               href={`/invoice/add`}
-              className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
-            >
+              className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+              >
               + Add Invoice
             </Link>
           </div>
@@ -129,6 +172,7 @@ const InvoicePage = () => {
             columns={columns}
             actions={renderActions}
             handleView={handleView}
+            handlePdf={handlePdf}
           />
         </div>
 
