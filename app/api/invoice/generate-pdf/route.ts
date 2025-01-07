@@ -15,8 +15,9 @@ export const POST = async (req: Request) => {
     const baseUrl = "https://europass-admin.vercel.app";
     const browser = await puppeteer.launch({
       headless: true, // headless mode should be true for production
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    });
+      args: ['--no-sandbox', '--disable-setuid-sandbox',
+              '--disable-dev-shm-usage', 
+              '--single-process', ],});
 console.log(baseUrl);
 
     const page = await browser.newPage();
