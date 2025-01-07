@@ -14,7 +14,7 @@ export const POST = async (req: Request) => {
 
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
     const browser = await puppeteer.launch({
-      headless: false,
+      headless: true,
       args: ['--headless']
     });
 
