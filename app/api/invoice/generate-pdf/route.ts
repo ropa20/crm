@@ -12,11 +12,12 @@ export const POST = async (req: Request) => {
       });
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+    const baseUrl = "https://europass-admin.vercel.app";
     const browser = await puppeteer.launch({
       headless: true, // headless mode should be true for production
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
     });
+console.log(baseUrl);
 
     const page = await browser.newPage();
 
