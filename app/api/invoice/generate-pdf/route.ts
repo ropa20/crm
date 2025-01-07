@@ -1,6 +1,5 @@
-import { chromium } from 'playwright'; // Use playwright instead of playwright-core for both cases
+import { chromium } from 'playwright';
 import { NextRequest, NextResponse } from 'next/server';
-import path from 'path';
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -14,60 +13,38 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // Determine if we are in a serverless environment (like Vercel)
-    const isServerless = process.env.VERCEL === '1'; // Vercel has a VERCEL env variable
+    // Check for serverless environment (Vercel)
+    const isVercel = process.env.VERCEL === '1';
 
-    // Set up the executable path for Playwright based on the environment
-    const executablePath =
-      isServerless
-        ? path.join('/usr/local/bin', 'chromium') // Vercel default path
-        : undefined; // Let Playwright auto-detect on local
+    if (isVercel) {
+      console.log('Running on Vercel, installing Playwright dependencies...');
+      // Dynamically install playwright browsers for Vercel deployment
+      await installPlaywrightBrowsers();
+    }
 
     // Launch the Playwright Chromium browser
     const browser = await chromium.launch({
       headless: true,
-      executablePath,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu', // Important for environments like Vercel
-      ],
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
     });
 
     const page = await browser.newPage();
 
     // Handle page console logs and errors for debugging
-    page.on('console', (msg) => console.log('PAGE LOG:', msg.text()));
+    page.on('console', (msg: any) => console.log('PAGE LOG:', msg.text()));
     //@ts-ignore
-    page.on('error', (err) => console.error('PAGE ERROR:', err));
+    page.on('error', (err: any) => console.error('PAGE ERROR:', err));
 
-    try {
-      // Ensure base URL is correctly set in both environments
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-      if (!baseUrl) {
-        throw new Error('Base URL is not defined in environment variables');
-      }
-
-      // Navigate to the invoice page
-      await page.goto(`${baseUrl}/invoice/invoicePdf/${id}`, {
-        waitUntil: 'domcontentloaded', // Wait for the page DOM to load
-        timeout: 120000, // Increased timeout
-      });
-
-      // Ensure that the necessary selector is present indicating the page is ready
-      await page.waitForSelector('.invoice-container', { timeout: 120000 });
-
-    } catch (err) {
-      console.error('Page navigation failed:', err);
-      await browser.close();
-      return new NextResponse(
-        JSON.stringify({ error: 'Failed to load the invoice page' }),
-        { status: 500, headers: { 'Content-Type': 'application/json' } }
-      );
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+    if (!baseUrl) {
+      throw new Error('Base URL is not defined in environment variables');
     }
 
-    // Generate PDF from the page
+    await page.goto(`${baseUrl}/invoice/invoicePdf/${id}`, {
+      waitUntil: 'networkidle',
+      timeout: 60000,
+    });
+
     const pdfBuffer = await page.pdf({
       format: 'A4',
       printBackground: true,
@@ -75,7 +52,6 @@ export const POST = async (req: NextRequest) => {
 
     await browser.close();
 
-    // Return the PDF as a response
     return new NextResponse(pdfBuffer, {
       status: 200,
       headers: {
@@ -92,3 +68,14 @@ export const POST = async (req: NextRequest) => {
     );
   }
 };
+
+async function installPlaywrightBrowsers() {
+  try {
+    const { execSync } = require('child_process');
+    console.log('Installing Playwright browsers...');
+    execSync('npx playwright install', { stdio: 'inherit' });
+  } catch (error) {
+    console.error('Error installing Playwright browsers:', error);
+    throw new Error('Failed to install Playwright browsers');
+  }
+}
