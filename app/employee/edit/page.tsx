@@ -3,13 +3,15 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
+import Loader from "@/app/components/loader";
 
 const EmployeeEditPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
-
+  const [loading, setLoading] = useState(true);  // Loading state for data fetching
+  const [formSubmitting, setFormSubmitting] = useState(false);  // Loading state for form submission
   const employeeFields = [
     {
       label: "Name",
@@ -423,15 +425,23 @@ const EmployeeEditPageContent = () => {
   useEffect(() => {
     const fetchEmployeeData = async () => {
       if (id) {
-        const response = await axios.get(`/api/employees?id=${id}`);
-        setInitialData(response.data);
-        console.log(response.data);
+        try {
+          const response = await axios.get(`/api/employees?id=${id}`);
+          setInitialData(response.data);
+          setLoading(false); // Set loading to false when data is fetched
+        } catch (error) {
+          console.error("Error fetching employee data:", error);
+          setLoading(false); // Set loading to false if there was an error
+        }
+      } else {
+        setLoading(false); // Set loading to false if no id is found
       }
     };
     fetchEmployeeData();
   }, []);
 
   const handleFormSubmit = async (data: { [key: string]: any }) => {
+    setFormSubmitting(true); 
     try {
       if (id) {
         delete data._id;
@@ -459,7 +469,9 @@ const EmployeeEditPageContent = () => {
       console.error("Error submitting form:", error);
     }
   };
-
+if(loading){
+  return <Loader />
+}
   return (
     <div className="container">
       <button

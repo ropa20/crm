@@ -8,7 +8,7 @@ import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
-
+import Loader from "@/app/components/loader";
 const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -16,12 +16,13 @@ const ContactAddPageContent = () => {
   const [initialData, setInitialData] = useState(null);
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [error, setError] = useState<string | null>(null);
-
+  const [loading, setLoading] = useState<boolean>(false);
   useEffect(() => {
     fetchEmployees();
   }, []);
 
   const fetchEmployees = async () => {
+    setLoading(true); // Set loading true when fetching employees
     try {
       const response = await axios.get(`/api/employees`);
       let employeesData = response.data || [];
@@ -35,6 +36,8 @@ const ContactAddPageContent = () => {
       setEmployees(segmentedData);
     } catch (error: any) {
       setError(error.message);
+    } finally {
+      setLoading(false); // Set loading to false after employee data is fetched
     }
   };
 
@@ -114,16 +117,24 @@ const ContactAddPageContent = () => {
   useEffect(() => {
     const fetchContactData = async () => {
       if (id) {
-        const response = await axios.get(
-          `/api/database/student-database?id=${id}`
-        );
-        setInitialData(response.data);
-        reset(response.data); // Reset form with initial data
+        setLoading(true); // Set loading true when fetching contact data
+        try {
+          const response = await axios.get(`/api/database/student-database?id=${id}`);
+          setInitialData(response.data);
+          reset(response.data); // Reset form with initial data
+        } catch (error) {
+          console.error("Error fetching contact data:", error);
+        } finally {
+          setLoading(false); // Set loading to false after contact data is fetched
+        }
       }
     };
     fetchContactData();
   }, [id, reset]);
 
+  if(loading){
+    return<Loader/>
+  }
   // Form submit handler
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {

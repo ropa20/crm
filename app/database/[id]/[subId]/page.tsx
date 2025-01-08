@@ -4,13 +4,13 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-
+import Loader from "@/app/components/loader";
 const ContactViewPage = () => {
   const params = useParams();
   const { id, subId } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [loading, setLoading] = useState<boolean>(false); // Loading state
 
   const contactFields = [
     {
@@ -56,6 +56,7 @@ const ContactViewPage = () => {
   ];
 
   const fetchContact = async (id: any) => {
+    setLoading(true);
     try {
       const response = await axios.get(
         `/api/database/student-database?id=${subId}`
@@ -78,7 +79,7 @@ const ContactViewPage = () => {
   }, [id]);
 
   if (loading) {
-    return <p>Loading contact data...</p>;
+    return <Loader />;
   }
 
   return (

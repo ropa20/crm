@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
-
+import Loader from "@/app/components/loader";
 const employeeFields = [
   {
     label: "Name",
@@ -242,7 +242,7 @@ const EmployeeViewPage = () => {
   };
 
   if (loading) {
-    return <p>Loading employee data...</p>;
+    return <Loader />;
   }
   console.log(selectedItem?.name);
 

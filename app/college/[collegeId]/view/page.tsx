@@ -3,18 +3,19 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
-
+import Loader from "@/app/components/loader";
 const CollegeTable = () => {
   const params = useParams();
   const { collegeId } = params;
   const router = useRouter();
   const [college, setCollege] = useState<any>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [expandedCourse, setExpandedCourse] = useState<string | null>(null);
   const [expandedSubCourse, setExpandedSubCourse] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchColleges = async () => {
+      setLoading(true);
       try {
         const response = await fetch(`/api/college?id=${collegeId}`);
         const data = await response.json();
@@ -40,11 +41,12 @@ const CollegeTable = () => {
       return input.replace(/([a-z])([A-Z])/g, '$1 $2');
   }
   if (loading) {
-    return (
-      <div className="flex justify-center items-center h-screen">
+    return 
+      <Loader />;
+      {/* <div className="flex justify-center items-center h-screen">
         <p className="text-lg font-medium text-gray-600">Loading colleges...</p>
-      </div>
-    );
+      </div> */}
+    
   }
 
   return (

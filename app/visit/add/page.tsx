@@ -7,13 +7,13 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-
+import Loader from "@/app/components/loader";
 const VisitAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
-  const [loading, setLoading] = useState(true); // Add loading state
+  const [loading, setLoading] = useState(false); // Add loading state
 
   const employeeFields = [
     {
@@ -97,6 +97,7 @@ const VisitAddPageContent = () => {
   useEffect(() => {
     const fetchVisitData = async () => {
       if (id) {
+        setLoading(true);
         try {
           const response = await axios.get(`/api/visit?id=${id}`);
           setInitialData(response.data);
@@ -139,6 +140,9 @@ const VisitAddPageContent = () => {
     }
   };
 
+  if(loading){
+    return<Loader />
+  }
   return (
     <div className="container">
       <button

@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
-
+import Loader from "@/app/components/loader";
 const CounsellingViewPage = () => {
   const params = useParams();
   const { permissions } = usePermissions();
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [loading, setLoading] = useState<boolean>(false); // Loading state
 
   const counsellingFields = [
     { label: "Name", value: "name" },
@@ -38,6 +38,7 @@ const CounsellingViewPage = () => {
   ];
 
   const fetchCounselling = async (id: any) => {
+    setLoading(true);
     try {
       const response = await axios.get(`/api/counselling?id=${id}`);
       setSelectedItem(response.data);
@@ -58,7 +59,7 @@ const CounsellingViewPage = () => {
   }, [id]);
 
   if (loading) {
-    return <p>Loading counselling data...</p>;
+    return <Loader />;
   }
 
   return (

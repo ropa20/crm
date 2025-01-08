@@ -3,6 +3,7 @@ import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 import AddEditClient from "@/app/components/addeditClient";
+import Loader from "@/app/components/loader";
 
 const ClientEditPageContent = () => {
   const router = useRouter();
@@ -461,9 +462,15 @@ const ClientEditPageContent = () => {
   useEffect(() => {
     const fetchClientData = async () => {
       if (id) {
-        const response = await axios.get(`/api/client?id=${id}`);
-        setInitialData(response.data);
-        console.log(response.data);
+        setLoading(true); // Start loading when fetching client data
+        try {
+          const response = await axios.get(`/api/client?id=${id}`);
+          setInitialData(response.data);
+        } catch (error) {
+          setError("Failed to fetch client data.");
+        } finally {
+          setLoading(false); // Stop loading when done
+        }
       }
     };
     fetchClientData();
@@ -498,6 +505,7 @@ const ClientEditPageContent = () => {
       if (id) {
         delete data._id;
       }
+      setLoading(true); // Show loader on form submit
       const payload = data;
       const method = "PUT";
       const url = `/api/client?id=${id}`;
@@ -519,6 +527,8 @@ const ClientEditPageContent = () => {
       }
     } catch (error) {
       console.error("Error submitting form:", error);
+    } finally {
+      setLoading(false); // Hide loader after form submission
     }
   };
 

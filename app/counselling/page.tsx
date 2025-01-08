@@ -5,7 +5,7 @@ import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
@@ -31,14 +31,22 @@ const CounsellingPage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [filterDate, setFilterDate] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [limit] = useState<number>(10); // You can make this dynamic if needed
+  const [totalCount, setTotalCount] = useState<number>(0);
 
-  const fetchCounselling = async () => {
+  const fetchCounselling = async (page: number = 1, limit: number = 10) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/counselling");
-      setCounselling(response.data);
-      setFilteredCounselling(response.data); // Initialize with all counselling
+      const response = await axios.get("/api/counselling", {
+        params: { page, limit },
+      });
+      setCounselling(response.data.counsellings);
+      setFilteredCounselling(response.data.counsellings);
+      setTotalCount(response.data.totalCount);
+      setTotalPages(response.data.totalPages);
     } catch (err) {
       setError("Failed to load counselling.");
     } finally {
@@ -47,27 +55,8 @@ const CounsellingPage = () => {
   };
 
   useEffect(() => {
-    fetchCounselling();
-  }, []);
-
-  useEffect(() => {
-    if (filterDate) {
-      const filtered = counselling.filter((contact) => {
-        // Ensure createdAt is a valid date before proceeding
-        const isValidDate =
-          contact.createdAt && !isNaN(new Date(contact.createdAt).getTime());
-        if (!isValidDate) return false;
-
-        const contactDate = new Date(contact.createdAt)
-          .toISOString()
-          .split("T")[0];
-        return contactDate === filterDate;
-      });
-      setFilteredCounselling(filtered);
-    } else {
-      setFilteredCounselling(counselling); // Show all counselling if no filter is applied
-    }
-  }, [filterDate, counselling]);
+    fetchCounselling(currentPage, limit);
+  }, [currentPage, limit]);
 
   const handleView = (item: any) => {
     router.push(`/counselling/${item._id}`);
@@ -85,7 +74,7 @@ const CounsellingPage = () => {
         console.error("Error deleting counselling:", error);
         setError("Failed to delete counselling.");
       } finally {
-        await fetchCounselling();
+        await fetchCounselling(currentPage, limit);
       }
     }
   };
@@ -97,9 +86,6 @@ const CounsellingPage = () => {
 
   const renderActions = (item: any) => (
     <>
-      {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
-        <FontAwesomeIcon icon={faEye} />
-      </button> */}
       {checkButtonVisibility(permissions, "counselling", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"
@@ -110,6 +96,22 @@ const CounsellingPage = () => {
       )}
     </>
   );
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const handlePageChange = (pageNumber: number) => {
+    setCurrentPage(pageNumber);
+  };
 
   if (loading) {
     return <Loader />;
@@ -141,6 +143,44 @@ const CounsellingPage = () => {
             handleView={handleView}
           />
         </div>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center py-4">
+            <button
+              onClick={handlePreviousPage}
+              className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+              disabled={currentPage === 1} // Disable when on the first page
+            >
+              Previous
+            </button>
+
+            {/* Page number buttons */}
+            <div className="flex space-x-2 mx-4 overflow-hidden">
+              {Array.from({ length: totalPages }, (_, index) => (
+                <button
+                  key={index}
+                  onClick={() => handlePageChange(index + 1)}
+                  className={`py-1 px-3 rounded ${
+                    currentPage === index + 1
+                      ? "bg-deepblue text-white"
+                      : "bg-gray-200 text-gray-800"
+                  } hover:bg-blue-500`}
+                >
+                  {index + 1}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={handleNextPage}
+              className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+              disabled={currentPage === totalPages} // Disable when on the last page
+            >
+              Next
+            </button>
+          </div>
+        )}
 
         {/* Delete Modal */}
         <DeleteModal
