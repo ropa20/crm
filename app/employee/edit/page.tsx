@@ -91,7 +91,7 @@ const EmployeeEditPageContent = () => {
     },
     {
       label: "Counselling",
-      name: "permissions.counselling",
+      name: "permissions.lead",
       type: "multiselect",
       options: [
         { value: "view", label: "view" },

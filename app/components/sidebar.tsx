@@ -40,7 +40,7 @@ const Sidebar = () => {
     { icon: faTable, label: "My Database", link: "/mydatabase", permission: "mydatabase", showFor: "EMPLOYEE" },
     { icon: faExchangeAlt, label: "Transferred Leads", link: "/transfer", permission: "transfer", showFor: "EMPLOYEE" },
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
-    { icon: faBook, label: "Leads", link: "/counselling", permission: "counselling", showFor: "ALL" },
+    { icon: faBook, label: "Leads", link: "/leads", permission: "lead", showFor: "ALL" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
     { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "profile", showFor: "ALL" }, 
     { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },
