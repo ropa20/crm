@@ -394,7 +394,7 @@ const leadsPage = () => {
     }
   };
   const handleDownload = async () => {
-    const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx"; // Static URL
+    const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/ExcelSheet.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label
     try {
       const response = await fetch(url);
@@ -444,7 +444,7 @@ const leadsPage = () => {
         <div className="lg:text-3xl text-deepblue w-full">{leads?.name}</div>
         <div className="flex items-center w-full justify-end pr-4">
           <Link
-            href={`/leads/add`}
+            href={`/leads/add?id=${id}`}
             className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
           >
             + Add Lead

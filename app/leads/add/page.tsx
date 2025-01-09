@@ -12,8 +12,6 @@ const CounsellingAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const [initialData, setInitialData] = useState(null);
-
   // Define form fields
   const counsellingFields = [
     {
@@ -142,28 +140,14 @@ const CounsellingAddPageContent = () => {
     resolver: yupResolver(contacts), // Use the Yup schema
   });
 
-  useEffect(() => {
-    const fetchCounsellingData = async () => {
-      if (id) {
-        const response = await axios.get(`/api/leads?id=${id}`);
-        setInitialData(response.data);
-        reset(response.data); // Reset form with initial data
-      }
-    };
-    fetchCounsellingData();
-  }, [id, reset]);
-
-  // Form submit handler
-  const handleFormSubmit = async (data: { [key: string]: any }) => {
+ const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
-        delete data._id;
+        data.leadsId= id;
       }
       const payload = data;
-      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = initialData
-        ? `/api/student-leads?id=${id}`
-        : "/api/student-leads";
+      const method = "POST"; // Use PUT for edit, POST for add
+      const url = `/api/leads/student-leads`
       const response = await fetch(url, {
         method,
         headers: {
@@ -200,7 +184,6 @@ const CounsellingAddPageContent = () => {
       <AddEdit
         //@ts-ignore
         fields={counsellingFields}
-        initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
       />
     </div>

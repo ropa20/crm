@@ -43,10 +43,10 @@ const InvoiceAddPageInvoice = () => {
   const defaultInvoiceFields = {
     from: "Europass Immigration(OPC) PRIVATE LIMITED",
     address: "Office No.606,6th Floor,Verma Centre,Boring Rd,crossing,Sri Krishna Puri,Patna,Bihar 800001",
-    bank: "IDFC",
-    accNo: "10145373869",
-    ifsc: "IDFCB0060282",
-    upi: "7488369925@paytm",
+    bank: "HDFC",
+    accNo: "50200105319199",
+    ifsc: "HDFC0000235",
+    upi: "7488369925@hdfcbank",
     gstNumber:"10AAHCE6130D1ZD"
   };
 
