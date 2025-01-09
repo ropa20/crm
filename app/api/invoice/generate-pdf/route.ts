@@ -34,7 +34,7 @@ export const POST = async (req: Request) => {
     });
 
     console.log(`Navigating to: ${baseUrl}/invoicePdf/${id}`);
-    await page.goto(`${baseUrl}/invoicePdf/${id}`, {
+    await page.goto(`${baseUrl}/invoice/invoicePdf/${id}`, {
       waitUntil: "domcontentloaded",
       timeout: 180000, // Extended timeout for larger content
     });
