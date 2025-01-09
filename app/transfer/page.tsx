@@ -10,6 +10,8 @@ import {
   faPhone,
   faTrashCan,
   faDownload,
+  faDatabase,
+  faFilter,
 } from "@fortawesome/free-solid-svg-icons";
 import CallModal from "@/app/components/callModal";
 import DbStatusModal from "@/app/components/dbStatusModal";
@@ -46,6 +48,10 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
+const options = [
+  { value: "DATABASE LEADS", label: "DATABASE" },
+  { value: "GROUND LEADS", label: "LEADS" },
+];
 const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
@@ -69,6 +75,8 @@ const DatabasePage = () => {
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
   const [totalCalls, setTotalCalls] = useState(1);
+  const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS"); 
+  const [showFilter, setShowFilter] = useState<boolean>(false); 
 
   const fetchStudentDatabasebyEmployeeId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
@@ -311,8 +319,10 @@ const DatabasePage = () => {
   }
   return (
     <div className="container">
-      
-      <div className="my-4 flex gap-1">
+      <div className="flex items-center justify-between px-4 mt-10">
+        <h1 className="md:text-3xl text-lg text-deepblue w-full">Transferred Leads</h1>
+      </div>
+      <div className="m-4 flex gap-1">
         <input
           type="text"
           value={searchQuery}
@@ -321,64 +331,92 @@ const DatabasePage = () => {
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
-      {/* Status Filter */}
-      <div className="flex space-x-4 overflow-x-auto p-2">
-  {statusOptions.map((status) => {
-    // Determine the color for each status
-    let statusColor = "bg-gray-300"; // Default color
-    if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-    if (status === "INTERESTED")
-      statusColor =
-        "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-    if (status === "NOT INTERESTED")
-      statusColor =
-        "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-    if (status === "DNP")
-      statusColor =
-        "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-    if (status === "FOLLOW UP")
-      statusColor =
-        "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-    if (status === "SWITCH OFF")
-      statusColor =
-        "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-    if (status === "CALL DISCONNECTED")
-      statusColor =
-        "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-    if (status === "OTHERS")
-      statusColor =
-        "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-    if (status === "TOTAL CALLS")
-      statusColor =
-        "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
-
-    //@ts-ignore
-    const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
-    let countToShow = 0;
-
-    // Determine which count to display based on the status
-    if (status === "ALL") {
-      countToShow = totalAllCount;
-    } else if (status === "TOTAL CALLS") {
-      countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
-    } else {
-      countToShow = statusCount;
-    }
-    return (
-      <button
-        key={status}
-        className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-          statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-        }`}
-        onClick={() => handleStatusFilter(status)}
-      >
-        {status} ({countToShow})
-      </button>
-    );
-  })}
+      <div className="flex space-x-4 mt-5 px-4 md:gap-5 items-center">
+        {options.map((location) => (
+          <div
+            key={location.value}
+            onClick={() => setActiveTab(location.value)}
+            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
+            activeTab === location.value
+            ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+            : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+            }`}
+         >
+            <div className="flex items-center justify-start gap-2">
+              {/* Icon */}
+              <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
+                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
+              </div>    
+              {/* Tab Label */}
+              <div className="lg:text-sm text-[10px] font-semibold text-center">
+                {location.value}
+              </div>
+            </div>
+          </div>
+         ))}
       </div>
+      <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={()=>setShowFilter(!showFilter)}>
+        <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
+        <div className="underline">{showFilter? "Hide Filters" : "Show Filters"}</div>
+      </div>
+      {/* Status Filter */}
+      {showFilter && <div className="flex space-x-4 overflow-x-auto px-4 py-2">
+        {statusOptions.map((status) => {
+          // Determine the color for each status
+          let statusColor = "bg-gray-300"; // Default color
+          if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+          if (status === "INTERESTED")
+            statusColor =
+              "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+          if (status === "NOT INTERESTED")
+            statusColor =
+              "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+          if (status === "DNP")
+            statusColor =
+              "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+          if (status === "FOLLOW UP")
+            statusColor =
+              "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+          if (status === "SWITCH OFF")
+            statusColor =
+              "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+          if (status === "CALL DISCONNECTED")
+            statusColor =
+              "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+          if (status === "OTHERS")
+            statusColor =
+              "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+          if (status === "TOTAL CALLS")
+            statusColor =
+              "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
 
-      <div className="my-10">
+          //@ts-ignore
+          const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+          let countToShow = 0;
+
+          // Determine which count to display based on the status
+          if (status === "ALL") {
+            countToShow = totalAllCount;
+          } else if (status === "TOTAL CALLS") {
+            countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
+          } else {
+            countToShow = statusCount;
+          }
+          return (
+            <button
+              key={status}
+              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+              }`}
+              onClick={() => handleStatusFilter(status)}
+            >
+              {status} ({countToShow})
+            </button>
+          );
+        })}
+      </div>}
+
+      <div className="my-5">
         <Table
           data={contacts}
           //@ts-ignore

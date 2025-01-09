@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faDatabase, faEdit, faFilter } from "@fortawesome/free-solid-svg-icons";
 
 interface DatabaseItem {
   _id: string;
@@ -16,7 +18,10 @@ interface DatabaseItem {
     id: string;
   };
 }
-
+const options = [
+  { value: "DATABASE LEADS", label: "DATABASE" },
+  { value: "GROUND LEADS", label: "LEADS" },
+];
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Created At", accessor: "createdAt", type: "dateTime" },
@@ -39,6 +44,8 @@ const DatabasePage = () => {
   const [showClientsModal, setShowClientsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS"); 
+  const [showFilter, setShowFilter] = useState<boolean>(false); 
 
   // Fetch all databases for the employee
   const fetchDatabase = async () => {
@@ -143,8 +150,35 @@ const DatabasePage = () => {
       <div className="flex items-center justify-between px-4 mt-10">
         <h1 className="md:text-3xl text-lg text-deepblue w-full">My Database</h1>
       </div>
-
-      <div className="flex w-1/2 mt-5 mx-5 gap-4">
+      <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
+        {options.map((location) => (
+          <div
+            key={location.value}
+            onClick={() => setActiveTab(location.value)}
+            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
+            activeTab === location.value
+              ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+              : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+            }`}
+          >
+            <div className="flex items-center justify-start gap-2">
+            {/* Icon */}
+              <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
+                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
+              </div>    
+              {/* Tab Label */}
+              <div className="lg:text-sm text-[10px] font-semibold text-center">
+                {location.value}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={()=>setShowFilter(!showFilter)}>
+        <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
+        <div className="underline">{showFilter? "Hide Summary" : "Show Summary"}</div>
+      </div>
+      {showFilter && <div className="flex w-1/2 mt-5 mx-5 gap-4">
         {["INTERESTED", "FOLLOW UP", "TRANSFER"].map((status) => (
           <div
             key={status}
@@ -157,7 +191,7 @@ const DatabasePage = () => {
             Total {status} ({clientsByStatus[status].total})
           </div>
         ))}
-      </div>
+      </div>}
 
       <div className="my-5 px-2">
         {/* @ts-ignore */}
