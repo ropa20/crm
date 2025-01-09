@@ -21,6 +21,8 @@ import TransferModal from "@/app/components/transferModal";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
 import Link from "next/link";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { usePermissions } from "@/app/contexts/permissionContext";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -50,6 +52,8 @@ const statusOptions = [
 const leadsPage = () => {
   const router = useRouter();
   const params = useParams();
+  const { permissions } = usePermissions();
+  
   const { id } = params;
   const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
   const [contacts, setContacts] = useState<any[]>([]);
@@ -73,6 +77,7 @@ const leadsPage = () => {
   const [totalAllCount, setTotalAllCount] = useState(1);
   const [totalCalls, setTotalCalls] = useState(1);
   const [employees, setEmployees] = useState({})
+
   const fetchEmployee = async (id: any) => {
     setLoading(true);
     try {
@@ -318,12 +323,11 @@ const leadsPage = () => {
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      <button
-        className="h-5 w-5 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      {checkButtonVisibility(permissions, "lead", "delete") && (
+        <button className="h-5 w-5 text-bloodred" onClick={() => openDeleteModal(item)}>
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
     </>
   );
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -385,7 +389,6 @@ const leadsPage = () => {
   };
   const importContacts = async (data: any[]) => {
     console.log("excelsheet", data);
-  
     try {
       // Add `employee: leads.employee` to each object
       const updatedData = data.map((contact: any) => ({

@@ -78,37 +78,48 @@ const DatabasePage = () => {
   const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS"); 
   const [showFilter, setShowFilter] = useState<boolean>(false); 
 
-  const fetchStudentDatabasebyEmployeeId = async (page = 1, status="ALL", searchTerm="") => {
+  const fetchStudentDatabasebyEmployeeId = async (page = 1, status = "ALL", searchTerm = "") => {
     setLoading(true);
     setError(null);
+  
     try {
-      if(employeeId)
-      {
-        const response = await axios.get(
-          `/api/database/student-database?employeeId=${employeeId}&page=${page}&status=${status}&searchTerm=${searchTerm}`
-        );
-        const res = await axios.get(
-          `/api/database/student-database?employeeId=${employeeId}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
-        );
-        setTotalCalls(res?.data?.totalCount)
-        if(status === "ALL")
-        {
-          setTotalStatus(response?.data?.totalStatusCount)
-          setTotalAllCount(response?.data?.totalCount)
-          setTotalCount(response?.data?.totalCount)
+      if (employeeId) {
+        let baseUrl = "/api/database/student-database";
+        if (activeTab === "GROUND LEADS") {
+          baseUrl = "/api/leads/student-leads"; // Change the base URL for the "GROUND LEADS" tab
         }
+  
+        // Fetch data for the specified status
+        const response = await axios.get(
+          `${baseUrl}?employeeId=${employeeId}&page=${page}&status=${status}&searchTerm=${searchTerm}`
+        );
+        // Fetch total calls
+        const res = await axios.get(
+          `${baseUrl}?employeeId=${employeeId}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
+        );
+  
+        // Set total calls and other data
+        setTotalCalls(res?.data?.totalCount);
+  
+        if (status === "ALL") {
+          setTotalStatus(response?.data?.totalStatusCount);
+          setTotalAllCount(response?.data?.totalCount);
+          setTotalCount(response?.data?.totalCount);
+        }
+  
         setContacts(response?.data?.students);
         setFilteredContacts(response?.data?.students);
         setTotalPages(response?.data?.totalPages);
         console.log(response?.data?.students);
-        
       }
     } catch (err) {
+      console.error("Error fetching student database:", err);
       setError("Failed to load student database.");
     } finally {
       setLoading(false);
     }
-  }; 
+  };
+  
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     fetchStudentDatabasebyEmployeeId(1, statusFilter,query)
@@ -117,6 +128,11 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchStudentDatabasebyEmployeeId();
   }, [employeeId]);
+
+  useEffect(() => {
+    fetchStudentDatabasebyEmployeeId();
+  }, [activeTab]);
+
   useEffect(()=>{
     fetchEmployeeId()
   },[])
@@ -129,9 +145,12 @@ const DatabasePage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(
-          `/api/database/student-database?id=${selectedItem._id}`
-        );
+        let baseUrl = "/api/database/student-database";
+        if (activeTab === "GROUND LEADS") {
+          baseUrl = "/api/ground-leads/student-database";
+        }
+  
+        await axios.delete(`${baseUrl}?id=${selectedItem._id}`);
         setContacts((prevContacts) =>
           prevContacts.filter((contact) => contact._id !== selectedItem._id)
         );
@@ -140,29 +159,33 @@ const DatabasePage = () => {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchStudentDatabasebyEmployeeId(currentPage, statusFilter); 
-
+        await fetchStudentDatabasebyEmployeeId(currentPage, statusFilter);
       }
     }
   };
+  
   const handleCalling = async () => {
     if (selectedItem) {
       const now = new Date();
       const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
       const payload = {
-        ...selectedItem, // Include other fields if needed
-        calledAt: istDate, // Add the full date and time
+        ...selectedItem,
+        calledAt: istDate,
       };
+  
       try {
-        const response = await axios.put(
-          `/api/database/student-database?id=${selectedItem._id}`,
-          payload
-        );
+        let baseUrl = "/api/database/student-database";
+        if (activeTab === "GROUND LEADS") {
+          baseUrl = "/api/ground-leads/student-database";
+        }
+  
+        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
         const phoneNumber = selectedItem.phoneNumber;
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
+  
         if (response.status === 200) {
-          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter); 
+          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter);
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -170,23 +193,28 @@ const DatabasePage = () => {
       }
     }
   };
+  
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const istOffset = 5.5 * 60 * 60 * 1000;
       const createdAt = new Date(now.getTime() + istOffset);
       const payload = {
         ...selectedItem,
         status: status,
         statusUpdatedAt: createdAt,
       };
+  
       try {
-        const response = await axios.put(
-          `/api/database/student-database?id=${selectedItem._id}`,
-          payload
-        );
+        let baseUrl = "/api/database/student-database";
+        if (activeTab === "GROUND LEADS") {
+          baseUrl = "/api/ground-leads/student-database";
+        }
+  
+        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
+  
         if (response.status === 200) {
-          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter); // Fetch data for previous page
+          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter);
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -194,23 +222,29 @@ const DatabasePage = () => {
       }
     }
   };
+  
   const handleTransfer = async (employee: any) => {
     if (selectedItem) {
       const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const istOffset = 5.5 * 60 * 60 * 1000;
       const createdAt = new Date(now.getTime() + istOffset);
-      employee.transferredAt= createdAt
+      employee.transferredAt = createdAt;
+  
       const payload = {
         ...selectedItem,
         employee,
       };
+  
       try {
-        const response = await axios.put(
-          `/api/database/student-database?id=${selectedItem._id}`,
-          payload
-        );
+        let baseUrl = "/api/database/student-database";
+        if (activeTab === "GROUND LEADS") {
+          baseUrl = "/api/ground-leads/student-database";
+        }
+  
+        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
+  
         if (response.status === 200) {
-          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter); // Fetch data for previous page
+          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter);
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -218,40 +252,51 @@ const DatabasePage = () => {
       }
     }
   };
+  
   const handleCourse = async (course: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
+  
       try {
-        const response = await axios.put(
-          `/api/database/student-database?id=${selectedItem._id}`,
-          payload
-        );
+        let baseUrl = "/api/database/student-database";
+        if (activeTab === "GROUND LEADS") {
+          baseUrl = "/api/ground-leads/student-database";
+        }
+  
+        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
+  
         if (response.status === 200) {
-          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter); // Fetch data for previous page
+          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter);
           setShowCourseModal(false);
         }
       } catch (error) {
-        console.error("Error updating status:", error);
+        console.error("Error updating course:", error);
       }
     }
   };
+  
   const handleRemark = async (remark: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, remark: remark };
+  
       try {
-        const response = await axios.put(
-          `/api/database/student-database?id=${selectedItem._id}`,
-          payload
-        );
+        let baseUrl = "/api/database/student-database";
+        if (activeTab === "GROUND LEADS") {
+          baseUrl = "/api/leads/student-leads"; // Change base URL for "GROUND LEADS"
+        }
+  
+        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
+  
         if (response.status === 200) {
-          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter); // Fetch data for previous page
+          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter); // Refresh data
           setShowRemarkModal(false);
         }
       } catch (error) {
-        console.error("Error updating status:", error);
+        console.error("Error updating remark:", error);
       }
     }
   };
+  
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     setCurrentPage(1)
@@ -335,7 +380,7 @@ const DatabasePage = () => {
         {options.map((location) => (
           <div
             key={location.value}
-            onClick={() => setActiveTab(location.value)}
+            onClick={() => {setActiveTab(location.value);setShowFilter(false)}}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
             activeTab === location.value
             ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"

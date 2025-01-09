@@ -8,7 +8,7 @@ import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDatabase, faEdit, faFilter } from "@fortawesome/free-solid-svg-icons";
+import { faDatabase, faFilter } from "@fortawesome/free-solid-svg-icons";
 
 interface DatabaseItem {
   _id: string;
@@ -52,7 +52,13 @@ const DatabasePage = () => {
     setLoading(true);
     try {
       if (employeeId) {
-        const response = await axios.get(`/api/database?employeeId=${employeeId}`);
+        let url = `/api/database?employeeId=${employeeId}`;
+
+        if (activeTab === "GROUND LEADS") {
+          url = `/api/leads?employeeId=${employeeId}`;
+        }
+
+        const response = await axios.get(url);
         setDatabase(response?.data);
         setFilteredDatabase(response?.data);
       }
@@ -66,21 +72,32 @@ const DatabasePage = () => {
 
   // Fetch clients by status
   const fetchClientsByStatus = async (status: string, searchTerm = "") => {
-    // setLoading(true);
     try {
       if (employeeId) {
-        const response = await axios.get(`/api/database?employeeId=${employeeId}`);
+        let databaseUrl = `/api/database?employeeId=${employeeId}`;
+
+        if (activeTab === "GROUND LEADS") {
+          databaseUrl = `/api/leads?employeeId=${employeeId}`;
+        }
+
+        const response = await axios.get(databaseUrl);
         const databaseIds = response?.data.map((db: DatabaseItem) => db._id);
         const allClients: any[] = [];
-
+        let clientUrl: any[] = [];
         // Fetch clients for each database
         for (const databaseId of databaseIds) {
           let page = 1;
           let totalPages = 1;
           while (page <= totalPages) {
-            const res = await axios.get(
-              `/api/database/student-database?databaseId=${databaseId}&status=${status}&searchTerm=${searchTerm}`
-            );
+            //@ts-ignore
+            clientUrl = `/api/database/student-database?databaseId=${databaseId}&status=${status}&searchTerm=${searchTerm}`;
+
+            if (activeTab === "GROUND LEADS") {
+              //@ts-ignore
+              clientUrl = `/api/leads/student-leads?leadsId=${databaseId}&status=${status}&searchTerm=${searchTerm}`;
+            }
+            //@ts-ignore
+            const res = await axios.get(clientUrl);
             if (res?.data?.students) {
               allClients.push(...res.data.students);
             }
@@ -101,8 +118,6 @@ const DatabasePage = () => {
     } catch (err) {
       console.error(`Error fetching ${status} clients:`, err);
       setError(`Failed to fetch ${status} clients.`);
-    } finally {
-      // setLoading(false);
     }
   };
 
@@ -125,8 +140,17 @@ const DatabasePage = () => {
     fetchClientsByStatus(statusFilter, query);
   };
 
-  const handleView = (item: DatabaseItem) => {
-    router.push(`/mydatabase/${item._id}`);
+  const handleView = (item: any) => {
+    console.log("item", item);
+    
+    if (activeTab === "GROUND LEADS") 
+    {
+      router.push(`/leads/${item.leadsId}/${item._id}`);
+    }
+    else
+    {
+      router.push(`/mydatabase/${item._id}`);
+    }
   };
 
   const handleViewStudent = (item: any) => {
@@ -135,16 +159,23 @@ const DatabasePage = () => {
 
   useEffect(() => {
     fetchEmployeeId();
-    fetchDatabase();
+  }, []);
+
+  useEffect(() => {
+    if (employeeId) {
+      fetchDatabase();
+    }
+  }, [employeeId, activeTab]);
+
+  useEffect(() => {
     fetchClientsByStatus("INTERESTED");
     fetchClientsByStatus("FOLLOW UP");
     fetchClientsByStatus("TRANSFER");
-  }, [employeeId]);
+  }, [employeeId, activeTab]);
 
   if (loading) {
     return <Loader />;
   }
-
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
@@ -156,17 +187,15 @@ const DatabasePage = () => {
             key={location.value}
             onClick={() => setActiveTab(location.value)}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
-            activeTab === location.value
-              ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-              : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+              activeTab === location.value
+                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
             }`}
           >
             <div className="flex items-center justify-start gap-2">
-            {/* Icon */}
               <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
                 <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
-              </div>    
-              {/* Tab Label */}
+              </div>
               <div className="lg:text-sm text-[10px] font-semibold text-center">
                 {location.value}
               </div>
@@ -174,24 +203,30 @@ const DatabasePage = () => {
           </div>
         ))}
       </div>
-      <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={()=>setShowFilter(!showFilter)}>
+      <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={() => setShowFilter(!showFilter)}>
         <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
-        <div className="underline">{showFilter? "Hide Summary" : "Show Summary"}</div>
+        <div className="underline">{showFilter ? "Hide Summary" : "Show Summary"}</div>
       </div>
-      {showFilter && <div className="flex w-1/2 mt-5 mx-5 gap-4">
-        {["INTERESTED", "FOLLOW UP", "TRANSFER"].map((status) => (
-          <div
-            key={status}
-            onClick={() => handleStatusClick(status)}
-            className={`px-5 py-2 rounded-lg ${
-              status === "INTERESTED" ? "bg-green-400 hover:bg-green-900" : status === "FOLLOW UP" ? "bg-red-400 hover:bg-red-500" : "bg-purple-400 hover:bg-purple-500"
-            } text-white text-sm font-medium shadow-md cursor-pointer`}
-          >
-            {/* @ts-ignore */}
-            Total {status} ({clientsByStatus[status].total})
-          </div>
-        ))}
-      </div>}
+      {showFilter && (
+        <div className="flex w-1/2 mt-5 mx-5 gap-4">
+          {["INTERESTED", "FOLLOW UP", "TRANSFER"].map((status) => (
+            <div
+              key={status}
+              onClick={() => handleStatusClick(status)}
+              className={`px-5 py-2 rounded-lg ${
+                status === "INTERESTED"
+                  ? "bg-green-400 hover:bg-green-900"
+                  : status === "FOLLOW UP"
+                  ? "bg-red-400 hover:bg-red-500"
+                  : "bg-purple-400 hover:bg-purple-500"
+              } text-white text-sm font-medium shadow-md cursor-pointer`}
+            >
+              {/* @ts-ignore */}
+              Total {status} ({clientsByStatus[status]?.total || 0})
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="my-5 px-2">
         {/* @ts-ignore */}
@@ -220,8 +255,8 @@ const DatabasePage = () => {
 
             <div className="h-[400px] overflow-y-auto">
               <Table
-              //@ts-ignore
-                data={clientsByStatus[statusFilter].clients}
+                //@ts-ignore
+                data={clientsByStatus[statusFilter]?.clients || []}
                 columns={[
                   { header: "Name", accessor: "name", type: "text" },
                   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -236,7 +271,6 @@ const DatabasePage = () => {
           </div>
         </div>
       )}
-
       <DeleteModal show={false} onClose={() => {}} onDelete={() => {}} />
     </div>
   );

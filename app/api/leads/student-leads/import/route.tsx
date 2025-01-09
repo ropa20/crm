@@ -2,7 +2,23 @@ import { NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb"; // Adjust the path if necessary
 
 // Define the required headers for the student data
-const REQUIRED_HEADERS = ["name", "email", "phoneNumber", "state"]; // Update these as needed
+const REQUIRED_HEADERS = [
+  "name",
+  "email",
+  "phoneNumber",
+  "address",
+  "counsellorName",
+  "country",
+  "course",
+  "date",
+  "gender",
+  "pgPercent",
+  "profilePic",
+  "remark",
+  "tenthPercent",
+  "twelfthPercent",
+  "ugPercent",
+];
 
 // Handle POST requests to import data into the student-leads collection
 export async function POST(request: Request) {

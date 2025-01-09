@@ -92,7 +92,7 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
-      label: "Counselling",
+      label: "Ground leads",
       name: "permissions.lead",
       type: "multiselect",
       options: [
@@ -114,8 +114,32 @@ const EmployeeEditPageContent = () => {
       required: true,
     },
     {
+      label: "Invoice",
+      name: "permissions.invoice",
+      type: "multiselect",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      required: true,
+    },
+    {
       label: "Document formats",
       name: "permissions.format",
+      type: "multiselect",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      required: true,
+    },
+    {
+      label: "Salary slip",
+      name: "permissions.salary",
       type: "multiselect",
       options: [
         { value: "view", label: "view" },
