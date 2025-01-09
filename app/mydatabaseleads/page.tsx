@@ -205,11 +205,11 @@ const DatabasePage = () => {
         <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
         <div className="underline">{showFilter ? "Hide Summary" : "Show Summary"}</div>
         {/* @ts-ignore */}
-        {clientsByStatus[status]?.total > 0 && <img 
+        {/* {clientsByStatus[status]?.total > 0 && <img 
           src="/loader.gif" 
           alt="Loading..." 
           className="h-5 w-5 ml-2" 
-        />}
+        />} */}
       </div>
       {showFilter && (
         <div className="flex w-1/2 mt-5 mx-5 gap-4">
