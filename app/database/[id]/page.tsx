@@ -368,17 +368,27 @@ const DatabasePage = () => {
   }
   };
   const importContacts = async (data: any[]) => {
+    console.log("excelsheet", data);
+  
     try {
-      // Send the array with the id in the request
-      await axios.post(`/api/database/student-database/import?id=${id}`, data);
-      fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for previous page
+      // Add `employee: database.employee` to each object
+      const updatedData = data.map((contact: any) => ({
+        ...contact,
+        employee: database?.employee || null, // Add employee key from database.employee or null
+      }));
+  
+      console.log("Updated Data with Employee:", updatedData);
+  
+      // Send the updated data array in the request
+      await axios.post(`/api/database/student-database/import?id=${id}`, updatedData);
+  
+      fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for the current page
     } catch (error) {
       console.error("Error importing contacts:", error);
-      alert(
-        "Missing required headers: name, email, phoneNumber, state"
-      );
+      alert("Missing required headers: name, email, phoneNumber, state");
     }
   };
+  
   const handleDownload = async () => {
     const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label

@@ -149,9 +149,9 @@ const DatabasePage = () => {
           <div
             key={status}
             onClick={() => handleStatusClick(status)}
-            className={`px-5 py-4 rounded-lg ${
-              status === "INTERESTED" ? "bg-green-400" : status === "FOLLOW UP" ? "bg-red-400" : "bg-purple-400"
-            } text-deepblue text-sm font-medium hover:bg-opacity-75 cursor-pointer`}
+            className={`px-5 py-2 rounded-lg ${
+              status === "INTERESTED" ? "bg-green-400 hover:bg-green-900" : status === "FOLLOW UP" ? "bg-red-400 hover:bg-red-500" : "bg-purple-400 hover:bg-purple-500"
+            } text-white text-sm font-medium shadow-md cursor-pointer`}
           >
             {/* @ts-ignore */}
             Total {status} ({clientsByStatus[status].total})
@@ -192,6 +192,9 @@ const DatabasePage = () => {
                   { header: "Name", accessor: "name", type: "text" },
                   { header: "Mobile", accessor: "phoneNumber", type: "text" },
                   { header: "Status", accessor: "status", type: "text" },
+                  { header: "Employee", accessor: "employee.name", type: "text" },
+                  { header: "Transferred to", accessor: "transferTo.name", type: "text" },
+                  { header: "Transferred From", accessor: "transferFrom.name", type: "text" },
                 ]}
                 handleView={handleViewStudent}
               />
