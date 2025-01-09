@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
 import { useForm, useFieldArray } from "react-hook-form";
 
-
+import Loader from "@/app/components/loader";
 // Define the type for Invoice fields
 interface InvoiceItem {
   description: string;
@@ -38,15 +38,15 @@ const InvoiceAddPageInvoice = () => {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState<InvoiceFields | null>(null);
-
+  const [loading, setLoading] = useState<boolean>(false);
   // Set default values for `from`, `address`, `bank`, `accNo`, `ifsc`, and `upi`
   const defaultInvoiceFields = {
     from: "Europass Immigration(OPC) PRIVATE LIMITED",
     address: "Office No.606,6th Floor,Verma Centre,Boring Rd,crossing,Sri Krishna Puri,Patna,Bihar 800001",
-    bank: "IDFC",
-    accNo: "10145373869",
-    ifsc: "IDFCB0060282",
-    upi: "7488369925@paytm",
+    bank: "HDFC",
+    accNo: "50200105319199",
+    ifsc: "HDFC0000235",
+    upi: "7488369925@hdfcbank",
     gstNumber:"10AAHCE6130D1ZD"
   };
 
@@ -67,6 +67,7 @@ const InvoiceAddPageInvoice = () => {
   useEffect(() => {
     const fetchInvoiceData = async () => {
       if (id) {
+        setLoading(true);
         try {
           const response = await axios.get(`/api/invoice?id=${id}`);
           const data = response.data;
@@ -77,11 +78,16 @@ const InvoiceAddPageInvoice = () => {
           });
         } catch (error) {
           console.error("Error fetching invoice data:", error);
+        }finally{
+          setLoading(false);
         }
       }
     };
     fetchInvoiceData();
   }, [id, reset]);
+if(loading){
+  return<Loader />
+}
 
   // Form submit handler
   const handleFormSubmit = async (data: InvoiceFields) => {

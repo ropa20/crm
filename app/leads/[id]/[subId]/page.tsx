@@ -58,7 +58,7 @@ const ContactViewPage = () => {
   const fetchContact = async (id: any) => {
     try {
       const response = await axios.get(
-        `/api/database/student-database?id=${subId}`
+        `/api/leads/student-leads?id=${subId}`
       );
       setSelectedItem(response.data);
     } catch (error) {
@@ -69,7 +69,7 @@ const ContactViewPage = () => {
   };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/database/${id}/edit/?id=${item._id}`);
+    router.push(`/leads/${id}/edit/?id=${item._id}`);
   };
   useEffect(() => {
     if (id) {

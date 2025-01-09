@@ -4,13 +4,13 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-
+import Loader from "@/app/components/loader";
 const VisitViewPage = () => {
   const params = useParams();
   const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [loading, setLoading] = useState<boolean>(false); // Loading state
 
   const fields = [
     {
@@ -56,6 +56,7 @@ const VisitViewPage = () => {
 
   // Function to fetch visit data by ID
   const fetchVisit = async (id: any) => {
+    setLoading(true);
     try {
       const response = await axios.get(`/api/visit?id=${id}`); // Adjust the API endpoint as needed
       setSelectedItem(response.data);
@@ -74,7 +75,7 @@ const VisitViewPage = () => {
 
   // Show a loading message while fetching data
   if (loading) {
-    return <p>Loading visit data...</p>;
+    return <Loader />;
   }
 
   return (

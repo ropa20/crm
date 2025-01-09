@@ -10,7 +10,7 @@ import DeleteModal from "@/app/components/deletemodel";
 import Link from "next/link";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
-
+import Loader from "@/app/components/loader";
 const columns = [
   { header: "Course Name", accessor: "name", type: "text" },
   {
@@ -136,7 +136,7 @@ const CollegePage = () => {
   );
 
   if (loading) {
-    return <div>Loading college details...</div>;
+    return <Loader />;
   }
 
   return (

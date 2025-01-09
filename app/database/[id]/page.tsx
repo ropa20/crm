@@ -19,11 +19,12 @@ import CourseModal from "@/app/components/courseModal";
 import RemarkModal from "@/app/components/remarkModal";
 import TransferModal from "@/app/components/transferModal";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
-import Loader from "@/app/components/loader";
+
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
+  { header: "State", accessor: "state", type: "text", hideOnMobile: true },
   {
     header: "Called at",
     accessor: "calledAt",
@@ -31,8 +32,8 @@ const columns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
+  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
   { header: "Remark", accessor: "remark", type: "remark" },
-
 ];
 const statusOptions = [
   "ALL",
@@ -49,13 +50,14 @@ const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-  const { employeeId } = useEmployeeContext();
+  const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
+  
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -70,17 +72,6 @@ const DatabasePage = () => {
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
   const [totalCalls, setTotalCalls] = useState(1);
-  const [employees, setEmployees] = useState({})
-  const fetchEmployee = async (id: any) => {
-    setLoading(true);
-    try {
-      const response = await axios.get(`/api/employees?id=${id}`);
-      setEmployees(response.data);
-    } catch (error) {
-      console.error("Error fetching employee data:", error);
-      setLoading(false);
-    }
-  };
 
   const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     // setLoading(true);
@@ -131,12 +122,8 @@ const DatabasePage = () => {
     }
   }, [id]);
   useEffect(() => {
-    if (employeeId) {
-      fetchEmployee(employeeId);
-    }
-  }, [id]);
-  useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
+    fetchEmployeeId()
   }, []);
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
@@ -224,7 +211,7 @@ const DatabasePage = () => {
         transferFrom:{
           id : employeeId,
           //@ts-ignore
-          name : employees?.basicField?.name
+          name : employeeName
         }
       };
       try {
@@ -296,13 +283,13 @@ const DatabasePage = () => {
     setSelectedItem(item);
     setShowRemarkModal(true);
   };
+  const openTransferModal = (item: any) => {
+    setSelectedItem(item);
+    setShowTransferModal(true);
+  };
   const openCallModal = (item: any) => {
     setSelectedItem(item);
     setShowCallModal(true);
-  };
-  const openEmployeeSelectModal = (item: any) => {
-    setSelectedItem(item);
-    setShowTransferModal(true);
   };
   const handleView = (item: any) => {
     router.push(`/database/${id}/${item._id}`);
@@ -429,7 +416,7 @@ const DatabasePage = () => {
     }
   };  
   if (loading) {
-    return <Loader />;
+    return <div>Loading contacts...</div>;
   }
   return (
     <div className="container">
@@ -471,59 +458,59 @@ const DatabasePage = () => {
       </div>
       {/* Status Filter */}
       <div className="flex space-x-4 overflow-x-auto p-2">
-  {statusOptions.map((status) => {
-    // Determine the color for each status
-    let statusColor = "bg-gray-300"; // Default color
-    if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-    if (status === "INTERESTED")
-      statusColor =
-        "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-    if (status === "NOT INTERESTED")
-      statusColor =
-        "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-    if (status === "DNP")
-      statusColor =
-        "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-    if (status === "FOLLOW UP")
-      statusColor =
-        "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-    if (status === "SWITCH OFF")
-      statusColor =
-        "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-    if (status === "CALL DISCONNECTED")
-      statusColor =
-        "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-    if (status === "OTHERS")
-      statusColor =
-        "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-    if (status === "TOTAL CALLS")
-      statusColor =
-        "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+      {statusOptions.map((status) => {
+        // Determine the color for each status
+        let statusColor = "bg-gray-300"; // Default color
+        if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+        if (status === "INTERESTED")
+          statusColor =
+            "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+        if (status === "NOT INTERESTED")
+          statusColor =
+            "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+        if (status === "DNP")
+          statusColor =
+            "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+        if (status === "FOLLOW UP")
+          statusColor =
+            "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+        if (status === "SWITCH OFF")
+          statusColor =
+            "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+        if (status === "CALL DISCONNECTED")
+          statusColor =
+            "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+        if (status === "OTHERS")
+          statusColor =
+            "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+        if (status === "TOTAL CALLS")
+          statusColor =
+            "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
 
-    //@ts-ignore
-    const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
-    let countToShow = 0;
+        //@ts-ignore
+        const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+        let countToShow = 0;
 
-    // Determine which count to display based on the status
-    if (status === "ALL") {
-      countToShow = totalAllCount;
-    } else if (status === "TOTAL CALLS") {
-      countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
-    } else {
-      countToShow = statusCount;
-    }
-    return (
-      <button
-        key={status}
-        className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-          statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-        }`}
-        onClick={() => handleStatusFilter(status)}
-      >
-        {status} ({countToShow})
-      </button>
-    );
-  })}
+        // Determine which count to display based on the status
+        if (status === "ALL") {
+          countToShow = totalAllCount;
+        } else if (status === "TOTAL CALLS") {
+          countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
+        } else {
+          countToShow = statusCount;
+        }
+        return (
+          <button
+            key={status}
+            className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+              statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+            }`}
+            onClick={() => handleStatusFilter(status)}
+          >
+            {status} ({countToShow})
+          </button>
+        );
+      })}
       </div>
 
       <div className="my-10">
@@ -535,7 +522,7 @@ const DatabasePage = () => {
           onStatusChangeClick={openStatusModal}
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
-          onEmployeeSelect={openEmployeeSelectModal}
+          onEmployeeSelect={openTransferModal}
           //@ts-ignore
           db={currentPage - 1}
           // handleView={handleView}
@@ -591,6 +578,7 @@ const DatabasePage = () => {
       <TransferModal
         show={showTransferModal}
         onClose={() => setShowTransferModal(false)}
+        //@ts-ignore
         onTransferClient={handleTransfer}
       />
       <RemarkModal

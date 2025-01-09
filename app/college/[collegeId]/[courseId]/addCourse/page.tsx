@@ -6,7 +6,7 @@ import AddEdit from "@/app/components/addedit";
 import axios from "axios";
 import { useForm } from "react-hook-form";
 import AddEditClient from "@/app/components/addeditClient";
-
+import Loader from "@/app/components/loader";
 const CollegeAddPageContent = () => {
   const router = useRouter();
   const params = useParams();
@@ -14,7 +14,7 @@ const CollegeAddPageContent = () => {
   const { collegeId, courseId } = params; // Dynamic College ID and Course ID from URL
   const subCourseId = searchParams.get("subCourseId"); // Retrieve subCourseId from query params
   const [initialData, setInitialData] = useState<any>(null);
-
+  const[loading,setLoading] = useState<boolean>(false);
   // Initialize react-hook-form
   const { control, handleSubmit, reset } = useForm({
     defaultValues: {
@@ -147,7 +147,8 @@ const CollegeAddPageContent = () => {
 
   // Handle adding or editing a sub-course
   const handleAddEditSubCourse = async (data: any) => {
-    try {
+    setLoading(true);
+       try {
       const url = `/api/college/${collegeId}/course/${courseId}/courses`;
       const method = subCourseId ? "PUT" : "POST"; // Use PUT for editing and POST for adding
       const endpoint = url;
@@ -165,6 +166,8 @@ const CollegeAddPageContent = () => {
       }
     } catch (error) {
       console.error("Error saving sub-course:", error);
+    }finally{
+      setLoading(false);
     }
   };
 
@@ -185,7 +188,9 @@ const CollegeAddPageContent = () => {
 
     fetchSubCourseData();
   }, [collegeId, courseId, subCourseId, reset]);
-
+/* if(loading){
+  return<Loader />;
+} */
   return (
     <div className="container mx-auto p-4">
       <button

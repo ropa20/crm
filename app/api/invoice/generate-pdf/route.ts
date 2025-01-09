@@ -15,8 +15,10 @@ export const POST = async (req: Request) => {
       args: ['--headless']
     });
     const page = await browser.newPage();
+
     // Set a larger viewport for rendering
     await page.setViewport({ width: 1280, height: 800 });
+
     // Ensure external resources like images and CSS are not blocked
     await page.setRequestInterception(true);
     page.on('request', (request) => {
@@ -31,8 +33,10 @@ export const POST = async (req: Request) => {
       waitUntil: "domcontentloaded",
       timeout: 180000, // Extended timeout for larger content
     });
+
     // Wait for a specific element that signifies page readiness
     await page.waitForSelector('.invoice-container', { timeout: 120000 });
+
     const pdfBuffer = await page.pdf({
       format: "A4",
       printBackground: true,  // Ensure background images are included

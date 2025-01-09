@@ -59,12 +59,6 @@ const ContactAddPageContent = () => {
       placeholder: "Mobile",
     },
     {
-      label: "State",
-      name: "state",
-      type: "text",
-      placeholder: "State",
-    },
-    {
       label: "Status",
       name: "status",
       type: "select",
@@ -115,7 +109,7 @@ const ContactAddPageContent = () => {
     const fetchContactData = async () => {
       if (id) {
         const response = await axios.get(
-          `/api/database/student-database?id=${id}`
+          `/api/leads/student-leads?id=${id}`
         );
         setInitialData(response.data);
         reset(response.data); // Reset form with initial data
@@ -155,7 +149,7 @@ const ContactAddPageContent = () => {
       data.transferAt= createdAt
       const payload = data;
       const method = "PUT";
-      const url = `/api/database/student-database?id=${id}`;
+      const url = `/api/leads/student-leads?id=${id}`;
       const response = await fetch(url, {
         method,
         headers: {

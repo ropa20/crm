@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { contacts } from "@/app/utils/validation.utils";
 import axios from "axios";
-
+import Loader from "@/app/components/loader";
 const ClientAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -26,7 +26,7 @@ const ClientAddPage = () => {
   const [viewFields, setViewFields] = useState<boolean>(false);
 
   const [clientId, setClientId] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [initialData, setInitialData] = useState(null);
   const [employeeData, setEmployeeData] = useState<any[]>([]);
@@ -516,17 +516,21 @@ const expDocuments = [
   const fetchClientData = async () => {
     console.log(clientId);
     
-    if (id || clientId) {
-      const url = clientId
-      ? `/api/client?id=${clientId}`
-      : `/api/client?id=${id}`;
-      const response = await axios.get(url);
-      setInitialData(response?.data)
-      reset(response.data); // Reset form with initial data
-      setClientId(response?.data?._id)
-      console.log(response?.data?._id);
-      
-      setViewFields(true)
+    setLoading(true); // Show loader while fetching client data
+    try {
+      if (id || clientId) {
+        const url = clientId ? `/api/client?id=${clientId}` : `/api/client?id=${id}`;
+        const response = await axios.get(url);
+        setInitialData(response?.data);
+        reset(response?.data); // Reset form with initial data
+        setClientId(response?.data?._id);
+        setViewFields(true); // Set flag to show fields
+      }
+    } catch (error) {
+      console.error("Error fetching client data:", error);
+      setError("Failed to load client data.");
+    } finally {
+      setLoading(false); // Hide loader after data is fetched
     }
   };
   useEffect(() => { 
@@ -535,7 +539,9 @@ const expDocuments = [
   useEffect(() => {
     fetchClientData();
   },[activeAccordion1,activeAccordion2, activeAccordion3, activeAccordion4,activeAccordion5,activeAccordion6,activeAccordion7, activeAccordion8,activeAccordion9,activeAccordion10,activeAccordion11,activeAccordion12])
-
+  if (loading) {
+    return <Loader />; // Show loader component when loading is true
+  }
   return (
     <div className="container">
       <button

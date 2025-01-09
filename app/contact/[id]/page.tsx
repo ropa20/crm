@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-
+import Loader from "@/app/components/loader";
 const ContactViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -39,6 +39,7 @@ const ContactViewPage = () => {
   ];
 
   const fetchContact = async (id: any) => {
+    setLoading(true);
     try {
       const response = await axios.get(`/api/contact?id=${id}`);
       setSelectedItem(response.data);
@@ -56,7 +57,7 @@ const ContactViewPage = () => {
   }, [id]);
 
   if (loading) {
-    return <p>Loading contact data...</p>;
+    return <Loader />;
   }
 
   return (

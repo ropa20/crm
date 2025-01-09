@@ -8,7 +8,7 @@ import { usePermissions } from "@/app/contexts/permissionContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
 import ViewClient from "@/app/components/viewClient";
-
+import Loader from "@/app/components/loader";
 const ClientViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -282,6 +282,7 @@ const ClientViewPage = () => {
     checkButtonVisibility(permissions, key, "edit") ? handleEdit : undefined;
 
   const fetchContact = async (id: any) => {
+    setLoading(true);
     try {
       const response = await axios.get(`/api/client?id=${id}`);
       setSelectedItem(response.data);
@@ -304,7 +305,7 @@ const ClientViewPage = () => {
   };
 
   if (loading) {
-    return <p className="container">Loading client data...</p>;
+    return <Loader />;
   }
 
   return (

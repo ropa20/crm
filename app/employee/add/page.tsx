@@ -6,7 +6,7 @@ import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import axios from "axios";
-
+import Loader from "@/app/components/loader";
 const EmployeeAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -17,7 +17,7 @@ const EmployeeAddPage = () => {
   const [activeAccordion4, setActiveAccordion4] = useState<boolean>(false);   
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [initialData, setInitialData] = useState(null);
-
+  const [loading, setLoading] = useState<boolean>(false);
 
   const basicFields = [
     {
@@ -466,16 +466,25 @@ const EmployeeAddPage = () => {
   useEffect(() => {
     const fetchContactData = async () => {
       if (id) {
-        const response = await axios.get(`/api/employees?id=${id}`);
-        setInitialData(response?.data)
-        reset(response.data); // Reset form with initial data
-
+        setLoading(true); // Set loading state to true before fetching
+        try {
+          const response = await axios.get(`/api/employees?id=${id}`);
+          setInitialData(response?.data);
+          setLoading(false); // Set loading to false after data is fetched
+        } catch (error) {
+          console.error("Error fetching employee data:", error);
+          setLoading(false); // Ensure loading is set to false even on error
+        }
       }
+    
       
     };
     fetchContactData();
   }, [id, reset]);
 
+  if(loading){
+    return <Loader />
+  }
   // API call for personal details using POST
   const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
     try {
