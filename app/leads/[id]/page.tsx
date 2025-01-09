@@ -32,6 +32,7 @@ const columns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
+  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
   { header: "Remark", accessor: "remark", type: "remark" },
 
 ];
@@ -50,7 +51,7 @@ const leadsPage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-  const { employeeId } = useEmployeeContext();
+  const { employeeId, fetchEmployeeId } = useEmployeeContext();
   const [contacts, setContacts] = useState<any[]>([]);
   const [leads, setleads] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
@@ -138,6 +139,7 @@ const leadsPage = () => {
   }, [id]);
   useEffect(() => {
     fetchStudentleadsbyleadsId();
+    fetchEmployeeId()
   }, []);
   // useEffect(() => {
   //   fetchStudentleadsbyleadsId(1,"TOTAL CALLS");
@@ -301,7 +303,7 @@ const leadsPage = () => {
     setSelectedItem(item);
     setShowCallModal(true);
   };
-  const openEmployeeSelectModal = (item: any) => {
+  const openTransferModal = (item: any) => {
     setSelectedItem(item);
     setShowTransferModal(true);
   };
@@ -382,15 +384,24 @@ const leadsPage = () => {
   }
   };
   const importContacts = async (data: any[]) => {
+    console.log("excelsheet", data);
+  
     try {
-      // Send the array with the id in the request
-      await axios.post(`/api/leads/student-leads/import?id=${id}`, data);
-      fetchStudentleadsbyleadsId(currentPage); // Fetch data for previous page
+      // Add `employee: leads.employee` to each object
+      const updatedData = data.map((contact: any) => ({
+        ...contact,
+        employee: leads?.employee || null, // Add employee key from leads.employee or null
+      }));
+  
+      console.log("Updated Data with Employee:", updatedData);
+  
+      // Send the updated data array in the request
+      await axios.post(`/api/leads/student-leads/import?id=${id}`, updatedData);
+  
+      fetchStudentleadsbyleadsId(currentPage); // Fetch data for the current page
     } catch (error) {
       console.error("Error importing contacts:", error);
-      alert(
-        "Missing required headers: name, email, phoneNumber, state"
-      );
+      alert("Missing required headers");
     }
   };
   const handleDownload = async () => {
@@ -462,7 +473,7 @@ const leadsPage = () => {
             className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer"
             onClick={handleDownload}
           >
-            <FontAwesomeIcon icon={faDownload} className="text-xl pr-2" />
+            <FontAwesomeIcon icon={faDownload} className="h-5 w-5 text-xl pr-2" />
             Sample excel sheet
           </label>
         </div>
@@ -478,59 +489,59 @@ const leadsPage = () => {
       </div>
       {/* Status Filter */}
       <div className="flex space-x-4 overflow-x-auto p-2">
-  {statusOptions.map((status) => {
-    // Determine the color for each status
-    let statusColor = "bg-gray-300"; // Default color
-    if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-    if (status === "INTERESTED")
-      statusColor =
-        "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-    if (status === "NOT INTERESTED")
-      statusColor =
-        "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-    if (status === "DNP")
-      statusColor =
-        "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-    if (status === "FOLLOW UP")
-      statusColor =
-        "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-    if (status === "SWITCH OFF")
-      statusColor =
-        "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-    if (status === "CALL DISCONNECTED")
-      statusColor =
-        "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-    if (status === "OTHERS")
-      statusColor =
-        "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-    if (status === "TOTAL CALLS")
-      statusColor =
-        "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+        {statusOptions.map((status) => {
+          // Determine the color for each status
+          let statusColor = "bg-gray-300"; // Default color
+          if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+          if (status === "INTERESTED")
+            statusColor =
+              "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+          if (status === "NOT INTERESTED")
+            statusColor =
+              "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+          if (status === "DNP")
+            statusColor =
+              "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+          if (status === "FOLLOW UP")
+            statusColor =
+              "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+          if (status === "SWITCH OFF")
+            statusColor =
+              "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+          if (status === "CALL DISCONNECTED")
+            statusColor =
+              "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+          if (status === "OTHERS")
+            statusColor =
+              "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+          if (status === "TOTAL CALLS")
+            statusColor =
+              "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
 
-    //@ts-ignore
-    const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
-    let countToShow = 0;
+          //@ts-ignore
+          const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+          let countToShow = 0;
 
-    // Determine which count to display based on the status
-    if (status === "ALL") {
-      countToShow = totalAllCount;
-    } else if (status === "TOTAL CALLS") {
-      countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
-    } else {
-      countToShow = statusCount;
-    }
-    return (
-      <button
-        key={status}
-        className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-          statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-        }`}
-        onClick={() => handleStatusFilter(status)}
-      >
-        {status} ({countToShow})
-      </button>
-    );
-  })}
+          // Determine which count to display based on the status
+          if (status === "ALL") {
+            countToShow = totalAllCount;
+          } else if (status === "TOTAL CALLS") {
+            countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
+          } else {
+            countToShow = statusCount;
+          }
+          return (
+            <button
+              key={status}
+              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+              }`}
+              onClick={() => handleStatusFilter(status)}
+            >
+              {status} ({countToShow})
+            </button>
+          );
+        })}
       </div>
 
       <div className="my-10">
@@ -542,7 +553,7 @@ const leadsPage = () => {
           onStatusChangeClick={openStatusModal}
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
-          onEmployeeSelect={openEmployeeSelectModal}
+          onEmployeeSelect={openTransferModal}
           //@ts-ignore
           db={currentPage - 1}
           // handleView={handleView}

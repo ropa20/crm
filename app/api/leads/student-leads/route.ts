@@ -32,12 +32,12 @@ export async function POST(request: Request) {
     } = await request.json();
 
     // Validate required fields
-    if (!name || !phoneNumber || !email) {
-      return NextResponse.json(
-        { error: "Name, phone number, and email are required" },
-        { status: 400 }
-      );
-    }
+    // if (!name || !phoneNumber || !email) {
+    //   return NextResponse.json(
+    //     { error: "Name, phone number, and email are required" },
+    //     { status: 400 }
+    //   );
+    // }
 
     // Prepare the document to insert
     const newStudent = {

@@ -179,7 +179,6 @@ const CounsellingAddPageContent = () => {
       >
         Back
       </button>
-
       {/* Form component (AddEdit) */}
       <AddEdit
         //@ts-ignore

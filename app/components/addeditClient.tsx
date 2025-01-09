@@ -736,7 +736,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                     type="text"
                                     name={semesterFileName}
                                     //@ts-ignore
-                                    value={existingSemester}
+                                    // value={existingSemester}
+                                    defaultValue={existingSemester}
                                     onChange={(event) => {
                                       const value = event.target.value;
                                       setFieldValue(semesterFileName, value); // Set the updated file path

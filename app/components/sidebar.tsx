@@ -41,7 +41,7 @@ const Sidebar = () => {
     { icon: faTable, label: "My Database", link: "/mydatabase", permission: "mydatabase", showFor: "EMPLOYEE" },
     { icon: faExchangeAlt, label: "Transferred Leads", link: "/transfer", permission: "transfer", showFor: "EMPLOYEE" },
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
-    { icon: faBook, label: "Leads", link: "/leads", permission: "lead", showFor: "ALL" },
+    { icon: faBook, label: "Ground Leads Management", link: "/leads", permission: "lead", showFor: "ALL" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
     { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "profile", showFor: "ALL" },
     { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },
@@ -137,7 +137,7 @@ const Sidebar = () => {
         <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
           <div className="flex w-full gap-2 justify-center items-center">
             <span className="text-lg font-semibold hidden md:block">Logout</span>
-            <FontAwesomeIcon icon={faSignOut} className="text-base md:text-lg" />
+            <FontAwesomeIcon icon={faSignOut} className="h-5 w-5 text-base md:text-lg" />
           </div>
         </div>
       </div>
