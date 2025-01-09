@@ -210,7 +210,7 @@ const EmployeeAddPage = () => {
     },
     {
       label: "Leads",
-      name: "permissions.counselling",
+      name: "permissions.lead",
       type: "multiselect",
       options: [
         { value: "view", label: "view" },

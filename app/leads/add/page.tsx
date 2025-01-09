@@ -145,7 +145,7 @@ const CounsellingAddPageContent = () => {
   useEffect(() => {
     const fetchCounsellingData = async () => {
       if (id) {
-        const response = await axios.get(`/api/counselling?id=${id}`);
+        const response = await axios.get(`/api/leads?id=${id}`);
         setInitialData(response.data);
         reset(response.data); // Reset form with initial data
       }
@@ -162,8 +162,8 @@ const CounsellingAddPageContent = () => {
       const payload = data;
       const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
       const url = initialData
-        ? `/api/counselling?id=${id}`
-        : "/api/counselling";
+        ? `/api/student-leads?id=${id}`
+        : "/api/student-leads";
       const response = await fetch(url, {
         method,
         headers: {
@@ -175,7 +175,7 @@ const CounsellingAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/counselling"); // Redirect after successful submission
+        router.back(); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);

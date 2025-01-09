@@ -4,11 +4,10 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
+
 interface DatabaseItem {
   _id: string;
   name: string;
@@ -26,21 +25,20 @@ const columns = [
 
 const DatabasePage = () => {
   const router = useRouter();
-  const { employeeId } = useEmployeeContext();
+  const { employeeId, fetchEmployeeId } = useEmployeeContext();
 
   const [database, setDatabase] = useState<DatabaseItem[]>([]);
+  const [clientsByStatus, setClientsByStatus] = useState({
+    INTERESTED: { clients: [], total: 0 },
+    "FOLLOW UP": { clients: [], total: 0 },
+    TRANSFER: { clients: [], total: 0 },
+  });
+  const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("INTERESTED");
+  const [showClientsModal, setShowClientsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
-  const [interestedClients, setInterestedClients] = useState<any[]>([]);
-  const [followUpClients, setFollowUpClients] = useState<any[]>([]);
-  const [totalInterested, setTotalInterested] = useState<number>(0);
-  const [totalFollowUp, setTotalFollowUp] = useState<number>(0);
-  const [showInterestedClients, setShowInterestedClients] = useState<boolean>(false);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("INTERESTED"); // Default to interested clients
-  const [totalTransfer, setTotalTransfer] = useState<number>(0);
-  const [transferClients, setTransferClients] = useState<any[]>([]);
 
   // Fetch all databases for the employee
   const fetchDatabase = async () => {
@@ -59,59 +57,66 @@ const DatabasePage = () => {
     }
   };
 
-  // Fetch all interested and follow-up students for each databaseId under the employee
-  const fetchInterestedFollowClients = async (status = "INTERESTED", searchTerm = "") => {
-    setLoading(true);
+  // Fetch clients by status
+  const fetchClientsByStatus = async (status: string, searchTerm = "") => {
+    // setLoading(true);
     try {
       if (employeeId) {
-        const databasesResponse = await axios.get(`/api/database?employeeId=${employeeId}`);
-        const databaseIds = databasesResponse?.data.map((db: DatabaseItem) => db._id);
+        const response = await axios.get(`/api/database?employeeId=${employeeId}`);
+        const databaseIds = response?.data.map((db: DatabaseItem) => db._id);
         const allClients: any[] = [];
 
-        // Fetch data for both interested and follow-up clients
+        // Fetch clients for each database
         for (const databaseId of databaseIds) {
           let page = 1;
           let totalPages = 1;
           while (page <= totalPages) {
-            const response = await axios.get(`/api/database/student-database?databaseId=${databaseId}&status=${status}&searchTerm=${searchTerm}`);
-            if (response?.data?.students) {
-              allClients.push(...response.data.students);
+            const res = await axios.get(
+              `/api/database/student-database?databaseId=${databaseId}&status=${status}&searchTerm=${searchTerm}`
+            );
+            if (res?.data?.students) {
+              allClients.push(...res.data.students);
             }
-            totalPages = response.data.totalPages;
+            totalPages = res.data.totalPages;
             page++;
           }
         }
 
-        // Separate the clients based on status and update total counts
-        const interested = allClients.filter((client) => client.status === "INTERESTED");
-        const followUp = allClients.filter((client) => client.status === "FOLLOW UP");
-        const transfer = allClients.filter((client) => client.status === "TRANSFER");
-
-        if (status === "INTERESTED") {
-          setTotalInterested(interested.length);
-          setInterestedClients(interested);
-        } else if (status === "FOLLOW UP") {
-          setTotalFollowUp(followUp.length);
-          setFollowUpClients(followUp);
-        }else if (status === "TRANSFER") {
-          setTotalTransfer(transfer.length);
-          setTransferClients(transfer);
-        }
+        // Update clientsByStatus state
+        setClientsByStatus((prev) => ({
+          ...prev,
+          [status]: {
+            clients: allClients,
+            total: allClients.length,
+          },
+        }));
       }
     } catch (err) {
-      console.error("Error fetching interested clients:", err);
-      setError("Failed to fetch interested clients.");
+      console.error(`Error fetching ${status} clients:`, err);
+      setError(`Failed to fetch ${status} clients.`);
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchDatabase();
-    fetchInterestedFollowClients("INTERESTED");
-    fetchInterestedFollowClients("FOLLOW UP");
-    fetchInterestedFollowClients("TRANSFER");
-  }, [employeeId, showInterestedClients]);
+  // Unified click handler for statuses
+  const handleStatusClick = (status: string) => {
+    setStatusFilter(status);
+    fetchClientsByStatus(status, searchQuery);
+    setShowClientsModal(true);
+  };
+
+  // Close modal
+  const handleCloseModal = () => {
+    setShowClientsModal(false);
+    setSearchQuery("");
+  };
+
+  // Handle search
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    fetchClientsByStatus(statusFilter, query);
+  };
 
   const handleView = (item: DatabaseItem) => {
     router.push(`/mydatabase/${item._id}`);
@@ -121,86 +126,50 @@ const DatabasePage = () => {
     router.push(`/mydatabase/${item.databaseId}/${item._id}`);
   };
 
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-    fetchInterestedFollowClients(statusFilter, query); // Fetch filtered results when search query changes
-  };
+  useEffect(() => {
+    fetchEmployeeId();
+    fetchDatabase();
+    fetchClientsByStatus("INTERESTED");
+    fetchClientsByStatus("FOLLOW UP");
+    fetchClientsByStatus("TRANSFER");
+  }, [employeeId]);
 
-  const handleInterestedClick = () => {
-    setStatusFilter("INTERESTED"); // Update status filter
-    fetchInterestedFollowClients("INTERESTED", searchQuery); // Fetch interested clients when clicked
-    setShowInterestedClients(true); // Open the modal for interested clients
-  };
-
-  const handleFollowUpClick = () => {
-    setStatusFilter("FOLLOW UP"); // Update status filter
-    fetchInterestedFollowClients("FOLLOW UP", searchQuery); // Fetch follow-up clients when clicked
-    setShowInterestedClients(true); // Open the modal for follow-up clients
-  };
-  const handleTransferClick = () => {
-    setStatusFilter("TRANSFER"); // Update status filter
-    fetchInterestedFollowClients("TRANSFER", searchQuery); // Fetch follow-up clients when clicked
-    setShowInterestedClients(true); // Open the modal for follow-up clients
-  };
-  const handleCloseInterestedClients = () => {
-    setShowInterestedClients(false); // Close the modal
-    setSearchQuery(""); // Optionally reset search query
-  };
-  if(loading){
-    return<Loader />;
+  if (loading) {
+    return <Loader />;
   }
 
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="md:text-3xl text-lg text-deepblue w-full">
-          My Database
-        </div>
+        <h1 className="md:text-3xl text-lg text-deepblue w-full">My Database</h1>
       </div>
 
       <div className="flex w-1/2 mt-5 mx-5 gap-4">
-        <div
-          onClick={handleInterestedClick} // Trigger interested client modal
-          className="px-5 py-4 rounded-lg bg-green-400 text-deepblue text-sm font-medium hover:bg-green-900 hover:text-white cursor-pointer"
-        >
-          Total Interested ({totalInterested})
-        </div>
-        <div
-          onClick={handleFollowUpClick} // Trigger follow up client modal
-          className="px-5 py-4 rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white cursor-pointer"
-        >
-          Total Follow up ({totalFollowUp})
-        </div>
-        <div
-          onClick={() => handleTransferClick}
-          className="px-5 py-4 rounded-lg bg-purple-400 text-deepblue text-sm font-medium hover:bg-purple-500 hover:text-white cursor-pointer"
-        >
-          Total Transferred ({totalTransfer})
-        </div>
+        {["INTERESTED", "FOLLOW UP", "TRANSFER"].map((status) => (
+          <div
+            key={status}
+            onClick={() => handleStatusClick(status)}
+            className={`px-5 py-4 rounded-lg ${
+              status === "INTERESTED" ? "bg-green-400" : status === "FOLLOW UP" ? "bg-red-400" : "bg-purple-400"
+            } text-deepblue text-sm font-medium hover:bg-opacity-75 cursor-pointer`}
+          >
+            {/* @ts-ignore */}
+            Total {status} ({clientsByStatus[status].total})
+          </div>
+        ))}
       </div>
 
       <div className="my-5 px-2">
-        <Table
-          data={filteredDatabase}
-          //@ts-ignore
-          columns={columns}
-          //@ts-ignore
-          handleView={handleView}
-        />
+        {/* @ts-ignore */}
+        <Table data={filteredDatabase} columns={columns} handleView={handleView} />
       </div>
 
-      {/* Display interested clients table */}
-      {showInterestedClients && (
+      {showClientsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
           <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-deepblue">
-                Students Table
-              </h2>
-              <button
-                onClick={handleCloseInterestedClients} // Close the modal when clicked
-                className="text-bloodred hover:text-red-700 transition"
-              >
+              <h2 className="text-2xl font-bold text-deepblue">Students Table</h2>
+              <button onClick={handleCloseModal} className="text-bloodred hover:text-red-700 transition">
                 Close
               </button>
             </div>
@@ -218,14 +187,12 @@ const DatabasePage = () => {
             <div className="h-[400px] overflow-y-auto">
               <Table
               //@ts-ignore
-                data={statusFilter === "INTERESTED" ? (statusFilter==="FOLLOW UP"? interestedClients : followUpClients):[]}
-                //@ts-ignore
+                data={clientsByStatus[statusFilter].clients}
                 columns={[
                   { header: "Name", accessor: "name", type: "text" },
                   { header: "Mobile", accessor: "phoneNumber", type: "text" },
                   { header: "Status", accessor: "status", type: "text" },
                 ]}
-                //@ts-ignore
                 handleView={handleViewStudent}
               />
             </div>
@@ -233,11 +200,7 @@ const DatabasePage = () => {
         </div>
       )}
 
-      <DeleteModal
-        show={false}
-        onClose={() => {}}
-        onDelete={() => {}}
-      />
+      <DeleteModal show={false} onClose={() => {}} onDelete={() => {}} />
     </div>
   );
 };

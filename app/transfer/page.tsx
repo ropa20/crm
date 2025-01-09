@@ -49,7 +49,7 @@ const statusOptions = [
 const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
-  const { employeeId } = useEmployeeContext();
+  const { employeeId, fetchEmployeeId } = useEmployeeContext();
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
@@ -109,6 +109,9 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchStudentDatabasebyEmployeeId();
   }, [employeeId]);
+  useEffect(()=>{
+    fetchEmployeeId()
+  },[])
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   // }, []);

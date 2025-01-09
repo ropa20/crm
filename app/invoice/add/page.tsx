@@ -91,8 +91,7 @@ const InvoiceAddPageInvoice = () => {
         (item) =>
           !item.description.trim() ||
           !item.quantity ||
-          !item.price ||
-          !item.gst
+          !item.price
       );
   
       if (hasEmptyFields) {
@@ -268,7 +267,7 @@ const InvoiceAddPageInvoice = () => {
                 <th className="border px-4 py-2">Description</th>
                 <th className="border px-4 py-2">Qty</th>
                 <th className="border px-4 py-2">Price</th>
-                <th className="border px-4 py-2">GST</th>
+                <th className="border px-4 py-2">GST %</th>
                 <th className="border px-4 py-2">Actions</th>
               </tr>
             </thead>
@@ -302,7 +301,7 @@ const InvoiceAddPageInvoice = () => {
                     <input
                       {...register(`items.${index}.gst`)}
                       className="w-full border px-4 py-2"
-                      placeholder="GST"
+                      placeholder="GST %"
                       type="number"
                     />
                   </td>

@@ -104,7 +104,7 @@ const InvoiceViewPage = () => {
               <th className="border border-gray-300 px-4 py-2">Description</th>
               <th className="border border-gray-300 px-4 py-2">Qty</th>
               <th className="border border-gray-300 px-4 py-2">Price</th>
-              <th className="border border-gray-300 px-4 py-2">GST</th>
+              <th className="border border-gray-300 px-4 py-2">GST %</th>
               <th className="border border-gray-300 px-4 py-2">Total</th>
             </tr>
           </thead>
@@ -121,11 +121,12 @@ const InvoiceViewPage = () => {
                   {item.price}/-
                 </td>
                 <td className="border border-gray-300 px-4 py-2">
-                  {item.gst}/-
+                  {item.gst} %
                 </td>
                 <td className="border border-gray-300 px-4 py-2">
-                  {(parseFloat(item.price) + parseFloat(item.gst)) *
-                    item.quantity}
+                {item.gst
+                    ? (parseFloat(item.price) * (1 + parseFloat(item.gst) / 100)) * item.quantity
+                    : parseFloat(item.price) * item.quantity}
                   /-
                 </td>
               </tr>
@@ -137,12 +138,16 @@ const InvoiceViewPage = () => {
           <div className="border-t border-gray-300 pt-4">
             <p className="text-right font-bold">
               Balance Amount:{" "}
-              {selectedItem.items.reduce(
-                (total: number, item: any) =>
-                  total + (parseFloat(item.price) + parseFloat(item.gst)) *
-                    item.quantity,
-                0
-              )}
+              {
+                selectedItem.items.reduce(
+                  (total: number, item: any) =>
+                    total +
+                    (item.gst
+                      ? (parseFloat(item.price) * (1 + parseFloat(item.gst) / 100)) * item.quantity
+                      : parseFloat(item.price) * item.quantity),
+                  0
+                )
+              }
               /-
             </p>
           </div>
