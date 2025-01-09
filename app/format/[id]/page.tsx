@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
-
+import Loader from "@/app/components/loader";
 const FormatViewPage = () => {
   const params = useParams();
   const { id } = params;
   const { permissions } = usePermissions();
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [loading, setLoading] = useState<boolean>(false); // Loading state
 
   const formatFields = [
     {
@@ -33,6 +33,7 @@ const FormatViewPage = () => {
   ];
 
   const fetchFormat = async (id: any) => {
+    setLoading(true);
     try {
       const response = await axios.get(`/api/format?id=${id}`);
       setSelectedItem(response.data);
@@ -53,7 +54,7 @@ const FormatViewPage = () => {
   }, [id]);
 
   if (loading) {
-    return <p>Loading formatdata...</p>;
+    return <Loader />;
   }
 
   return (

@@ -7,13 +7,14 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-
+import Loader from "@/app/components/loader";
+import { boolean } from "yup";
 const FormatAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
-
+  const [loading, setLoading] = useState<boolean>(false);
   // Define form fields
   const formatFields = [
     {
@@ -52,13 +53,24 @@ const FormatAddPageContent = () => {
   useEffect(() => {
     const fetchContactData = async () => {
       if (id) {
+        setLoading(true);
+        try{
         const response = await axios.get(`/api/format?id=${id}`);
         setInitialData(response.data);
         reset(response.data); // Reset form with initial data
+        setLoading(false);
+      }catch(error){
+        console.log("Error fetching data:", error)
+      }finally{
+        setLoading(false);
       }
+    }
     };
     fetchContactData();
   }, [id, reset]);
+  if(loading){
+    return <Loader />
+  }
 
   // Form submit handler
   const handleFormSubmit = async (data: { [key: string]: any }) => {

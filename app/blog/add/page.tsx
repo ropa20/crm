@@ -3,13 +3,13 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
-
+import Loader from "@/app/components/loader";
 const BlogAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState(null);
-
+  const [loading, setLoading] = useState<boolean>(false);
   const blogFields = [
     {
       label: "Title",
@@ -69,13 +69,23 @@ const BlogAddPageContent = () => {
   useEffect(() => {
     const fetchBlogData = async () => {
       if (id) {
-        const response = await axios.get(`/api/blogs?id=${id}`);
-        setInitialData(response.data);
+        setLoading(true); // Show loader while fetching
+        try {
+          const response = await axios.get(`/api/blogs?id=${id}`);
+          setInitialData(response.data);
+        } catch (error) {
+          console.error("Error fetching blog data:", error);
+          alert("Error fetching blog data");
+        } finally {
+          setLoading(false); // Hide loader once fetching is done
+        }
       }
     };
     fetchBlogData();
   }, [id]);
-
+if(loading){
+  return<Loader />
+}
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       const formData = new FormData();

@@ -10,7 +10,7 @@ import DeleteModal from "@/app/components/deletemodel";
 import Link from "next/link";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
-
+import Loader from "@/app/components/loader";
 const columns = [
   { header: "Stream Name", accessor: "name", type: "text" },
   {
@@ -41,7 +41,7 @@ const CollegePage = () => {
   const [originalStreams, setOriginalStreams] = useState<any[]>([]); // Unfiltered streams
   const [course, setCourse] = useState<any>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -152,7 +152,7 @@ const CollegePage = () => {
   );
 
   if (loading) {
-    return <div>Loading college details...</div>;
+    return <Loader />;
   }
 
   return (

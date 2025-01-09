@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
-
+import Loader from "@/app/components/loader";
 const fields = [
   {
     label: "Title",
@@ -72,12 +72,14 @@ const BlogViewPage = () => {
   }, [id]);
 
   const handleEdit = (item: any) => {
+    setLoading(true);
     setSelectedItem(item);
     router.push(`/blog/add?id=${item._id}`);
+    setLoading(false);
   };
 
   if (loading) {
-    return <p>Loading...</p>;
+    return <Loader />;
   }
 
   if (error) {

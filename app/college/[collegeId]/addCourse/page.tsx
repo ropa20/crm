@@ -6,7 +6,7 @@ import AddEdit from "@/app/components/addedit";
 import axios from "axios";
 import { useForm } from "react-hook-form";
 import AddEditClient from "@/app/components/addeditClient";
-
+import Loader from "@/app/components/loader";
 const CollegeAddPageContent = () => {
   const router = useRouter();
   const params = useParams();
@@ -14,7 +14,7 @@ const CollegeAddPageContent = () => {
   const { collegeId } = params;
   const courseId = searchParams.get("courseId");
   const [initialData, setInitialData] = useState<any>(null);
-
+  const[loading, setLoading] = useState<boolean>(false);
   const { control, handleSubmit, reset } = useForm({
     defaultValues: {
       name: "",
@@ -157,6 +157,7 @@ const CollegeAddPageContent = () => {
   // Fetch existing data if editing
   useEffect(() => {
     const fetchCourseData = async () => {
+      setLoading(true);
       if (courseId) {
         try {
           const response = await axios.get(`/api/college/${collegeId}/course?courseId=${courseId}`);
@@ -166,13 +167,17 @@ const CollegeAddPageContent = () => {
           reset(response.data); // Load data into the form
         } catch (error) {
           console.error("Error fetching course data:", error);
+        }finally{
+          setLoading(false);
         }
       }
     };
 
     fetchCourseData();
   }, [collegeId, courseId, reset]);
-
+/* if(loading){
+  return<Loader />
+} */
   // Handle form submission
   const handleFormSubmit = async (data: any) => {
     try {

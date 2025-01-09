@@ -8,7 +8,7 @@ import { usePermissions } from "@/app/contexts/permissionContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
 import ViewClient from "@/app/components/viewClient";
-
+import Loader from "@/app/components/loader";
 const ClientViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -16,7 +16,7 @@ const ClientViewPage = () => {
 
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true); // Loading state
+  const [loading, setLoading] = useState<boolean>(false); // Loading state
 
   const studentInfo = [
     { label: "Name", value: "studentInfo.name" },
@@ -211,6 +211,7 @@ const ClientViewPage = () => {
     checkButtonVisibility(permissions, key, "edit") ? handleEdit : undefined;
 
   const fetchContact = async (id: any) => {
+    setLoading(true);
     try {
       const response = await axios.get(`/api/client?id=${id}`);
       setSelectedItem(response.data);
@@ -233,7 +234,7 @@ const ClientViewPage = () => {
   };
 
   if (loading) {
-    return <p className="container">Loading client data...</p>;
+    return <Loader />;
   }
 
   return (

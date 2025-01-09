@@ -4,13 +4,13 @@ import { useParams, useSearchParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-
+import Loader from "@/app/components/loader";
 const CollegeViewPage = () => {
   const params = useParams();
   const router = useRouter();
   const { collegeId, courseId, subCourseId } = params;
 
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<any>(null);
 
   const collegeFields = [
@@ -96,6 +96,7 @@ const CollegeViewPage = () => {
   ];
   useEffect(() => {
     const fetchCourseData = async () => {
+      setLoading(true);
       try {
         const response = await axios.get(
           `/api/college/${collegeId}/course/${courseId}/courses?subCourseId=${subCourseId}`
@@ -116,7 +117,7 @@ const CollegeViewPage = () => {
   };
 
   if (loading) {
-    return <p>Loading college data...</p>;
+    return <Loader />;
   }
 
   return (

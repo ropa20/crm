@@ -5,16 +5,17 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-
+import Loader from "@/app/components/loader";
 const InvoiceViewPage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
   const params = useParams();
   const { id } = params;
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
 
   const fetchInvoice = async (id: string) => {
+    setLoading(true);
     try {
       const response = await axios.get(`/api/invoice?id=${id}`);
       setSelectedItem(response.data);
@@ -37,7 +38,7 @@ const InvoiceViewPage = () => {
   }, [id]);
 
   if (loading) {
-    return <div>Loading...</div>;
+    return <Loader />;
   }
 
   if (!selectedItem) {

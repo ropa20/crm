@@ -20,7 +20,8 @@ import {
   faTable,
   faBuilding,
   faExchangeAlt,
-  faFileInvoice
+  faFileInvoice,
+  faFileAlt // Add icon for Salary Slip
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -42,22 +43,18 @@ const Sidebar = () => {
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
     { icon: faBook, label: "Leads", link: "/leads", permission: "lead", showFor: "ALL" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
-    { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "profile", showFor: "ALL" }, 
+    { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "profile", showFor: "ALL" },
     { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },
+    { icon: faFileAlt, label: "Salary Slip", link: "/salary", permission: "salary", showFor: "ALL" }, 
+
     { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer", showFor: "ALL" },
     { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job", showFor: "ALL" },
     { icon: faSync, label: "Forex", link: "/forex", permission: "forex", showFor: "ALL" },
     { icon: faBank, label: "Loan", link: "/loan", permission: "loan", showFor: "ALL" },
     { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid", showFor: "ALL" },
     { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog", showFor: "ALL" },
+  
   ];
-  // useEffect(() => {
-  //   const timer = setTimeout(() => {
-  //     window.location.load();
-  //   }, 2000); // 2 seconds
-
-  //   return () => clearTimeout(timer); // Clean up the timer
-  // }, []);
 
   useEffect(() => {
     if (!loading && !role && !hasRedirected) {
@@ -79,32 +76,27 @@ const Sidebar = () => {
     resetPermissions();
     router.push("/");
   };
-  // Helper function: Defines admin-restricted navigation items
-  const isAdminSpecific = (nav : any) =>
+
+  const isAdminSpecific = (nav: any) =>
     nav.permission === "mydatabase" || nav.permission === "transfer";
-  
+
   const filteredNavigations = adminNavigations.filter((nav) => {
     const isEmployee = role === "EMPLOYEE";
     const isAdmin = role === "ADMIN";
-  
-    // "Profile" is visible to all roles
+
     const isProfile = nav.permission === "profile";
-  
-    // "My Database" and "Transferred Leads" are visible only to employees
+
     const isEmployeeSpecific =
       (nav.permission === "mydatabase" || nav.permission === "transfer") && isEmployee;
-  
-    // Permissions for general navigation links
+
     const hasGeneralPermission =
-      permissions === "all" || // Admins with "all" permissions
-      permissions[nav.permission]?.includes("view"); // Specific permissions
-  
-    // Filter logic
+      permissions === "all" ||
+      permissions[nav.permission]?.includes("view");
+
     return isProfile || isEmployeeSpecific || (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav));
   });
 
   return (
-  <>
     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
       <div className="bg-white flex flex-col items-center">
         <img
@@ -150,8 +142,6 @@ const Sidebar = () => {
         </div>
       </div>
     </div>
-  </>
-    
   );
 };
 
