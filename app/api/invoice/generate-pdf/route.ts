@@ -20,7 +20,6 @@ export const POST = async (req: Request) => {
 
     const page = await browser.newPage();
 
-    // Set a larger viewport for rendering
     await page.setViewport({ width: 1280, height: 800 });
 
     // Ensure external resources like images and CSS are not blocked
