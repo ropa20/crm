@@ -37,13 +37,13 @@ const CollegePage = () => {
   const { permissions } = usePermissions();
 
   const { collegeId, courseId } = params;
-  const [stream, setStream] = useState<any[]>([]);
-  const [originalStreams, setOriginalStreams] = useState<any[]>([]); // Unfiltered streams
-  const [course, setCourse] = useState<any>({});
+  const [stream, setStream] = useState();
+  const [originalStreams, setOriginalStreams] = useState(); // Unfiltered streams
+  const [course, setCourse] = useState();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [selectedItem, setSelectedItem] = useState();
   const [showModal, setShowModal] = useState<boolean>(false);
 
   // Fetch college details
@@ -81,6 +81,7 @@ const CollegePage = () => {
     if (query === "") {
       setStream(originalStreams); // Reset to the original list when query is empty
     } else {
+      //@ts-ignore
       const filteredStreams = originalStreams.filter((item) =>
         item.name.toLowerCase().includes(query.toLowerCase())
       );
@@ -93,14 +94,18 @@ const CollegePage = () => {
       try {
         await axios.delete(`/api/college/${collegeId}/course/${courseId}/courses`, {
           headers: { "Content-Type": "application/json" },
+          //@ts-ignore
           data: { subCourseId: selectedItem?.subCourseId },
         });
-
+        //@ts-ignore
         setStream((prevStreams: any[]) =>
-          prevStreams.filter((c) => c.subCourseId !== selectedItem?.subCourseId)
+          //@ts-ignore
+          prevStreams?.filter((c) => c.subCourseId !== selectedItem?.subCourseId)
         );
+        //@ts-ignore
         setOriginalStreams((prevStreams: any[]) =>
-          prevStreams.filter((c) => c.subCourseId !== selectedItem?.subCourseId)
+          //@ts-ignore
+          prevStreams?.filter((c) => c.subCourseId !== selectedItem?.subCourseId)
         ); // Update originalStreams as well
 
         setShowModal(false);
@@ -190,6 +195,7 @@ const CollegePage = () => {
       <div className="my-6">
         {error && <div className="text-red-500">{error}</div>}
         <Table
+          //@ts-ignore
           data={stream}
           //@ts-ignore
           columns={columns}

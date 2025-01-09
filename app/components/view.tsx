@@ -114,16 +114,15 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
             </a>
           ) : field.type === "semester" ? (
             <div className="text-deepblue md:font-medium">
-              {Object.keys(item)
-                .filter((key) => key.startsWith("semester"))
-                .map((semesterKey, semesterIndex) => (
-                  <p key={semesterIndex} className="font-xs my-1">
-                    <span className="font-semibold">
-                      Semester {semesterIndex + 1}:
-                    </span>
-                    {item[semesterKey] || "N/A"}
-                  </p>
-                ))}
+              {item &&
+                Object.keys(item)
+                  .filter((key) => key.startsWith("semester"))
+                  .map((semesterKey, semesterIndex) => (
+                    <p key={semesterIndex} className="font-xs my-1">
+                      <span className="font-semibold">Semester {semesterIndex + 1}:</span>
+                      {item[semesterKey] || "N/A"}
+                    </p>
+                  ))}
             </div>
           ) : (
             <p className="text-deepblue md:font-medium font-[10px]">

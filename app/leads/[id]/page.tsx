@@ -51,7 +51,7 @@ const leadsPage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-  const { employeeId, fetchEmployeeId } = useEmployeeContext();
+  const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
   const [contacts, setContacts] = useState<any[]>([]);
   const [leads, setleads] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
@@ -227,7 +227,7 @@ const leadsPage = () => {
         transferFrom:{
           id : employeeId,
           //@ts-ignore
-          name : employees?.basicField?.name
+          name : employeeName
         }
       };
       try {
