@@ -249,7 +249,6 @@ const DatabasePage = () => {
         <DatabaseModal
           show={showDatabaseModal}
           onClose={() => setShowDatabaseModal(false)}
-          //@ts-ignore
           onSave={handleAddDatabase}
           name="Database"
         />
@@ -257,7 +256,7 @@ const DatabasePage = () => {
           show={showEmployeeModal}
           onClose={() => setShowEmployeeModal(false)}
           //@ts-ignore
-          onAssign={handleEmployee}
+          handleEmployee={handleEmployee}
         />
         {showInterestedClients && 
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
