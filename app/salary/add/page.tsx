@@ -7,7 +7,6 @@ import { useForm, useFieldArray, Controller } from "react-hook-form";
 
 import Loader from "@/app/components/loader";
 
-// Define the type for Salary fields
 interface SalaryComponent {
   name: string;
   amount: string;
@@ -30,8 +29,9 @@ interface SalarySlipFields {
   telephoneReimbursement: number;
   bonus: number;
   lta: number;
-
   specialAllowances: number;
+  petrolAllowance: number; 
+  incentive: number; 
   deductions: number;
   incomeTax: number;
   providentFund: number;
@@ -178,78 +178,79 @@ const SalarySlipPage = () => {
 
   return (
     <div className="container">
-      <button
-        className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
-        onClick={() => router.back()}
-      >
-        Back
-      </button>
-      <div className="absolute inset-0 pointer-events-none opacity-10 flex justify-center items-center mt-24">
-  <img
-    src="/logo.png"
-    alt="Watermark"
-    className="w-2/6 h-auto max-w-full max-h-full object-contain"  // Watermark size at 50% width
-  />
-</div>
+    <button
+      className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
+      onClick={() => router.back()}
+    >
+      Back
+    </button>
 
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
-        {/* Salary Slip Header */}
-        <div className="border-b-2 pb-4">
-          <div className="text-center">
-            {/* Logo and Company Name */}
-            <div className="flex flex-col justify-center items-center">
-              <img src="/logo.png" alt="Logo" className="h-11 ml-1" />
-              <h1 className="text-md font-extrabold text-deepblue mt-2">
-                EUROPASS IMMIGRATION (OPC) PRIVATE LIMITED
-              </h1>
-            </div>
-            
-            {/* Address Section */}
-            <div className="text-sm text-gray-800 mt-2">
-              <p className="font-bold text-deepblue">
-                Office No.606, 6th Floor, Verma Centre, Boring Rd, Crossing, Sri Krishna Puri, Patna, Bihar 800001
-              </p>  
-            </div>
+    <div className="absolute inset-0 pointer-events-none opacity-20 flex justify-center items-center mt-34">
+    <img
+      src="/logo.png"
+      alt="Watermark"
+      className="w-4/6 h-auto sm:w-3/4 md:w-2/3 right-2 max-w-full max-h-full object-contain transform -translate-y-3/2 absolute top-1/2"
+    />
+  </div>
 
-            {/* Payslip of the Month */}
-            <div className="mt-4 text-sm font-bold text-deepblue">
-              <p>
-                PAYSLIP OF THE MONTH{" "}
-                <span className="font-normal text-deepblue font-bold">
-                  {salaryDate ? `(${formatDate(salaryDate)})` : "Select a Salary Date"}
-                </span>
-              </p>
-            </div>
+    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+      {/* Salary Slip Header */}
+      <div className="border-b-2 pb-4">
+        <div className="text-center">
+          {/* Logo and Company Name */}
+          <div className="flex flex-col justify-center items-center">
+            <img src="/logo.png" alt="Logo" className="h-11 ml-1" />
+            <h1 className="text-md font-extrabold text-deepblue mt-2">
+              EUROPASS IMMIGRATION (OPC) PRIVATE LIMITED
+            </h1>
           </div>
-          {/* Salary Slip Heading */}
-          <div className="flex justify-end mt-4">
-            <p className="text-md font-bold text-deepblue">Salary Slip</p>
+          
+          {/* Address Section */}
+          <div className="text-sm text-gray-800 mt-2">
+            <p className="font-bold text-deepblue">
+              Office No.606, 6th Floor, Verma Centre, Boring Rd, Crossing, Sri Krishna Puri, Patna, Bihar 800001
+            </p>  
+          </div>
+
+          {/* Payslip of the Month */}
+          <div className="mt-4 text-sm font-bold text-deepblue">
+            <p>
+              PAYSLIP OF THE MONTH{" "}
+              <span className="font-normal text-deepblue font-bold">
+                {salaryDate ? `(${formatDate(salaryDate)})` : "Select a Salary Date"}
+              </span>
+            </p>
           </div>
         </div>
+        {/* Salary Slip Heading */}
+        <div className="flex justify-end mt-4">
+          <p className="text-md font-bold text-deepblue">Salary Slip</p>
+        </div>
+      </div>
 
-        {/* Employee Details */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-800">
-      <div className="space-y-4">
-    <div>
-      <label htmlFor="employeeName" className="font-bold">Employee Name:</label>
-      <input
-        id="employeeName"
-        type="text"
-        {...register("employeeName")}
-        placeholder="Employee Name"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
-    <div>
-      <label htmlFor="designation" className="font-bold">Designation:</label>
-      <input
-        id="designation"
-        type="text"
-        {...register("designation")}
-        placeholder="Designation"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
+      {/* Employee Details */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-800">
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="employeeName" className="font-bold">Employee Name:</label>
+            <input
+              id="employeeName"
+              type="text"
+              {...register("employeeName")}
+              placeholder="Employee Name"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          <div>
+            <label htmlFor="designation" className="font-bold">Designation:</label>
+            <input
+              id="designation"
+              type="text"
+              {...register("designation")}
+              placeholder="Designation"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
     <div>
       <label htmlFor="department" className="font-bold">Department:</label>
       <input
@@ -289,20 +290,19 @@ const SalarySlipPage = () => {
         className="w-full border px-4 py-2 rounded-md mt-2"
       />
     </div>
-  </div>
+        </div>
 
-  
-  <div className="space-y-4">
-    <div>
-      <label htmlFor="employeeId" className="font-bold">Employee ID:</label>
-      <input
-        id="employeeId"
-        type="number"
-        {...register("employeeId")}
-        placeholder="Employee ID"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="employeeId" className="font-bold">Employee ID:</label>
+            <input
+              id="employeeId"
+              type="number"
+              {...register("employeeId")}
+              placeholder="Employee ID"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
     <div>
       <label htmlFor="bankName" className="font-bold">Bank Name:</label>
       <input
@@ -343,127 +343,127 @@ const SalarySlipPage = () => {
         className="w-full border px-4 py-2 rounded-md mt-2"
       />
     </div>
-  </div>
+        </div>
+      </div>
+    
+      {/* Earnings Table */}
+      <div className="mt-5">
+  <h2 className="font-bold text-lg mb-2">Earnings</h2>
+  <table className="w-3/4  left-4 mx-auto table-auto border-collapse border border-deepblue rounded-md shadow-sm">
+    <thead className="bg-gray-100">
+      <tr>
+        <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Component</th>
+        <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {/* Earnings fields */}
+      {["basicSalary", "hra", "telephoneReimbursement", "bonus", "lta", "specialAllowances / petrolAllowance", "incentive"].map((field) => (
+        <tr key={field} className="hover:bg-gray-50 transition-colors">
+          <td className="border px-3 py-1 text-sm">{field.replace(/([A-Z])/g, ' $1').toUpperCase()}:</td>
+          <td className="border px-3 py-1 text-sm">
+            <input
+              id={field}
+              type="number"
+              {...register(field as keyof SalarySlipFields)}
+              className="w-full border px-3 py-1 rounded-md text-sm"
+            />
+          </td>
+        </tr>
+      ))}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td className="font-bold border px-3 py-1 text-sm">Total Earnings:</td>
+        <td className="border px-3 py-1 text-sm">
+          <input
+            id="totalEarnings"
+            type="number"
+            value={calculateTotalEarnings()}
+            disabled
+            className="w-full border px-3 py-1 rounded-md bg-gray-100 text-sm"
+          />
+        </td>
+      </tr>
+    </tfoot>
+  </table>
 </div>
 
-      
-
-        {/* Earnings Table */}
-        <div className="mt-6">
-          <h2 className="font-bold text-lg mb-2">Earnings</h2>
-          <table className="w-full max-w-full mx-auto table-auto border-collapse border border-deepblue rounded-md shadow-sm">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="border bg-deepblue text-white px-4 py-3 text-left text-sm">Component</th>
-                <th className="border bg-deepblue text-white px-4 py-3 text-left text-sm">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {/* Earnings fields */}
-              {["basicSalary", "hra", "telephoneReimbursement", "bonus", "lta", "specialAllowances"].map((field) => (
-                <tr key={field} className="hover:bg-gray-50">
-                  <td className="border px-4 py-3 text-sm">{field.replace(/([A-Z])/g, ' $1').toUpperCase()}:</td>
-                  <td className="border px-4 py-3 text-sm">
-                    <input
-                      id={field}
-                      type="number"
-                      {...register(field as keyof SalarySlipFields)}
-                      className="w-full border px-3 py-2 rounded-md text-sm"
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td className="font-bold border px-4 py-3 text-sm">Total Earnings:</td>
-                <td className="border px-4 py-3 text-sm">
-                  <input
-                    id="totalEarnings"
-                    type="number"
-                    value={calculateTotalEarnings()}
-                    disabled
-                    className="w-full border px-3 py-2 rounded-md bg-gray-100 text-sm"
-                  />
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-
-        {/* Deductions Table */}
-        <div className="mt-6">
-          <h2 className="font-bold text-lg mb-2">Deductions</h2>
-          <table className="w-full max-w-full mx-auto table-auto border-collapse border border-deepblue rounded-md shadow-sm">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="border bg-deepblue text-white px-4 py-2 text-left">Component</th>
-                <th className="border bg-deepblue text-white px-4 py-2 text-left">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {/* Deductions fields */}
-              {["incomeTax", "providentFund", "professionalTax"].map((field) => (
-                <tr key={field} className="hover:bg-gray-50">
-                  <td className="border px-4 py-2">{field.replace(/([A-Z])/g, ' $1').toUpperCase()}:</td>
-                  <td className="border px-4 py-2">
-                    <input
-                      id={field}
-                      type="number"
-                      {...register(field as keyof SalarySlipFields)}
-                      className="w-full border px-4 py-2 rounded-md"
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td className="font-bold border px-4 py-2">Total Deductions:</td>
-                <td className="border px-4 py-2">
-                  <input
-                    id="totalDeductions"
-                    type="number"
-                    value={calculateTotalDeductions()}
-                    disabled
-                    className="w-full border px-4 py-2 rounded-md bg-gray-100"
-                  />
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-
-        {/* Net Salary Calculation */}
-        <div className="mt-4">
-          <div className="font-bold text-lg mb-2">Net Payment For the month</div>
-          <div className="border px-4 py-2 rounded-md">
+{/* Deductions Table */}
+<div className="mt-6">
+  <h2 className="font-bold text-lg mb-2">Deductions</h2>
+  <table className="w-3/4 mx-auto table-auto border-collapse border border-deepblue rounded-md shadow-sm">
+    <thead className="bg-gray-100">
+      <tr>
+        <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Component</th>
+        <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {/* Deductions fields */}
+      {["incomeTax", "providentFund", "professionalTax"].map((field) => (
+        <tr key={field} className="hover:bg-gray-50 transition-colors">
+          <td className="border px-3 py-1 text-sm">{field.replace(/([A-Z])/g, ' $1').toUpperCase()}:</td>
+          <td className="border px-3 py-1 text-sm">
             <input
-              id="netSalary"
+              id={field}
               type="number"
-              value={calculateNetSalary()}
-              disabled
-              className="w-full border px-3 py-2 rounded-md bg-gray-100 text-sm"
+              {...register(field as keyof SalarySlipFields)}
+              className="w-full border px-3 py-1 rounded-md"
             />
-          </div>
-        </div>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td className="font-bold border px-3 py-1 text-sm">Total Deductions:</td>
+        <td className="border px-3 py-1 text-sm">
+          <input
+            id="totalDeductions"
+            type="number"
+            value={calculateTotalDeductions()}
+            disabled
+            className="w-full border px-3 py-1 rounded-md bg-gray-100"
+          />
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
 
-        {/* Submit Button */}
-        <div className="mt-8 text-right">
-          <button
-            type="submit"
-            className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
-          >
-            Submit Salary Slip
-          </button>
+
+      {/* Net Salary Calculation */}
+      <div className="mt-4">
+        <div className="font-bold text-lg mb-2">Net Payment For the month</div>
+        <div className="border px-4 py-2 rounded-md">
+          <input
+            id="netSalary"
+            type="number"
+            value={calculateNetSalary()}
+            disabled
+            className="w-full border px-3 py-2 rounded-md bg-gray-100 text-sm"
+          />
         </div>
-        <div className="mt-10 text-center text-sm text-gray-600">
+      </div>
+
+      {/* Submit Button */}
+      <div className="mt-8 text-right">
+        <button
+          type="submit"
+          className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+        >
+          Submit Salary Slip
+        </button>
+      </div>
+      <div className="mt-10 text-center text-sm text-gray-600">
         <hr className="border-t-2 border-gray-300 w-1/2 mx-auto mb-4" />
         <p className="italic">This is a system-generated payslip and does not require a signature.</p>
-        </div>
-      </form>
-    </div>
-  );
+      </div>
+    </form>
+  </div>
+);
+  
 };
 
 const SalarySlipAddPage = () => {

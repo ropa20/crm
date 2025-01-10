@@ -111,73 +111,90 @@ const Dashboard = () => {
     router.push(link);
   };
 
-  const handleButtonClick = async (status: string, period?: string) => {
+ 
+  const [weeklyInterested, setWeeklyInterested] = useState<number>(0);
+  const [monthlyInterested, setMonthlyInterested] = useState<number>(0);
+  const [weeklyFollow, setWeeklyFollow] = useState<number>(0);
+  const [monthlyFollow, setMonthlyFollow] = useState<number>(0);
+ 
+  const handleButtonClick = async (status: string, timeFrame?: string) => {
     setLoadingClients(true);
     setError(null);
+  
     try {
-      const response = await axios.get(
-        `/api/database/student-database/total?status=${status}&period=${period}`
-      );
+      const response = await axios.get(`/api/database/student-database/total?status=${status}`);
       let data = response.data?.students;
   
-      if (period) {
-        const todayDate = new Date().toISOString().split("T")[0];
+      // Get today's date components for comparison
+      const today = new Date();
+      const todayDate = today.toISOString().split("T")[0]; // Get today's date in YYYY-MM-DD format
+      const todayYear = today.getFullYear();
+      const todayMonth = today.getMonth();
+      const todayDay = today.getDate();
   
-        // Filter the data for the specific period (today, weekly, monthly)
-        data = data.filter((item: any) => {
-          if (!item.statusUpdatedAt) return false;
-          const statusDate = new Date(item.statusUpdatedAt)
-            .toISOString()
-            .split("T")[0];
+      let startOfWeek: Date;
+      let startOfMonth: Date;
   
-          // Check for the status and compare with the selected period
-          if (period === "TODAY" && statusDate === todayDate) {
-            return true;
-          }
-          if (period === "WEEKLY") {
-            const weekStart = new Date();
-            weekStart.setDate(weekStart.getDate() - 7); // Calculate 7 days back
-            const weekStartDate = weekStart.toISOString().split("T")[0];
-            if (statusDate >= weekStartDate) {
-              return true;
-            }
-          }
-          if (period === "MONTHLY") {
-            const monthStart = new Date();
-            monthStart.setMonth(monthStart.getMonth() - 1); // Calculate 1 month back
-            const monthStartDate = monthStart.toISOString().split("T")[0];
-            if (statusDate >= monthStartDate) {
-              return true;
-            }
-          }
-          return false;
-        });
+      // For weekly comparison (last 7 days)
+      const startOfLastWeek = new Date(today);
+      startOfLastWeek.setDate(todayDay - 7);
   
-        // Update the count for today's "INTERESTED" or "FOLLOW UP"
-        if (status === "INTERESTED") {
-          const todayInterestedCount = data.length; // Number of "INTERESTED" for today/week/month
-          if (period === "TODAY") {
-            setTodayInterested(todayInterestedCount);
-          } else if (period === "WEEKLY") {
-            setTotalInterested(todayInterestedCount);
-          } else if (period === "MONTHLY") {
-            setTotalInterested(todayInterestedCount);
+      // For monthly comparison (first day of the current month)
+      startOfMonth = new Date(todayYear, todayMonth, 1);
+  
+      if (timeFrame) {
+        if (timeFrame === "TODAY") {
+          // Filter data for today
+          data = data.filter((item: any) => {
+            const statusDate = new Date(item.statusUpdatedAt).toISOString().split("T")[0];
+            return status === item.status && statusDate === todayDate;
+          });
+  
+          if (status === "INTERESTED") {
+            setTodayInterested(data.length);
+          } else if (status === "FOLLOW UP") {
+            setTodayFollow(data.length);
           }
         }
   
-        if (status === "FOLLOW UP") {
-          const todayFollowCount = data.length; // Number of "FOLLOW UP" for today/week/month
-          if (period === "TODAY") {
-            setTodayFollow(todayFollowCount);
-          } else if (period === "WEEKLY") {
-            setTotalFollow(todayFollowCount);
-          } else if (period === "MONTHLY") {
-            setTotalFollow(todayFollowCount);
+        if (timeFrame === "WEEKLY") {
+          // Filter data for the last 7 days
+          data = data.filter((item: any) => {
+            const statusDate = new Date(item.statusUpdatedAt);
+            return status === item.status && statusDate >= startOfLastWeek && statusDate <= today;
+          });
+  
+          if (status === "INTERESTED") {
+            setWeeklyInterested(data.length);
+          } else if (status === "FOLLOW UP") {
+            setWeeklyFollow(data.length);
+          }
+        }
+  
+        if (timeFrame === "MONTHLY") {
+          // Filter data for the current month
+          data = data.filter((item: any) => {
+            const statusDate = new Date(item.statusUpdatedAt);
+            return status === item.status && statusDate >= startOfMonth && statusDate <= today;
+          });
+  
+          if (status === "INTERESTED") {
+            setMonthlyInterested(data.length);
+          } else if (status === "FOLLOW UP") {
+            setMonthlyFollow(data.length);
           }
         }
       }
+      let totalCount = response?.data?.totalCount;
+      if (status === "INTERESTED") {
+        setTotalInterested(totalCount);
+      }
+      if (status === "FOLLOW UP") {
+        setTotalFollow(totalCount);
+      }
   
-      setFilteredClients(data); // Set filtered clients data
+      setFilteredClients(data);
+  
     } catch (err) {
       console.error(err);
       setError("Failed to load data. Please try again.");
@@ -210,7 +227,19 @@ const Dashboard = () => {
   useEffect(() => {
     handleButtonClick("INTERESTED", "TODAY")
     handleButtonClick("FOLLOW UP", "TODAY")
+    
   }, []);
+  useEffect(() =>{
+    handleButtonClick("INTERESTED", "WEEKLY")
+    handleButtonClick("FOLLOW UP", "WEEKLY")
+
+  },[])
+
+  useEffect(() =>{
+    handleButtonClick("INTERESTED", "MONTHLY")
+    handleButtonClick("FOLLOW UP", "MONTHLY")
+
+  }, [])
 
   useEffect(() => {
     if (isModalOpen) {
@@ -309,24 +338,22 @@ const Dashboard = () => {
                 >
                   Interested Clients
                 </button>
-                <div className="text-white">{totalInterested} </div>
+                <div className="text-white">{weeklyInterested} </div>
               </div>
 
               <div className="flex justify-between">
                 <button
-                  onClick={() => {handleButtonClick("FOLLOW UP");setIsModalOpen(true)}}
+                  onClick={() => {handleButtonClick("FOLLOW UP", "WEEKLY");setIsModalOpen(true)}}
                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
                 >
                   Follow-up Clients
                 </button>
-                <div className="text-white">{totalFollow} </div>
+                <div className="text-white">{weeklyFollow} </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-
-
         <div className="container">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Section 1: monthly Achievement */}
@@ -342,7 +369,7 @@ const Dashboard = () => {
                 >
                   Interested Clients
                 </button>
-                <div className="text-white">{todayInterested} </div>
+                <div className="text-white">{monthlyInterested} </div>
               </div>
 
               <div className="flex justify-between">
@@ -352,7 +379,7 @@ const Dashboard = () => {
                 >
                   Follow-up Clients
                 </button>
-                <div className="text-white">{todayFollow} </div>
+                <div className="text-white">{monthlyFollow} </div>
               </div>
             </div>
           </div>

@@ -17,7 +17,6 @@ export async function GET(request: Request) {
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
     const employeeId = url.searchParams.get("employeeId"); // Get 'employeeId' from query parameters
     const itemsPerPage = 10; // Set number of items per page
-    const period = url.searchParams.get("period"); // 'WEEKLY' or 'MONTHLY'
     // If 'id' is provided, fetch a single student by ID
     if (id) {
       // Validate the ID format
@@ -38,25 +37,6 @@ export async function GET(request: Request) {
       }
 
       return NextResponse.json(student);
-    }
-
-    // Calculate the date range for WEEKLY or MONTHLY period
-    let startDate: Date | null = null;
-    let endDate: Date | null = new Date(); // Current date is the end date by default
-
-    if (period === "WEEKLY") {
-      // Calculate the start and end dates for the current week (Sunday to Saturday)
-      const today = new Date();
-      const firstDayOfWeek = today.getDate() - today.getDay(); // Sunday as the first day of the week
-      const lastDayOfWeek = firstDayOfWeek + 6; // Saturday as the last day of the week
-
-      startDate = new Date(today.setDate(firstDayOfWeek));
-      endDate = new Date(today.setDate(lastDayOfWeek));
-    } else if (period === "MONTHLY") {
-      // Calculate the start and end dates for the current month
-      const today = new Date();
-      startDate = new Date(today.getFullYear(), today.getMonth(), 1); // First day of the month
-      endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0); // Last day of the month
     }
 
     const query: any = {};
@@ -90,13 +70,7 @@ export async function GET(request: Request) {
       ];
     }
 
-    // If a period is specified (WEEKLY/MONTHLY), add the date range filter to the query
-    if (startDate && endDate) {
-      query.statusUpdatedAt = {
-        $gte: startDate,  // Greater than or equal to the start date
-        $lt: endDate,     // Less than the end date
-      };
-    }
+   
 
     // Calculate the skip and limit for pagination
     const skip = (page - 1) * itemsPerPage;
