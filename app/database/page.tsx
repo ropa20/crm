@@ -250,7 +250,8 @@ const DatabasePage = () => {
           show={showDatabaseModal}
           onClose={() => setShowDatabaseModal(false)}
           //@ts-ignore
-          onSubmit={handleAddDatabase}
+          onSave={handleAddDatabase}
+          name="Database"
         />
         <EmployeeListModal
           show={showEmployeeModal}
