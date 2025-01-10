@@ -111,44 +111,78 @@ const Dashboard = () => {
     router.push(link);
   };
 
-  const handleButtonClick = async (status: string, today?: string) => {
+ 
+  const [weeklyInterested, setWeeklyInterested] = useState<number>(0);
+  const [monthlyInterested, setMonthlyInterested] = useState<number>(0);
+  const [weeklyFollow, setWeeklyFollow] = useState<number>(0);
+  const [monthlyFollow, setMonthlyFollow] = useState<number>(0);
+ 
+  const handleButtonClick = async (status: string, timeFrame?: string) => {
     setLoadingClients(true);
     setError(null);
+  
     try {
-      const response = await axios.get(
-        `/api/database/student-database/total?status=${status}`
-      );
+      const response = await axios.get(`/api/database/student-database/total?status=${status}`);
       let data = response.data?.students;
   
-      if (today) {
-        const todayDate = new Date().toISOString().split("T")[0];
+      // Get today's date components for comparison
+      const today = new Date();
+      const todayDate = today.toISOString().split("T")[0]; // Get today's date in YYYY-MM-DD format
+      const todayYear = today.getFullYear();
+      const todayMonth = today.getMonth();
+      const todayDay = today.getDate();
   
-        // Filter the data for today
-        data = data.filter((item: any) => {
-          if (!item.statusUpdatedAt) return false;
-          const statusDate = new Date(item.statusUpdatedAt)
-            .toISOString()
-            .split("T")[0];
-          
-          // Check for the status and compare with today's date
-          if (status === "INTERESTED" && statusDate === todayDate) {
-            return true;
-          }
-          if (status === "FOLLOW UP" && statusDate === todayDate) {
-            return true;
-          }
-          return false;
-        });
+      let startOfWeek: Date;
+      let startOfMonth: Date;
   
-        // Update the count for today's "INTERESTED" or "FOLLOW UP"
-        if (status === "INTERESTED") {
-          const todayInterestedCount = data.length; // Number of "INTERESTED" for today
-          setTodayInterested(todayInterestedCount);
+      // For weekly comparison (last 7 days)
+      const startOfLastWeek = new Date(today);
+      startOfLastWeek.setDate(todayDay - 7);
+  
+      // For monthly comparison (first day of the current month)
+      startOfMonth = new Date(todayYear, todayMonth, 1);
+  
+      if (timeFrame) {
+        if (timeFrame === "TODAY") {
+          // Filter data for today
+          data = data.filter((item: any) => {
+            const statusDate = new Date(item.statusUpdatedAt).toISOString().split("T")[0];
+            return status === item.status && statusDate === todayDate;
+          });
+  
+          if (status === "INTERESTED") {
+            setTodayInterested(data.length);
+          } else if (status === "FOLLOW UP") {
+            setTodayFollow(data.length);
+          }
         }
   
-        if (status === "FOLLOW UP") {
-          const todayFollowCount = data.length; // Number of "FOLLOW UP" for today
-          setTodayFollow(todayFollowCount);
+        if (timeFrame === "WEEKLY") {
+          // Filter data for the last 7 days
+          data = data.filter((item: any) => {
+            const statusDate = new Date(item.statusUpdatedAt);
+            return status === item.status && statusDate >= startOfLastWeek && statusDate <= today;
+          });
+  
+          if (status === "INTERESTED") {
+            setWeeklyInterested(data.length);
+          } else if (status === "FOLLOW UP") {
+            setWeeklyFollow(data.length);
+          }
+        }
+  
+        if (timeFrame === "MONTHLY") {
+          // Filter data for the current month
+          data = data.filter((item: any) => {
+            const statusDate = new Date(item.statusUpdatedAt);
+            return status === item.status && statusDate >= startOfMonth && statusDate <= today;
+          });
+  
+          if (status === "INTERESTED") {
+            setMonthlyInterested(data.length);
+          } else if (status === "FOLLOW UP") {
+            setMonthlyFollow(data.length);
+          }
         }
       }
       let totalCount = response?.data?.totalCount;
@@ -159,7 +193,8 @@ const Dashboard = () => {
         setTotalFollow(totalCount);
       }
   
-      setFilteredClients(data); // Set filtered clients data
+      setFilteredClients(data);
+  
     } catch (err) {
       console.error(err);
       setError("Failed to load data. Please try again.");
@@ -192,7 +227,19 @@ const Dashboard = () => {
   useEffect(() => {
     handleButtonClick("INTERESTED", "TODAY")
     handleButtonClick("FOLLOW UP", "TODAY")
+    
   }, []);
+  useEffect(() =>{
+    handleButtonClick("INTERESTED", "WEEKLY")
+    handleButtonClick("FOLLOW UP", "WEEKLY")
+
+  },[])
+
+  useEffect(() =>{
+    handleButtonClick("INTERESTED", "MONTHLY")
+    handleButtonClick("FOLLOW UP", "MONTHLY")
+
+  }, [])
 
   useEffect(() => {
     if (isModalOpen) {
@@ -249,10 +296,10 @@ const Dashboard = () => {
   return (
     <RouteGuard requiredPermission="dashboard">
       
-      <div className="container">
+      <div className="container max-w-8xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Section 1: Today's Achievement */}
-          <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
+          <div className="p-5 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
             <h2 className="text-lg mb-4 border-b pb-2 text-white">
               Today's Achievement
             </h2>
@@ -278,6 +325,64 @@ const Dashboard = () => {
               </div>
             </div>
           </div>
+          {/* Section 2: weekly Achievement */}
+          <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-900 to-parrotgreen">
+            <h2 className="text-lg text-white mb-4 border-b pb-2">
+              Weekly Achievement
+            </h2>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <button
+                  onClick={() => { handleButtonClick('INTERESTED', 'WEEKLY'); setIsModalOpen(true)}}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+                >
+                  Interested Clients
+                </button>
+                <div className="text-white">{weeklyInterested} </div>
+              </div>
+
+              <div className="flex justify-between">
+                <button
+                  onClick={() => {handleButtonClick("FOLLOW UP", "WEEKLY");setIsModalOpen(true)}}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
+                >
+                  Follow-up Clients
+                </button>
+                <div className="text-white">{weeklyFollow} </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+        <div className="container">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Section 1: monthly Achievement */}
+          <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
+            <h2 className="text-lg mb-4 border-b pb-2 text-white">
+              Monthly Achievement
+            </h2>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <button
+                  onClick={() => {handleButtonClick('INTERESTED', 'MONTHLY');setIsModalOpen(true)}}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+                >
+                  Interested Clients
+                </button>
+                <div className="text-white">{monthlyInterested} </div>
+              </div>
+
+              <div className="flex justify-between">
+                <button
+                  onClick={() => {handleButtonClick('FOLLOW UP', 'MONTHLY');setIsModalOpen(true)}}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
+                >
+                  Follow-up Clients
+                </button>
+                <div className="text-white">{monthlyFollow} </div>
+              </div>
+            </div>
+          </div>
           {/* Section 2: Total Achievement */}
           <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-900 to-parrotgreen">
             <h2 className="text-lg text-white mb-4 border-b pb-2">
@@ -289,7 +394,7 @@ const Dashboard = () => {
                   onClick={() => {handleButtonClick("INTERESTED"); setIsModalOpen(true)}}
                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
                 >
-                  Interested Clients
+                Interested Clients
                 </button>
                 <div className="text-white">{totalInterested} </div>
               </div>

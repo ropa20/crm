@@ -1,23 +1,19 @@
 import puppeteer from "puppeteer";
-
 export const POST = async (req: Request) => {
   try {
     const body = await req.json();
     const { id } = body;
-
     if (!id) {
       return new Response(JSON.stringify({ error: "Invoice ID is required" }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       });
     }
-
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
     const browser = await puppeteer.launch({
       headless: true,
       args: ['--headless']
     });
-
     const page = await browser.newPage();
 
     await page.setViewport({ width: 1280, height: 800 });
@@ -31,7 +27,6 @@ export const POST = async (req: Request) => {
         request.continue();
       }
     });
-
     console.log(`Navigating to: ${baseUrl}/invoicePdf/${id}`);
     await page.goto(`${baseUrl}/invoice/invoicePdf/${id}`, {
       waitUntil: "domcontentloaded",
@@ -45,9 +40,7 @@ export const POST = async (req: Request) => {
       format: "A4",
       printBackground: true,  // Ensure background images are included
     });
-
     await browser.close();
-
     return new Response(pdfBuffer, {
       status: 200,
       headers: {
@@ -57,7 +50,6 @@ export const POST = async (req: Request) => {
     });
   } catch (error) {
     console.error("Error generating PDF:", error);
-
     return new Response(JSON.stringify({ error: "Failed to generate PDF" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },

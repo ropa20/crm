@@ -17,7 +17,6 @@ export async function GET(request: Request) {
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
     const employeeId = url.searchParams.get("employeeId"); // Get 'employeeId' from query parameters
     const itemsPerPage = 10; // Set number of items per page
-
     // If 'id' is provided, fetch a single student by ID
     if (id) {
       // Validate the ID format
@@ -40,7 +39,6 @@ export async function GET(request: Request) {
       return NextResponse.json(student);
     }
 
-    // Build the query based on the provided filters (databaseId, status, searchTerm, employeeId)
     const query: any = {};
 
     if (databaseId) {
@@ -70,8 +68,9 @@ export async function GET(request: Request) {
         { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
         { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
       ];
-      console.log("Query with search:", query); // Log the query to check if it's being built correctly
     }
+
+   
 
     // Calculate the skip and limit for pagination
     const skip = (page - 1) * itemsPerPage;
