@@ -4,7 +4,7 @@ import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import DatabaseModal from "../components/createdatabaseModal";
 import RouteGuard from "../components/routegaurd";
@@ -12,6 +12,8 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
 import Loader from "../components/loader";
+import AddEdit from "../components/addedit";
+import View from "../components/view";
 
 interface DatabaseItem {
   _id: string;
@@ -27,6 +29,48 @@ const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Created At", accessor: "createdAt", type: "dateTime" },
   { header: "Assigned to", accessor: "employee.name", type: "employee" },
+];
+const contactFields = [
+  {
+    label: "Name",
+    value: "name",
+  },
+  {
+    label: "Email",
+    value: "email",
+  },
+  {
+    label: "Mobile",
+    value: "phoneNumber",
+  },
+  {
+    label: "State",
+    value: "state",
+  },
+  {
+    label: "Called At",
+    value: "calledAt",
+  },
+  {
+    label: "Status Updated At",
+    value: "statusUpdatedAt",
+  },
+  {
+    label: "Status",
+    value: "status",
+  },
+  {
+    label: "Looking for",
+    value: "course",
+  },
+  {
+    label: "Remark",
+    value: "remark",
+  },
+  { label: "Transfer to", value: "transferTo.name"},
+  { label: "Transfer from", value: "transferFrom.name"},
+  { label: "Transfer at", value: "transferAt"},
+
 ];
 
 const DatabasePage = () => {
@@ -53,7 +97,94 @@ const DatabasePage = () => {
   const [totalFollowUp, setTotalFollowUp] = useState(0);
   const [totalTransfer, setTotalTransfer] = useState(0);
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
+  const [isEditing, setIsEditing] = useState(false)
+  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+  const [initialData, setInitialData] = useState(null);
 
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  const fetchEmployees = async () => {
+    setLoading(true); // Set loading true when fetching employees
+    try {
+      const response = await axios.get(`/api/employees`);
+      let employeesData = response.data || [];
+
+      // Map the data into { label, value } format
+      const segmentedData = employeesData.map((employee: any) => ({
+        label: employee.basicField.name,
+        value: employee._id,
+      }));
+
+      setEmployees(segmentedData);
+    } catch (error: any) {
+      setError(error.message);
+    } finally {
+      setLoading(false); // Set loading to false after employee data is fetched
+    }
+  };
+  const contactFieldsEdit = [
+    {
+      label: "Name",
+      name: "name",
+      type: "text",
+      placeholder: "Name",
+    },
+    {
+      label: "Email",
+      name: "email",
+      type: "text",
+      placeholder: "Email",
+    },
+    {
+      label: "Mobile",
+      name: "phoneNumber",
+      type: "text",
+      placeholder: "Mobile",
+    },
+    {
+      label: "State",
+      name: "state",
+      type: "text",
+      placeholder: "State",
+    },
+    {
+      label: "Status",
+      name: "status",
+      type: "select",
+      options: [
+        { label: "INTERESTED", value: "INTERESTED" },
+        { label: "NOT INTERESTED", value: "NOT INTERESTED" },
+        { label: "DNP", value: "DNP" },
+        { label: "FOLLOW UP", value: "FOLLOW UP" },
+        { label: "SWITCH OFF", value: "SWITCH OFF" },
+        { label: "CALL DISCONNECTED", value: "CALL DISCONNECTED" },
+        { label: "OTHERS", value: "OTHERS" },
+      ],
+    },
+    {
+      label: "Looking for",
+      name: "course",
+      type: "select",
+      options: [
+        { label: "UG", value: "UG" },
+        { label: "PG", value: "PG" },
+      ],
+    },
+    {
+      label: "Remark",
+      name: "remark",
+      type: "textarea",
+      placeholder: "Remark",
+    },
+    {
+      label: "Transfer to",
+      name: "transferTo.id",
+      type: "select",
+      options: employees, // Ensure `employees` is an array
+    },
+  ];
   // Fetch database
   const fetchDatabase = async () => {
     setLoading(true);
@@ -97,6 +228,8 @@ const DatabasePage = () => {
 
   // Assign employee to a database item
   const handleEmployee = async (id: string, name: string, permissions: []) => {
+    console.log(id, name, permissions);
+    
     if (selectedItem) {
       const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
       const payload = {
@@ -114,7 +247,22 @@ const DatabasePage = () => {
       }
     }
   };
-
+  useEffect(() => {
+    const fetchContactData = async () => {
+      if (selectedItem) {
+        setLoading(true); // Set loading true when fetching contact data
+        try {
+          const response = await axios.get(`/api/database/student-database?id=${selectedItem?._id}`);
+          setInitialData(response.data);
+        } catch (error) {
+          console.error("Error fetching contact data:", error);
+        } finally {
+          setLoading(false); // Set loading to false after contact data is fetched
+        }
+      }
+    };
+    fetchContactData();
+  }, [isEditing]);
   // Handle actions
   const handleView = (item: any) => router.push(`/database/${item._id}`);
   const handleViewStudent = (item: any) => router.push(`/database/${item.databaseId}/${item._id}`);
@@ -142,7 +290,59 @@ const DatabasePage = () => {
       setError("Failed to add database.");
     }
   };
-
+  const handleFormSubmit = async (data: { [key: string]: any }) => {
+    try {
+      if (selectedItem?._id) {
+        delete data._id;
+      }
+  
+      // Check if transferTo.id exists in the data
+      if (data.transferTo?.id) {
+        try {
+          // Fetch employee details using transferTo.id
+          const employeeResponse = await fetch(`/api/employees?id=${data.transferTo.id}`);
+          if (employeeResponse.ok) {
+            const employeeData = await employeeResponse.json();
+            // Update transferTo.name with the employee's name
+            data.transferTo.name = employeeData?.basicField?.name;
+          } else {
+            console.error("Error fetching employee details:", await employeeResponse.json());
+            return; // Stop submission if fetching employee fails
+          }
+        } catch (error) {
+          console.error("Error fetching employee details:", error);
+          return; // Stop submission if there's an error
+        }
+      }
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      data.transferAt= createdAt
+      const payload = data;
+      const method = "PUT";
+      const url = `/api/database/student-database?id=${selectedItem?._id}`;
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+  
+      if (response.ok) {
+        const result = await response.json();
+        alert("Data has been updated");
+        setIsEditing(false)
+        setShowInterestedClients(false)
+        setSelectedItem(null)
+      } else {
+        const errorData = await response.json();
+        console.error("Error submitting form:", errorData.error);
+      }
+    } catch (error) {
+      console.error("Error submitting form:", error);
+    }
+  };
   // Search debounce
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -160,8 +360,13 @@ const DatabasePage = () => {
     fetchTotalByStatus(status);
   };
   const handleCloseInterestedClientsModal = () => {
+    console.log("clickedd");
+    
     setShowInterestedClients(false); // Close the modal
     setSearchQuery("");  // Optionally reset search query if modal is closed
+    setIsEditing(false)
+    setSelectedItem(null)
+    setShowInterestedClients(false)
   };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -258,48 +463,93 @@ const DatabasePage = () => {
           //@ts-ignore
           handleEmployee={handleEmployee}
         />
-        {showInterestedClients && 
+        {showInterestedClients && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-              <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-                <div className="flex justify-between items-center mb-6">
-                  <h2 className="text-2xl font-bold text-deepblue">Students Table</h2>
-                  <button
-                    onClick={handleCloseInterestedClientsModal} // Reusing the same close function
-                    className="text-bloodred hover:text-red-700 transition"
-                  >
-                    Close
-                  </button>
-                </div>
-                <div className="my-4 flex gap-1">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => handleSearch(e.target.value)}  // Trigger debounced search
-                    placeholder="Search by name"
-                    className="border p-2 w-full lg:w-1/2 rounded-lg"
+            <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-deepblue">
+                  {selectedItem ? "View Student" : "Students Table"}
+                </h2>
+                <button
+                  onClick={() =>
+                    selectedItem && !isEditing
+                      ? setSelectedItem(null) // Go back to the table view
+                      : handleCloseInterestedClientsModal() // Close modal entirely
+                  }
+                  className="text-bloodred hover:text-red-700 transition"
+                >
+                  {selectedItem || !isEditing ? "Back" : "Closer"}
+                </button>
+              </div>
+
+              {!selectedItem && ( // Show Table if no item is selected
+                <>
+                  <div className="my-4 flex gap-1">
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => handleSearch(e.target.value)}
+                      placeholder="Search by name"
+                      className="border p-2 w-full lg:w-1/2 rounded-lg"
+                    />
+                  </div>
+                  <div className="h-[400px] overflow-y-auto">
+                    <Table
+                      data={interestedFollowClients}
+                      //@ts-ignore
+                      columns={[
+                        { header: "Name", accessor: "name", type: "text" },
+                        { header: "Mobile", accessor: "phoneNumber", type: "text" },
+                        { header: "Status", accessor: "status", type: "text" },
+                        { header: "Employee", accessor: "employee.name", type: "text" },
+                        { header: "Transferred to", accessor: "transferTo.name", type: "text" },
+                        { header: "Transferred From", accessor: "transferFrom.name", type: "text" },
+                      ]}
+                      actions={(item) => (
+                        <button
+                          className="h-5 w-5 text-purple-500"
+                          onClick={() => setSelectedItem(item)} // Select the item to view
+                        >
+                          <FontAwesomeIcon icon={faEye} />
+                        </button>
+                      )}
+                    />
+                  </div>
+                </>
+              )}
+
+              {selectedItem && !isEditing && ( // Show View Component when an item is selected
+                <div>
+                  <div className="flex justify-between">
+                  <h3 className="text-xl font-semibold">Details for {selectedItem.name}</h3>
+                  <FontAwesomeIcon
+                    icon={faEdit}
+                    className="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg"
+                    onClick={() => setIsEditing(true)} // Toggle to AddEdit component
                   />
+
+                  </div>
+                  <View
+                    item={selectedItem}
+                    fields={contactFields}
+                    // handleEdit={handleEdit}
+                  />                  
+                  
                 </div>
-                <div className="h-[400px] overflow-y-auto">
-                  <Table
-                  data={interestedFollowClients}
-                  //@ts-ignore
-                  columns={[
-                    { header: "Name", accessor: "name", type: "text" },
-                    { header: "Mobile", accessor: "phoneNumber", type: "text" },
-                    { header: "Status", accessor: "status", type: "text" },
-                    { header: "Employee", accessor: "employee.name", type: "text" },
-                    { header: "Transferred to", accessor: "transferTo.name", type: "text" },
-                    { header: "Transferred From", accessor: "transferFrom.name", type: "text" },
-                  ]}
-                  actions={(item) => (
-                    <button className="h-5 w-5 text-purple-500" onClick={() => handleViewStudent(item)}>
-                      <FontAwesomeIcon icon={faEye} />
-                    </button>
-                  )}
-                  />
-                </div>
+              )}
+
+              {isEditing && ( // Show AddEdit Component when editing is enabled
+                <AddEdit
+                //@ts-ignore
+                fields={contactFieldsEdit}
+                initialData={initialData}
+                onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
+              />
+              )}
             </div>
-          </div>}
+          </div>
+        )}
+
       </div>
     </RouteGuard>
   );
