@@ -111,52 +111,70 @@ const Dashboard = () => {
     router.push(link);
   };
 
-  const handleButtonClick = async (status: string, today?: string) => {
+  const handleButtonClick = async (status: string, period?: string) => {
     setLoadingClients(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/database/student-database/total?status=${status}`
+        `/api/database/student-database/total?status=${status}&period=${period}`
       );
       let data = response.data?.students;
   
-      if (today) {
+      if (period) {
         const todayDate = new Date().toISOString().split("T")[0];
   
-        // Filter the data for today
+        // Filter the data for the specific period (today, weekly, monthly)
         data = data.filter((item: any) => {
           if (!item.statusUpdatedAt) return false;
           const statusDate = new Date(item.statusUpdatedAt)
             .toISOString()
             .split("T")[0];
-          
-          // Check for the status and compare with today's date
-          if (status === "INTERESTED" && statusDate === todayDate) {
+  
+          // Check for the status and compare with the selected period
+          if (period === "TODAY" && statusDate === todayDate) {
             return true;
           }
-          if (status === "FOLLOW UP" && statusDate === todayDate) {
-            return true;
+          if (period === "WEEKLY") {
+            const weekStart = new Date();
+            weekStart.setDate(weekStart.getDate() - 7); // Calculate 7 days back
+            const weekStartDate = weekStart.toISOString().split("T")[0];
+            if (statusDate >= weekStartDate) {
+              return true;
+            }
+          }
+          if (period === "MONTHLY") {
+            const monthStart = new Date();
+            monthStart.setMonth(monthStart.getMonth() - 1); // Calculate 1 month back
+            const monthStartDate = monthStart.toISOString().split("T")[0];
+            if (statusDate >= monthStartDate) {
+              return true;
+            }
           }
           return false;
         });
   
         // Update the count for today's "INTERESTED" or "FOLLOW UP"
         if (status === "INTERESTED") {
-          const todayInterestedCount = data.length; // Number of "INTERESTED" for today
-          setTodayInterested(todayInterestedCount);
+          const todayInterestedCount = data.length; // Number of "INTERESTED" for today/week/month
+          if (period === "TODAY") {
+            setTodayInterested(todayInterestedCount);
+          } else if (period === "WEEKLY") {
+            setTotalInterested(todayInterestedCount);
+          } else if (period === "MONTHLY") {
+            setTotalInterested(todayInterestedCount);
+          }
         }
   
         if (status === "FOLLOW UP") {
-          const todayFollowCount = data.length; // Number of "FOLLOW UP" for today
-          setTodayFollow(todayFollowCount);
+          const todayFollowCount = data.length; // Number of "FOLLOW UP" for today/week/month
+          if (period === "TODAY") {
+            setTodayFollow(todayFollowCount);
+          } else if (period === "WEEKLY") {
+            setTotalFollow(todayFollowCount);
+          } else if (period === "MONTHLY") {
+            setTotalFollow(todayFollowCount);
+          }
         }
-      }
-      let totalCount = response?.data?.totalCount;
-      if (status === "INTERESTED") {
-        setTotalInterested(totalCount);
-      }
-      if (status === "FOLLOW UP") {
-        setTotalFollow(totalCount);
       }
   
       setFilteredClients(data); // Set filtered clients data
@@ -249,10 +267,10 @@ const Dashboard = () => {
   return (
     <RouteGuard requiredPermission="dashboard">
       
-      <div className="container">
+      <div className="container max-w-8xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Section 1: Today's Achievement */}
-          <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
+          <div className="p-5 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
             <h2 className="text-lg mb-4 border-b pb-2 text-white">
               Today's Achievement
             </h2>
@@ -278,6 +296,66 @@ const Dashboard = () => {
               </div>
             </div>
           </div>
+          {/* Section 2: weekly Achievement */}
+          <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-900 to-parrotgreen">
+            <h2 className="text-lg text-white mb-4 border-b pb-2">
+              Weekly Achievement
+            </h2>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <button
+                  onClick={() => { handleButtonClick('INTERESTED', 'WEEKLY'); setIsModalOpen(true)}}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+                >
+                  Interested Clients
+                </button>
+                <div className="text-white">{totalInterested} </div>
+              </div>
+
+              <div className="flex justify-between">
+                <button
+                  onClick={() => {handleButtonClick("FOLLOW UP");setIsModalOpen(true)}}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
+                >
+                  Follow-up Clients
+                </button>
+                <div className="text-white">{totalFollow} </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+        <div className="container">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Section 1: monthly Achievement */}
+          <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
+            <h2 className="text-lg mb-4 border-b pb-2 text-white">
+              Monthly Achievement
+            </h2>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <button
+                  onClick={() => {handleButtonClick('INTERESTED', 'MONTHLY');setIsModalOpen(true)}}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+                >
+                  Interested Clients
+                </button>
+                <div className="text-white">{todayInterested} </div>
+              </div>
+
+              <div className="flex justify-between">
+                <button
+                  onClick={() => {handleButtonClick('FOLLOW UP', 'MONTHLY');setIsModalOpen(true)}}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
+                >
+                  Follow-up Clients
+                </button>
+                <div className="text-white">{todayFollow} </div>
+              </div>
+            </div>
+          </div>
           {/* Section 2: Total Achievement */}
           <div className="p-6 border rounded-lg shadow-lg bg-gradient-to-r from-green-900 to-parrotgreen">
             <h2 className="text-lg text-white mb-4 border-b pb-2">
@@ -289,7 +367,7 @@ const Dashboard = () => {
                   onClick={() => {handleButtonClick("INTERESTED"); setIsModalOpen(true)}}
                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
                 >
-                  Interested Clients
+                Interested Clients
                 </button>
                 <div className="text-white">{totalInterested} </div>
               </div>
