@@ -424,7 +424,8 @@ const DatabasePage = () => {
       setCurrentPage(currentPage + 1);
       fetchStudentDatabasebyDatabaseId(currentPage + 1, statusFilter, searchQuery);
     }
-  };  
+  }; 
+
   if (loading) {
     return <div>Loading contacts...</div>;
   }

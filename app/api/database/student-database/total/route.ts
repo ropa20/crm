@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import clientPromise from "@/app/lib/mongodb";
 
-// Handle GET requests to fetch all students or a specific student by ID
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -10,14 +8,46 @@ export async function GET(request: Request) {
     const collection = db.collection("student-database");
 
     const url = new URL(request.url);
-    const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
-    const searchTerm = url.searchParams.get("searchTerm"); // Single search term
+    const status = url.searchParams.get("status"); // Status filter
+    const searchTerm = url.searchParams.get("searchTerm"); // Search term
+    const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1
+    const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 items per page
+    const skip = (page - 1) * limit;
 
-    // Initialize the query object
+    // Aggregation pipeline to group by status and count students
+    const statusCounts = await collection.aggregate([
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+        },
+      },
+    ]).toArray();
+
+    // Count the total number of students with 'transferAt' field (TRANSFER logic)
+    const transferCount = await collection.countDocuments({ transferAt: { $exists: true } });
+
+    // Format the status counts
+    const formattedStatusCounts = statusCounts.reduce((acc, item) => {
+      acc[item._id || "UNKNOWN"] = item.count; // Handle cases where status might be null/undefined
+      return acc;
+    }, {});
+
+    // If no query parameters are present, return only totals
+    if (!status && !searchTerm) {
+      return NextResponse.json(
+        {
+          statusCounts: formattedStatusCounts,
+          transferCount,
+        },
+        { status: 200 }
+      );
+    }
+
+    // Build query for fetching students when query parameters are present
     let query: any = {};
 
-    // Build the query based on the provided filters (status, searchTerm)
-    if (status !== "ALL") {
+    if (status) {
       if (status === "TRANSFER") {
         query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
       } else {
@@ -25,7 +55,6 @@ export async function GET(request: Request) {
       }
     }
 
-    // If a search term is provided, search across name, phoneNumber, and email
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
@@ -34,21 +63,21 @@ export async function GET(request: Request) {
       ];
     }
 
-    // Fetch students by the query with pagination
-    const students = await collection.find(query).toArray();
-
-    // Check if students are found
-    if (students.length === 0) {
-      return NextResponse.json([], { status: 200 });
-    }
-
-    // Return the students along with pagination info (total count)
+    // Fetch students with pagination
+    const students = await collection.find(query).skip(skip).limit(limit).toArray();
     const totalCount = await collection.countDocuments(query);
 
-    return NextResponse.json({
-      students,
-      totalCount,
-    });
+    return NextResponse.json(
+      {
+        students,
+        totalCount,
+        totalPages: Math.ceil(totalCount / limit),
+        currentPage: page,
+        statusCounts: formattedStatusCounts,
+        transferCount,
+      },
+      { status: 200 }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(
@@ -57,4 +86,3 @@ export async function GET(request: Request) {
     );
   }
 }
-

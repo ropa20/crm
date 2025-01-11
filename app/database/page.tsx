@@ -91,15 +91,20 @@ const DatabasePage = () => {
   const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
   const [showInterestedClients, setShowInterestedClients] = useState(false);
 
-  const [status, setStatus] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [totalInterested, setTotalInterested] = useState(0);
-  const [totalFollowUp, setTotalFollowUp] = useState(0);
-  const [totalTransfer, setTotalTransfer] = useState(0);
+  const [counts, setCounts] = useState({
+    interested: 0,
+    followUp: 0,
+    transfer: 0,
+  });
+  
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
   const [isEditing, setIsEditing] = useState(false)
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [initialData, setInitialData] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     fetchEmployees();
@@ -199,33 +204,41 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
+// Fetch total students by status
+const fetchTotalByStatus = async () => {
+  try {
+    setLoading(true);
+    const response = await axios.get(`/api/database/student-database/total`);
+    const { statusCounts, transferCount } = response.data;
 
-  // Fetch total students by status
-  const fetchTotalByStatus = async (status: string, searchTerm = "") => {
+    // Combine all counts into a single object
+    const counts = {
+      interested: statusCounts.INTERESTED || 0, // Default to 0 if no count
+      followUp: statusCounts["FOLLOW UP"] || 0, // Default to 0 if no count
+      transfer: transferCount || 0, // Transfer count from transfer logic
+    };
+
+    setCounts(counts); // Update a single state variable
+    setLoading(false);
+  } catch (err) {
+    console.error("Error fetching total by status:", err);
+    setError("Failed to fetch total by status.");
+  }
+};
+
+  const fetchInterestedFollowClients = async (page: number, status: string, searchTerm = "") => {
     try {
-      const response = await axios.get(`/api/database/student-database/total?status=${status}&searchTerm=${searchTerm}`);
-      const { totalCount, students } = response.data;
-
-      switch (status) {
-        case "INTERESTED":
-          setTotalInterested(totalCount);
-          break;
-        case "FOLLOW UP":
-          setTotalFollowUp(totalCount);
-          break;
-        case "TRANSFER":
-          setTotalTransfer(totalCount);
-          break;
-        default:
-          break;
-      }
+      setLoading(true)
+      const response = await axios.get(`/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}`);
+      const {students } = response.data;
       setInterestedFollowClients(students || []);
+      setTotalPages(response?.data?.totalPages)
+      setLoading(false)
     } catch (err) {
       console.error("Error fetching total by status:", err);
       setError("Failed to fetch total by status.");
     }
   };
-
   // Assign employee to a database item
   const handleEmployee = async (id: string, name: string, permissions: []) => {
     console.log(id, name, permissions);
@@ -247,22 +260,22 @@ const DatabasePage = () => {
       }
     }
   };
-  useEffect(() => {
-    const fetchContactData = async () => {
-      if (selectedItem) {
-        setLoading(true); // Set loading true when fetching contact data
-        try {
-          const response = await axios.get(`/api/database/student-database?id=${selectedItem?._id}`);
-          setInitialData(response.data);
-        } catch (error) {
-          console.error("Error fetching contact data:", error);
-        } finally {
-          setLoading(false); // Set loading to false after contact data is fetched
-        }
+  const fetchContactData = async () => {
+    if (selectedItem) {
+      setLoading(true); // Set loading true when fetching contact data
+      try {
+        const response = await axios.get(`/api/database/student-database?id=${selectedItem?._id}`);
+        setInitialData(response.data);
+      } catch (error) {
+        console.error("Error fetching contact data:", error);
+      } finally {
+        setLoading(false); // Set loading to false after contact data is fetched
       }
-    };
+    }
+  };
+  useEffect(() => { 
     fetchContactData();
-  }, [isEditing]);
+  }, [isEditing, selectedItem]);
   // Handle actions
   const handleView = (item: any) => router.push(`/database/${item._id}`);
   const handleViewStudent = (item: any) => router.push(`/database/${item.databaseId}/${item._id}`);
@@ -279,7 +292,6 @@ const DatabasePage = () => {
       }
     }
   };
-
   const handleAddDatabase = async (name: string) => {
     try {
       await axios.post("/api/database", { name });
@@ -295,7 +307,6 @@ const DatabasePage = () => {
       if (selectedItem?._id) {
         delete data._id;
       }
-  
       // Check if transferTo.id exists in the data
       if (data.transferTo?.id) {
         try {
@@ -305,6 +316,7 @@ const DatabasePage = () => {
             const employeeData = await employeeResponse.json();
             // Update transferTo.name with the employee's name
             data.transferTo.name = employeeData?.basicField?.name;
+            fetchContactData()
           } else {
             console.error("Error fetching employee details:", await employeeResponse.json());
             return; // Stop submission if fetching employee fails
@@ -333,8 +345,7 @@ const DatabasePage = () => {
         const result = await response.json();
         alert("Data has been updated");
         setIsEditing(false)
-        setShowInterestedClients(false)
-        setSelectedItem(null)
+        // setSelectedItem(null)
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -348,46 +359,55 @@ const DatabasePage = () => {
     setSearchQuery(query);
     if (debounceTimeout) clearTimeout(debounceTimeout);
     const timeoutId = setTimeout(() => {
-      fetchTotalByStatus(status ?? "INTERESTED", query);
     }, 500);
     setDebounceTimeout(timeoutId);
   };
-
   // Modal and button helpers
   const handleInterestedClick = (status: string) => {
-    setStatus(status);
+    setStatusFilter(status);
     setShowInterestedClients(true);
-    fetchTotalByStatus(status);
+    fetchInterestedFollowClients(currentPage, status, searchQuery)
   };
   const handleCloseInterestedClientsModal = () => {
     console.log("clickedd");
-    
-    setShowInterestedClients(false); // Close the modal
     setSearchQuery("");  // Optionally reset search query if modal is closed
     setIsEditing(false)
     setSelectedItem(null)
-    setShowInterestedClients(false)
+    setShowInterestedClients(false);
   };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowDeleteModal(true);
   };
-
   const openEmployeeSelectModal = (item: any) => {
     setSelectedItem(item);
     setShowEmployeeModal(true);
   };
-
   // Lifecycle hooks
   useEffect(() => {
     fetchDatabase();
-    fetchTotalByStatus("INTERESTED");
-    fetchTotalByStatus("FOLLOW UP");
-    fetchTotalByStatus("TRANSFER");
+    fetchTotalByStatus()
   }, []);
-
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      fetchInterestedFollowClients(page, statusFilter, searchQuery);
+    }
+  }; 
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      fetchInterestedFollowClients(currentPage - 1, statusFilter, searchQuery);
+    }
+  }; 
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      fetchInterestedFollowClients(currentPage + 1, statusFilter, searchQuery);
+    }
+  }; 
   // Conditional rendering
-  if (loading) return <Loader />;
+  if (loading && !searchQuery) return <Loader />;
 
   return (
     <RouteGuard requiredPermission="database">
@@ -408,19 +428,19 @@ const DatabasePage = () => {
         {/* Status tabs */}
         <div className="flex gap-4 mt-5 mx-5 w-1/2">
           <StatusTab
-            label={`Total Interested (${totalInterested})`}
+            label={`Total Interested (${counts.interested})`}
             onClick={() => handleInterestedClick("INTERESTED")}
             bgColor="bg-green-400"
             hoverColor="hover:bg-green-900"
           />
           <StatusTab
-            label={`Total Follow Up (${totalFollowUp})`}
+            label={`Total Follow Up (${counts.followUp})`}
             onClick={() => handleInterestedClick("FOLLOW UP")}
             bgColor="bg-red-400"
             hoverColor="hover:bg-red-500"
           />
           <StatusTab
-            label={`Total Transferred (${totalTransfer})`}
+            label={`Total Transferred (${counts.transfer})`}
             onClick={() => handleInterestedClick("TRANSFER")}
             bgColor="bg-purple-400"
             hoverColor="hover:bg-purple-500"
@@ -514,6 +534,34 @@ const DatabasePage = () => {
                         </button>
                       )}
                     />
+                    <div className="flex items-center justify-center py-4">
+                      <button
+                        onClick={handlePreviousPage}
+                        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+                        disabled={currentPage === 1} // Disable when on the first page
+                      >
+                        Previous
+                      </button>
+                      {/* Page number buttons */}
+                      <div className="flex space-x-2 mx-4 overflow-x-auto">
+                        {Array.from({ length: totalPages }, (_, index) => (
+                          <button
+                            key={index}
+                            onClick={() => handlePageChange(index + 1)}
+                            className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
+                          >
+                            {index + 1}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        onClick={handleNextPage}
+                        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+                        disabled={currentPage === totalPages} // Disable when on the last page
+                      >
+                        Next
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
@@ -537,7 +585,6 @@ const DatabasePage = () => {
                   
                 </div>
               )}
-
               {isEditing && ( // Show AddEdit Component when editing is enabled
                 <AddEdit
                 //@ts-ignore
@@ -549,7 +596,6 @@ const DatabasePage = () => {
             </div>
           </div>
         )}
-
       </div>
     </RouteGuard>
   );
