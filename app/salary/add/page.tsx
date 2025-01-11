@@ -15,30 +15,41 @@ interface SalaryComponent {
 interface SalarySlipFields {
   _id: any;
   employeeName: string;
-  employeeId: number;
+  employeeId: string;
   designation: string;
   department: string;
   location: string;
-  LOP:number;
+  LOP:string;
   bankName: string;
-  bankAccountNumber: number;
+  bankAccountNumber: string;
   IFSC:string;
   PAN: string;
-  basicSalary: number;
-  hra: number;
-  telephoneReimbursement: number;
-  bonus: number;
-  lta: number;
-  specialAllowances: number;
-  petrolAllowance: number; 
-  incentive: number; 
-  deductions: number;
-  incomeTax: number;
-  providentFund: number;
-  professionalTax: number;
-  netSalary: number;
+  basicSalary: string;
+  hra: string;
+  telephoneReimbursement: string;
+  bonus: string;
+  lta: string;
+  specialAllowancePetrolAllowance: string;  
+  petrolAllowance: string; 
+  incentive: string; 
+  deductions: string;
+  incomeTax: string;
+  providentFund: string;
+  professionalTax: string;
+  netSalary: string;
   salaryDate: string;
   components: SalaryComponent[];
+}
+interface Employee {
+  bankField: any;
+  basicField: any;
+  _id: string;
+  name: string;
+  designation: string;
+  bankName: string;
+  bankAccountNumber: string;
+  IFSC: string;
+  PAN: string;
 }
 
 const SalarySlipPage = () => {
@@ -47,7 +58,8 @@ const SalarySlipPage = () => {
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState<SalarySlipFields | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-
+  const [employees, setEmployees] = useState<Employee[]>([]); // Store employees list
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   // React Hook Form setup without validation
   const { register, control, handleSubmit, reset, setValue, formState: { errors }, watch } = useForm<SalarySlipFields>({
     defaultValues: {
@@ -58,6 +70,35 @@ const SalarySlipPage = () => {
     control,
     name: "components",
   });
+
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        const response = await axios.get("/api/employees"); // Your employee API endpoint
+        setEmployees(response.data); // Set the fetched employee data
+      } catch (error) {
+        console.error("Error fetching employees:", error);
+      }
+    };
+    fetchEmployees();
+  }, []);
+
+  const handleEmployeeChange = (employeeId: string) => {
+    const employee = employees.find((emp) => emp._id === employeeId);
+    if (employee) {
+      setSelectedEmployee(employee);
+      setValue("employeeName", employee.basicField?.name);  // Access basicField.name instead of employee.name
+      setValue("designation", employee.basicField?.jobRole);
+      setValue("bankName", employee.bankField?.bankName);
+      setValue("bankAccountNumber", employee.bankField?.bankAccountNumber);
+      setValue("IFSC", employee.bankField?.ifscCode);
+      setValue("PAN", employee.basicField?.pan);
+    }
+  };
+
+  if (loading) {
+    return <Loader />;
+  }
 
   // Fetch initial data for editing an existing salary slip
   useEffect(() => {
@@ -97,7 +138,8 @@ const SalarySlipPage = () => {
       "telephoneReimbursement",
       "bonus",
       "lta",
-      "specialAllowances"
+      "specialAllowancePetrolAllowance",
+    "incentive", 
     ];
   
     return earningsFields.reduce((total, field) => {
@@ -232,14 +274,20 @@ const SalarySlipPage = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-800">
         <div className="space-y-4">
           <div>
-            <label htmlFor="employeeName" className="font-bold">Employee Name:</label>
-            <input
-              id="employeeName"
-              type="text"
-              {...register("employeeName")}
-              placeholder="Employee Name"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
+          <label htmlFor="employeeId" className="font-bold">Employee ID:</label>
+            <select
+                id="employeeId"
+                {...register("employeeId")}
+                onChange={(e) => handleEmployeeChange(e.target.value)}
+                className="w-full border px-4 py-2 rounded-md mt-2"
+              >
+                <option value="">Select Employee</option>
+                {employees.map((employee) => (
+                  <option key={employee._id} value={employee._id}>
+                    {employee.basicField?.name}
+                  </option>
+                ))}
+              </select>
           </div>
           <div>
             <label htmlFor="designation" className="font-bold">Designation:</label>
@@ -275,7 +323,7 @@ const SalarySlipPage = () => {
       <label htmlFor="LOP" className="font-bold">LOP:</label>
       <input
         id="LOP"
-        type="number"
+        type="text"
         {...register("LOP")}
         placeholder="LOP"
         className="w-full border px-4 py-2 rounded-md mt-2"
@@ -294,12 +342,12 @@ const SalarySlipPage = () => {
 
         <div className="space-y-4">
           <div>
-            <label htmlFor="employeeId" className="font-bold">Employee ID:</label>
+          <label htmlFor="employeeName" className="font-bold">Employee Name:</label>
             <input
-              id="employeeId"
-              type="number"
-              {...register("employeeId")}
-              placeholder="Employee ID"
+              id="employeeName"
+              type="text"
+              {...register("employeeName")}
+              placeholder="Employee Name"
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
           </div>
@@ -358,18 +406,20 @@ const SalarySlipPage = () => {
     </thead>
     <tbody>
       {/* Earnings fields */}
-      {["basicSalary", "hra", "telephoneReimbursement", "bonus", "lta", "specialAllowances / petrolAllowance", "incentive"].map((field) => (
-        <tr key={field} className="hover:bg-gray-50 transition-colors">
-          <td className="border px-3 py-1 text-sm">{field.replace(/([A-Z])/g, ' $1').toUpperCase()}:</td>
-          <td className="border px-3 py-1 text-sm">
-            <input
-              id={field}
-              type="number"
-              {...register(field as keyof SalarySlipFields)}
-              className="w-full border px-3 py-1 rounded-md text-sm"
-            />
-          </td>
-        </tr>
+      {["basicSalary", "hra", "telephoneReimbursement", "bonus", "lta", "specialAllowancePetrolAllowance", "incentive"].map((field) => (
+  <tr key={field} className="hover:bg-gray-50 transition-colors">
+    <td className="border px-3 py-1 text-sm">
+      {field === "specialAllowancePetrolAllowance" ? "Special Allowance / Petrol Allowance" : field.replace(/([A-Z])/g, ' $1').toUpperCase()}:
+    </td>
+    <td className="border px-3 py-1 text-sm">
+      <input
+        id={field}
+        type="number"
+        {...register(field as keyof SalarySlipFields)}
+        className="w-full border px-3 py-1 rounded-md text-sm"
+      />
+    </td>
+  </tr>
       ))}
     </tbody>
     <tfoot>

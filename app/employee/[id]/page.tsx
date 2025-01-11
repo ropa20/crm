@@ -14,6 +14,11 @@ const employeeFields = [
     type: "text",
   },
   {
+    label: "Employee Id",
+    value: "basicField.empId",
+    type: "text",
+  },
+  {
     label: "Email",
     value: "basicField.email",
     type: "text",

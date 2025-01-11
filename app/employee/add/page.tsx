@@ -27,6 +27,14 @@ const EmployeeAddPage = () => {
       placeholder: "Name",
       required: true,
     },
+
+    {
+      label: "Employee Id", 
+      name: "basicField.empId", 
+      type: "text", 
+      placeholder: "Employee Id",
+      required: true, 
+    },
     {
       label: "Company Email",
       name: "basicField.email",
@@ -485,17 +493,33 @@ const EmployeeAddPage = () => {
   if(loading){
     return <Loader />
   }
+  const fetchEmployeeList = async () => {
+    try {
+      const response = await axios.get('/api/employees');
+      const employees = response.data;
+      employees.forEach((employee: { basicField: { name: string; employeeId: string } }) => {
+        const name = employee.basicField.name;
+        const employeeId = employee.basicField.employeeId;
+        console.log(`Name: ${name}, Employee ID: ${employeeId}`);
+      });
+    } catch (error) {
+      console.error("Error fetching employee list:", error);
+    }
+  };
+  
   // API call for personal details using POST
-  const handleBasicFormSubmit = async (data: { [key: string]: any }) => {
+  const handleBasicFormSubmit = async (data: any) => {
     try {
       if (id) {
+        // Handle update with employeeId if editing
+        data.employeeId = employeeId; // Make sure employeeId is part of the payload
         delete data._id;
       }
+  
       const payload = data;
-      const method = initialData ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = initialData
-        ? `/api/employees?id=${id}`
-        : "/api/employees";
+      const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for creating
+      const url = initialData ? `/api/employees?id=${id}` : "/api/employees";
+  
       const response = await fetch(url, {
         method,
         headers: {
@@ -503,20 +527,19 @@ const EmployeeAddPage = () => {
         },
         body: JSON.stringify(payload),
       });
+  
       if (response.ok) {
         const result = await response.json();
-        console.log("Employee created:", result);
-        setEmployeeId(result.employeeId);
-        console.log("Employee ID stored:", result.employeeId);
-        alert("Employee details added successfully");
-        setActiveAccordion1(false);
+        setEmployeeId(result.employeeId); // Store employeeId on successful creation
+        alert("Employee details added/updated successfully");
       } else {
-        console.log("Failed to create Employee");
+        alert("Failed to create/update employee");
       }
     } catch (error) {
-      console.error("Error creating Employee:", error);
+      console.error("Error creating/updating employee:", error);
     }
   };
+  
 
   // API call for bank details using PUT
   const handleBankFormSubmit = async (data: { [key: string]: any }) => {
