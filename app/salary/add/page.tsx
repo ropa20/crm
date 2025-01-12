@@ -60,6 +60,7 @@ const SalarySlipPage = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [employees, setEmployees] = useState<Employee[]>([]); // Store employees list
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  
   // React Hook Form setup without validation
   const { register, control, handleSubmit, reset, setValue, formState: { errors }, watch } = useForm<SalarySlipFields>({
     defaultValues: {
@@ -87,6 +88,7 @@ const SalarySlipPage = () => {
     const employee = employees.find((emp) => emp._id === employeeId);
     if (employee) {
       setSelectedEmployee(employee);
+      setValue("employeeId", employee.basicField?.empId);
       setValue("employeeName", employee.basicField?.name);  // Access basicField.name instead of employee.name
       setValue("designation", employee.basicField?.jobRole);
       setValue("bankName", employee.bankField?.bankName);
@@ -209,6 +211,13 @@ const SalarySlipPage = () => {
     }
   };
 
+    // Employee Dropdown for selecting by email
+    const employeeEmailOptions = employees.map((employee) => (
+      <option key={employee._id} value={employee._id}>
+        {employee.basicField?.email || "No Email"}
+      </option>
+    ));
+
   // Format the salary date into a readable "Month Year" format
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
@@ -264,6 +273,23 @@ const SalarySlipPage = () => {
             </p>
           </div>
         </div>
+
+      {/* Employee Dropdown - Employee Details */}
+      <div className="flex flex-col mt-2 border-deepblue">
+            <p className="text-md font-bold text-deepblue">Employee Details</p>
+            <div className="w-1/5">
+              <select
+                id="employeeEmail"
+                onChange={(e) => handleEmployeeChange(e.target.value)}
+                className="w-full border px-3 py-2 rounded-md mt-2"
+              >
+                <option value="">Select Employee by Email</option>
+                {employeeEmailOptions}
+              </select>
+            </div>
+          </div>
+    
+
         {/* Salary Slip Heading */}
         <div className="flex justify-end mt-4">
           <p className="text-md font-bold text-deepblue">Salary Slip</p>
@@ -275,19 +301,14 @@ const SalarySlipPage = () => {
         <div className="space-y-4">
           <div>
           <label htmlFor="employeeId" className="font-bold">Employee ID:</label>
-            <select
+          <input
                 id="employeeId"
-                {...register("employeeId")}
-                onChange={(e) => handleEmployeeChange(e.target.value)}
+                type="text"
+                {...register("employeeId")} // Automatically populated via handleEmployeeChange
+                placeholder="Employee ID"
                 className="w-full border px-4 py-2 rounded-md mt-2"
-              >
-                <option value="">Select Employee</option>
-                {employees.map((employee) => (
-                  <option key={employee._id} value={employee._id}>
-                    {employee.basicField?.name}
-                  </option>
-                ))}
-              </select>
+                
+              />
           </div>
           <div>
             <label htmlFor="designation" className="font-bold">Designation:</label>
@@ -414,7 +435,7 @@ const SalarySlipPage = () => {
     <td className="border px-3 py-1 text-sm">
       <input
         id={field}
-        type="number"
+        type="text"
         {...register(field as keyof SalarySlipFields)}
         className="w-full border px-3 py-1 rounded-md text-sm"
       />
@@ -428,7 +449,7 @@ const SalarySlipPage = () => {
         <td className="border px-3 py-1 text-sm">
           <input
             id="totalEarnings"
-            type="number"
+            type="text"
             value={calculateTotalEarnings()}
             disabled
             className="w-full border px-3 py-1 rounded-md bg-gray-100 text-sm"
@@ -457,7 +478,7 @@ const SalarySlipPage = () => {
           <td className="border px-3 py-1 text-sm">
             <input
               id={field}
-              type="number"
+              type="text"
               {...register(field as keyof SalarySlipFields)}
               className="w-full border px-3 py-1 rounded-md"
             />
