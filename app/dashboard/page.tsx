@@ -158,10 +158,10 @@ const Dashboard = () => {
         }
   
         if (timeFrame === "WEEKLY") {
-          // Filter data for the last 7 days
+          // Filter data for the last 7 days (not just today)
           data = data.filter((item: any) => {
             const statusDate = new Date(item.statusUpdatedAt);
-            return status === item.status && statusDate >= startOfLastWeek && statusDate <= today;
+            return status === item.status && statusDate >= startOfLastWeek && statusDate;
           });
   
           if (status === "INTERESTED") {
@@ -175,7 +175,7 @@ const Dashboard = () => {
           // Filter data for the current month
           data = data.filter((item: any) => {
             const statusDate = new Date(item.statusUpdatedAt);
-            return status === item.status && statusDate >= startOfMonth && statusDate <= today;
+            return status === item.status && statusDate >= startOfMonth && statusDate;
           });
   
           if (status === "INTERESTED") {
@@ -185,6 +185,7 @@ const Dashboard = () => {
           }
         }
       }
+  
       let totalCount = response?.data?.totalCount;
       if (status === "INTERESTED") {
         setTotalInterested(totalCount);
@@ -202,6 +203,7 @@ const Dashboard = () => {
       setLoadingClients(false);
     }
   };
+  
   
   
   useEffect(() => {
