@@ -7,13 +7,15 @@ interface DatabaseModalProps {
   onClose: () => void;
   onSave: (name: string) => void;
   name: string;
+  defaultValue?: string; // New prop for initial value
 }
 
 const DatabaseModal: React.FC<DatabaseModalProps> = ({
   show,
   onClose,
   onSave,
-  name
+  name,
+  defaultValue = "", // Default to empty string if not provided
 }) => {
   if (!show) return null;
 
@@ -21,15 +23,16 @@ const DatabaseModal: React.FC<DatabaseModalProps> = ({
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 w-96">
         <h2 className="text-lg font-semibold text-center mb-4">
-          Enter {name}
+          {defaultValue ? `Edit ${name}` : `Enter ${name}`}
         </h2>
         <Formik
-          initialValues={{ name: "" }}
+          initialValues={{ name: defaultValue }}
           validationSchema={Yup.object({
             name: Yup.string().required(`${name} name is required`),
           })}
           onSubmit={(values) => {
             onSave(values.name);
+            onClose(); // Close modal after save
           }}
         >
           {({ errors, touched }) => (
@@ -54,7 +57,7 @@ const DatabaseModal: React.FC<DatabaseModalProps> = ({
                   type="submit"
                   className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white py-2 px-4 rounded-lg"
                 >
-                  Create
+                  {defaultValue ? "Update" : "Create"}
                 </button>
                 <button
                   type="button"

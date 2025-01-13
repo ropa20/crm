@@ -38,6 +38,11 @@ const DatabasePage = () => {
     "FOLLOW UP": { clients: [], total: 0 },
     TRANSFER: { clients: [], total: 0 },
   });
+  const [counts, setCounts] = useState({
+    interested: 0,
+    followUp: 0,
+    transfer: 0,
+  });
   const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("INTERESTED");
@@ -69,7 +74,27 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-
+  // Fetch all total
+  const fetchTotalByStatus = async () => {
+    
+    try {
+      setLoading(true);
+      const response = await axios.get(`/api/database/student-database/total`);
+      const { statusCounts, transferCount } = response.data;
+  
+      // Combine all counts into a single object
+      const counts = {
+        interested: statusCounts.INTERESTED || 0, // Default to 0 if no count
+        followUp: statusCounts["FOLLOW UP"] || 0, // Default to 0 if no count
+        transfer: transferCount || 0, // Transfer count from transfer logic
+      };
+      setCounts(counts); // Update a single state variable
+      setLoading(false);
+    } catch (err) {
+      console.error("Error fetching total by status:", err);
+      setError("Failed to fetch total by status.");
+    }
+    };
   // Fetch clients by status
   const fetchClientsByStatus = async (status: string, searchTerm = "") => {
     try {

@@ -24,7 +24,6 @@ interface DatabaseItem {
     name?: string;
   };
 }
-
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Created At", accessor: "createdAt", type: "dateTime" },
@@ -79,6 +78,7 @@ const DatabasePage = () => {
 
   // State Variables
   const [database, setDatabase] = useState<DatabaseItem[]>([]);
+  const [databaseName, setDatabaseName] = useState("");
   const [filteredDatabase, setFilteredDatabase] = useState<DatabaseItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,7 +109,6 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchEmployees();
   }, []);
-
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
     try {
@@ -204,7 +203,20 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-// Fetch total students by status
+    // Fetch database by id
+    const fetchDatabaseId = async (id:any) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await axios.get(`/api/database?id=${id}`);
+        setDatabaseName(response.data);
+      } catch (err) {
+        setError("Failed to load database.");
+      } finally {
+        setLoading(false);
+      }
+    };
+  // Fetch total students by status
 const fetchTotalByStatus = async () => {
   try {
     setLoading(true);
@@ -217,15 +229,14 @@ const fetchTotalByStatus = async () => {
       followUp: statusCounts["FOLLOW UP"] || 0, // Default to 0 if no count
       transfer: transferCount || 0, // Transfer count from transfer logic
     };
-
     setCounts(counts); // Update a single state variable
     setLoading(false);
   } catch (err) {
     console.error("Error fetching total by status:", err);
     setError("Failed to fetch total by status.");
   }
-};
-
+  };
+  //@ts-ignore
   const fetchInterestedFollowClients = async (page: number, status: string, searchTerm = "") => {
     try {
       setLoading(true)
@@ -275,9 +286,12 @@ const fetchTotalByStatus = async () => {
   };
   useEffect(() => { 
     fetchContactData();
-  }, [isEditing, selectedItem]);
+    fetchInterestedFollowClients(currentPage, statusFilter, searchQuery)
+  }, [!isEditing, selectedItem]);
   // Handle actions
   const handleView = (item: any) => router.push(`/database/${item._id}`);
+  const handleEdit = (item: any) => {fetchDatabaseId(item._id)};
+
   const handleViewStudent = (item: any) => router.push(`/database/${item.databaseId}/${item._id}`);
   const handleDelete = async () => {
     if (selectedItem) {
@@ -294,14 +308,26 @@ const fetchTotalByStatus = async () => {
   };
   const handleAddDatabase = async (name: string) => {
     try {
-      await axios.post("/api/database", { name });
+      //@ts-ignore
+      if (databaseName?._id) {
+        // Update existing database
+        //@ts-ignore
+        await axios.put(`/api/database?id=${databaseName?._id}`, { name });
+      } else {
+        // Create new database
+        await axios.post("/api/database", { name });
+      }
+  
+      // Refresh the database list after the operation
       fetchDatabase();
       setShowDatabaseModal(false);
     } catch (error) {
-      console.error("Error adding database:", error);
-      setError("Failed to add database.");
+      console.error("Error saving database:", error);
+      //@ts-ignore
+      setError(`Failed to ${databaseName?._id ? "update" : "add"} database.`);
     }
   };
+  
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (selectedItem?._id) {
@@ -387,7 +413,7 @@ const fetchTotalByStatus = async () => {
   useEffect(() => {
     fetchDatabase();
     fetchTotalByStatus()
-  }, []);
+  }, [isEditing]);
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
@@ -459,6 +485,11 @@ const fetchTotalByStatus = async () => {
                 <button className="h-5 w-5" onClick={() => handleView(item)}>
                   <FontAwesomeIcon icon={faEye} />
                 </button>
+                {checkButtonVisibility(permissions, "database", "edit") && (
+                  <button className="h-5 w-5 text-purple-400" onClick={() => {setShowDatabaseModal(true); handleEdit(item)}}>
+                    <FontAwesomeIcon icon={faEdit} />
+                  </button>
+                )}
                 {checkButtonVisibility(permissions, "database", "delete") && (
                   <button className="h-5 w-5 text-bloodred" onClick={() => openDeleteModal(item)}>
                     <FontAwesomeIcon icon={faTrashCan} />
@@ -476,6 +507,8 @@ const fetchTotalByStatus = async () => {
           onClose={() => setShowDatabaseModal(false)}
           onSave={handleAddDatabase}
           name="Database"
+          //@ts-ignore
+          defaultValue={databaseName?.name}
         />
         <EmployeeListModal
           show={showEmployeeModal}
@@ -565,11 +598,11 @@ const fetchTotalByStatus = async () => {
                   </div>
                 </>
               )}
-
               {selectedItem && !isEditing && ( // Show View Component when an item is selected
                 <div>
                   <div className="flex justify-between">
-                  <h3 className="text-xl font-semibold">Details for {selectedItem.name}</h3>
+                  {/* @ts-ignore */}
+                  <h3 className="text-xl font-semibold">Details for {initialData?.name}</h3>
                   <FontAwesomeIcon
                     icon={faEdit}
                     className="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg"
@@ -578,11 +611,11 @@ const fetchTotalByStatus = async () => {
 
                   </div>
                   <View
-                    item={selectedItem}
+                    //@ts-ignore
+                    item={initialData}
                     fields={contactFields}
                     // handleEdit={handleEdit}
-                  />                  
-                  
+                  />                    
                 </div>
               )}
               {isEditing && ( // Show AddEdit Component when editing is enabled

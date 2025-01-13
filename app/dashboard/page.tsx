@@ -145,6 +145,7 @@ const Dashboard = () => {
       if (timeFrame) {
         if (timeFrame === "TODAY") {
           // Filter data for today
+          setLoading(true)
           data = data.filter((item: any) => {
             const statusDate = new Date(item.statusUpdatedAt).toISOString().split("T")[0];
             return status === item.status && statusDate === todayDate;
@@ -184,6 +185,7 @@ const Dashboard = () => {
             setMonthlyFollow(data.length);
           }
         }
+        setLoading(false)
       }
   
       let totalCount = response?.data?.totalCount;
@@ -291,13 +293,12 @@ const Dashboard = () => {
       </button> */}
     </>
   );
-  if(loading){
+  if(loading || loadingClients){
     return<Loader />
   }
 
   return (
-    <RouteGuard requiredPermission="dashboard">
-      
+    <RouteGuard requiredPermission="dashboard">   
       <div className="container max-w-8xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Section 1: Today's Achievement */}
