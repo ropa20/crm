@@ -140,10 +140,10 @@ const InvoiceAddPageInvoice = () => {
           !item.gst
       );
 
-      if (hasEmptyFields) {
-        alert("Please fill all fields in the items list before submitting.");
-        return;
-      }
+      // if (hasEmptyFields) {
+      //   alert("Please fill all fields in the items list before submitting.");
+      //   return;
+      // }
 
       // Remove _id if it's an update (PUT request)
       if (id) {

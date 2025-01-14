@@ -2,6 +2,18 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
+// Split the address into lines of a maximum of 100 characters
+function splitAddress(address: string, maxLength: number): string[] {
+  const lines: string[] = [];
+  while (address.length > maxLength) {
+    let splitIndex = address.lastIndexOf(' ', maxLength);
+    if (splitIndex === -1) splitIndex = maxLength; // If no space is found, just split at maxLength
+    lines.push(address.slice(0, splitIndex));
+    address = address.slice(splitIndex).trim();
+  }
+  if (address.length > 0) lines.push(address); // Add remaining part if any
+  return lines;
+}
 
 export async function POST(req: Request) {
   try {
@@ -17,9 +29,10 @@ export async function POST(req: Request) {
     const logoPath = path.resolve("public", "logo.png"); // Adjust this path as necessary
     const logoBytes = fs.readFileSync(logoPath);
     const logoImage = await pdfDoc.embedPng(logoBytes);
-    const logoDims = logoImage.scale(0.1); // Scale logo size (adjusted to fit)
+    const logoDims = logoImage.scale(0.1); // Scale logo size
+    const logoDims2 = logoImage.scale(0.8); // Scale logo size
 
-    // Calculate the position for the logo (aligned with company name)
+    // Position logo and company name
     const logoX = 50;
     const logoY = height - 120;
     page.drawImage(logoImage, {
@@ -29,11 +42,10 @@ export async function POST(req: Request) {
       height: logoDims.height,
     });
 
-    // Add company name and invoice text, centered
     const headerFont = await pdfDoc.embedFont('Helvetica-Bold');
-    const headerFontSize = 12;  // Decreased font size
-    page.drawText('EUROPASS IMMIGRATION (OPC) PRIVATE LIMITED', {
-      x: logoX + logoDims.width + 10, // Align the company name to the right of the logo
+    const headerFontSize = 12;
+    page.drawText('Europass Immigration (OPC) PRIVATE LIMITED', {
+      x: logoX + logoDims.width + 10,
       y: height - 110,
       size: headerFontSize,
       color: rgb(0, 0, 0.8),
@@ -41,14 +53,14 @@ export async function POST(req: Request) {
     });
 
     page.drawText('Invoice', {
-      x: (width - 100) / 2, // Center the "Invoice" text
+      x: (width - 100),
       y: height - 130,
       size: headerFontSize,
       color: rgb(0, 0, 0.8),
       font: headerFont,
     });
 
-    // Draw a line separator below the company name
+    // Line separator
     page.drawLine({
       start: { x: 50, y: height - 140 },
       end: { x: width - 50, y: height - 140 },
@@ -56,67 +68,73 @@ export async function POST(req: Request) {
       thickness: 1,
     });
 
-    // Add logo watermark in the center of the page (scaled bigger)
-    const watermarkScale = 0.3; // Increased size for watermark
+    // Invoice details
+    const textFont = await pdfDoc.embedFont('Helvetica');
+    const textOptions = { size: 10, color: rgb(0, 0, 0), font: textFont };
+
+    // Scale the logo and adjust opacity
+    const logoOpacity = 0.1; // Adjust opacity for watermark effect
+
+    // Get the center of the page
+    const watermarkX = width / 2 - logoDims2.width / 2;
+    const watermarkY = height / 2 - logoDims2.height / 2;
+
+    // Draw the logo as a watermark
     page.drawImage(logoImage, {
-      x: (width - logoDims.width * watermarkScale) / 2,
-      y: (height - logoDims.height * watermarkScale) / 2,
-      width: logoDims.width * watermarkScale,
-      height: logoDims.height * watermarkScale,
-      opacity: 0.1, // Light opacity for watermark effect
+      x: watermarkX,
+      y: watermarkY,
+      width: logoDims2.width,
+      height: logoDims2.height,
+      opacity: logoOpacity, // Set low opacity for watermark effect
     });
 
-    // Add invoice details (Bill to, From, Date, etc.)
-    const textFont = await pdfDoc.embedFont('Helvetica');
-    const textOptions = { size: 8, color: rgb(0, 0, 0), font: textFont }; // Decreased font size
 
-    page.drawText(`Bill to: ${invoiceData.to}`, { x: 50, y: height - 180, ...textOptions });
+    page.drawText(`Bill to : ${invoiceData.to}`, { x: 50, y: height - 180, ...textOptions });
     page.drawText(`Date: ${invoiceData.date}`, { x: 50, y: height - 200, ...textOptions });
     page.drawText(`Invoice No.: ${invoiceData.invoiceNumber}`, { x: 50, y: height - 220, ...textOptions });
     page.drawText(`GST No.: ${invoiceData.gstNumber}`, { x: 50, y: height - 240, ...textOptions });
 
-    // Divide the 'From' address into two lines
-    const fromYPosition = height - 180;
-    page.drawText(`From: ${invoiceData.from.split(',')[0]}`, { x: 300, y: fromYPosition, ...textOptions });
+    // Align "From" to the right
+    const fromX = width - 300; // Adjust this value to align to the right
+    page.drawText(`From, ${invoiceData.from}`, { x: fromX, y: height - 180, ...textOptions });
 
-    // Split the 'Address' into two lines
-    const addressLines = invoiceData.address.split(', ');
-    const addressYPosition = fromYPosition - 20;
-    page.drawText(addressLines[0], { x: 300, y: addressYPosition, ...textOptions });
-
-    if (addressLines.length > 1) {
-      page.drawText(addressLines[1], { x: 300, y: addressYPosition - 20, ...textOptions });
+    // Address formatting aligned to the right
+    const addressLines = splitAddress(invoiceData.address, 30);
+    let addressY = height - 200;
+    for (const line of addressLines) {
+      page.drawText(line, { x: fromX, y: addressY, ...textOptions });
+      addressY -= 15;
     }
 
-    // Table headers (Description, Qty, Price, GST, Total)
-    const tableStartY = height - 280;
+    // Table headers
+    const tableStartY = addressY - 20;
     const tableHeaderFont = await pdfDoc.embedFont('Helvetica-Bold');
-    const tableHeaderFontSize = 10; // Decreased font size
-    page.drawText('Description', { x: 50, y: tableStartY, size: tableHeaderFontSize, color: rgb(0, 0, 0), font: tableHeaderFont });
-    page.drawText('Qty', { x: 250, y: tableStartY, size: tableHeaderFontSize, color: rgb(0, 0, 0), font: tableHeaderFont });
-    page.drawText('Price', { x: 350, y: tableStartY, size: tableHeaderFontSize, color: rgb(0, 0, 0), font: tableHeaderFont });
-    page.drawText('GST', { x: 450, y: tableStartY, size: tableHeaderFontSize, color: rgb(0, 0, 0), font: tableHeaderFont });
-    page.drawText('Total', { x: 550, y: tableStartY, size: tableHeaderFontSize, color: rgb(0, 0, 0), font: tableHeaderFont });
+    page.drawText('Description', { x: 50, y: tableStartY, size: 10, font: tableHeaderFont });
+    page.drawText('Qty', { x: 250, y: tableStartY, size: 10, font: tableHeaderFont });
+    page.drawText('Paid', { x: 300, y: tableStartY, size: 10, font: tableHeaderFont });
+    page.drawText('GST', { x: 350, y: tableStartY, size: 10, font: tableHeaderFont });
+    page.drawText('Total', { x: 400, y: tableStartY, size: 10, font: tableHeaderFont });
+    page.drawText('Balance', { x: 450, y: tableStartY, size: 10, font: tableHeaderFont });
 
     // Draw lines under the headers
     page.drawLine({
       start: { x: 50, y: tableStartY - 5 },
       end: { x: width - 50, y: tableStartY - 5 },
       color: rgb(0, 0, 0),
-      thickness: 1,
+      thickness: 0.5,
     });
 
     let yPosition = tableStartY - 20;
 
-    // Table content (items)
+    // Table content
     for (const item of invoiceData.items) {
-      page.drawText(item.description, { x: 50, y: yPosition, size: 10, color: rgb(0, 0, 0), font: textFont }); // Decreased font size
-      page.drawText(item.quantity.toString(), { x: 250, y: yPosition, size: 10, color: rgb(0, 0, 0), font: textFont }); // Decreased font size
-      page.drawText(item.price + '/-', { x: 350, y: yPosition, size: 10, color: rgb(0, 0, 0), font: textFont }); // Decreased font size
-      page.drawText(item.gst + '/-', { x: 450, y: yPosition, size: 10, color: rgb(0, 0, 0), font: textFont }); // Decreased font size
-      page.drawText(((parseFloat(item.price) + parseFloat(item.gst)) * item.quantity) + '/-', { x: 550, y: yPosition, size: 10, color: rgb(0, 0, 0), font: textFont }); // Decreased font size
+      page.drawText(item.description, { x: 50, y: yPosition, size: 10, font: textFont });
+      page.drawText(item.quantity, { x: 250, y: yPosition, size: 10, font: textFont });
+      page.drawText(item.paidamount + '/-', { x: 300, y: yPosition, size: 10, font: textFont });
+      page.drawText(item.gst + '%', { x: 350, y: yPosition, size: 10, font: textFont });
+      page.drawText(item.totalamount + '/-', { x: 400, y: yPosition, size: 10, font: textFont });
+      page.drawText(item.balanceamount + '/-', { x: 450, y: yPosition, size: 10, font: textFont });
 
-      // Draw lines between rows
       page.drawLine({
         start: { x: 50, y: yPosition - 5 },
         end: { x: width - 50, y: yPosition - 5 },
@@ -127,43 +145,33 @@ export async function POST(req: Request) {
       yPosition -= 20;
     }
 
-    // Add balance amount
-    const totalAmount = invoiceData.items.reduce(
-      (total: number, item: any) => total + (parseFloat(item.price) + parseFloat(item.gst)) * item.quantity,
-      0
-    );
-    page.drawText(`Balance Amount: ${totalAmount}/-`, {
+    // Calculate total balance
+    const totalBalance = invoiceData.items.reduce((sum : any, item: any) => sum + parseFloat(item.balanceamount), 0);
+    page.drawText(`Total Balance: ${totalBalance.toFixed(2)}/-`, {
       x: 50,
       y: yPosition - 20,
-      size: 12, // Decreased font size
-      color: rgb(0, 0, 0),
-      font: textFont,
-    });
-
-    // Add thank you note
-    page.drawText('Thank you for your business!', {
-      x: 50,
-      y: yPosition - 60,
-      size: 12, // Decreased font size
-      color: rgb(0, 0, 0),
+      size: 12,
       font: textFont,
     });
 
     // Payment Information
-    page.drawText('Payment Information:', {
+    yPosition -= 60;
+    page.drawText('Payment Information:', { x: 50, y: yPosition, size: 12, font: textFont });
+    page.drawText(`Name: ${invoiceData.from}`, { x: 50, y: yPosition - 20, size: 10, font: textFont });
+    page.drawText(`Bank: ${invoiceData.bank}`, { x: 50, y: yPosition - 40, size: 10, font: textFont });
+    page.drawText(`A/c No: ${invoiceData.accNo}`, { x: 50, y: yPosition - 60, size: 10, font: textFont });
+    page.drawText(`IFSC: ${invoiceData.ifsc}`, { x: 50, y: yPosition - 80, size: 10, font: textFont });
+    page.drawText(`UPI: ${invoiceData.upi}`, { x: 50, y: yPosition - 100, size: 10, font: textFont });
+
+    // Thank you note
+    page.drawText('Thank you for your business!', {
       x: 50,
-      y: yPosition - 80,
-      size: 12, // Decreased font size
-      color: rgb(0, 0, 0),
+      y: yPosition - 140,
+      size: 12,
       font: textFont,
     });
-    page.drawText(`Name: ${invoiceData.from}`, { x: 50, y: yPosition - 100, size: 10, color: rgb(0, 0, 0), font: textFont });
-    page.drawText(`Bank: ${invoiceData.bank}`, { x: 50, y: yPosition - 120, size: 10, color: rgb(0, 0, 0), font: textFont });
-    page.drawText(`A/c No: ${invoiceData.accNo}`, { x: 50, y: yPosition - 140, size: 10, color: rgb(0, 0, 0), font: textFont });
-    page.drawText(`IFSC: ${invoiceData.ifsc}`, { x: 50, y: yPosition - 160, size: 10, color: rgb(0, 0, 0), font: textFont });
-    page.drawText(`UPI: ${invoiceData.upi}`, { x: 50, y: yPosition - 180, size: 10, color: rgb(0, 0, 0), font: textFont });
 
-    // Serialize the PDF to bytes and return it as a response
+    // Serialize the PDF and return
     const pdfBytes = await pdfDoc.save();
     return new Response(pdfBytes, {
       status: 200,
