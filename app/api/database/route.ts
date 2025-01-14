@@ -161,12 +161,14 @@ export async function DELETE(request: Request) {
     );
   }
 }
-//PUT API
+
+// PUT API
 export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("database");
+    const databaseCollection = db.collection("database");
+    const studentCollection = db.collection("student-database");
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
@@ -190,16 +192,26 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Remove _id from the payload to avoid immutable field error
-    const { _id, ...updateData } = body;
-    console.log("Sanitized Update Data:", updateData);
+    // Extract and sanitize data
+    const { _id, employee, ...updateData } = body;
 
-    const result = await collection.updateOne(
+    // Update the `database` collection
+    const databaseUpdateResult = await databaseCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updateData }
     );
 
-    console.log("Update Result:", result);
+    console.log("Database Update Result:", databaseUpdateResult);
+
+    // If the `employee` object exists, insert it into the `student-database` collection
+    if (employee) {
+      const studentUpdateResult = await studentCollection.updateMany(
+        { databaseId: new ObjectId(id) },
+        { $set: { employee } }
+      );
+
+      console.log("Student Database Update Result:", studentUpdateResult);
+    }
 
     return NextResponse.json(
       { message: "Document updated successfully" },
@@ -213,3 +225,6 @@ export async function PUT(request: Request) {
     );
   }
 }
+
+
+

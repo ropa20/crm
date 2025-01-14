@@ -327,7 +327,6 @@ const fetchTotalByStatus = async () => {
       setError(`Failed to ${databaseName?._id ? "update" : "add"} database.`);
     }
   };
-  
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (selectedItem?._id) {
