@@ -54,7 +54,6 @@ const DatabasePage = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS");
-  const [showFilter, setShowFilter] = useState<boolean>(false);
   const [isEditing, setIsEditing] = useState(false)
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [initialData, setInitialData] = useState(null);
@@ -331,7 +330,6 @@ const DatabasePage = () => {
             key={location.value}
             onClick={() => {
               setActiveTab(location.value);
-              setShowFilter(false);
             }}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
@@ -350,11 +348,6 @@ const DatabasePage = () => {
           </div>
         ))}
       </div>
-      <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={() => setShowFilter(!showFilter)}>
-        <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
-        <div className="underline">{showFilter ? "Hide Summary" : "Show Summary"}</div>
-      </div>
-      {showFilter && (
         <div className="flex w-1/2 mt-5 mx-5 gap-4">
           {["INTERESTED", "FOLLOW UP", "TRANSFER"].map((status) => (
             <div
@@ -373,8 +366,6 @@ const DatabasePage = () => {
             </div>
           ))}
         </div>
-      )}
-
       <div className="my-5 px-2">
       {/* @ts-ignore */}
         <Table data={filteredDatabase} columns={columns} onRowClick={handleView} />
