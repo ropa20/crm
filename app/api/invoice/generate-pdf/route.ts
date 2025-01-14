@@ -1,59 +1,32 @@
-// /app/api/invoice/generate-pdf/route.ts
-import puppeteer from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
+import puppeteer from "puppeteer-core";
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { url } = body;
-    if (!url) {
-      return new Response(JSON.stringify({ error: 'URL is required' }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
     const browser = await puppeteer.launch({
       args: chromium.args,
+      defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
-      headless: chromium.headless,    });
+      headless: chromium.headless,
+    });
 
     const page = await browser.newPage();
-
-    // Set the viewport size (optional, but can help with consistent rendering)
-    await page.setViewport({ width: 1280, height: 800 });
-
-    // Increase the timeout for navigation and rendering
-    console.log('Navigating to:', url);
-    await page.goto(url, { 
-      waitUntil: 'domcontentloaded', 
-      timeout: 120000 // 2 minutes timeout for loading the page
-    });
-
-    // Wait for the main content to load
-    await page.waitForSelector('.invoice-container', { timeout: 120000 }); // Replace with a unique selector for your content
-
-    // Increase the timeout for generating the PDF
-    const pdfBuffer = await page.pdf({
-      format: 'A4',
-      printBackground: true,  // Ensure background images are included
-      timeout: 120000, // 2 minutes timeout for PDF generation
-    });
+    await page.goto(`${process.env.NEXT_PUBLIC_BASE_URL}/invoice/invoicePdf/677bd9d3dfc22d5f39cf2d6e`, { waitUntil: "networkidle0" });
+    const pdfBuffer = await page.pdf({ format: "A4" });
 
     await browser.close();
 
     return new Response(pdfBuffer, {
-      status: 200,
-      headers: { "Content-Type": "application/pdf" },
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": "attachment; filename=download.pdf",
+      },
     });
   } catch (error : any) {
-    console.error(error);
+    console.error("Error generating PDF:", error);
     return new Response(
-      JSON.stringify({ error: 'Failed to generate PDF', details: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      }
+      JSON.stringify({ error: "Failed to generate PDF", details: error.message }),
+      { status: 500 }
     );
   }
 }
