@@ -6,14 +6,16 @@ import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import Loader from "@/app/components/loader";
+
 const InvoiceViewPage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
   const params = useParams();
-  const { id } = params;
+  const { id } = params;  // id from URL params
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
+  // Fetch the invoice data from the server
   const fetchInvoice = async (id: string) => {
     setLoading(true);
     try {
@@ -26,14 +28,16 @@ const InvoiceViewPage = () => {
     }
   };
 
+  // Handle edit functionality
   const handleEdit = () => {
-    router.push(`/invoice/add?id=${selectedItem._id}`);
+    if (selectedItem && selectedItem._id) {
+      router.push(`/invoice/add?id=${selectedItem._id}`);
+    }
   };
 
   useEffect(() => {
-    if (id) {
-      //@ts-ignore
-      fetchInvoice(id);
+    if (id && typeof id === "string") {
+      fetchInvoice(id);  // Ensure the id is a string
     }
   }, [id]);
 
@@ -44,6 +48,19 @@ const InvoiceViewPage = () => {
   if (!selectedItem) {
     return <div>Invoice not found.</div>;
   }
+
+  // Calculate total amount and balance amount across all items
+  const totalAmount = selectedItem.items.reduce((sum: number, item: any) => {
+    return sum + (item.totalamount || 0);
+  }, 0);
+
+  const balanceAmount = selectedItem.items.reduce((sum: number, item: any) => {
+    return sum + (item.balanceamount || 0);
+  }, 0);
+
+  // Convert total and balance amount to integers (removing decimals)
+  const totalAmountFormatted = parseInt(totalAmount.toString(), 10);
+  const balanceAmountFormatted = parseInt(balanceAmount.toString(), 10);
 
   return (
     <div className="container invoice-container p-5">
@@ -104,9 +121,10 @@ const InvoiceViewPage = () => {
             <tr className="bg-deepblue text-white">
               <th className="border border-gray-300 px-4 py-2">Description</th>
               <th className="border border-gray-300 px-4 py-2">Qty</th>
-              <th className="border border-gray-300 px-4 py-2">Price</th>
+              <th className="border border-gray-300 px-4 py-2">Paid Amount</th>
               <th className="border border-gray-300 px-4 py-2">GST %</th>
-              <th className="border border-gray-300 px-4 py-2">Total</th>
+              <th className="border border-gray-300 px-4 py-2">Total Amount</th>
+              <th className="border border-gray-300 px-4 py-2">Balance Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -119,16 +137,16 @@ const InvoiceViewPage = () => {
                   {item.quantity}
                 </td>
                 <td className="border border-gray-300 px-4 py-2">
-                  {item.price}/-
+                  {item.paidamount}/-
                 </td>
                 <td className="border border-gray-300 px-4 py-2">
                   {item.gst} %
                 </td>
                 <td className="border border-gray-300 px-4 py-2">
-                {item.gst
-                    ? (parseFloat(item.price) * (1 + parseFloat(item.gst) / 100)) * item.quantity
-                    : parseFloat(item.price) * item.quantity}
-                  /-
+                  {item.totalamount}/-
+                </td>
+                <td className="border border-gray-300 px-4 py-2">
+                  {item.balanceamount}/-
                 </td>
               </tr>
             ))}
@@ -137,19 +155,13 @@ const InvoiceViewPage = () => {
 
         <div className="mt-4 text-sm">
           <div className="border-t border-gray-300 pt-4">
+            {/* Total Amount */}
             <p className="text-right font-bold">
-              Balance Amount:{" "}
-              {
-                selectedItem.items.reduce(
-                  (total: number, item: any) =>
-                    total +
-                    (item.gst
-                      ? (parseFloat(item.price) * (1 + parseFloat(item.gst) / 100)) * item.quantity
-                      : parseFloat(item.price) * item.quantity),
-                  0
-                )
-              }
-              /-
+              Total Amount: {totalAmountFormatted} /-
+            </p>
+            {/* Balance Amount */}
+            <p className="text-right font-bold">
+              Balance Amount: {balanceAmountFormatted} /-
             </p>
           </div>
           <div className="mt-4">
