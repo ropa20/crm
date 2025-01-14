@@ -368,7 +368,7 @@ const DatabasePage = () => {
         </div>
       <div className="my-5 px-2">
       {/* @ts-ignore */}
-        <Table data={filteredDatabase} columns={columns} onRowClick={handleView} />
+        <Table data={filteredDatabase} columns={columns} handleView={handleView}/>
       </div>
 
       {showClientsModal && (
