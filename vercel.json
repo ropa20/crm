@@ -1,9 +1,9 @@
 {
     "functions": {
-      "api/**/*.ts": {
+      "app/api/invoice/generate-pdf/route.ts": {
         "memory": 1024,
         "maxDuration": 15
       }
     }
-  }
+}
   
