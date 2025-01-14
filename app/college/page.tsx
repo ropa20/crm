@@ -248,16 +248,21 @@ const CollegePage = () => {
   };
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    // Filter the colleges without triggering a new API call if data is already fetched
-    if (query.trim()) {
-      const filtered = college.filter((item) =>
-        item.name.toLowerCase().includes(query.toLowerCase())
+    // Filter the colleges based on multiple criteria
+    const filtered = college.filter((item) => {
+      const nameMatch = item.name.toLowerCase().includes(query.toLowerCase());
+      const countryMatch = item.country?.toLowerCase().includes(selectedCountry?.toLowerCase() || "");
+      const stateMatch = item.state?.toLowerCase().includes(selectedState?.toLowerCase() || "");
+      const cityMatch = item.city?.toLowerCase().includes(selectedCity?.toLowerCase() || "");
+      const courseMatch = item.courses?.some((course: any) =>
+        course.name.toLowerCase().includes(selectedCourse?.toLowerCase() || "")
       );
-      setFilteredCollege(filtered);
-    } else {
-      setFilteredCollege(college); // Reset to original data if search is cleared
-    }
+  
+      return nameMatch || countryMatch || stateMatch || cityMatch || courseMatch;
+    });
+    setFilteredCollege(filtered);
   };
+  
 
   const handleFilterChange = (filter: string, value: string) => {
     setLoading(true); // Set loading only if filters change
@@ -279,6 +284,12 @@ const CollegePage = () => {
     );
   };
   
+  useEffect(() => {
+    // Fetch colleges and apply search and filters
+    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
+  }, [selectedCountry, selectedState, selectedCity, selectedCourse, selectedStream, searchQuery, activeTab]);
+  
+
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
@@ -327,7 +338,6 @@ const CollegePage = () => {
         className="border p-2 w-full lg:w-1/3 rounded-lg"
       />
     </div>
-
     {/* Tabs */}
     <div className="flex space-x-4 mt-10 px-4 md:gap-5">
       {options.map((location) => (
