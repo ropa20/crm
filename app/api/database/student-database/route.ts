@@ -17,9 +17,9 @@ export async function GET(request: Request) {
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
     const employeeId = url.searchParams.get("employeeId"); // Get 'employeeId' from query parameters
     const itemsPerPage = 10; // Set number of items per page
+    
     // If 'id' is provided, fetch a single student by ID
     if (id) {
-      // Validate the ID format
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -28,7 +28,6 @@ export async function GET(request: Request) {
       }
 
       const student = await collection.findOne({ _id: new ObjectId(id) });
-
       if (!student) {
         return NextResponse.json(
           { error: "No student found with that ID" },
@@ -70,16 +69,13 @@ export async function GET(request: Request) {
       ];
     }
 
-   
-
-    // Calculate the skip and limit for pagination
+    // Pagination: Calculate the skip and limit
     const skip = (page - 1) * itemsPerPage;
     const limit = itemsPerPage;
 
     // Fetch students by the query with pagination
     const students = await collection.find(query).skip(skip).limit(limit).toArray();
 
-    // Check if students are found
     if (students.length === 0) {
       return NextResponse.json([], { status: 200 });
     }
@@ -243,6 +239,72 @@ export async function DELETE(request: Request) {
     });
   } catch (e) {
     console.error(e);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("student-database");
+
+    // Parse incoming JSON payload
+    const { databaseIds, status, searchTerm, page = 1, limit = 10 } = await request.json();
+
+    // Check for required fields in payload
+    if (!databaseIds || !status) {
+      return NextResponse.json(
+        { error: "Missing required parameters: databaseIds or status" },
+        { status: 400 }
+      );
+    }
+
+    // Build query based on incoming data
+    const query: any = { databaseId: { $in: databaseIds } };
+
+    // Optionally filter by status if provided
+    if (status && status !== "ALL") {
+      query.status = status;
+    }
+
+    // If searchTerm is provided, search across name, phoneNumber, and email
+    if (searchTerm) {
+      query.$or = [
+        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
+        { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
+        { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
+      ];
+    }
+
+    // Log the query for debugging purposes
+    console.log("Database query:", query);
+
+    // Calculate the skip value based on the current page and limit
+    const skip = (page - 1) * limit;
+
+    // Fetch matching students from the database with pagination
+    const students = await collection.find(query).skip(skip).limit(limit).toArray();
+
+    // Get the total count of students matching the query (without pagination)
+    const totalCount = await collection.countDocuments(query);
+
+    // Log the number of students found
+    console.log("Students found:", students.length);
+
+    // Return the response with the students and pagination details
+    return NextResponse.json({
+      students,
+      totalCount,
+      totalPages: Math.ceil(totalCount / limit), // Calculate total number of pages
+      currentPage: page, // Include the current page
+    });
+
+  } catch (e) {
+    console.error("Error in POST /api/database/student-database:", e);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }

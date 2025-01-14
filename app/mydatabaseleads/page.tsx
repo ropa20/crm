@@ -9,6 +9,8 @@ import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDatabase, faFilter } from "@fortawesome/free-solid-svg-icons";
+import InterestedClientsModal from "../components/interestedClientModal";
+import { contactFields } from "../dummy/database";
 
 interface DatabaseItem {
   _id: string;
@@ -18,6 +20,7 @@ interface DatabaseItem {
     id: string;
   };
 }
+
 const options = [
   { value: "DATABASE LEADS", label: "DATABASE" },
   { value: "GROUND LEADS", label: "LEADS" },
@@ -43,15 +46,81 @@ const DatabasePage = () => {
     followUp: 0,
     transfer: 0,
   });
+  const [selectedItem, setSelectedItem] = useState<any>(null);
   const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("INTERESTED");
   const [showClientsModal, setShowClientsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS"); 
-  const [showFilter, setShowFilter] = useState<boolean>(false); 
-
+  const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS");
+  const [showFilter, setShowFilter] = useState<boolean>(false);
+  const [isEditing, setIsEditing] = useState(false)
+  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+  const [initialData, setInitialData] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const contactFieldsEdit = [
+    {
+      label: "Name",
+      name: "name",
+      type: "text",
+      placeholder: "Name",
+    },
+    {
+      label: "Email",
+      name: "email",
+      type: "text",
+      placeholder: "Email",
+    },
+    {
+      label: "Mobile",
+      name: "phoneNumber",
+      type: "text",
+      placeholder: "Mobile",
+    },
+    {
+      label: "State",
+      name: "state",
+      type: "text",
+      placeholder: "State",
+    },
+    {
+      label: "Status",
+      name: "status",
+      type: "select",
+      options: [
+        { label: "INTERESTED", value: "INTERESTED" },
+        { label: "NOT INTERESTED", value: "NOT INTERESTED" },
+        { label: "DNP", value: "DNP" },
+        { label: "FOLLOW UP", value: "FOLLOW UP" },
+        { label: "SWITCH OFF", value: "SWITCH OFF" },
+        { label: "CALL DISCONNECTED", value: "CALL DISCONNECTED" },
+        { label: "OTHERS", value: "OTHERS" },
+      ],
+    },
+    {
+      label: "Looking for",
+      name: "course",
+      type: "select",
+      options: [
+        { label: "UG", value: "UG" },
+        { label: "PG", value: "PG" },
+      ],
+    },
+    {
+      label: "Remark",
+      name: "remark",
+      type: "textarea",
+      placeholder: "Remark",
+    },
+    {
+      label: "Transfer to",
+      name: "transferTo.id",
+      type: "select",
+      options: employees, // Ensure `employees` is an array
+    },
+  ];
   // Fetch all databases for the employee
   const fetchDatabase = async () => {
     setLoading(true);
@@ -74,72 +143,54 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-  // Fetch all total
-  const fetchTotalByStatus = async () => {
-    
-    try {
-      setLoading(true);
-      const response = await axios.get(`/api/database/student-database/total`);
-      const { statusCounts, transferCount } = response.data;
-  
-      // Combine all counts into a single object
-      const counts = {
-        interested: statusCounts.INTERESTED || 0, // Default to 0 if no count
-        followUp: statusCounts["FOLLOW UP"] || 0, // Default to 0 if no count
-        transfer: transferCount || 0, // Transfer count from transfer logic
-      };
-      setCounts(counts); // Update a single state variable
-      setLoading(false);
-    } catch (err) {
-      console.error("Error fetching total by status:", err);
-      setError("Failed to fetch total by status.");
-    }
-    };
+
   // Fetch clients by status
-  const fetchClientsByStatus = async (status: string, searchTerm = "") => {
+  const fetchClientsByStatus = async (status: string, searchTerm = "", page: number) => {
     try {
-      if (employeeId) {
-        let databaseUrl = `/api/database?employeeId=${employeeId}`;
+      if (!employeeId) return;
 
-        if (activeTab === "GROUND LEADS") {
-          databaseUrl = `/api/leads?employeeId=${employeeId}`;
-        }
+      // Determine the correct database URL
+      const databaseUrl =
+        activeTab === "GROUND LEADS"
+          ? `/api/leads?employeeId=${employeeId}`
+          : `/api/database?employeeId=${employeeId}`;
 
-        const response = await axios.get(databaseUrl);
-        const databaseIds = response?.data.map((db: DatabaseItem) => db._id);
-        const allClients: any[] = [];
-        let clientUrl: any[] = [];
-        // Fetch clients for each database
-        for (const databaseId of databaseIds) {
-          let page = 1;
-          let totalPages = 1;
-          while (page <= totalPages) {
-            //@ts-ignore
-            clientUrl = `/api/database/student-database?databaseId=${databaseId}&status=${status}&searchTerm=${searchTerm}`;
+      // Fetch database IDs
+      const response = await axios.get(databaseUrl);
+      const databaseIds = response?.data.map((db: DatabaseItem) => db._id);
 
-            if (activeTab === "GROUND LEADS") {
-              //@ts-ignore
-              clientUrl = `/api/leads/student-leads?leadsId=${databaseId}&status=${status}&searchTerm=${searchTerm}`;
-            }
-            //@ts-ignore
-            const res = await axios.get(clientUrl);
-            if (res?.data?.students) {
-              allClients.push(...res.data.students);
-            }
-            totalPages = res.data.totalPages;
-            page++;
-          }
-        }
-
-        // Update clientsByStatus state
+      if (!databaseIds.length) {
         setClientsByStatus((prev) => ({
           ...prev,
-          [status]: {
-            clients: allClients,
-            total: allClients.length,
-          },
+          [status]: { clients: [], total: 0 },
         }));
+        return;
       }
+      // Construct client URL with multiple database IDs
+      const clientUrl =
+        activeTab === "GROUND LEADS"
+          ? `/api/leads/student-leads`
+          : `/api/database/student-database`;
+
+      // Ensure payload is properly structured
+      const payload = {
+        databaseIds,
+        status,
+        searchTerm,
+        page
+      };
+
+      const clientResponse = await axios.post(clientUrl, payload);
+
+      // Parse and set the clients
+      const clients = clientResponse?.data?.students || [];
+      setClientsByStatus((prev) => ({
+        ...prev,
+        [status]: {
+          clients,
+          total: clientResponse?.data?.totalCount,
+        },
+      }));
     } catch (err) {
       console.error(`Error fetching ${status} clients:`, err);
       setError(`Failed to fetch ${status} clients.`);
@@ -149,7 +200,7 @@ const DatabasePage = () => {
   // Unified click handler for statuses
   const handleStatusClick = (status: string) => {
     setStatusFilter(status);
-    fetchClientsByStatus(status, searchQuery);
+    fetchClientsByStatus(status, searchQuery, currentPage);
     setShowClientsModal(true);
   };
 
@@ -162,20 +213,80 @@ const DatabasePage = () => {
   // Handle search
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    fetchClientsByStatus(statusFilter, query);
+    fetchClientsByStatus(statusFilter, query, currentPage);
   };
-
-  const handleView = (item: any) => {    
-    if (activeTab === "GROUND LEADS") 
-    {
-      router.push(`/mydatabaseleads/myleads/${item._id}`);
+  const fetchContactData = async () => {
+    if (selectedItem) {
+      setLoading(true); // Set loading true when fetching contact data
+      try {
+        const response = await axios.get(`/api/database/student-database?id=${selectedItem?._id}`);
+        setInitialData(response.data);
+      } catch (error) {
+        console.error("Error fetching contact data:", error);
+      } finally {
+        setLoading(false); // Set loading to false after contact data is fetched
+      }
     }
-    else
-    {
+  };
+  const handleView = (item: any) => {
+    if (activeTab === "GROUND LEADS") {
+      router.push(`/mydatabaseleads/myleads/${item._id}`);
+    } else {
       router.push(`/mydatabaseleads/mydatabase/${item._id}`);
     }
   };
-
+  const handleFormSubmit = async (data: { [key: string]: any }) => {
+    try {
+      if (selectedItem?._id) {
+        delete data._id;
+      }
+      // Check if transferTo.id exists in the data
+      if (data.transferTo?.id) {
+        try {
+          // Fetch employee details using transferTo.id
+          const employeeResponse = await fetch(`/api/employees?id=${data.transferTo.id}`);
+          if (employeeResponse.ok) {
+            const employeeData = await employeeResponse.json();
+            // Update transferTo.name with the employee's name
+            data.transferTo.name = employeeData?.basicField?.name;
+            fetchContactData()
+          } else {
+            console.error("Error fetching employee details:", await employeeResponse.json());
+            return; // Stop submission if fetching employee fails
+          }
+        } catch (error) {
+          console.error("Error fetching employee details:", error);
+          return; // Stop submission if there's an error
+        }
+      }
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      data.transferAt= createdAt
+      const payload = data;
+      const method = "PUT";
+      const url = `/api/database/student-database?id=${selectedItem?._id}`;
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+  
+      if (response.ok) {
+        const result = await response.json();
+        alert("Data has been updated");
+        setIsEditing(false)
+        // setSelectedItem(null)
+      } else {
+        const errorData = await response.json();
+        console.error("Error submitting form:", errorData.error);
+      }
+    } catch (error) {
+      console.error("Error submitting form:", error);
+    }
+  };
   const handleViewStudent = (item: any) => {
     router.push(`/mydatabase/${item.databaseId}/${item._id}`);
   };
@@ -183,7 +294,10 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchEmployeeId();
   }, []);
-
+  useEffect(() => { 
+    fetchContactData();
+    fetchClientsByStatus(statusFilter, searchQuery, currentPage)
+  }, [!isEditing, selectedItem]);
   useEffect(() => {
     if (employeeId) {
       fetchDatabase();
@@ -191,14 +305,21 @@ const DatabasePage = () => {
   }, [employeeId, activeTab]);
 
   useEffect(() => {
-    fetchClientsByStatus("INTERESTED");
-    fetchClientsByStatus("FOLLOW UP");
-    fetchClientsByStatus("TRANSFER");
-  }, [employeeId, activeTab]);
+    fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
+    fetchClientsByStatus("FOLLOW UP", searchQuery, currentPage);
+    fetchClientsByStatus("TRANSFER", searchQuery, currentPage);
+  }, [employeeId, activeTab, currentPage, searchQuery]);
 
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      fetchClientsByStatus(statusFilter, searchQuery, page);
+    }
+  }; 
   if (loading) {
     return <Loader />;
   }
+
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
@@ -208,7 +329,10 @@ const DatabasePage = () => {
         {options.map((location) => (
           <div
             key={location.value}
-            onClick={() => {setActiveTab(location.value); setShowFilter(false)}}
+            onClick={() => {
+              setActiveTab(location.value);
+              setShowFilter(false);
+            }}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
                 ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
@@ -220,7 +344,7 @@ const DatabasePage = () => {
                 <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
               </div>
               <div className="lg:text-sm text-[10px] font-semibold text-center">
-                {location.value}
+                {location.label}
               </div>
             </div>
           </div>
@@ -229,12 +353,6 @@ const DatabasePage = () => {
       <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={() => setShowFilter(!showFilter)}>
         <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
         <div className="underline">{showFilter ? "Hide Summary" : "Show Summary"}</div>
-        {/* @ts-ignore */}
-        {/* {clientsByStatus[status]?.total > 0 && <img 
-          src="/loader.gif" 
-          alt="Loading..." 
-          className="h-5 w-5 ml-2" 
-        />} */}
       </div>
       {showFilter && (
         <div className="flex w-1/2 mt-5 mx-5 gap-4">
@@ -258,51 +376,37 @@ const DatabasePage = () => {
       )}
 
       <div className="my-5 px-2">
-        {/* @ts-ignore */}
-        <Table data={filteredDatabase} columns={columns} handleView={handleView} />
+      {/* @ts-ignore */}
+        <Table data={filteredDatabase} columns={columns} onRowClick={handleView} />
       </div>
 
       {showClientsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-deepblue">Students Table</h2>
-              <button onClick={handleCloseModal} className="text-bloodred hover:text-red-700 transition">
-                Close
-              </button>
-            </div>
-
-            <div className="my-4 flex gap-1">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => handleSearch(e.target.value)}
-                placeholder="Search by name"
-                className="border p-2 w-full lg:w-1/2 rounded-lg"
-              />
-            </div>
-
-            <div className="h-[400px] overflow-y-auto">
-              <Table
-                //@ts-ignore
-                data={clientsByStatus[statusFilter]?.clients || []}
-                columns={[
-                  { header: "Name", accessor: "name", type: "text" },
-                  { header: "Mobile", accessor: "phoneNumber", type: "text" },
-                  { header: "Status", accessor: "status", type: "text" },
-                  { header: "Employee", accessor: "employee.name", type: "text" },
-                  { header: "Transferred to", accessor: "transferTo.name", type: "text" },
-                  { header: "Transferred From", accessor: "transferFrom.name", type: "text" },
-                ]}
-                handleView={handleViewStudent}
-              />
-            </div>
-          </div>
-        </div>
+        <InterestedClientsModal
+        isVisible={showClientsModal}
+        onClose={handleCloseModal}
+        searchQuery={searchQuery}
+        onSearch={handleSearch}
+        //@ts-ignore
+        data={clientsByStatus[statusFilter]?.clients}
+        selectedItem={selectedItem}
+        setSelectedItem={setSelectedItem}
+        isEditing={isEditing}
+        onEditToggle={setIsEditing}
+        initialData={initialData}
+        contactFields={contactFields}
+        //@ts-ignore
+        contactFieldsEdit={contactFieldsEdit}
+        onSubmit={handleFormSubmit}
+        onPageChange={handlePageChange}
+        currentPage={currentPage}
+        //@ts-ignore
+        totalPages={(clientsByStatus[statusFilter]?.total)/10}/>
       )}
-      <DeleteModal show={false} onClose={() => {}} onDelete={() => {}} />
+
     </div>
   );
 };
 
-export default DatabasePage;
+export default DatabasePage
+
+

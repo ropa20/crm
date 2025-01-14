@@ -12,8 +12,9 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
 import Loader from "../components/loader";
-import AddEdit from "../components/addedit";
-import View from "../components/view";
+import { columns, contactFields, statusTabs } from "../dummy/database";
+import StatusTab from "../components/statusTab";
+import InterestedClientsModal from "../components/interestedClientModal";
 
 interface DatabaseItem {
   _id: string;
@@ -24,53 +25,6 @@ interface DatabaseItem {
     name?: string;
   };
 }
-const columns = [
-  { header: "Name", accessor: "name", type: "text" },
-  { header: "Created At", accessor: "createdAt", type: "dateTime" },
-  { header: "Assigned to", accessor: "employee.name", type: "employee" },
-];
-const contactFields = [
-  {
-    label: "Name",
-    value: "name",
-  },
-  {
-    label: "Email",
-    value: "email",
-  },
-  {
-    label: "Mobile",
-    value: "phoneNumber",
-  },
-  {
-    label: "State",
-    value: "state",
-  },
-  {
-    label: "Called At",
-    value: "calledAt",
-  },
-  {
-    label: "Status Updated At",
-    value: "statusUpdatedAt",
-  },
-  {
-    label: "Status",
-    value: "status",
-  },
-  {
-    label: "Looking for",
-    value: "course",
-  },
-  {
-    label: "Remark",
-    value: "remark",
-  },
-  { label: "Transfer to", value: "transferTo.name"},
-  { label: "Transfer from", value: "transferFrom.name"},
-  { label: "Transfer at", value: "transferAt"},
-
-];
 
 const DatabasePage = () => {
   const router = useRouter();
@@ -291,8 +245,6 @@ const fetchTotalByStatus = async () => {
   // Handle actions
   const handleView = (item: any) => router.push(`/database/${item._id}`);
   const handleEdit = (item: any) => {fetchDatabaseId(item._id)};
-
-  const handleViewStudent = (item: any) => router.push(`/database/${item.databaseId}/${item._id}`);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -418,26 +370,14 @@ const fetchTotalByStatus = async () => {
       setCurrentPage(page);
       fetchInterestedFollowClients(page, statusFilter, searchQuery);
     }
-  }; 
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-      fetchInterestedFollowClients(currentPage - 1, statusFilter, searchQuery);
-    }
-  }; 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-      fetchInterestedFollowClients(currentPage + 1, statusFilter, searchQuery);
-    }
-  }; 
+  };  
   // Conditional rendering
   if (loading && !searchQuery) return <Loader />;
 
   return (
     <RouteGuard requiredPermission="database">
       <div className="container">
-        {/* Header */}
+        {/* Header Section */}
         <div className="flex items-center justify-between px-4 mt-10">
           <h1 className="md:text-3xl text-lg text-deepblue">Student Database</h1>
           {checkButtonVisibility(permissions, "database", "add") && (
@@ -450,29 +390,20 @@ const fetchTotalByStatus = async () => {
           )}
         </div>
 
-        {/* Status tabs */}
+        {/* Status Tabs */}
         <div className="flex gap-4 mt-5 mx-5 w-1/2">
-          <StatusTab
-            label={`Total Interested (${counts.interested})`}
-            onClick={() => handleInterestedClick("INTERESTED")}
-            bgColor="bg-green-400"
-            hoverColor="hover:bg-green-900"
-          />
-          <StatusTab
-            label={`Total Follow Up (${counts.followUp})`}
-            onClick={() => handleInterestedClick("FOLLOW UP")}
-            bgColor="bg-red-400"
-            hoverColor="hover:bg-red-500"
-          />
-          <StatusTab
-            label={`Total Transferred (${counts.transfer})`}
-            onClick={() => handleInterestedClick("TRANSFER")}
-            bgColor="bg-purple-400"
-            hoverColor="hover:bg-purple-500"
-          />
+          {statusTabs.map((tab) => (
+            <StatusTab
+              key={tab.status}
+              label={`${tab.label} (${counts[tab.countKey as keyof typeof counts] || 0})`}
+              onClick={() => handleInterestedClick(tab.status)}
+              bgColor={tab.bgColor}
+              hoverColor={tab.hoverColor}
+            />
+          ))}
         </div>
 
-        {/* Main Table */}
+        {/* Main Data Table */}
         <div className="my-5 px-2">
           <Table
             data={filteredDatabase}
@@ -480,27 +411,61 @@ const fetchTotalByStatus = async () => {
             columns={columns}
             onEmployeeSelect={openEmployeeSelectModal}
             actions={(item) => (
-              <>
+              <div className="flex gap-2">
                 <button className="h-5 w-5" onClick={() => handleView(item)}>
                   <FontAwesomeIcon icon={faEye} />
                 </button>
                 {checkButtonVisibility(permissions, "database", "edit") && (
-                  <button className="h-5 w-5 text-purple-400" onClick={() => {setShowDatabaseModal(true); handleEdit(item)}}>
+                  <button
+                    className="h-5 w-5 text-purple-400"
+                    onClick={() => {
+                      setShowDatabaseModal(true);
+                      handleEdit(item);
+                    }}
+                  >
                     <FontAwesomeIcon icon={faEdit} />
                   </button>
                 )}
                 {checkButtonVisibility(permissions, "database", "delete") && (
-                  <button className="h-5 w-5 text-bloodred" onClick={() => openDeleteModal(item)}>
+                  <button
+                    className="h-5 w-5 text-bloodred"
+                    onClick={() => openDeleteModal(item)}
+                  >
                     <FontAwesomeIcon icon={faTrashCan} />
                   </button>
                 )}
-              </>
+              </div>
             )}
           />
         </div>
-
+        {/* Interested Clients Modal */}
+        {showInterestedClients && (
+          <InterestedClientsModal
+          isVisible={showInterestedClients}
+          onClose={handleCloseInterestedClientsModal}
+          searchQuery={searchQuery}
+          onSearch={handleSearch}
+          data={interestedFollowClients}
+          selectedItem={selectedItem}
+          setSelectedItem={setSelectedItem}
+          isEditing={isEditing}
+          onEditToggle={setIsEditing}
+          initialData={initialData}
+          contactFields={contactFields}
+          //@ts-ignore
+          contactFieldsEdit={contactFieldsEdit}
+          onSubmit={handleFormSubmit}
+          onPageChange={handlePageChange}
+          currentPage={currentPage}
+          totalPages={totalPages}
+        />
+        )}
         {/* Modals */}
-        <DeleteModal show={showDeleteModal} onClose={() => setShowDeleteModal(false)} onDelete={handleDelete} />
+        <DeleteModal
+          show={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          onDelete={handleDelete}
+        />
         <DatabaseModal
           show={showDatabaseModal}
           onClose={() => setShowDatabaseModal(false)}
@@ -515,132 +480,9 @@ const fetchTotalByStatus = async () => {
           //@ts-ignore
           handleEmployee={handleEmployee}
         />
-        {showInterestedClients && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-deepblue">
-                  {selectedItem ? "View Student" : "Students Table"}
-                </h2>
-                <button
-                  onClick={() =>
-                    selectedItem && !isEditing
-                      ? setSelectedItem(null) // Go back to the table view
-                      : handleCloseInterestedClientsModal() // Close modal entirely
-                  }
-                  className="text-bloodred hover:text-red-700 transition"
-                >
-                  {selectedItem || !isEditing ? "Back" : "Closer"}
-                </button>
-              </div>
-
-              {!selectedItem && ( // Show Table if no item is selected
-                <>
-                  <div className="my-4 flex gap-1">
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => handleSearch(e.target.value)}
-                      placeholder="Search by name"
-                      className="border p-2 w-full lg:w-1/2 rounded-lg"
-                    />
-                  </div>
-                  <div className="h-[400px] overflow-y-auto">
-                    <Table
-                      data={interestedFollowClients}
-                      //@ts-ignore
-                      columns={[
-                        { header: "Name", accessor: "name", type: "text" },
-                        { header: "Mobile", accessor: "phoneNumber", type: "text" },
-                        { header: "Status", accessor: "status", type: "text" },
-                        { header: "Employee", accessor: "employee.name", type: "text" },
-                        { header: "Transferred to", accessor: "transferTo.name", type: "text" },
-                        { header: "Transferred From", accessor: "transferFrom.name", type: "text" },
-                      ]}
-                      actions={(item) => (
-                        <button
-                          className="h-5 w-5 text-purple-500"
-                          onClick={() => setSelectedItem(item)} // Select the item to view
-                        >
-                          <FontAwesomeIcon icon={faEye} />
-                        </button>
-                      )}
-                    />
-                    <div className="flex items-center justify-center py-4">
-                      <button
-                        onClick={handlePreviousPage}
-                        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-                        disabled={currentPage === 1} // Disable when on the first page
-                      >
-                        Previous
-                      </button>
-                      {/* Page number buttons */}
-                      <div className="flex space-x-2 mx-4 overflow-x-auto">
-                        {Array.from({ length: totalPages }, (_, index) => (
-                          <button
-                            key={index}
-                            onClick={() => handlePageChange(index + 1)}
-                            className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
-                          >
-                            {index + 1}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        onClick={handleNextPage}
-                        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-                        disabled={currentPage === totalPages} // Disable when on the last page
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-              {selectedItem && !isEditing && ( // Show View Component when an item is selected
-                <div>
-                  <div className="flex justify-between">
-                  {/* @ts-ignore */}
-                  <h3 className="text-xl font-semibold">Details for {initialData?.name}</h3>
-                  <FontAwesomeIcon
-                    icon={faEdit}
-                    className="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg"
-                    onClick={() => setIsEditing(true)} // Toggle to AddEdit component
-                  />
-
-                  </div>
-                  <View
-                    //@ts-ignore
-                    item={initialData}
-                    fields={contactFields}
-                    // handleEdit={handleEdit}
-                  />                    
-                </div>
-              )}
-              {isEditing && ( // Show AddEdit Component when editing is enabled
-                <AddEdit
-                //@ts-ignore
-                fields={contactFieldsEdit}
-                initialData={initialData}
-                onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
-              />
-              )}
-            </div>
-          </div>
-        )}
       </div>
     </RouteGuard>
+
   );
 };
-
-// Reusable Status Tab
-const StatusTab = ({ label, onClick, bgColor, hoverColor }: any) => (
-  <div
-    className={`w-full text-center text-sm font-medium text-white rounded-lg py-2 shadow-md cursor-pointer ${bgColor} ${hoverColor}`}
-    onClick={onClick}
-  >
-    {label}
-  </div>
-);
-
 export default DatabasePage;
