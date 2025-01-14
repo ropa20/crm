@@ -1,9 +1,13 @@
 {
     "functions": {
-      "app/api/invoice/generate-pdf/route.ts": {
+      "api/invoice/generate-pdf/route.ts": {
         "memory": 1024,
-        "maxDuration": 30
+        "maxDuration": 30,
+        "includeFiles": [
+          "node_modules/@sparticuz/chromium/**",
+          "node_modules/puppeteer-core/**"
+        ]
       }
     }
-}
+  }
   
