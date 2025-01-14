@@ -1,58 +1,58 @@
+// /app/api/invoice/generate-pdf/route.ts
 import puppeteer from "puppeteer";
-export const POST = async (req: Request) => {
+
+export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { id } = body;
-    if (!id) {
-      return new Response(JSON.stringify({ error: "Invoice ID is required" }), {
+    const { url } = body;
+    if (!url) {
+      return new Response(JSON.stringify({ error: 'URL is required' }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       });
     }
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+
     const browser = await puppeteer.launch({
       headless: true,
-      args: ['--headless']
+      args: ['--no-sandbox', '--disable-setuid-sandbox'], // Useful for deployment in environments like AWS, Vercel, etc.
     });
+
     const page = await browser.newPage();
 
+    // Set the viewport size (optional, but can help with consistent rendering)
     await page.setViewport({ width: 1280, height: 800 });
 
-    // Ensure external resources like images and CSS are not blocked
-    await page.setRequestInterception(true);
-    page.on('request', (request) => {
-      if (['image', 'stylesheet', 'font'].includes(request.resourceType())) {
-        request.continue();
-      } else {
-        request.continue();
-      }
-    });
-    console.log(`Navigating to: ${baseUrl}/invoicePdf/${id}`);
-    await page.goto(`${baseUrl}/invoice/invoicePdf/${id}`, {
-      waitUntil: "domcontentloaded",
-      timeout: 180000, // Extended timeout for larger content
+    // Increase the timeout for navigation and rendering
+    console.log('Navigating to:', url);
+    await page.goto(url, { 
+      waitUntil: 'domcontentloaded', 
+      timeout: 120000 // 2 minutes timeout for loading the page
     });
 
-    // Wait for a specific element that signifies page readiness
-    await page.waitForSelector('.invoice-container', { timeout: 120000 });
+    // Wait for the main content to load
+    await page.waitForSelector('.invoice-container', { timeout: 120000 }); // Replace with a unique selector for your content
 
+    // Increase the timeout for generating the PDF
     const pdfBuffer = await page.pdf({
-      format: "A4",
+      format: 'A4',
       printBackground: true,  // Ensure background images are included
+      timeout: 120000, // 2 minutes timeout for PDF generation
     });
+
     await browser.close();
+
     return new Response(pdfBuffer, {
       status: 200,
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename=Invoice_${id}.pdf`,
-      },
+      headers: { "Content-Type": "application/pdf" },
     });
-  } catch (error) {
-    console.error("Error generating PDF:", error);
-    return new Response(JSON.stringify({ error: "Failed to generate PDF" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+  } catch (error : any) {
+    console.error(error);
+    return new Response(
+      JSON.stringify({ error: 'Failed to generate PDF', details: error.message }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      }
+    );
   }
-};
+}

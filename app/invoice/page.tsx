@@ -107,25 +107,27 @@ const InvoicePage = () => {
       // }
   };
   const handleDownload = async (item: any) => {
-    try {
-      const response = await axios.post("/api/invoice/generate-pdf", { id: item._id }, {
-        responseType: "blob", // Expect binary data
-      });
+    const url = `${process.env.NEXT_PUBLIC_BASE_URL}/invoice/invoicePdf/${item._id}`; // Your dynamic page URL
+    const res = await fetch('/api/invoice/generate-pdf', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ url }),
+    });
   
-      if (response.status === 200) {
-        // Create a download link for the PDF
-        const url = window.URL.createObjectURL(new Blob([response.data]));
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `Invoice_${item.invoiceNumber}.pdf`);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-      }
-    } catch (error) {
-      console.error("Error downloading PDF:", error);
+    if (res.ok) {
+      const blob = await res.blob();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'download.pdf';
+      link.click();
+    } else {
+      console.error('Failed to generate PDF', await res.json());
     }
   };
+  
+    
   
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
