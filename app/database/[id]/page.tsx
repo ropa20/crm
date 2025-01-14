@@ -369,8 +369,18 @@ const DatabasePage = () => {
   };
   const importContacts = async (data: any[]) => {
     console.log("excelsheet", data);
+  
     try {
-      await axios.post(`/api/database/student-database/import?id=${id}`, data);
+      // Add `employee: database.employee` to each object
+      const updatedData = data.map((contact: any) => ({
+        ...contact,
+        employee: database?.employee || null, // Add employee key from database.employee or null
+      }));
+  
+      console.log("Updated Data with Employee:", updatedData);
+  
+      // Send the updated data array in the request
+      await axios.post(`/api/database/student-database/import?id=${id}`, updatedData);
   
       fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for the current page
     } catch (error) {
