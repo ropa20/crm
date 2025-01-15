@@ -275,29 +275,43 @@ export async function POST(request: Request) {
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
-        { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
-        { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
+        {
+          $expr: {
+            $regexMatch: {
+              input: { $toString: "$phoneNumber" }, // Convert phoneNumber to a string
+              regex: searchTerm,
+              options: "i", // Case-insensitive
+            },
+          },
+        },
       ];
-    }
+    }  
 
     // Log the query for debugging purposes
     console.log("Database query:", query);
 
+    // Fetch all matching students from the database
+    const allStudents = await collection.find(query).toArray();
+
+    // Reverse the entire array of students
+    const reversedStudents = allStudents.reverse();
+
     // Calculate the skip value based on the current page and limit
     const skip = (page - 1) * limit;
+    const paginatedStudents = reversedStudents.slice(skip, skip + limit);
 
-    // Fetch matching students from the database with pagination
-    const students = await collection.find(query).skip(skip).limit(limit).toArray();
+    // Reverse the individual page items
+    const finalStudents = paginatedStudents.reverse();
 
     // Get the total count of students matching the query (without pagination)
-    const totalCount = await collection.countDocuments(query);
+    const totalCount = allStudents.length;
 
     // Log the number of students found
-    console.log("Students found:", students.length);
+    console.log("Students found:", finalStudents.length);
 
     // Return the response with the students and pagination details
     return NextResponse.json({
-      students,
+      students: finalStudents,
       totalCount,
       totalPages: Math.ceil(totalCount / limit), // Calculate total number of pages
       currentPage: page, // Include the current page
@@ -311,3 +325,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

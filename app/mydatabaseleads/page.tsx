@@ -59,6 +59,8 @@ const DatabasePage = () => {
   const [initialData, setInitialData] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [limit, setPageLimit] = useState(10);
+
   const contactFieldsEdit = [
     {
       label: "Name",
@@ -176,7 +178,8 @@ const DatabasePage = () => {
         databaseIds,
         status,
         searchTerm,
-        page
+        page,
+        limit
       };
 
       const clientResponse = await axios.post(clientUrl, payload);
@@ -188,6 +191,7 @@ const DatabasePage = () => {
         [status]: {
           clients,
           total: clientResponse?.data?.totalCount,
+          totalPages: clientResponse?.data?.totalPages
         },
       }));
     } catch (err) {
@@ -296,7 +300,7 @@ const DatabasePage = () => {
   useEffect(() => { 
     fetchContactData();
     fetchClientsByStatus(statusFilter, searchQuery, currentPage)
-  }, [!isEditing, selectedItem]);
+  }, [!isEditing, selectedItem, limit]);
   useEffect(() => {
     if (employeeId) {
       fetchDatabase();
@@ -381,6 +385,8 @@ const DatabasePage = () => {
         data={clientsByStatus[statusFilter]?.clients}
         selectedItem={selectedItem}
         setSelectedItem={setSelectedItem}
+        setPageLimit={setPageLimit}
+        setCurrentPage={setCurrentPage}
         isEditing={isEditing}
         onEditToggle={setIsEditing}
         initialData={initialData}
@@ -391,7 +397,8 @@ const DatabasePage = () => {
         onPageChange={handlePageChange}
         currentPage={currentPage}
         //@ts-ignore
-        totalPages={(clientsByStatus[statusFilter]?.total)/10}/>
+        totalPages={(clientsByStatus[statusFilter]?.totalPages)}
+        pageLimit={limit}/>
       )}
 
     </div>

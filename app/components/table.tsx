@@ -455,7 +455,7 @@ const Table: React.FC<TableProps> = ({
             ))}
           </div>
           {/* Pagination Controls */}
-          {pagination && data?.length > 10 && (
+          {!pagination && data?.length > 10 && (
             <div className="flex justify-between py-4">
               <button
                 onClick={goToPreviousPage}
