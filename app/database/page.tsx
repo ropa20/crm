@@ -58,7 +58,7 @@ const DatabasePage = () => {
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [initialData, setInitialData] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageLimit, setPageLimit] = useState(1);
+  const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
