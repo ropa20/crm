@@ -36,6 +36,8 @@ interface TableProps {
   onEmployeeSelect?: (item: Item) => void;
   handlePdf?: (item: Item) => void;
   db?: any;
+  pagination?: boolean;
+  itemsPerPage?: number;
 }
 
 const getNestedValue = (item: Item, accessor: string, type?: string): any => {
@@ -88,7 +90,6 @@ const getNestedValue = (item: Item, accessor: string, type?: string): any => {
   return value ?? "-";
 };
 
-
 const Table: React.FC<TableProps> = ({
   data,
   columns,
@@ -99,20 +100,21 @@ const Table: React.FC<TableProps> = ({
   handleView,
   onEmployeeSelect,
   handlePdf,
-  db
+  db,
+  pagination,
+  itemsPerPage
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
 
   const reversedData = Array.isArray(data) ? [...data].reverse() : [];
 
-  const totalPages = Math.ceil(reversedData.length / itemsPerPage);
+  const totalPages = Math.ceil(reversedData.length / (itemsPerPage || 10));
 
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const startIndex = (currentPage - 1) * (itemsPerPage || 10);
 
   const paginatedData = reversedData.slice(
     startIndex,
-    startIndex + itemsPerPage
+    startIndex + (itemsPerPage || 10)
   );
 
   const goToPreviousPage = () => {
@@ -453,7 +455,7 @@ const Table: React.FC<TableProps> = ({
             ))}
           </div>
           {/* Pagination Controls */}
-          {data?.length > 10 && (
+          {pagination && data?.length > 10 && (
             <div className="flex justify-between py-4">
               <button
                 onClick={goToPreviousPage}

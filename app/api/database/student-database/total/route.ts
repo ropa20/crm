@@ -12,7 +12,48 @@ export async function GET(request: Request) {
     const searchTerm = url.searchParams.get("searchTerm"); // Search term
     const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1
     const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 items per page
-    const skip = (page - 1) * limit;
+
+    // Build the query
+    let query: any = {};
+
+    if (status) {
+      if (status === "TRANSFER") {
+        query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
+      } else {
+        query.status = status;
+      }
+    }
+
+    if (searchTerm) {
+      query.$or = [
+        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
+        {
+          $expr: {
+            $regexMatch: {
+              input: { $toString: "$phoneNumber" }, // Convert phoneNumber to a string
+              regex: searchTerm,
+              options: "i", // Case-insensitive
+            },
+          },
+        },
+      ];
+    }    
+
+    // Fetch the entire dataset to reverse it before pagination
+    const allStudents = await collection.find(query).toArray();
+    const reversedAllStudents = allStudents.reverse();
+
+    // Calculate pagination parameters
+    const totalCount = reversedAllStudents.length;
+    const totalPages = Math.ceil(totalCount / limit);
+    const start = (page - 1) * limit;
+    const end = start + limit;
+
+    // Slice the reversed dataset to get the current page
+    const studentsForPage = reversedAllStudents.slice(start, end);
+
+    // Reverse the individual section fetched for this page
+    const reversedPage = studentsForPage.reverse();
 
     // Aggregation pipeline to group by status and count students
     const statusCounts = await collection.aggregate([
@@ -33,45 +74,11 @@ export async function GET(request: Request) {
       return acc;
     }, {});
 
-    // If no query parameters are present, return only totals
-    if (!status && !searchTerm) {
-      return NextResponse.json(
-        {
-          statusCounts: formattedStatusCounts,
-          transferCount,
-        },
-        { status: 200 }
-      );
-    }
-
-    // Build query for fetching students when query parameters are present
-    let query: any = {};
-
-    if (status) {
-      if (status === "TRANSFER") {
-        query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
-      } else {
-        query.status = status;
-      }
-    }
-
-    if (searchTerm) {
-      query.$or = [
-        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
-        { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
-        { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
-      ];
-    }
-
-    // Fetch students with pagination
-    const students = await collection.find(query).skip(skip).limit(limit).toArray();
-    const totalCount = await collection.countDocuments(query);
-
     return NextResponse.json(
       {
-        students,
+        students: reversedPage, // Final reversed section for the page
         totalCount,
-        totalPages: Math.ceil(totalCount / limit),
+        totalPages,
         currentPage: page,
         statusCounts: formattedStatusCounts,
         transferCount,

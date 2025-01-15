@@ -58,6 +58,7 @@ const DatabasePage = () => {
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [initialData, setInitialData] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageLimit, setPageLimit] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
@@ -157,8 +158,8 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-    // Fetch database by id
-    const fetchDatabaseId = async (id:any) => {
+  // Fetch database by id
+  const fetchDatabaseId = async (id:any) => {
       setLoading(true);
       setError(null);
       try {
@@ -169,7 +170,7 @@ const DatabasePage = () => {
       } finally {
         setLoading(false);
       }
-    };
+  };
   // Fetch total students by status
 const fetchTotalByStatus = async () => {
   try {
@@ -194,7 +195,7 @@ const fetchTotalByStatus = async () => {
   const fetchInterestedFollowClients = async (page: number, status: string, searchTerm = "") => {
     try {
       setLoading(true)
-      const response = await axios.get(`/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}`);
+      const response = await axios.get(`/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}&limit=${pageLimit}`);
       const {students } = response.data;
       setInterestedFollowClients(students || []);
       setTotalPages(response?.data?.totalPages)
@@ -241,7 +242,7 @@ const fetchTotalByStatus = async () => {
   useEffect(() => { 
     fetchContactData();
     fetchInterestedFollowClients(currentPage, statusFilter, searchQuery)
-  }, [!isEditing, selectedItem]);
+  }, [!isEditing, selectedItem, pageLimit]);
   // Handle actions
   const handleView = (item: any) => router.push(`/database/${item._id}`);
   const handleEdit = (item: any) => {fetchDatabaseId(item._id)};
@@ -332,11 +333,12 @@ const fetchTotalByStatus = async () => {
     }
   };
   // Search debounce
-  const handleSearch = (query: string) => {
+  const handleSearch = (query: string) => {    
     setSearchQuery(query);
     if (debounceTimeout) clearTimeout(debounceTimeout);
     const timeoutId = setTimeout(() => {
     }, 500);
+    fetchInterestedFollowClients(currentPage, statusFilter, query)
     setDebounceTimeout(timeoutId);
   };
   // Modal and button helpers
@@ -346,7 +348,6 @@ const fetchTotalByStatus = async () => {
     fetchInterestedFollowClients(currentPage, status, searchQuery)
   };
   const handleCloseInterestedClientsModal = () => {
-    console.log("clickedd");
     setSearchQuery("");  // Optionally reset search query if modal is closed
     setIsEditing(false)
     setSelectedItem(null)
@@ -447,6 +448,8 @@ const fetchTotalByStatus = async () => {
           onSearch={handleSearch}
           data={interestedFollowClients}
           selectedItem={selectedItem}
+          setCurrentPage={setCurrentPage}
+          setPageLimit={setPageLimit}
           setSelectedItem={setSelectedItem}
           isEditing={isEditing}
           onEditToggle={setIsEditing}
@@ -458,6 +461,7 @@ const fetchTotalByStatus = async () => {
           onPageChange={handlePageChange}
           currentPage={currentPage}
           totalPages={totalPages}
+          pageLimit={pageLimit}
         />
         )}
         {/* Modals */}

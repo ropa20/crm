@@ -12,18 +12,22 @@ interface InterestedClientsModalProps {
   onClose: () => void;
   searchQuery: string;
   onSearch: (query: string) => void;
-  data: any[]; // Replace `any[]` with the specific data type if available
-  selectedItem: any | null; // Replace `any` with the specific item type if available
+  data: any[];
+  selectedItem: any | null;
   setSelectedItem: (item: any | null) => void;
+  setCurrentPage: (item: any | null) => void;
+  setPageLimit: (item: any | null) => void;
   isEditing: boolean;
   onEditToggle: (isEditing: boolean) => void;
-  initialData: any; // Replace `any` with the specific data type if available
+  initialData: any;
   contactFields: { label: string; value: string }[];
   contactFieldsEdit: { label: string; value: string }[];
-  onSubmit: (data: any) => void; // Replace `any` with the specific form data type if available
+  onSubmit: (data: any) => void;
   onPageChange: (page: number) => void;
+  onPageLimitChange: (page: number) => void;
   currentPage: number;
   totalPages: number;
+  pageLimit: number;
 }
 
 const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
@@ -34,6 +38,8 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
   data,
   selectedItem,
   setSelectedItem,
+  setCurrentPage,
+  setPageLimit,
   isEditing,
   onEditToggle,
   initialData,
@@ -43,6 +49,7 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
   onPageChange,
   currentPage,
   totalPages,
+  pageLimit
 }) => {
   if (!isVisible) return null;
 
@@ -96,11 +103,18 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
                     <FontAwesomeIcon icon={faEye} />
                   </button>
                 )}
+                pagination={false}
+                itemsPerPage={pageLimit}
               />
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
                 onPageChange={onPageChange}
+                onPageLimitChange={(limit) => {
+                  setPageLimit(limit);
+                  setCurrentPage(1); // Reset to first page when limit changes
+                }}
+                pageLimit={pageLimit}
               />
             </div>
           </div>
