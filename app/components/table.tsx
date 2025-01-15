@@ -20,8 +20,7 @@ interface Column {
     | "remark"
     | "link"
     | "employee"
-    | "file"
-    | "pdf";
+    | "file";
   hideOnMobile?: boolean;
 }
 
@@ -34,7 +33,6 @@ interface TableProps {
   onRemarkChangeClick?: (item: Item) => void; // Added remarkChange prop
   handleView?: (item: Item) => void;
   onEmployeeSelect?: (item: Item) => void;
-  handlePdf?: (item: Item) => void;
   db?: any;
   pagination?: boolean;
   itemsPerPage?: number;
@@ -99,7 +97,6 @@ const Table: React.FC<TableProps> = ({
   onRemarkChangeClick,
   handleView,
   onEmployeeSelect,
-  handlePdf,
   db,
   pagination,
   itemsPerPage
@@ -304,19 +301,6 @@ const Table: React.FC<TableProps> = ({
                           >
                             {value}
                           </a>
-                        );
-                      }
-                      if (col.type === "pdf" && handlePdf) {
-                        return (
-                          <button
-                            className="text-deepblue text-center"
-                            onClick={(e) => {
-                              e.stopPropagation(); // Prevent row-level click
-                              handlePdf(item);
-                            }}
-                          >
-                            {value ? "Downloaded" : <FontAwesomeIcon icon={faDownload}/>}
-                          </button>
                         );
                       }
                       if (col.type === "file") {

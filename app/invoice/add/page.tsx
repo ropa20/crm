@@ -159,11 +159,11 @@ const InvoiceAddPageInvoice = () => {
         },
         body: JSON.stringify(data),
       });
-
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/invoice"); // Redirect after successful submission
+        //@ts-ignore
+        router.push(`/invoice/${result?.id}`); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);

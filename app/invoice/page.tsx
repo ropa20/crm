@@ -5,7 +5,7 @@ import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import Loader from "../components/loader";
 
@@ -13,19 +13,17 @@ const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
   { header: "Date", accessor: "date", type: "date" },
   { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
-  { header: "Download", accessor: "download", type: "pdf" },
+  { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
 ];
 
 const InvoicePage = () => {
-  const router = useRouter();
+  const router = useRouter();  
   const [invoices, setInvoices] = useState<any[]>([]);
-  const [filteredInvoices, setFilteredInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [userError, setUserError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [filterDate, setFilterDate] = useState<string>("");
   const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
 
   // Fetch invoices
@@ -35,32 +33,12 @@ const InvoicePage = () => {
     try {
       const response = await axios.get("/api/invoice");
       setInvoices(response.data);
-      setFilteredInvoices(response.data);
     } catch (err) {
       setError("Failed to load invoices.");
     } finally {
       setLoading(false);
     }
   };
-
-  // Filter invoices by date
-  useEffect(() => {
-    if (filterDate) {
-      const filtered = invoices.filter((invoice) => {
-        const isValidDate =
-          invoice.createdAt && !isNaN(new Date(invoice.createdAt).getTime());
-        if (!isValidDate) return false;
-
-        const invoiceDate = new Date(invoice.createdAt)
-          .toISOString()
-          .split("T")[0];
-        return invoiceDate === filterDate;
-      });
-      setFilteredInvoices(filtered);
-    } else {
-      setFilteredInvoices(invoices);
-    }
-  }, [filterDate, invoices]);
 
   // Initial fetch
   useEffect(() => {
@@ -85,14 +63,17 @@ const InvoicePage = () => {
   };
 
   // Generate PDF
-  const handlePdf = async (item : any) => {
+  const handlePdf = async (item: any) => {
     setIsGeneratingPDF(true);
     setUserError(null);
+    setSelectedItem(item);
 
     try {
+      // Fetch the invoice data
       const response = await axios.get(`/api/invoice?id=${item?._id}`);
       const invoice = response.data;
-
+  
+      // Generate PDF by sending the invoice data
       const res = await fetch("/api/invoice/generate-pdf", {
         method: "POST",
         headers: {
@@ -100,13 +81,21 @@ const InvoicePage = () => {
         },
         body: JSON.stringify({ content: JSON.stringify(invoice) }),
       });
-
+  
       if (res.ok) {
         const blob = await res.blob();
+  
+        // Create a download link for the PDF
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = "invoice.pdf";
         link.click();
+        const now = new Date();
+        const istOffset = 5.5 * 60 * 60 * 1000; 
+        const createdAt = new Date(now.getTime() + istOffset);
+        await axios.put(`/api/invoice?id=${item?._id}`, {
+          pdfDownloadedAt: createdAt, // Set current time in ISO format
+        });
       } else {
         setUserError("Failed to generate PDF.");
       }
@@ -114,9 +103,10 @@ const InvoicePage = () => {
       setUserError("An error occurred while generating the PDF.");
     } finally {
       setIsGeneratingPDF(false);
+      fetchInvoices()
     }
   };
-
+  
   // Open delete modal
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -126,6 +116,12 @@ const InvoicePage = () => {
   const renderActions = (item: any) => (
     <>
       <button
+        className="h-5 w-5 text-deepblue"
+        onClick={() => handlePdf(item)}
+      >
+        <FontAwesomeIcon icon={faDownload} />
+      </button>
+      <button
         className="h-5 w-5 text-bloodred"
         onClick={() => openDeleteModal(item)}
       >
@@ -134,7 +130,7 @@ const InvoicePage = () => {
     </>
   );
 
-  if (loading) return <Loader />;
+  if (loading || isGeneratingPDF) return <Loader />;
 
   return (
     <div className="container">
@@ -154,12 +150,11 @@ const InvoicePage = () => {
 
       <div className="my-10 px-2">
         <Table
-          data={filteredInvoices}
+          data={invoices}
           //@ts-ignore
           columns={columns}
           actions={renderActions}
           handleView={(item) => router.push(`/invoice/${item._id}`)}
-          handlePdf={handlePdf}
         />
       </div>
 
