@@ -73,7 +73,7 @@ const InvoiceAddPageInvoice = () => {
   // Function to calculate balance amount
   const calculateBalanceAmount = (totalamount: string, paidamount: string, gst: string) => {
     // Only calculate if all values are present
-    if (!totalamount || !paidamount || !gst) {
+    if (!totalamount || !paidamount) {
       return "";
     }
     
@@ -394,7 +394,7 @@ const InvoiceAddPageInvoice = () => {
                         setValue(`items.${index}.totalamount`, value);
                         const paidAmount = watch(`items.${index}.paidamount`);
                         const gst = watch(`items.${index}.gst`);
-                        if (value && paidAmount && gst) {
+                        if (value && paidAmount) {
                           const balance = calculateBalanceAmount(value, paidAmount, gst);
                           setValue(`items.${index}.balanceamount`, balance);
                         }
@@ -426,19 +426,18 @@ const InvoiceAddPageInvoice = () => {
           <button
             type="button"
             onClick={() => {
-              const hasEmptyFields = fields.some(
-                (item) =>
-                  !item.description.trim() || 
-                  !item.quantity || 
-                  !item.paidamount ||
-                  !item.gst || 
-                  !item.totalamount
-              );
+              // const hasEmptyFields = fields.some(
+              //   (item) =>
+              //     !item.description.trim() || 
+              //     !item.quantity || 
+              //     !item.paidamount ||
+              //     !item.totalamount
+              // );
 
-              if (hasEmptyFields) {
-                alert("Please fill all fields before adding a new item.");
-                return;
-              }
+              // if (hasEmptyFields) {
+              //   alert("Please fill all fields before adding a new item.");
+              //   return;
+              // }
               append({ description: "", quantity: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" });
             }}
             className="mt-4 text-blue-500 hover:text-blue-700"

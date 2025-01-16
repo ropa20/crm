@@ -16,7 +16,6 @@ const InvoiceViewPage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
-  const [isSharing, setIsSharing] = useState<boolean>(false);
   const [userError, setUserError] = useState<string | null>(null);
 
   // Fetch the invoice data from the server
@@ -94,56 +93,6 @@ const InvoiceViewPage = () => {
       console.error("Printable section not found.");
     }
   };
-  // Handle Sharing
-  const handleShare = async () => {
-    setIsSharing(true);
-    setUserError(null);
-  
-    try {
-      // Fetch the invoice data
-      const response = await axios.get(`/api/invoice?id=${selectedItem?._id}`);
-      const invoice = response.data;
-  
-      // Generate PDF
-      const res = await fetch("/api/invoice/generate-pdf", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ content: JSON.stringify(invoice) }),
-      });
-  
-      if (res.ok) {
-        const blob = await res.blob();
-  
-        // Create a download link for the PDF
-        const pdfUrl = URL.createObjectURL(blob);
-  
-        // Open the default email client
-        const subject = encodeURIComponent(`Invoice: ${selectedItem?._id}`);
-        const body = encodeURIComponent(
-          `Dear [Recipient Name],\n\nPlease find the attached invoice.\n\nBest regards,\n[Your Name]`
-        );
-        const mailToLink = `mailto:?subject=${subject}&body=${body}`;
-  
-        // Temporarily download the PDF for manual attachment
-        const tempLink = document.createElement("a");
-        tempLink.href = pdfUrl;
-        tempLink.download = `Invoice_${selectedItem?._id}.pdf`;
-        tempLink.click();
-  
-        // Open mail client
-        window.location.href = mailToLink;
-      } else {
-        setUserError("Failed to generate PDF.");
-      }
-    } catch (err) {
-      setUserError("An error occurred while generating the PDF.");
-    } finally {
-      setIsSharing(false);
-    }
-  };
-  
   
   useEffect(() => {
     if (id && typeof id === "string") {
@@ -151,7 +100,7 @@ const InvoiceViewPage = () => {
     }
   }, [id]);
 
-  if (loading || isGeneratingPDF || isSharing) {
+  if (loading || isGeneratingPDF) {
     return <Loader />;
   }
 
@@ -161,16 +110,22 @@ const InvoiceViewPage = () => {
 
   // Calculate total amount and balance amount across all items
   const totalAmount = selectedItem.items.reduce((sum: number, item: any) => {
-    return sum + (item.totalamount || 0);
+    return sum + (Number(item.totalamount) || 0);
   }, 0);
-
+  
   const balanceAmount = selectedItem.items.reduce((sum: number, item: any) => {
-    return sum + (item.balanceamount || 0);
+    return sum + (Number(item.balanceamount) || 0);
   }, 0);
+  
+  const paidAmount = selectedItem.items.reduce((sum: number, item: any) => {
+    return sum + (Number(item.paidamount) || 0);
+  }, 0);
+  
 
   // Convert total and balance amount to integers (removing decimals)
   const totalAmountFormatted = parseInt(totalAmount.toString(), 10);
   const balanceAmountFormatted = parseInt(balanceAmount.toString(), 10);
+  const paidAmountFormatted = parseInt(paidAmount.toString(), 10);
 
   return (
     <div className="container invoice-container p-5">
@@ -193,12 +148,6 @@ const InvoiceViewPage = () => {
           onClick={handlePdf}
         >
           <FontAwesomeIcon icon={faDownload} />
-        </button>
-        <button
-          className="text-blue-500 hover:text-deepblue cursor-pointer"
-          onClick={handleShare}
-        >
-          <FontAwesomeIcon icon={faShare} />
         </button>
         <button
           className="text-blue-500 hover:text-deepblue cursor-pointer"
@@ -252,9 +201,9 @@ const InvoiceViewPage = () => {
             <tr className="bg-deepblue text-white">
               <th className="border border-gray-300 px-4 py-2">Description</th>
               <th className="border border-gray-300 px-4 py-2">Qty</th>
+              <th className="border border-gray-300 px-4 py-2">Total Amount</th>
               <th className="border border-gray-300 px-4 py-2">Paid Amount</th>
               <th className="border border-gray-300 px-4 py-2">GST %</th>
-              <th className="border border-gray-300 px-4 py-2">Total Amount</th>
               <th className="border border-gray-300 px-4 py-2">Balance Amount</th>
             </tr>
           </thead>
@@ -268,14 +217,15 @@ const InvoiceViewPage = () => {
                   {item.quantity}
                 </td>
                 <td className="border border-gray-300 px-4 py-2">
+                  {item.totalamount}/-
+                </td>
+                <td className="border border-gray-300 px-4 py-2">
                   {item.paidamount}/-
                 </td>
                 <td className="border border-gray-300 px-4 py-2">
-                  {item.gst} %
+                  {item.gst || 0} %
                 </td>
-                <td className="border border-gray-300 px-4 py-2">
-                  {item.totalamount}/-
-                </td>
+
                 <td className="border border-gray-300 px-4 py-2">
                   {item.balanceamount}/-
                 </td>
@@ -288,7 +238,7 @@ const InvoiceViewPage = () => {
           <div className="border-t border-gray-300 pt-4">
             {/* Total Amount */}
             <p className="text-right font-bold">
-              Total Amount: {totalAmountFormatted} /-
+              Paid Amount: {paidAmountFormatted} /- 
             </p>
             {/* Balance Amount */}
             <p className="text-right font-bold">

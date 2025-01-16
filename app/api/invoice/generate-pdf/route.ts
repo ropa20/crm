@@ -131,7 +131,7 @@ export async function POST(req: Request) {
       page.drawText(item.description, { x: 50, y: yPosition, size: 10, font: textFont });
       page.drawText(item.quantity, { x: 250, y: yPosition, size: 10, font: textFont });
       page.drawText(item.paidamount + '/-', { x: 300, y: yPosition, size: 10, font: textFont });
-      page.drawText(item.gst + '%', { x: 350, y: yPosition, size: 10, font: textFont });
+      page.drawText((item.gst || 0) + '%', { x: 350, y: yPosition, size: 10, font: textFont });
       page.drawText(item.totalamount + '/-', { x: 400, y: yPosition, size: 10, font: textFont });
       page.drawText(item.balanceamount + '/-', { x: 450, y: yPosition, size: 10, font: textFont });
 
