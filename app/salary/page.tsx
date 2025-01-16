@@ -11,76 +11,75 @@ import RouteGuard from "../components/routegaurd";
 import Loader from "../components/loader";  // Import the Loader component
 
 const columns = [
-  { header: "Bill to", accessor: "to", type: "text" },
-  { header: "Date", accessor: "date", type: "date" },
-  { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
-  { header: "Download", accessor: "download", type: "pdf" },
+  { header: "Employee", accessor: "employeeName", type: "text" },
+  { header: "Salary Date", accessor: "salaryDate", type: "date" },
+  { header: "Designation", accessor: "jobRole", type: "text" },
+  { header: "Location", accessor: "location", type: "text" },
 ];
 
 const SalaryPage = () => {
   const router = useRouter();
-  const [invoices, setInvoices] = useState<any[]>([]);
-  const [filteredInvoices, setFilteredInvoices] = useState<any[]>([]);
+  const [salary, setSalary] = useState<any[]>([]);
+  const [filteredSalary, setFilteredSalary] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [filterDate, setFilterDate] = useState<string>("");
 
-  const fetchInvoices = async () => {
+  const fetchSalary = async () => {
     setLoading(true);
     setError(null);
     try {
-     /*  const response = await axios.get("/api/invoice"); */
-      /* setInvoices(response.data);
-      setFilteredInvoices(response.data); */ // Initialize with all invoices
+     const response = await axios.get("/api/salary");
+      setSalary(response.data);
     } catch (err) {
-      setError("Failed to load invoices.");
+      setError("Failed to load salary.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchInvoices();
+    fetchSalary();
   }, []);
 
   useEffect(() => {
     if (filterDate) {
-      const filtered = invoices.filter((invoice) => {
+      const filtered = salary.filter((salary) => {
         // Ensure createdAt is a valid date before proceeding
         const isValidDate =
-          invoice.createdAt && !isNaN(new Date(invoice.createdAt).getTime());
+          salary.createdAt && !isNaN(new Date(salary.createdAt).getTime());
         if (!isValidDate) return false;
 
-        const invoiceDate = new Date(invoice.createdAt)
+        const invoiceDate = new Date(salary.createdAt)
           .toISOString()
           .split("T")[0];
         return invoiceDate === filterDate;
       });
-      setFilteredInvoices(filtered);
+      setFilteredSalary(filtered);
     } else {
-      setFilteredInvoices(invoices); // Show all invoices if no filter is applied
+      setFilteredSalary(salary); // Show all salary if no filter is applied
     }
-  }, [filterDate, invoices]);
+  }, [filterDate, salary]);
 
   const handleView = (item: any) => {
-   /*  router.push(`/invoice/${item._id}`); */
+   router.push(`/salary/${item._id}`);
   };
 
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/invoice?id=${selectedItem._id}`);
-        setInvoices((prevInvoices) =>
-          prevInvoices.filter((invoice) => invoice._id !== selectedItem._id)
+        await axios.delete(`/api/salary?id=${selectedItem._id}`);
+        setSalary((prevSalary) =>
+          prevSalary.filter((salary) => salary._id !== selectedItem._id)
         );
         setShowModal(false);
       } catch (error) {
-        console.error("Error deleting invoice:", error);
-        setError("Failed to delete invoice.");
+        console.error("Error deleting salary:", error);
+        setError("Failed to delete salary.");
       } finally {
-        await fetchInvoices();
+        await fetchSalary();
       }
     }
   };
@@ -93,24 +92,24 @@ const SalaryPage = () => {
         download: true,
         pdfDownloadedAt: createdAt,
       };
-      // try {
-      //   const response = await axios.put(
-      //     `/api/database/student-database?id=${item._id}`,
-      //     payload
-      //   );
-      //   if (response.status === 200) {
-      //    fetchInvoices(); // Fetch data for previous page
-        /*  handleDownload(item); */
-        // }
-      // } catch (error) {
-      //   console.error("Error updating status:", error);
-      // }
+      try {
+        const response = await axios.put(
+          `/api/database/student-database?id=${item._id}`,
+          payload
+        );
+        if (response.status === 200) {
+         fetchSalary(); // Fetch data for previous page
+        handleDownload(item);
+      }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
   };
 
 
-/*   const handleDownload = async (item: any) => {
+   const handleDownload = async (item: any) => {
     try {
-      const response = await axios.post("/api/invoice/generate-pdf", { id: item._id }, {
+      const response = await axios.post("/api/salary/generate-pdf", { id: item._id }, {
         responseType: "blob", // Expect binary data
       });
   
@@ -127,7 +126,7 @@ const SalaryPage = () => {
     } catch (error) {
       console.error("Error downloading PDF:", error);
     }
-  }; */
+  };
   
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -169,7 +168,7 @@ const SalaryPage = () => {
 
         <div className="my-10 px-2">
           <Table
-            data={filteredInvoices}
+            data={salary}
             //@ts-ignore
             columns={columns}
             actions={renderActions}

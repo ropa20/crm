@@ -14,7 +14,8 @@ const EmployeeAddPage = () => {
   const [activeAccordion1, setActiveAccordion1] = useState<boolean>(false);
   const [activeAccordion2, setActiveAccordion2] = useState<boolean>(false);
   const [activeAccordion3, setActiveAccordion3] = useState<boolean>(false); 
-  const [activeAccordion4, setActiveAccordion4] = useState<boolean>(false);   
+  const [activeAccordion4, setActiveAccordion4] = useState<boolean>(false); 
+  const [activeAccordion5, setActiveAccordion5] = useState<boolean>(false);     
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [initialData, setInitialData] = useState(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -57,10 +58,17 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
-      label: "Job Role",
+      label: "Designation",
       name: "basicField.jobRole",
       type: "text",
-      placeholder: "Job Role",
+      placeholder: "Designation",
+      required: true,
+    },
+    {
+      label: "Department",
+      name: "basicField.department",
+      type: "text",
+      placeholder: "Department",
       required: true,
     },
     {
@@ -485,6 +493,63 @@ const EmployeeAddPage = () => {
       type: "file",
     },
   ];
+  const salaryFields = [
+    {
+      label: "Basic Salary",
+      name: "earning.basicSalary",
+      type: "number",
+      required: true,
+    },
+    {
+      label: "HRA (House Rent Allowance)",
+      name: "earning.hra",
+      type: "number",
+    },
+    {
+      label: "Telephone Reimbursement",
+      name: "earning.telephoneReimbursement",
+      type: "number",
+    },
+    {
+      label: "Bonus",
+      name: "earning.bonus",
+      type: "number",
+    },
+    {
+      label: "LTA (Leave Travel Allowance)",
+      name: "earning.lta",
+      type: "number",
+    },
+    {
+      label: "Special Allowance / Petrol Allowance",
+      name: "earning.specialAllowancePetrolAllowance",
+      type: "number",
+    },
+    {
+      label: "Incentive",
+      name: "earning.incentive",
+      type: "number",
+    },
+  ];
+  const taxFields = [
+    {
+      label: "Income Tax",
+      name: "tax.incomeTax",
+      type: "number",
+      required: true,
+    },
+    {
+      label: "Provident Fund",
+      name: "tax.providentFund",
+      type: "number",
+    },
+    {
+      label: "Professional Tax",
+      name: "tax.professionalTax",
+      type: "number",
+    },
+  ];
+  
   // Setup react-hook-form with Yup validation
   const {
     register,
@@ -563,7 +628,6 @@ const EmployeeAddPage = () => {
       console.error("Error creating/updating employee:", error);
     }
   };
-  
 
   // API call for bank details using PUT
   const handleBankFormSubmit = async (data: { [key: string]: any }) => {
@@ -718,6 +782,33 @@ const EmployeeAddPage = () => {
           <div className="p-4">
             <AddEdit
               fields={companyFields}
+              onSubmit={handleCompDocFormSubmit}
+              initialData={initialData}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Accordion 5: Company Documents */}
+      <div className="border-b mb-4">
+        <button
+          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
+          onClick={() => setActiveAccordion5(true)}
+        >
+          <span>5. Salary Structure</span>
+          <span>{activeAccordion5 ? "▲" : "▼"}</span>
+        </button>
+        {activeAccordion5 && (
+          <div className="p-4">
+           <span className="py-2 text-lg">Earnings</span> 
+            <AddEdit
+              fields={salaryFields}
+              onSubmit={handleCompDocFormSubmit}
+              initialData={initialData}
+            />
+            <span className="py-2 text-lg">Deductions</span>
+            <AddEdit
+              fields={taxFields}
               onSubmit={handleCompDocFormSubmit}
               initialData={initialData}
             />

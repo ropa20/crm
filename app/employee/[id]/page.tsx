@@ -39,8 +39,13 @@ const employeeFields = [
     type: "text",
   },
   {
-    label: "Job Role",
+    label: "Designation",
     value: "basicField.jobRole",
+    type: "text",
+  },
+  {
+    label: "Department",
+    value: "basicField.department",
     type: "text",
   },
   {
@@ -113,6 +118,57 @@ const employeeFields = [
     value: "bankField.ifscCode",
     type: "text",
   },
+    {
+      label: "Basic Salary",
+      value: "earning.basicSalary",
+      type: "number",
+    },
+    {
+      label: "HRA (House Rent Allowance)",
+      value: "earning.hra",
+      type: "number",
+    },
+    {
+      label: "Telephone Reimbursement",
+      value: "earning.telephoneReimbursement",
+      type: "number",
+    },
+    {
+      label: "Bonus",
+      value: "earning.bonus",
+      type: "number",
+    },
+    {
+      label: "LTA (Leave Travel Allowance)",
+      value: "earning.lta",
+      type: "number",
+    },
+    {
+      label: "Special Allowance / Petrol Allowance",
+      value: "earning.specialAllowancePetrolAllowance",
+      type: "number",
+    },
+    {
+      label: "Incentive",
+      value: "earning.incentive",
+      type: "number",
+    },
+    {
+      label: "Income Tax",
+      value: "tax.incomeTax",
+      type: "number",
+      required: true,
+    },
+    {
+      label: "Provident Fund",
+      value: "tax.providentFund",
+      type: "number",
+    },
+    {
+      label: "Professional Tax",
+      value: "tax.professionalTax",
+      type: "number",
+    },
   {
     label: "Bank Passbook",
     value: "bankField.passbook",

@@ -7,30 +7,25 @@ import { useForm, useFieldArray, Controller } from "react-hook-form";
 
 import Loader from "@/app/components/loader";
 
-interface SalaryComponent {
-  name: string;
-  amount: string;
-}
 
 interface SalarySlipFields {
   _id: any;
   employeeName: string;
   employeeId: string;
-  designation: string;
+  jobRole: string;
   department: string;
   location: string;
-  LOP:string;
+  lop:string;
   bankName: string;
   bankAccountNumber: string;
-  IFSC:string;
-  PAN: string;
+  ifsc:string;
+  pan: string;
   basicSalary: string;
   hra: string;
   telephoneReimbursement: string;
   bonus: string;
   lta: string;
   specialAllowancePetrolAllowance: string;  
-  petrolAllowance: string; 
   incentive: string; 
   deductions: string;
   incomeTax: string;
@@ -38,18 +33,19 @@ interface SalarySlipFields {
   professionalTax: string;
   netSalary: string;
   salaryDate: string;
-  components: SalaryComponent[];
 }
 interface Employee {
   bankField: any;
+  earning: any;
+  tax: any;
   basicField: any;
   _id: string;
   name: string;
-  designation: string;
+  jobRole: string;
   bankName: string;
   bankAccountNumber: string;
-  IFSC: string;
-  PAN: string;
+  ifsc: string;
+  pan: string;
 }
 
 const SalarySlipPage = () => {
@@ -64,7 +60,6 @@ const SalarySlipPage = () => {
   // React Hook Form setup without validation
   const { register, control, handleSubmit, reset, setValue, formState: { errors }, watch } = useForm<SalarySlipFields>({
     defaultValues: {
-      components: [{ name: "", amount: "" }],
     },
   });
   const { fields, append, remove } = useFieldArray({
@@ -83,38 +78,36 @@ const SalarySlipPage = () => {
     };
     fetchEmployees();
   }, []);
-
-  const handleEmployeeChange = (employeeId: string) => {
-    const employee = employees.find((emp) => emp._id === employeeId);
-    if (employee) {
-      setSelectedEmployee(employee);
-      setValue("employeeId", employee.basicField?.empId);
-      setValue("employeeName", employee.basicField?.name);  // Access basicField.name instead of employee.name
-      setValue("designation", employee.basicField?.jobRole);
-      setValue("bankName", employee.bankField?.bankName);
-      setValue("bankAccountNumber", employee.bankField?.bankAccountNumber);
-      setValue("IFSC", employee.bankField?.ifscCode);
-      setValue("PAN", employee.basicField?.pan);
-    }
-  };
-
-  if (loading) {
-    return <Loader />;
-  }
-
   // Fetch initial data for editing an existing salary slip
   useEffect(() => {
     const fetchSalarySlipData = async () => {
       if (id) {
         setLoading(true);
         try {
-          const response = await axios.get(`/api/salarySlip?id=${id}`);
-          const data = response.data;
+          const response = await axios.get(`/api/salary?id=${id}`);
+          const data = response?.data;
           setInitialData(data);
-          reset({
-            ...data, // Populate form with initial data if editing
-            components: data.components || [{ name: "", amount: "" }],
-          });
+          setValue("employeeId", data?.employeeId);
+          setValue("employeeName", data?.employeeName);
+          setValue("salaryDate", data?.salaryDate);
+          setValue("lop", data?.lop);
+          setValue("jobRole", data?.jobRole);
+          setValue("bankName", data?.bankName);
+          setValue("bankAccountNumber", data?.bankAccountNumber);
+          setValue("ifsc", data?.ifsc);
+          setValue("pan", data?.pan);
+          setValue("department", data?.department);
+          setValue("location", data?.location);
+          setValue("basicSalary", data?.basicSalary);
+          setValue("bonus", data?.bonus);
+          setValue("hra", data?.hra);
+          setValue("telephoneReimbursement", data?.telephoneReimbursement);
+          setValue("lta", data?.lta);
+          setValue("specialAllowancePetrolAllowance", data?.specialAllowancePetrolAllowance);
+          setValue("incentive", data?.incentive);
+          setValue("incomeTax", data?.incomeTax);
+          setValue("providentFund", data?.providentFund);
+          setValue("professionalTax", data?.professionalTax);
         } catch (error) {
           console.error("Error fetching salary slip data:", error);
         } finally {
@@ -123,11 +116,38 @@ const SalarySlipPage = () => {
       }
     };
     fetchSalarySlipData();
-  }, [id, reset]);
+  }, [id]);
+
+  const handleEmployeeChange = (employeeId: string) => {
+    const employee = employees.find((emp) => emp._id === employeeId);
+    if (employee) {
+      setSelectedEmployee(employee);
+      setValue("employeeId", employee.basicField?.empId);
+      setValue("employeeName", employee.basicField?.name);  // Access basicField.name instead of employee.name
+      setValue("jobRole", employee.basicField?.jobRole);
+      setValue("bankName", employee.bankField?.bankName);
+      setValue("bankAccountNumber", employee.bankField?.bankAccountNumber);
+      setValue("ifsc", employee.bankField?.ifscCode);
+      setValue("pan", employee.basicField?.pan);
+      setValue("department", employee.basicField?.department);
+      setValue("location", employee.basicField?.jobLocation);
+      setValue("basicSalary", employee.earning?.basicSalary);
+      setValue("bonus", employee.earning?.bonus);
+      setValue("hra", employee.earning?.hra);
+      setValue("telephoneReimbursement", employee.earning?.telephoneReimbursement);
+      setValue("lta", employee.earning?.lta);
+      setValue("specialAllowancePetrolAllowance", employee.earning?.specialAllowancePetrolAllowance);
+      setValue("incentive", employee.earning?.incentive);
+      setValue("incomeTax", employee.tax?.incomeTax);
+      setValue("providentFund", employee.tax?.providentFund);
+      setValue("professionalTax", employee.tax?.professionalTax);
+    }
+  };
 
   if (loading) {
     return <Loader />;
   }
+
 
   const salaryDate = watch("salaryDate"); // Watch the salaryDate field
 
@@ -141,7 +161,7 @@ const SalarySlipPage = () => {
       "bonus",
       "lta",
       "specialAllowancePetrolAllowance",
-    "incentive", 
+      "incentive", 
     ];
   
     return earningsFields.reduce((total, field) => {
@@ -155,7 +175,8 @@ const SalarySlipPage = () => {
     const deductionsFields: Array<keyof SalarySlipFields> = [
       "incomeTax",
       "providentFund",
-      "professionalTax"
+      "professionalTax",
+      "lop" //deducting lop
     ];
   
     return deductionsFields.reduce((total, field) => {
@@ -167,21 +188,21 @@ const SalarySlipPage = () => {
   const calculateNetSalary = () => {
     const totalEarnings = calculateTotalEarnings();
     const totalDeductions = calculateTotalDeductions();
-    return totalEarnings - totalDeductions;
+    return (totalEarnings - totalDeductions);
   };
 
   // Form submit handler
   const handleFormSubmit = async (data: SalarySlipFields) => {
     try {
       // Validate if all components have necessary fields filled
-      const hasEmptyFields = data.components.some(
-        (item) => !item.name.trim() || !item.amount
-      );
+      // const hasEmptyFields = data.components.some(
+      //   (item) => !item.name.trim() || !item.amount
+      // );
 
-      if (hasEmptyFields) {
-        alert("Please fill all fields in the components list before submitting.");
-        return;
-      }
+      // if (hasEmptyFields) {
+      //   alert("Please fill all fields in the components list before submitting.");
+      //   return;
+      // }
 
       // Remove _id if it's an update (PUT request)
       if (id) {
@@ -189,7 +210,7 @@ const SalarySlipPage = () => {
       }
 
       const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for adding
-      const url = initialData ? `/api/salarySlip?id=${id}` : "/api/salarySlip";
+      const url = initialData ? `/api/salary?id=${id}` : "/api/salary";
       const response = await fetch(url, {
         method,
         headers: {
@@ -201,8 +222,8 @@ const SalarySlipPage = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Salary Slip Data Submitted Successfully:", result);
-        router.push("/salarySlips"); // Redirect after successful submission
-      } else {
+        //@ts-ignore
+        router.push(`/salary/${result?.id}`); // Redirect after successful submission 
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
       }
@@ -211,7 +232,7 @@ const SalarySlipPage = () => {
     }
   };
 
-    // Employee Dropdown for selecting by email
+  // Employee Dropdown for selecting by email
     const employeeEmailOptions = employees.map((employee) => (
       <option key={employee._id} value={employee._id}>
         {employee.basicField?.email || "No Email"}
@@ -276,8 +297,8 @@ const SalarySlipPage = () => {
 
       {/* Employee Dropdown - Employee Details */}
       <div className="flex flex-col mt-2 border-deepblue">
-            <p className="text-md font-bold text-deepblue">Employee Details</p>
-            <div className="w-1/5">
+        <p className="text-md font-bold text-deepblue">Employee Details</p>
+          <div className="w-1/5">
               <select
                 id="employeeEmail"
                 onChange={(e) => handleEmployeeChange(e.target.value)}
@@ -286,10 +307,9 @@ const SalarySlipPage = () => {
                 <option value="">Select Employee by Email</option>
                 {employeeEmailOptions}
               </select>
-            </div>
           </div>
+      </div>
     
-
         {/* Salary Slip Heading */}
         <div className="flex justify-end mt-4">
           <p className="text-md font-bold text-deepblue">Salary Slip</p>
@@ -302,65 +322,64 @@ const SalarySlipPage = () => {
           <div>
           <label htmlFor="employeeId" className="font-bold">Employee ID:</label>
           <input
-                id="employeeId"
-                type="text"
-                {...register("employeeId")} // Automatically populated via handleEmployeeChange
-                placeholder="Employee ID"
-                className="w-full border px-4 py-2 rounded-md mt-2"
-                
-              />
+            id="employeeId"
+            type="text"
+            {...register("employeeId")} // Automatically populated via handleEmployeeChange
+            placeholder="Employee ID"
+            className="w-full border px-4 py-2 rounded-md mt-2"              
+          />
           </div>
           <div>
-            <label htmlFor="designation" className="font-bold">Designation:</label>
+            <label htmlFor="jobRole" className="font-bold">Designation:</label>
             <input
-              id="designation"
+              id="jobRole"
               type="text"
-              {...register("designation")}
+              {...register("jobRole")}
               placeholder="Designation"
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
           </div>
-    <div>
-      <label htmlFor="department" className="font-bold">Department:</label>
-      <input
-        id="department"
-        type="text"
-        {...register("department")}
-        placeholder="Department"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
-    <div>
-      <label htmlFor="location" className="font-bold">Location:</label>
-      <input
-        id="location"
-        type="text"
-        {...register("location")}
-        placeholder="Location"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
-    <div>
-      <label htmlFor="LOP" className="font-bold">LOP:</label>
-      <input
-        id="LOP"
-        type="text"
-        {...register("LOP")}
-        placeholder="LOP"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
-    <div>
-      <label htmlFor="salaryDate" className="font-bold">Salary Date:</label>
-      <input
-        id="salaryDate"
-        type="date"
-        {...register("salaryDate")}
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
+          <div>
+            <label htmlFor="department" className="font-bold">Department:</label>
+            <input
+              id="department"
+              type="text"
+              {...register("department")}
+              placeholder="Department"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          <div>
+            <label htmlFor="location" className="font-bold">Location:</label>
+            <input
+              id="location"
+              type="text"
+              {...register("location")}
+              placeholder="Location"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          <div>
+            <label htmlFor="lop" className="font-bold">Loss of pay ( LOP ) :
+            </label>
+            <input
+              id="lop"
+              type="text"
+              {...register("lop")}
+              placeholder="lop"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          <div>
+            <label htmlFor="salaryDate" className="font-bold">Salary Date:</label>
+            <input
+              id="salaryDate"
+              type="date"
+              {...register("salaryDate")}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
         </div>
-
         <div className="space-y-4">
           <div>
           <label htmlFor="employeeName" className="font-bold">Employee Name:</label>
@@ -397,7 +416,7 @@ const SalarySlipPage = () => {
       <input
         id="ifsc"
         type="text"
-        {...register("IFSC")}
+        {...register("ifsc")}
         placeholder="IFSC Code"
         className="w-full border px-4 py-2 rounded-md mt-2"
       />
@@ -407,7 +426,7 @@ const SalarySlipPage = () => {
       <input
         id="PAN"
         type="text"
-        {...register("PAN")}
+        {...register("pan")}
         placeholder="PAN Number"
         className="w-full border px-4 py-2 rounded-md mt-2"
       />
@@ -417,92 +436,91 @@ const SalarySlipPage = () => {
     
       {/* Earnings Table */}
       <div className="mt-5">
-  <h2 className="font-bold text-lg mb-2">Earnings</h2>
-  <table className="w-3/4  left-4 mx-auto table-auto border-collapse border border-deepblue rounded-md shadow-sm">
-    <thead className="bg-gray-100">
-      <tr>
-        <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Component</th>
-        <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Amount</th>
-      </tr>
-    </thead>
-    <tbody>
-      {/* Earnings fields */}
-      {["basicSalary", "hra", "telephoneReimbursement", "bonus", "lta", "specialAllowancePetrolAllowance", "incentive"].map((field) => (
-  <tr key={field} className="hover:bg-gray-50 transition-colors">
-    <td className="border px-3 py-1 text-sm">
-      {field === "specialAllowancePetrolAllowance" ? "Special Allowance / Petrol Allowance" : field.replace(/([A-Z])/g, ' $1').toUpperCase()}:
-    </td>
-    <td className="border px-3 py-1 text-sm">
-      <input
-        id={field}
-        type="text"
-        {...register(field as keyof SalarySlipFields)}
-        className="w-full border px-3 py-1 rounded-md text-sm"
-      />
-    </td>
-  </tr>
-      ))}
-    </tbody>
-    <tfoot>
-      <tr>
-        <td className="font-bold border px-3 py-1 text-sm">Total Earnings:</td>
-        <td className="border px-3 py-1 text-sm">
-          <input
-            id="totalEarnings"
-            type="text"
-            value={calculateTotalEarnings()}
-            disabled
-            className="w-full border px-3 py-1 rounded-md bg-gray-100 text-sm"
-          />
-        </td>
-      </tr>
-    </tfoot>
-  </table>
-</div>
-
-{/* Deductions Table */}
-<div className="mt-6">
-  <h2 className="font-bold text-lg mb-2">Deductions</h2>
-  <table className="w-3/4 mx-auto table-auto border-collapse border border-deepblue rounded-md shadow-sm">
-    <thead className="bg-gray-100">
-      <tr>
-        <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Component</th>
-        <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Amount</th>
-      </tr>
-    </thead>
-    <tbody>
-      {/* Deductions fields */}
-      {["incomeTax", "providentFund", "professionalTax"].map((field) => (
+        <h2 className="font-bold text-lg mb-2">Earnings</h2>
+        <table className="w-3/4  left-4 mx-auto table-auto border-collapse border border-deepblue rounded-md shadow-sm">
+          <thead className="bg-gray-100">
+            <tr>
+              <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Component</th>
+              <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {/* Earnings fields */}
+            {["basicSalary", "hra", "telephoneReimbursement", "bonus", "lta", "specialAllowancePetrolAllowance", "incentive"].map((field) => (
         <tr key={field} className="hover:bg-gray-50 transition-colors">
-          <td className="border px-3 py-1 text-sm">{field.replace(/([A-Z])/g, ' $1').toUpperCase()}:</td>
+          <td className="border px-3 py-1 text-sm">
+            {field === "specialAllowancePetrolAllowance" ? "Special Allowance / Petrol Allowance" : field.replace(/([A-Z])/g, ' $1').toUpperCase()}:
+          </td>
           <td className="border px-3 py-1 text-sm">
             <input
               id={field}
               type="text"
               {...register(field as keyof SalarySlipFields)}
-              className="w-full border px-3 py-1 rounded-md"
+              className="w-full border px-3 py-1 rounded-md text-sm"
             />
           </td>
         </tr>
-      ))}
-    </tbody>
-    <tfoot>
-      <tr>
-        <td className="font-bold border px-3 py-1 text-sm">Total Deductions:</td>
-        <td className="border px-3 py-1 text-sm">
-          <input
-            id="totalDeductions"
-            type="number"
-            value={calculateTotalDeductions()}
-            disabled
-            className="w-full border px-3 py-1 rounded-md bg-gray-100"
-          />
-        </td>
-      </tr>
-    </tfoot>
-  </table>
-</div>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td className="font-bold border px-3 py-1 text-sm">Total Earnings:</td>
+              <td className="border px-3 py-1 text-sm">
+                <input
+                  id="totalEarnings"
+                  type="text"
+                  value={calculateTotalEarnings()}
+                  disabled
+                  className="w-full border px-3 py-1 rounded-md bg-gray-100 text-sm"
+                />
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
 
+      {/* Deductions Table */}
+      <div className="mt-6">
+        <h2 className="font-bold text-lg mb-2">Deductions</h2>
+        <table className="w-3/4 mx-auto table-auto border-collapse border border-deepblue rounded-md shadow-sm">
+          <thead className="bg-gray-100">
+            <tr>
+              <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Component</th>
+              <th className="border bg-deepblue text-white px-3 py-1 text-left text-sm">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {/* Deductions fields */}
+            {["incomeTax", "providentFund", "professionalTax"].map((field) => (
+              <tr key={field} className="hover:bg-gray-50 transition-colors">
+                <td className="border px-3 py-1 text-sm">{field.replace(/([A-Z])/g, ' $1').toUpperCase()}:</td>
+                <td className="border px-3 py-1 text-sm">
+                  <input
+                    id={field}
+                    type="text"
+                    {...register(field as keyof SalarySlipFields)}
+                    className="w-full border px-3 py-1 rounded-md"
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td className="font-bold border px-3 py-1 text-sm">Total Deductions:</td>
+              <td className="border px-3 py-1 text-sm">
+                <input
+                  id="totalDeductions"
+                  type="number"
+                  value={calculateTotalDeductions()}
+                  disabled
+                  className="w-full border px-3 py-1 rounded-md bg-gray-100"
+                />
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
 
       {/* Net Salary Calculation */}
       <div className="mt-4">

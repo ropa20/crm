@@ -103,7 +103,7 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
                     <FontAwesomeIcon icon={faEye} />
                   </button>
                 )}
-                pagination={false}
+                pagination="manual"
                 itemsPerPage={pageLimit}
               />
               <Pagination
