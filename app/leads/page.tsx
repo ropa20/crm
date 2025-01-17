@@ -212,73 +212,13 @@ const leadsPage = () => {
     } catch (error) {
       console.error("Error downloading the file", error);
     }
-  };
-    // Assign employee to a lead
-    const handleEmployee = async (id: string, name: string, permissions: []) => {
-      console.log("Employee Details:", id, name, permissions);
-      setLoading(true)
-      if (!selectedRows || selectedRows.length === 0) {
-        console.warn("No selected rows to assign.");
-        return;
-      }
-    
-      const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
-    
-      const payload = {
-        to: { id, name, permissions, assignedAt: istDate },
-        ids: selectedRows,
-      };
-    
-      console.log("Payload:", payload);
-    
-      try {
-        const response = await axios.post(`/api/leads/student-leads/assign`, payload);
-    
-        if (response.status === 200) {
-          console.log("API Response:", response.data);
-          fetchStudentleadsbyleadsId(currentPage, searchQuery); // Refresh data
-          setShowEmployeeModal(false); // Close modal
-          setSelectedRows([])
-          setLoading(false)
-        } else {
-          console.error("Failed to assign employee:", response.statusText);
-          setLoading(false)
-        }
-      } catch (error) {
-        console.error("Error updating status:", error);
-      }
-    };
-    
+  };    
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
       fetchStudentleadsbyleadsId(page, searchQuery);
     }
-  }; 
-  const handleSelectAll = (isChecked : any) => {
-    if (isChecked) {
-      const allIds = contacts.map((item) => item._id);
-      //@ts-ignore
-      setSelectedRows(allIds);
-    } else {
-      setSelectedRows([]);
-    }
-  };
-  // Handles individual row checkbox
-  //@ts-ignore
-  const handleRowSelect = (isChecked, rowId) => {
-    //@ts-ignore
-    setSelectedRows((prevSelected) => {
-      if (isChecked) {
-        return [...prevSelected, rowId]; // Add row ID
-      }
-      return prevSelected.filter((_id) => _id !== rowId); // Remove row ID
-    });
-  };
-  const openEmployeeSelectModal = (item: any) => {
-    setSelectedItem(item);
-    setShowEmployeeModal(true);
-  };  
+  };   
   const handlePreviousPage = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
@@ -333,10 +273,6 @@ const leadsPage = () => {
         />
       </div>
       <div className="my-10">
-      <button className={`py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
-        onClick={openEmployeeSelectModal}>
-        Assign to Employee
-      </button>
         <Table
           data={contacts}
           //@ts-ignore
@@ -344,10 +280,6 @@ const leadsPage = () => {
           actions={renderActions}
           //@ts-ignore
           db={currentPage - 1}
-          // handleView={handleView}
-          checkboxEnabled={true}
-          //@ts-ignore
-          handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
         />
       </div>
       <div className="flex items-center justify-center py-4">
@@ -384,12 +316,6 @@ const leadsPage = () => {
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
-      />
-      <EmployeeListModal
-        show={showEmployeeModal}
-        onClose={() => setShowEmployeeModal(false)}
-        //@ts-ignore
-        handleEmployee={handleEmployee}
       />
     </div>
   );
