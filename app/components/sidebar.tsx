@@ -21,7 +21,12 @@ import {
   faBuilding,
   faExchangeAlt,
   faFileInvoice,
-  faFileAlt // Add icon for Salary Slip
+  faFileAlt, // Add icon for Salary Slip
+  faCampground,
+  faLandmark,
+  faLandmarkFlag,
+  faLandmarkDome,
+  faPlantWilt
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -38,15 +43,18 @@ const Sidebar = () => {
     { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee", showFor: "ALL" },
     { icon: faStore, label: "Clients", link: "/client", permission: "client", showFor: "ALL" },
     { icon: faDatabase, label: "Database Management", link: "/database", permission: "database", showFor: "ALL" },
-    { icon: faBook, label: "Ground Leads Management", link: "/leads", permission: "lead", showFor: "ALL" },
+
+    { icon: faBook, label: "Ground Leads Management", link: "/leadmanage", permission: "leadmanage", showFor: "ALL" },
+    { icon: faPlantWilt, label: "Ground Leads", link: "/leads", permission: "lead", showFor: "ALL" },
+
     { icon: faTable, label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase", showFor: "EMPLOYEE" },
+
     { icon: faExchangeAlt, label: "Transferred Leads", link: "/transfer", permission: "transfer", showFor: "EMPLOYEE" },
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
     { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice", showFor: "ALL" },
     { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },
     { icon: faFileAlt, label: "Salary Slip", link: "/salary", permission: "salary", showFor: "ALL" }, 
-
     { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer", showFor: "ALL" },
     { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job", showFor: "ALL" },
     { icon: faSync, label: "Forex", link: "/forex", permission: "forex", showFor: "ALL" },

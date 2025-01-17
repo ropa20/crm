@@ -1,215 +1,23 @@
 import { NextResponse } from "next/server";
-import clientPromise from "../../lib/mongodb";
-import { ObjectId } from "mongodb";
+import clientPromise from "../../lib/mongodb";  // Adjust the import to your actual clientPromise location
 
-// Handle GET requests to fetch all leads or a specific leads by ID
+// Handle GET requests to fetch unique "by" objects from the student-leads collection
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
-    const db = client.db("mydatabase");
-    const collection = db.collection("leads");
+    const db = client.db("mydatabase");  // Replace with your database name
+    const collection = db.collection("student-leads");  // Replace with your collection name
 
-    const url = new URL(request.url);
-    const id = url.searchParams.get("id");
-    const employeeId = url.searchParams.get("employeeId");
+    // Fetch distinct "by" objects
+    const uniqueByObjects = await collection.aggregate([
+      { $group: { _id: "$by" } },  // Group by the "by" field to get unique objects
+      { $project: { _id: 0, by: "$_id" } }  // Project the results to only include the "by" field
+    ]).toArray();
 
-    // Fetch by document ID
-    if (id) {
-      if (!ObjectId.isValid(id)) {
-        return NextResponse.json(
-          { error: "Invalid ID format" },
-          { status: 400 }
-        );
-      }
-
-      const student = await collection.findOne({ _id: new ObjectId(id) });
-
-      if (!student) {
-        return NextResponse.json(
-          { error: "No document found with that ID" },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json(student, { status: 200 });
-    }
-
-    // Fetch by employeeId
-    if (employeeId) {
-      const students = await collection
-        .find({ "employee.id": employeeId })
-        .toArray();
-
-        if (students.length === 0) {
-          return NextResponse.json([], { status: 200 });
-        }        
-      return NextResponse.json(students, { status: 200 });
-    }
-
-    // Fetch all documents
-    const students = await collection.find({}).toArray();
-    return NextResponse.json(students, { status: 200 });
-  } catch (e) {
-    console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
-
-// Handle POST requests to CREATE a new leads
-export async function POST(request: Request) {
-  try {
-    const client = await clientPromise;
-    const db = client.db("mydatabase");
-    const collection = db.collection("leads");
-
-    const { name } = await request.json();
-
-    if (!name) {
-      return NextResponse.json({ error: "Name is required." }, { status: 400 });
-    }
-
-    const now = new Date();
-    const createdAt = new Date(
-      now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
-    ); // Use native JS for timezone handling
-    const result = await collection.insertOne({
-      name,
-      createdAt,
-    });
-
-    return NextResponse.json(
-      {
-        message: "Database saved successfully",
-        result,
-      },
-      { status: 201 }
-    );
-  } catch (e) {
-    console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
-
-// Handle DELETE requests to delete a leads record by ID
-export async function DELETE(request: Request) {
-  try {
-    const client = await clientPromise;
-    const db = client.db("mydatabase");
-    const databaseCollection = db.collection("leads");
-    const studentCollection = db.collection("student-leads");
-
-    const url = new URL(request.url);
-    const id = url.searchParams.get("id");
-
-    // Validate the ID
-    if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { error: "Invalid or missing ID" },
-        { status: 400 }
-      );
-    }
-
-    // Find the leads document to get its leadsId
-    const databaseDoc = await databaseCollection.findOne({
-      _id: new ObjectId(id),
-    });
-
-    if (!databaseDoc) {
-      return NextResponse.json(
-        { error: "No document found with that ID" },
-        { status: 404 }
-      );
-    }
-
-    const leadsId = databaseDoc.leadsId;
-
-    // Delete the leads document
-    const deleteDatabaseResult = await databaseCollection.deleteOne({
-      _id: new ObjectId(id),
-    });
-
-    if (deleteDatabaseResult.deletedCount === 0) {
-      return NextResponse.json(
-        { error: "Failed to delete the leads document" },
-        { status: 500 }
-      );
-    }
-
-    // Delete related student records
-    const deleteStudentsResult = await studentCollection.deleteMany({
-      leadsId,
-    });
-
-    return NextResponse.json(
-      {
-        message: "Database and associated student records deleted successfully",
-        deletedStudents: deleteStudentsResult.deletedCount,
-      },
-      { status: 200 }
-    );
-  } catch (e) {
-    console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
-//PUT API
-export async function PUT(request: Request) {
-  try {
-    const client = await clientPromise;
-    const db = client.db("mydatabase");
-    const collection = db.collection("leads");
-
-    const url = new URL(request.url);
-    const id = url.searchParams.get("id");
-
-    if (!id || !ObjectId.isValid(id)) {
-      console.error("Invalid or missing ID");
-      return NextResponse.json(
-        { error: "Invalid or missing ID" },
-        { status: 400 }
-      );
-    }
-
-    const body = await request.json();
-    console.log("Original Request Body:", body);
-
-    if (!body || Object.keys(body).length === 0) {
-      console.error("No update data provided");
-      return NextResponse.json(
-        { error: "No update data provided" },
-        { status: 400 }
-      );
-    }
-
-    // Remove _id from the payload to avoid immutable field error
-    const { _id, ...updateData } = body;
-    console.log("Sanitized Update Data:", updateData);
-
-    const result = await collection.updateOne(
-      { _id: new ObjectId(id) },
-      { $set: updateData }
-    );
-
-    console.log("Update Result:", result);
-
-    return NextResponse.json(
-      { message: "Document updated successfully" },
-      { status: 200 }
-    );
-  } catch (e) {
-    console.error("Error occurred during PUT operation:", e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
+    // Return the unique "by" objects as a JSON response
+    return NextResponse.json(uniqueByObjects);
+  } catch (error) {
+    console.error("Error fetching unique 'by' objects:", error);
+    return NextResponse.json({ message: "Error retrieving data" }, { status: 500 });
   }
 }

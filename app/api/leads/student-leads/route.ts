@@ -16,9 +16,6 @@ export async function POST(request: Request) {
       status,
       course,
       remark,
-      transferTo,
-      transferFrom,
-      transferAt,
       date,
       tenthPercent,
       twelfthPercent,
@@ -60,9 +57,6 @@ export async function POST(request: Request) {
       profilePic: profilePic || null,
       createdAt: new Date(),
       updatedAt: new Date(),
-      transferTo: transferTo || null,
-      transferFrom: transferFrom || null,
-      transferAt: transferAt || null 
     };
 
     // Insert the new document
@@ -90,7 +84,6 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id"); // Get 'id' from query parameters
-    const leadsId = url.searchParams.get("leadsId");
     const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
     const page = parseInt(url.searchParams.get("page") || "1");
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
@@ -122,9 +115,6 @@ export async function GET(request: Request) {
     // Build the query based on the provided filters (leadsId, status, searchTerm, employeeId)
     const query: any = {};
 
-    if (leadsId) {
-      query.leadsId = leadsId;
-    }
 
     // Handle the "TOTAL CALLS" status case
     if (status === "TOTAL CALLS") {
@@ -139,7 +129,7 @@ export async function GET(request: Request) {
 
     // Filter by employeeId if provided
     if (employeeId) {
-      query["transferTo.id"] = employeeId; // Match employeeId inside the employee object
+      query["by.employeeId"] = employeeId; // Match employeeId inside the employee object
     }
 
     // If a search term is provided, search across name, phoneNumber, and email
@@ -198,7 +188,7 @@ export async function GET(request: Request) {
     );
   }
 }
-
+//individual PUT
 export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
@@ -317,7 +307,6 @@ export async function PUT(request: Request) {
     );
   }
 }
-
 
 // Handle DELETE requests to delete a student record by ID
 export async function DELETE(request: Request) {

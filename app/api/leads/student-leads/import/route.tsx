@@ -29,14 +29,6 @@ export async function POST(request: Request) {
 
     // Extract the contact ID from the request URL if provided
     const url = new URL(request.url);
-    const id = url.searchParams.get("id");
-
-    if (!id) {
-      return NextResponse.json(
-        { error: "Missing 'id' parameter." },
-        { status: 400 }
-      );
-    }
 
     const students = await request.json();
 
@@ -63,7 +55,6 @@ export async function POST(request: Request) {
     // Iterate through the students array and add the leadsIdId field to each student
     const updatedStudents = students.map((student) => ({
       ...student,
-      leadsId: id, // Add the 'leadsId' field with the value of the id from the URL params
     }));
 
     // Insert multiple documents in bulk
