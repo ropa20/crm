@@ -21,8 +21,8 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({
-      message: "salary slip created successfully",
-      salaryId: result.insertedId, // Include the salary slip ID in the response
+      message: "Salary slip saved successfully",
+      id: result.insertedId, // Include the _id in the response
     });
   } catch (error) {
     console.error("Failed to create salary slip:", error);
