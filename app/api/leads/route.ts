@@ -10,6 +10,7 @@ export async function GET(request: Request) {
 
     // Fetch distinct "by" objects
     const uniqueByObjects = await collection.aggregate([
+      { $match: { by: { $exists: true, $ne: null } } },  // Only include documents where "by" exists and is not null
       { $group: { _id: "$by" } },  // Group by the "by" field to get unique objects
       { $project: { _id: 0, by: "$_id" } }  // Project the results to only include the "by" field
     ]).toArray();
