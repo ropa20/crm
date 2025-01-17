@@ -318,9 +318,9 @@ const InvoiceAddPageInvoice = () => {
               <tr className="bg-deepblue text-white">
                 <th className="border px-4 py-2">Description</th>
                 <th className="border px-4 py-2">Qty</th>
+                <th className="border px-4 py-2">Total Amount</th>
                 <th className="border px-4 py-2">Paid Amount</th>
                 <th className="border px-4 py-2">GST %</th>
-                <th className="border px-4 py-2">Total Amount</th>
                 <th className="border px-4 py-2">Balance Amount</th>
                 <th className="border px-4 py-2">Actions</th>
               </tr>
@@ -342,6 +342,25 @@ const InvoiceAddPageInvoice = () => {
                       placeholder="Quantity"
                       type="text"
                       step="1"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      {...register(`items.${index}.totalamount`)}
+                      className="w-full border px-4 py-2"
+                      placeholder="Total Amount"
+                      type="text"
+                      step="0.01"
+                      onChange={(e) => {
+                        const { value } = e.target;
+                        setValue(`items.${index}.totalamount`, value);
+                        const paidAmount = watch(`items.${index}.paidamount`);
+                        const gst = watch(`items.${index}.gst`);
+                        if (value && paidAmount) {
+                          const balance = calculateBalanceAmount(value, paidAmount, gst);
+                          setValue(`items.${index}.balanceamount`, balance);
+                        }
+                      }}
                     />
                   </td>
                   <td>
@@ -382,25 +401,7 @@ const InvoiceAddPageInvoice = () => {
                       }}
                     />
                   </td>
-                  <td>
-                    <input
-                      {...register(`items.${index}.totalamount`)}
-                      className="w-full border px-4 py-2"
-                      placeholder="Total Amount"
-                      type="text"
-                      step="0.01"
-                      onChange={(e) => {
-                        const { value } = e.target;
-                        setValue(`items.${index}.totalamount`, value);
-                        const paidAmount = watch(`items.${index}.paidamount`);
-                        const gst = watch(`items.${index}.gst`);
-                        if (value && paidAmount) {
-                          const balance = calculateBalanceAmount(value, paidAmount, gst);
-                          setValue(`items.${index}.balanceamount`, balance);
-                        }
-                      }}
-                    />
-                  </td>
+                 
                   <td>
                     <input
                       {...register(`items.${index}.balanceamount`)}
