@@ -87,7 +87,8 @@ export async function GET(request: Request) {
     const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
     const page = parseInt(url.searchParams.get("page") || "1");
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
-    const employeeId = url.searchParams.get("employeeId"); // Get 'employeeId' from query parameters
+    const employeeId = url.searchParams.get("employeeId"); // Get by._id
+    const assignId = url.searchParams.get("assignId"); // Get to._id
     const itemsPerPage = 10; // Set number of items per page
 
     // If 'id' is provided, fetch a single student by ID
@@ -127,11 +128,14 @@ export async function GET(request: Request) {
       }
     }
 
-    // Filter by employeeId if provided
+    // Filter by by._id if provided
     if (employeeId) {
       query["by.employeeId"] = employeeId; // Match employeeId inside the employee object
     }
-
+    // Filter by to._id if provided
+    if (assignId) {
+      query["to.id"] = assignId; // Match employeeId inside the employee object
+    }
     // If a search term is provided, search across name, phoneNumber, and email
     if (searchTerm) {
       query.$or = [

@@ -8,9 +8,13 @@ import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDatabase, faFilter } from "@fortawesome/free-solid-svg-icons";
+import { faDatabase, faEye, faFilter, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import InterestedClientsModal from "../components/interestedClientModal";
 import { contactFields } from "../dummy/database";
+import CourseModal from "../components/courseModal";
+import DbStatusModal from "../components/dbStatusModal";
+import RemarkModal from "../components/remarkModal";
+import CallModal from "../components/callModal";
 
 interface DatabaseItem {
   _id: string;
@@ -22,13 +26,37 @@ interface DatabaseItem {
 }
 
 const options = [
-  { value: "DATABASE LEADS", label: "DATABASE" },
   { value: "GROUND LEADS", label: "LEADS" },
+  { value: "DATABASE LEADS", label: "DATABASE" },
+];
+const statusOptions = [
+  "ALL",
+  "INTERESTED",
+  "NOT INTERESTED",
+  "DNP",
+  "FOLLOW UP",
+  "SWITCH OFF",
+  "CALL DISCONNECTED",
+  "OTHERS",
+  "TOTAL CALLS"
 ];
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Created At", accessor: "createdAt", type: "dateTime" },
   { header: "Assigned At", accessor: "employee.assignedAt", type: "dateTime" },
+];
+const leadsColumns = [
+  { header: "Name", accessor: "name", type: "text" },
+  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  // { header: "Email", accessor: "email", type: "text" },
+  {
+    header: "Called at",
+    accessor: "calledAt",
+    type: "dateTime",
+  },
+  { header: "Status", accessor: "status", type: "status" },
+  { header: "Looking for", accessor: "course", type: "course" },
+  { header: "Remark", accessor: "remark", type: "remark" },
 ];
 
 const DatabasePage = () => {
@@ -36,6 +64,7 @@ const DatabasePage = () => {
   const { employeeId, fetchEmployeeId } = useEmployeeContext();
 
   const [database, setDatabase] = useState<DatabaseItem[]>([]);
+  const [leads, setLeads] = useState<DatabaseItem[]>([]);
   const [clientsByStatus, setClientsByStatus] = useState({
     INTERESTED: { clients: [], total: 0 },
     "FOLLOW UP": { clients: [], total: 0 },
@@ -47,9 +76,8 @@ const DatabasePage = () => {
     transfer: 0,
   });
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [filteredDatabase, setFilteredDatabase] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("INTERESTED");
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [showClientsModal, setShowClientsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +88,15 @@ const DatabasePage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
+  const [showModal, setShowModal] = useState<boolean>(false);
+  const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
+  const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
+  const [showCallModal, setShowCallModal] = useState<boolean>(false);
+  const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
+  const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [totalCalls, setTotalCalls] = useState(1);
+  const [totalAllCount, setTotalAllCount] = useState(1);
+  const [totalStatus, setTotalStatus] = useState(1);
 
   const contactFieldsEdit = [
     {
@@ -128,14 +165,8 @@ const DatabasePage = () => {
     try {
       if (employeeId) {
         let url = `/api/database?employeeId=${employeeId}`;
-
-        if (activeTab === "GROUND LEADS") {
-          url = `/api/leads?employeeId=${employeeId}`;
-        }
-
         const response = await axios.get(url);
-        setDatabase(response?.data);
-        setFilteredDatabase(response?.data);
+        setDatabase(response?.data) 
       }
     } catch (err) {
       console.error("Error fetching database:", err);
@@ -144,17 +175,26 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-
+  const fetchLeads = async () => {
+    setLoading(true);
+    try {
+      if (employeeId) {
+        let url =`/api/leads/student-leads?assignId=${employeeId}`;
+        const response = await axios.get(url);
+        setLeads(response.data.students)
+      }
+    } catch (err) {
+      console.error("Error fetching database:", err);
+      setError("Failed to fetch database.");
+    } finally {
+      setLoading(false);
+    }
+  };
   // Fetch clients by status
   const fetchClientsByStatus = async (status: string, searchTerm = "", page: number) => {
     try {
       if (!employeeId) return;
-
-      // Determine the correct database URL
-      const databaseUrl =
-        activeTab === "GROUND LEADS"
-          ? `/api/leads?employeeId=${employeeId}`
-          : `/api/database?employeeId=${employeeId}`;
+      const databaseUrl = `/api/database?employeeId=${employeeId}`;
 
       // Fetch database IDs
       const response = await axios.get(databaseUrl);
@@ -167,11 +207,8 @@ const DatabasePage = () => {
         }));
         return;
       }
-      // Construct client URL with multiple database IDs
-      const clientUrl =
-        activeTab === "GROUND LEADS"
-          ? `/api/leads/student-leads`
-          : `/api/database/student-database`;
+
+      const clientUrl = `/api/database/student-database`;
 
       // Ensure payload is properly structured
       const payload = {
@@ -179,7 +216,7 @@ const DatabasePage = () => {
         status,
         searchTerm,
         page,
-        limit
+        limit,
       };
 
       const clientResponse = await axios.post(clientUrl, payload);
@@ -191,7 +228,7 @@ const DatabasePage = () => {
         [status]: {
           clients,
           total: clientResponse?.data?.totalCount,
-          totalPages: clientResponse?.data?.totalPages
+          totalPages: clientResponse?.data?.totalPages,
         },
       }));
     } catch (err) {
@@ -199,24 +236,125 @@ const DatabasePage = () => {
       setError(`Failed to fetch ${status} clients.`);
     }
   };
-
   // Unified click handler for statuses
   const handleStatusClick = (status: string) => {
     setStatusFilter(status);
     fetchClientsByStatus(status, searchQuery, currentPage);
     setShowClientsModal(true);
   };
-
-  // Close modal
+  const handleStatusFilter = (status: string) => {
+    setStatusFilter(status);
+    setCurrentPage(1)
+   fetchDatabase()
+  };
   const handleCloseModal = () => {
     setShowClientsModal(false);
     setSearchQuery("");
   };
-
-  // Handle search
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     fetchClientsByStatus(statusFilter, query, currentPage);
+  };
+  const handleRemark = async (remark: string) => {
+    if (selectedItem) {
+      const payload = { ...selectedItem, remark: remark };
+      try {
+        const response = await axios.put(
+          `/api/leads/student-leads?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchDatabase()
+          setShowRemarkModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleStatus = async (status: string) => {
+    if (selectedItem) {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      const payload = {
+        ...selectedItem,
+        status: status,
+        statusUpdatedAt: createdAt,
+      };
+      try {
+        const response = await axios.put(
+          `/api/leads/student-leads?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchDatabase();
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleCourse = async (course: string) => {
+    if (selectedItem) {
+      const payload = { ...selectedItem, course: course };
+      try {
+        const response = await axios.put(
+          `/api/leads/student-leads?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchDatabase();
+          setShowCourseModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(
+          `/api/database/student-database?id=${selectedItem._id}`
+        );
+        setDatabase((prevContacts) =>
+          prevContacts.filter((contact) => contact._id !== selectedItem._id)
+        );
+        setShowModal(false);
+      } catch (error) {
+        console.error("Error deleting student data:", error);
+        setError("Failed to delete student data.");
+      } finally {
+        await fetchDatabase();
+      }
+    }
+  };
+  const handleCalling = async () => {
+    if (selectedItem) {
+      const now = new Date();
+      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const payload = {
+        ...selectedItem, // Include other fields if needed
+        calledAt: istDate, // Add the full date and time
+      };
+      try {
+        const response = await axios.put(
+          `/api/leads/student-leads?id=${selectedItem._id}`,
+          payload
+        );
+        const phoneNumber = selectedItem.phoneNumber;
+        console.log("Dialing:", phoneNumber);
+        window.open(`tel:${phoneNumber}`);
+        if (response.status === 200) {
+          fetchLeads(); 
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
   };
   const fetchContactData = async () => {
     if (selectedItem) {
@@ -293,7 +431,26 @@ const DatabasePage = () => {
   const handleViewStudent = (item: any) => {
     router.push(`/mydatabase/${item.databaseId}/${item._id}`);
   };
-
+  const openDeleteModal = (item: any) => {
+    setSelectedItem(item);
+    setShowModal(true);
+  };
+  const openStatusModal = (item: any) => {
+    setSelectedItem(item);
+    setShowStatusModal(true);
+  };
+  const openCourseModal = (item: any) => {
+    setSelectedItem(item);
+    setShowCourseModal(true);
+  };
+  const openRemarkModal = (item: any) => {
+    setSelectedItem(item);
+    setShowRemarkModal(true);
+  };
+  const openCallModal = (item: any) => {
+    setSelectedItem(item);
+    setShowCallModal(true);
+  };
   useEffect(() => {
     fetchEmployeeId();
   }, []);
@@ -304,21 +461,36 @@ const DatabasePage = () => {
   useEffect(() => {
     if (employeeId) {
       fetchDatabase();
+      fetchLeads()
     }
   }, [employeeId, activeTab]);
-
   useEffect(() => {
     fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
     fetchClientsByStatus("FOLLOW UP", searchQuery, currentPage);
     fetchClientsByStatus("TRANSFER", searchQuery, currentPage);
-  }, [employeeId, activeTab, currentPage, searchQuery]);
-
+  }, []);
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
       fetchClientsByStatus(statusFilter, searchQuery, page);
     }
   }; 
+  const renderActions = (item: any) => (
+    <>
+      {activeTab==="GROUND LEADS" && <button className="h-5 w-5" onClick={() => openCallModal(item)}>
+        <FontAwesomeIcon icon={faPhone} />
+      </button>}
+      <button className="h-5 w-5" onClick={() => handleView(item)}>
+        <FontAwesomeIcon icon={faEye} />
+      </button>
+      <button
+        className="h-5 w-5 text-bloodred"
+        onClick={() => openDeleteModal(item)}
+      >
+        <FontAwesomeIcon icon={faTrashCan} />
+      </button>
+    </>
+  );
   if (loading) {
     return <Loader />;
   }
@@ -352,7 +524,7 @@ const DatabasePage = () => {
           </div>
         ))}
       </div>
-        <div className="flex w-1/2 mt-5 mx-5 gap-4">
+        {activeTab === "DATABASE LEADS" &&<div className="flex w-1/2 mt-5 mx-5 gap-4">
           {["INTERESTED", "FOLLOW UP", "TRANSFER"].map((status) => (
             <div
               key={status}
@@ -369,10 +541,71 @@ const DatabasePage = () => {
               Total {status} ({clientsByStatus[status]?.total || 0})
             </div>
           ))}
-        </div>
-      <div className="my-5 px-2">
+        </div>}
+        {activeTab ==="GROUND LEADS" && <div className="flex space-x-4 overflow-x-auto p-2 mt-2 mx-4">
+            {statusOptions.map((status) => {
+              // Determine the color for each status
+              let statusColor = "bg-gray-300"; // Default color
+              if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+              if (status === "INTERESTED")
+                statusColor =
+                  "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+              if (status === "NOT INTERESTED")
+                statusColor =
+                  "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+              if (status === "DNP")
+                statusColor =
+                  "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+              if (status === "FOLLOW UP")
+                statusColor =
+                  "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+              if (status === "SWITCH OFF")
+                statusColor =
+                  "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+              if (status === "CALL DISCONNECTED")
+                statusColor =
+                  "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+              if (status === "OTHERS")
+                statusColor =
+                  "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+              if (status === "TOTAL CALLS")
+                statusColor =
+                  "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+                  //@ts-ignore
+                  const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+                  let countToShow = 0;
+                  // Determine which count to display based on the status
+                  if (status === "ALL") {
+                    countToShow = totalAllCount;
+                  } else if (status === "TOTAL CALLS") {
+                    countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
+                  } else {
+                    countToShow = statusCount;
+                  }
+                  return (
+                    <button
+                      key={status}
+                      className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                        statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+                      }`}
+                      onClick={() => handleStatusFilter(status)}
+                    >
+                      {status} ({countToShow})
+                    </button>
+              );
+            })}
+        </div>}
+      <div className="my-2 px-2">
       {/* @ts-ignore */}
-        <Table data={filteredDatabase} columns={columns} handleView={handleView}/>
+        <Table data={activeTab === "DATABASE LEADS"? database : leads}
+         //@ts-ignore 
+         columns={activeTab==="DATABASE LEADS" ? columns : leadsColumns } 
+         handleView={handleView}
+         onStatusChangeClick={openStatusModal}
+         onCourseChangeClick={openCourseModal}
+         onRemarkChangeClick={openRemarkModal}
+         actions={renderActions}
+         />
       </div>
 
       {showClientsModal && (
@@ -400,7 +633,34 @@ const DatabasePage = () => {
         totalPages={(clientsByStatus[statusFilter]?.totalPages)}
         pageLimit={limit}/>
       )}
-
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      />
+      <CourseModal
+        show={showCourseModal}
+        onClose={() => setShowCourseModal(false)}
+        //@ts-ignore
+        onCourseChange={handleCourse}
+      />
+      <DbStatusModal
+        show={showStatusModal}
+        onClose={() => setShowStatusModal(false)}
+        //@ts-ignore
+        onStatusChange={handleStatus}
+      />
+      <RemarkModal
+        show={showRemarkModal}
+        onClose={() => setShowRemarkModal(false)}
+        onSave={handleRemark}
+      />
+      <CallModal
+        show={showCallModal}
+        onClose={() => setShowCallModal(false)}
+        onCall={handleCalling}
+        contact={selectedItem}
+      />
     </div>
   );
 };

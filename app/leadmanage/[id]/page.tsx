@@ -30,7 +30,7 @@ const columns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
+  { header: "Assigned to", accessor: "to.name", type: "transfer" },
   { header: "Remark", accessor: "remark", type: "remark" },
 
 ];
@@ -221,7 +221,7 @@ const leadsPage = () => {
         />
       </div>
       <div className="my-10">
-      <button className={`py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
+      <button className={`mx-5 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
         onClick={openEmployeeSelectModal}>
         Assign to Employee
       </button>

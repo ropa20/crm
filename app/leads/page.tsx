@@ -22,16 +22,7 @@ import EmployeeListModal from "../components/employeeModal";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  // { header: "Email", accessor: "email", type: "text" },
-  {
-    header: "Called at",
-    accessor: "calledAt",
-    type: "dateTime",
-  },
-  { header: "Status", accessor: "status", type: "status" },
-  { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Remark", accessor: "remark", type: "remark" },
-
+  { header: "Email", accessor: "email", type: "text" },
 ];
 
 const leadsPage = () => {
@@ -42,7 +33,6 @@ const leadsPage = () => {
   const { id } = params;
   const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
   const [contacts, setContacts] = useState<any[]>([]);
-  const [leads, setleads] = useState<any>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,8 +40,6 @@ const leadsPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [selectedRows, setSelectedRows] = useState([]);
-  const [showEmployeeModal, setShowEmployeeModal] = useState(false);
 
 
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm="") => {

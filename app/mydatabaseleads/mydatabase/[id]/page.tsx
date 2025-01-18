@@ -1,8 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import axios from "axios";
-import Papa from "papaparse"; // CSV parsing library
-import * as XLSX from "xlsx"; // XLSX parsing library
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
@@ -98,7 +96,6 @@ const DatabasePage = () => {
     setSearchQuery(query);
    fetchStudentDatabasebyDatabaseId(currentPage, statusFilter,query)
   };
-
   const fetchDatabase = async () => {
     setLoading(true);
     setError(null);
@@ -113,22 +110,15 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-
   useEffect(() => {
     if (id) {
       fetchDatabase();
     }
   }, [id]);
-  // useEffect(() => {
-  //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
-  // }, []);
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
     fetchEmployeeId();
   }, []);
-  // useEffect(() => {
-  //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS", searchQuery);
-  // }, [searchQuery]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -291,7 +281,6 @@ const DatabasePage = () => {
   const handleView = (item: any) => {
     router.push(`/mydatabase/${id}/${item._id}`);
   };
-
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => openCallModal(item)}>
@@ -310,8 +299,6 @@ const DatabasePage = () => {
       )}
     </>
   );
-
-
   if (loading) {
     return <Loader />;
   }
@@ -321,14 +308,12 @@ const DatabasePage = () => {
       fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
     }
   };
-  
   const handlePreviousPage = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
       fetchStudentDatabasebyDatabaseId(currentPage - 1, statusFilter, searchQuery);
     }
-  };
-  
+  }; 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
@@ -411,7 +396,6 @@ const DatabasePage = () => {
           );
         })}
       </div>
-
       <div className="my-10">
         <Table
           data={filteredContacts}
@@ -422,44 +406,40 @@ const DatabasePage = () => {
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
           onEmployeeSelect={openTransferModal}
-
           // handleView={handleView}
           //@ts-ignore
           db={currentPage - 1}
         />
       </div>
       <div className="flex items-center justify-center py-4">
-  <button
-    onClick={handlePreviousPage}
-    className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-    disabled={currentPage === 1} // Disable when on the first page
-  >
-    Previous
-  </button>
-
-  {/* Page number buttons */}
-  <div className="flex space-x-2 mx-4 overflow-x-auto">
-    {Array.from({ length: totalPages }, (_, index) => (
       <button
-        key={index}
-        onClick={() => handlePageChange(index + 1)}
-        className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
+        onClick={handlePreviousPage}
+        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+        disabled={currentPage === 1} // Disable when on the first page
       >
-        {index + 1}
+        Previous
       </button>
-    ))}
-  </div>
-
-  <button
-    onClick={handleNextPage}
-    className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-    disabled={currentPage === totalPages} // Disable when on the last page
-  >
-    Next
-  </button>
+      {/* Page number buttons */}
+      <div className="flex space-x-2 mx-4 overflow-x-auto">
+        {Array.from({ length: totalPages }, (_, index) => (
+          <button
+            key={index}
+            onClick={() => handlePageChange(index + 1)}
+            className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
+          >
+            {index + 1}
+          </button>
+        ))}
+      </div>
+      <button
+        onClick={handleNextPage}
+        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+        disabled={currentPage === totalPages} // Disable when on the last page
+      >
+        Next
+      </button>
       </div>
       {/* Delete Modal */}
-
       <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
