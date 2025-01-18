@@ -81,7 +81,7 @@ const DatabasePage = () => {
   const [showClientsModal, setShowClientsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS");
+  const [activeTab, setActiveTab] = useState<string>("GROUND LEADS");
   const [isEditing, setIsEditing] = useState(false)
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [initialData, setInitialData] = useState(null);
