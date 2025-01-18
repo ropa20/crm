@@ -64,7 +64,7 @@ const DatabasePage = () => {
   const { employeeId, fetchEmployeeId } = useEmployeeContext();
 
   const [database, setDatabase] = useState<DatabaseItem[]>([]);
-  const [leads, setLeads] = useState<DatabaseItem[]>([]);
+  const [leads, setLeads] = useState<any[]>();
   const [clientsByStatus, setClientsByStatus] = useState({
     INTERESTED: { clients: [], total: 0 },
     "FOLLOW UP": { clients: [], total: 0 },
@@ -175,14 +175,18 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-  const fetchLeads = async () => {
+  const fetchLeads = async (status : any) => {
     setLoading(true);
     try {
       if (employeeId) {
-        let url =`/api/leads/student-leads?assignId=${employeeId}`;
+        let url =`/api/leads/student-leads?assignId=${employeeId}&status=${status}`;
         const response = await axios.get(url);
-        setLeads(response.data.students)
-      }
+        setLeads({
+          //@ts-ignore
+          data: response?.data?.students || [],
+          INTERESTED: response?.data?.totalStatusCount?.INTERESTED || 0,
+        });
+              }
     } catch (err) {
       console.error("Error fetching database:", err);
       setError("Failed to fetch database.");
@@ -245,7 +249,7 @@ const DatabasePage = () => {
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     setCurrentPage(1)
-   fetchDatabase()
+   fetchLeads(statusFilter)
   };
   const handleCloseModal = () => {
     setShowClientsModal(false);
@@ -348,7 +352,7 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchLeads(); 
+          fetchLeads(statusFilter); 
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -461,9 +465,9 @@ const DatabasePage = () => {
   useEffect(() => {
     if (employeeId) {
       fetchDatabase();
-      fetchLeads()
+      fetchLeads(statusFilter)
     }
-  }, [employeeId, activeTab]);
+  }, [employeeId, activeTab, statusFilter]);
   useEffect(() => {
     fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
     fetchClientsByStatus("FOLLOW UP", searchQuery, currentPage);
@@ -590,14 +594,15 @@ const DatabasePage = () => {
                       }`}
                       onClick={() => handleStatusFilter(status)}
                     >
-                      {status} ({countToShow})
+                      {/* @ts-ignore */}
+                      {status} ({leads?.[statusFilter || 0]})
                     </button>
               );
             })}
         </div>}
       <div className="my-2 px-2">
       {/* @ts-ignore */}
-        <Table data={activeTab === "DATABASE LEADS"? database : leads}
+        <Table data={activeTab === "DATABASE LEADS"? database : leads?.data}
          //@ts-ignore 
          columns={activeTab==="DATABASE LEADS" ? columns : leadsColumns } 
          handleView={handleView}

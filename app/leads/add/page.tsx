@@ -1,19 +1,22 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter, useParams } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
 import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
-const CounsellingAddPageContent = () => {
+const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+  
+  const [initialData, setInitialData] = useState(null);
+
   // Define form fields
-  const counsellingFields = [
+  const contactFields =  [
     {
       label: "Name",
       name: "name",
@@ -134,14 +137,28 @@ const CounsellingAddPageContent = () => {
     resolver: yupResolver(contacts), // Use the Yup schema
   });
 
- const handleFormSubmit = async (data: { [key: string]: any }) => {
+  useEffect(() => {
+    const fetchContactData = async () => {
+      if (id) {
+        const response = await axios.get(
+          `/api/leads/student-leads?id=${id}`
+        );
+        setInitialData(response.data);
+        reset(response.data); // Reset form with initial data
+      }
+    };
+    fetchContactData();
+  }, [id, reset]);
+
+  // Form submit handler
+  const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (id) {
-        data.leadsId= id;
+        delete data._id;
       }
       const payload = data;
-      const method = "POST"; // Use PUT for edit, POST for add
-      const url = `/api/leads/student-leads`
+      const method = "PUT";
+      const url = `/api/leads/student-leads?id=${id}`;
       const response = await fetch(url, {
         method,
         headers: {
@@ -153,7 +170,7 @@ const CounsellingAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.back(); // Redirect after successful submission
+        router.back();
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -173,22 +190,23 @@ const CounsellingAddPageContent = () => {
       >
         Back
       </button>
+
       {/* Form component (AddEdit) */}
       <AddEdit
-        //@ts-ignore
-        fields={counsellingFields}
+        fields={contactFields}
+        initialData={initialData}
         onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
       />
     </div>
   );
 };
 
-const CounsellingAddPage = () => {
+const ContactAddPage = () => {
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <CounsellingAddPageContent />
+      <ContactAddPageContent />
     </Suspense>
   );
 };
 
-export default CounsellingAddPage;
+export default ContactAddPage;

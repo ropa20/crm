@@ -7,7 +7,7 @@ import axios from "axios";
 
 const ContactViewPage = () => {
   const params = useParams();
-  const { id, subId } = params;
+  const { id } = params;
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true); // Loading state
@@ -58,7 +58,7 @@ const ContactViewPage = () => {
   const fetchContact = async (id: any) => {
     try {
       const response = await axios.get(
-        `/api/leads/student-leads?id=${subId}`
+        `/api/leads/student-leads?id=${id}`
       );
       setSelectedItem(response.data);
     } catch (error) {
@@ -69,7 +69,7 @@ const ContactViewPage = () => {
   };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/leads/${id}/edit/?id=${item._id}`);
+    router.push(`/leads/add?id=${item._id}`);
   };
   useEffect(() => {
     if (id) {
