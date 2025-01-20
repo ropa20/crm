@@ -91,18 +91,27 @@ const Sidebar = () => {
   const filteredNavigations = adminNavigations.filter((nav) => {
     const isEmployee = role === "EMPLOYEE";
     const isAdmin = role === "ADMIN";
-
+  
     const isProfile = nav.permission === "profile";
-
+  
     const isEmployeeSpecific =
       (nav.permission === "mydatabase" || nav.permission === "transfer") && isEmployee;
-
+  
+    const isGroundLeads = nav.permission === "lead";
+  
     const hasGeneralPermission =
-      permissions === "all" ||
-      permissions[nav.permission]?.includes("view");
-
-    return isProfile || isEmployeeSpecific || (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav));
+      permissions === "all" || permissions[nav.permission]?.includes("view");
+  
+    // Exclude "Ground Leads" for admin users
+    if (isAdmin && isGroundLeads) return false;
+  
+    return (
+      isProfile ||
+      isEmployeeSpecific ||
+      (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav))
+    );
   });
+  
 
   return (
     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
