@@ -176,7 +176,11 @@ const leadsPage = () => {
   
       // Send the updated data array in the request
       await axios.post(`/api/leads/student-leads/import`, updatedData);
-  
+      const leadsPayload= {
+        employeeId: employeeId,
+        employeeName: employeeName
+      }
+      await axios.post(`/api/leads`,leadsPayload)
       fetchStudentleadsbyleadsId(currentPage); // Fetch data for the current page
     } catch (error) {
       console.error("Error importing contacts:", error);

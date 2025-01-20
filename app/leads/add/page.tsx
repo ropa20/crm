@@ -176,7 +176,11 @@ const ContactAddPageContent = () => {
         },
         body: JSON.stringify(payload),
       });
-
+      const leadsPayload= {
+        employeeId: employeeId,
+        employeeName: employeeName
+      }
+      await axios.post(`/api/leads`,leadsPayload)
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);

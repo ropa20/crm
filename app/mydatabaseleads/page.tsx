@@ -175,18 +175,21 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-  const fetchLeads = async (status : any) => {
+  const fetchLeads = async (status : any, currentPage : any) => {
     setLoading(true);
     try {
       if (employeeId) {
-        let url =`/api/leads/student-leads?assignId=${employeeId}&status=${status}`;
+        let url =`/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}`;
+        await axios.get(`/api/leads/student-leads?total&status=${status}`)
         const response = await axios.get(url);
         setLeads({
           //@ts-ignore
           data: response?.data?.students || [],
-          INTERESTED: response?.data?.totalStatusCount?.INTERESTED || 0,
+          totalStatusCount: response?.data?.totalStatusCount || 0,
+          totalCount: response?.data?.totalCount || 0
         });
-              }
+        setTotalPages(response?.data?.totalPages)
+        }
     } catch (err) {
       console.error("Error fetching database:", err);
       setError("Failed to fetch database.");
@@ -249,7 +252,7 @@ const DatabasePage = () => {
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     setCurrentPage(1)
-   fetchLeads(statusFilter)
+   fetchLeads(statusFilter, currentPage)
   };
   const handleCloseModal = () => {
     setShowClientsModal(false);
@@ -268,7 +271,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchDatabase()
+          fetchLeads(statusFilter, currentPage)
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -292,7 +295,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchDatabase();
+          fetchLeads(statusFilter, currentPage)
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -352,7 +355,7 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchLeads(statusFilter); 
+          fetchLeads(statusFilter, currentPage)
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -465,14 +468,14 @@ const DatabasePage = () => {
   useEffect(() => {
     if (employeeId) {
       fetchDatabase();
-      fetchLeads(statusFilter)
+      fetchLeads(statusFilter, currentPage)
     }
-  }, [employeeId, activeTab, statusFilter]);
+  }, [employeeId, activeTab, statusFilter, currentPage]);
   useEffect(() => {
     fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
     fetchClientsByStatus("FOLLOW UP", searchQuery, currentPage);
     fetchClientsByStatus("TRANSFER", searchQuery, currentPage);
-  }, []);
+  }, [activeTab]);
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
@@ -498,7 +501,24 @@ const DatabasePage = () => {
   if (loading) {
     return <Loader />;
   }
-
+  const handleLeadPageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      fetchLeads(statusFilter, currentPage)
+    }
+  };
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      fetchLeads(statusFilter, currentPage-1)
+    }
+  }; 
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      fetchLeads(statusFilter, currentPage+1)
+    }
+  };
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
@@ -580,11 +600,13 @@ const DatabasePage = () => {
                   let countToShow = 0;
                   // Determine which count to display based on the status
                   if (status === "ALL") {
-                    countToShow = totalAllCount;
+                    //@ts-ignore
+                    countToShow = leads?.totalCount || 0;
                   } else if (status === "TOTAL CALLS") {
                     countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
                   } else {
-                    countToShow = statusCount;
+                    {/* @ts-ignore */}
+                    countToShow = leads?.totalStatusCount?.[status || 0]
                   }
                   return (
                     <button
@@ -594,8 +616,8 @@ const DatabasePage = () => {
                       }`}
                       onClick={() => handleStatusFilter(status)}
                     >
-                      {/* @ts-ignore */}
-                      {status} ({leads?.[statusFilter || 0]})
+                      
+                      {status} ({countToShow})
                     </button>
               );
             })}
@@ -611,6 +633,34 @@ const DatabasePage = () => {
          onRemarkChangeClick={openRemarkModal}
          actions={renderActions}
          />
+      {activeTab === "GROUND LEADS" && <div className="flex items-center justify-center py-4">
+      <button
+        onClick={handlePreviousPage}
+        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+        disabled={currentPage === 1} // Disable when on the first page
+      >
+        Previous
+      </button>
+      {/* Page number buttons */}
+      <div className="flex space-x-2 mx-4 overflow-x-auto">
+        {Array.from({ length: totalPages }, (_, index) => (
+          <button
+            key={index}
+            onClick={() => handleLeadPageChange(index + 1)}
+            className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
+          >
+            {index + 1}
+          </button>
+        ))}
+      </div>
+      <button
+        onClick={handleNextPage}
+        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+        disabled={currentPage === totalPages} // Disable when on the last page
+      >
+        Next
+      </button>
+      </div>}
       </div>
 
       {showClientsModal && (

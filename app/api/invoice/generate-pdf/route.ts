@@ -2,6 +2,7 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
+
 // Split the address into lines of a maximum of 100 characters
 function splitAddress(address: string, maxLength: number): string[] {
   const lines: string[] = [];
@@ -88,7 +89,6 @@ export async function POST(req: Request) {
       opacity: logoOpacity, // Set low opacity for watermark effect
     });
 
-
     page.drawText(`Bill to : ${invoiceData.to}`, { x: 50, y: height - 180, ...textOptions });
     page.drawText(`Date: ${invoiceData.date}`, { x: 50, y: height - 200, ...textOptions });
     page.drawText(`Invoice No.: ${invoiceData.invoiceNumber}`, { x: 50, y: height - 220, ...textOptions });
@@ -146,7 +146,7 @@ export async function POST(req: Request) {
     }
 
     // Calculate total balance
-    const totalBalance = invoiceData.items.reduce((sum : any, item: any) => sum + parseFloat(item.balanceamount), 0);
+    const totalBalance = invoiceData.items.reduce((sum: any, item: any) => sum + parseFloat(item.balanceamount), 0);
     page.drawText(`Total Balance: ${totalBalance.toFixed(2)}/-`, {
       x: 50,
       y: yPosition - 20,
@@ -169,6 +169,30 @@ export async function POST(req: Request) {
       y: yPosition - 140,
       size: 12,
       font: textFont,
+    });
+
+    // Footer
+    const footerFont = await pdfDoc.embedFont('Helvetica');
+    page.drawText('Europass Immigration (OPC) PRIVATE LIMITED', {
+      x: 50,
+      y: 30,
+      size: 8,
+      font: footerFont,
+      color: rgb(0, 0, 0),
+    });
+    page.drawText('+91 76678 96481', {
+      x: width / 2 - 70,
+      y: 30,
+      size: 8,
+      font: footerFont,
+      color: rgb(0, 0, 0),
+    });
+    page.drawText('info@europass.in', {
+      x: width - 200,
+      y: 30,
+      size: 8,
+      font: footerFont,
+      color: rgb(0, 0, 0),
     });
 
     // Serialize the PDF and return
