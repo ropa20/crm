@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
-import clientPromise from "../../lib/mongodb";  // Adjust the import to your actual clientPromise location
+import clientPromise from "../../lib/mongodb"; // Adjust the import to your actual clientPromise location
 
 // Handle GET requests to fetch unique "by" objects from the student-leads collection
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
-    const db = client.db("mydatabase");  // Replace with your database name
+    const db = client.db("mydatabase"); // Replace with your database name
 
     // Fetch distinct "by" objects
-    const uniqueByObjects = db.collection("student-leads").aggregate([
-      { $match: { by: { $exists: true, $ne: null } } },
-      { $group: { _id: "$by" } },
-      { $project: { _id: 0, by: "$_id" } }
-    ]);
-    
+    const uniqueByObjects = await db.collection("student-leads").aggregate([
+      { $match: { by: { $exists: true, $ne: null } } }, // Only include documents where "by" exists and is not null
+      { $group: { _id: "$by" } },                      // Group by the "by" field to get unique objects
+      { $project: { _id: 0, by: "$_id" } }             // Project the results to only include the "by" field
+    ]).toArray(); // Convert the cursor to an array
 
     // Return the unique "by" objects as a JSON response
     return NextResponse.json(uniqueByObjects);
