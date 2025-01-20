@@ -110,8 +110,8 @@ const leadsPage = () => {
     </>
   );
     // Assign employee to a lead
-    const handleEmployee = async (id: string, name: string, permissions: []) => {
-      console.log("Employee Details:", id, name, permissions);
+    const handleEmployee = async (id: string, name: string) => {
+      console.log("Employee Details:", id, name);
       setLoading(true)
       if (!selectedRows || selectedRows.length === 0) {
         console.warn("No selected rows to assign.");
@@ -121,7 +121,7 @@ const leadsPage = () => {
       const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
     
       const payload = {
-        to: { id, name, permissions, assignedAt: istDate },
+        to: { id, name, assignedAt: istDate },
         ids: selectedRows,
       };
     

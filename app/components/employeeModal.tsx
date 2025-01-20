@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 interface EmployeeListModalProps {
   show: boolean;
   onClose: () => void;
-  handleEmployee: (param1: any, param2: any, permissions: string[]) => void;
+  handleEmployee: (param1: any, param2: any, permissions?: string[]) => void;
 }
 
 const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
@@ -21,6 +21,7 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
   });
 
   const [isPermissionsStep, setIsPermissionsStep] = useState(false);
+  const hasPermissions = handleEmployee.length === 3; // Check if permissions parameter is included
 
   useEffect(() => {
     if (show) {
@@ -87,7 +88,7 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
 
         {loading ? (
           <div className="text-center text-gray-600">Loading...</div>
-        ) : isPermissionsStep ? (
+        ) : isPermissionsStep && hasPermissions ? (
           <div>
             <div className="mt-4 bg-white rounded-lg p-5">
               {Object.keys(permissions).map((permission) => (
@@ -155,10 +156,10 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
                     ? "bg-gradient-to-r from-blue-900 to-deepblue focus:ring-blue-300"
                     : "bg-gray-300 cursor-not-allowed"
                 }`}
-                onClick={handleContinue}
+                onClick={hasPermissions? handleContinue : handleSubmit}
                 disabled={!selectedEmployee}
               >
-                Continue
+                {hasPermissions? "Continue" : "Save"}
               </button>
             </div>
           </div>
