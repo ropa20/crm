@@ -19,20 +19,12 @@ import { usePermissions } from "@/app/contexts/permissionContext";
 import Table from "../../components/table";
 import DeleteModal from "../../components/deletemodel";
 import EmployeeListModal from "../../components/employeeModal";
+import Pagination from "@/app/components/pagination";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  // { header: "Email", accessor: "email", type: "text" },
-  {
-    header: "Called at",
-    accessor: "calledAt",
-    type: "dateTime",
-  },
-  { header: "Status", accessor: "status", type: "status" },
-  { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Assigned to", accessor: "to.name", type: "transfer" },
-  { header: "Remark", accessor: "remark", type: "remark" },
-
+  { header: "Email", accessor: "email", type: "text" },
+  { header: "Assigned to", accessor: "to.name", type: "text" },
 ];
 
 const leadsPage = () => {
@@ -52,7 +44,7 @@ const leadsPage = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [selectedRows, setSelectedRows] = useState([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
-
+  const [pageLimit, setPageLimit] = useState(10);
 
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm="") => {
     setLoading(true);
@@ -61,7 +53,7 @@ const leadsPage = () => {
     {
         try {
             const response = await axios.get(
-              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}`
+              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}`
             );
             setContacts(response?.data?.students);
             setTotalPages(response?.data?.totalPages);
@@ -78,7 +70,7 @@ const leadsPage = () => {
   };
   useEffect(() => {
     fetchStudentleadsbyleadsId();
-  }, [id]);
+  }, [id, pageLimit]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -103,7 +95,7 @@ const leadsPage = () => {
     setShowModal(true);
   };
   const handleView = (item: any) => {
-    router.push(`/leads/${id}/${item._id}`);
+    router.push(`/leadmanage/${id}/${item._id}`);
   };
   const renderActions = (item: any) => (
     <>
@@ -153,12 +145,6 @@ const leadsPage = () => {
       }
     };
     
-  const handlePageChange = (page: number) => {
-    if (page !== currentPage) {
-      setCurrentPage(page);
-      fetchStudentleadsbyleadsId(page, searchQuery);
-    }
-  }; 
   const handleSelectAll = (isChecked : any) => {
     if (isChecked) {
       const allIds = contacts.map((item) => item._id);
@@ -183,18 +169,12 @@ const leadsPage = () => {
     setSelectedItem(item);
     setShowEmployeeModal(true);
   };  
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-      fetchStudentleadsbyleadsId(currentPage - 1, searchQuery);
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      fetchStudentleadsbyleadsId(page, searchQuery);
     }
-  }; 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-      fetchStudentleadsbyleadsId(currentPage + 1, searchQuery);
-    }
-  };  
+  };   
   if (loading) {
     return <Loader />;
   }
@@ -232,40 +212,24 @@ const leadsPage = () => {
           actions={renderActions}
           //@ts-ignore
           db={currentPage - 1}
+          pagination="manual"
           // handleView={handleView}
           checkboxEnabled={true}
           //@ts-ignore
           handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
+          itemsPerPage={pageLimit}
         />
       </div>
-      <div className="flex items-center justify-center py-4">
-        <button
-          onClick={handlePreviousPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          disabled={currentPage === 1} // Disable when on the first page
-        >
-          Previous
-        </button>
-        {/* Page number buttons */}
-        <div className="flex space-x-2 mx-4 overflow-x-auto">
-          {Array.from({ length: totalPages }, (_, index) => (
-            <button
-              key={index}
-              onClick={() => handlePageChange(index + 1)}
-              className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
-            >
-              {index + 1}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={handleNextPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          disabled={currentPage === totalPages} // Disable when on the last page
-        >
-          Next
-        </button>
-      </div>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={handlePageChange}
+        onPageLimitChange={(limit) => {
+        setPageLimit(limit);
+        setCurrentPage(1); // Reset to first page when limit changes
+        }}
+        pageLimit={pageLimit}
+      />
 
       {/* Delete Modal */}
       <DeleteModal

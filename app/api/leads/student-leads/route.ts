@@ -25,6 +25,8 @@ export async function POST(request: Request) {
       gender,
       counsellorName,
       address,
+      by,
+      to,
       profilePic,
     } = await request.json();
 
@@ -57,6 +59,8 @@ export async function POST(request: Request) {
       profilePic: profilePic || null,
       createdAt: new Date(),
       updatedAt: new Date(),
+      by: by,
+      to: to
     };
 
     // Insert the new document
@@ -74,7 +78,6 @@ export async function POST(request: Request) {
     );
   }
 }
-
 // Handle GET requests to fetch all students or a specific student by ID
 export async function GET(request: Request) {
   try {
@@ -89,11 +92,10 @@ export async function GET(request: Request) {
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
     const employeeId = url.searchParams.get("employeeId"); // Get by._id
     const assignId = url.searchParams.get("assignId"); // Get to._id
-    const itemsPerPage = 10; // Set number of items per page
+    const itemsPerPage = parseInt(url.searchParams.get("limit") || "10"); // Take limit from query or default to 10
 
     // If 'id' is provided, fetch a single student by ID
     if (id) {
-      // Validate the ID format
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -113,74 +115,72 @@ export async function GET(request: Request) {
       return NextResponse.json(student);
     }
 
-    // Build the query based on the provided filters (leadsId, status, searchTerm, employeeId)
+    // Build the query based on the provided filters
     const query: any = {};
 
-
-    // Handle the "TOTAL CALLS" status case
     if (status === "TOTAL CALLS") {
-      query.calledAt = { $exists: true }; // Only students with a `calledAt` field
+      query.calledAt = { $exists: true };
     } else if (status !== "ALL") {
       if (status === "TRANSFER") {
-        query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
+        query.transferAt = { $exists: true };
       } else {
         query.status = status;
       }
     }
 
-    // Filter by by._id if provided
     if (employeeId) {
-      query["by.employeeId"] = employeeId; // Match employeeId inside the employee object
+      query["by.employeeId"] = employeeId;
     }
-    // Filter by to._id if provided
+
     if (assignId) {
-      query["to.id"] = assignId; // Match employeeId inside the employee object
+      query["to.id"] = assignId;
     }
-    // If a search term is provided, search across name, phoneNumber, and email
+
     if (searchTerm) {
       query.$or = [
-        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
-        { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
-        { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
+        { name: { $regex: searchTerm, $options: "i" } },
+        { phoneNumber: { $regex: searchTerm, $options: "i" } },
+        { email: { $regex: searchTerm, $options: "i" } },
       ];
-      console.log("Query with search:", query); // Log the query to check if it's being built correctly
     }
 
-    // Calculate the skip and limit for pagination
-    const skip = (page - 1) * itemsPerPage;
-    const limit = itemsPerPage;
+    // Fetch all students matching the query and reverse the results
+    const allStudents = await collection.find(query).toArray();
+    const reversedStudents = allStudents.reverse();
 
-    // Fetch students by the query with pagination
-    const students = await collection.find(query).skip(skip).limit(limit).toArray();
+    // Apply pagination and limit on the reversed results
+    const paginatedStudents = reversedStudents.slice(
+      (page - 1) * itemsPerPage,
+      page * itemsPerPage
+    );
 
-    // Check if students are found
-    if (students.length === 0) {
+    if (paginatedStudents.length === 0) {
       return NextResponse.json([], { status: 200 });
     }
 
     // Calculate total count of students
-    const totalCount = await collection.countDocuments(query);
+    const totalCount = reversedStudents.length;
 
     // Aggregation to get the total count per status
     const statusAggregation = await collection.aggregate([
-      { $match: query }, // Apply the same query filters
-      { $group: {
-          _id: "$status", // Group by status field
-          count: { $sum: 1 } // Count the number of students per status
-        }
-      }
+      { $match: query },
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+        },
+      },
     ]).toArray();
 
-    // Prepare the status totals in a convenient format
     const statusTotals: { [key: string]: number } = {};
     statusAggregation.forEach((statusItem: any) => {
       statusTotals[statusItem._id] = statusItem.count;
     });
 
     return NextResponse.json({
-      students,
+      students: paginatedStudents,
       totalCount,
-      totalStatusCount: statusTotals, // Add the status totals to the response
+      totalStatusCount: statusTotals,
       page,
       totalPages: Math.ceil(totalCount / itemsPerPage),
     });
@@ -192,6 +192,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 //individual PUT
 export async function PUT(request: Request) {
   try {
@@ -218,9 +219,6 @@ export async function PUT(request: Request) {
       calledAt,
       course,
       remark,
-      transferTo,
-      transferFrom,
-      transferAt,
       date,
       tenthPercent,
       twelfthPercent,
@@ -231,6 +229,7 @@ export async function PUT(request: Request) {
       counsellorName,
       address,
       profilePic,
+      to
     } = await request.json();
 
     // Create updates object
@@ -243,9 +242,6 @@ export async function PUT(request: Request) {
       course: string;
       remark: string;
       statusUpdatedAt: string;
-      transferTo: any;
-      transferFrom: any;
-      transferAt: any;
       date: string;
       tenthPercent: string;
       twelfthPercent: string;
@@ -256,6 +252,7 @@ export async function PUT(request: Request) {
       counsellorName: string;
       address: string;
       profilePic: string;
+      to: any;
     }> = {};
 
     if (name) updates.name = name;
@@ -266,9 +263,6 @@ export async function PUT(request: Request) {
     if (course) updates.course = course;
     if (remark) updates.remark = remark;
     if (statusUpdatedAt) updates.statusUpdatedAt = statusUpdatedAt;
-    if (transferTo) updates.transferTo = transferTo;
-    if (transferFrom) updates.transferFrom = transferFrom;
-    if (transferAt) updates.transferAt = transferAt;
     if (date) updates.date = date;
     if (tenthPercent) updates.tenthPercent = tenthPercent;
     if (twelfthPercent) updates.twelfthPercent = twelfthPercent;
@@ -279,6 +273,7 @@ export async function PUT(request: Request) {
     if (counsellorName) updates.counsellorName = counsellorName;
     if (address) updates.address = address;
     if (profilePic) updates.profilePic = profilePic;
+    if (to) updates.to = to;
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
@@ -311,7 +306,6 @@ export async function PUT(request: Request) {
     );
   }
 }
-
 // Handle DELETE requests to delete a student record by ID
 export async function DELETE(request: Request) {
   try {

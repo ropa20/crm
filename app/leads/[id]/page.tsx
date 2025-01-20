@@ -18,42 +18,60 @@ const ContactViewPage = () => {
       value: "name",
     },
     {
-      label: "Email",
-      value: "email",
-    },
-    {
       label: "Mobile",
       value: "phoneNumber",
     },
     {
-      label: "State",
-      value: "state",
+      label: "Email",
+      value: "email",
     },
     {
-      label: "Called At",
-      value: "calledAt",
+      label: "Date",
+      value: "date",
+      type: "date",
     },
     {
-      label: "Status Updated At",
-      value: "statusUpdatedAt",
+      label: "10th Percentage",
+      value: "tenthPercent",
     },
     {
-      label: "Status",
-      value: "status",
+      label: "12th Percentage",
+      value: "twelfthPercent",
     },
     {
-      label: "Looking for",
+      label: "UG Percentage",
+      value: "ugPercent",
+    },
+    {
+      label: "PG Percentage",
+      value: "pgPercent",
+    },
+    {
+      label: "Apply for Course",
       value: "course",
     },
     {
-      label: "Remark",
-      value: "remark",
+      label: "Apply for Country",
+      value: "country",     
     },
-    { label: "Transfer to", value: "transferTo.name"},
-    { label: "Transfer from", value: "transferFrom.name"},
-    { label: "Transfer at", value: "transferAt"},
-
-  ];
+    {
+      label: "Gender",
+      value: "gender",
+    },
+    {
+      label: "Counseller name",
+      value: "counsellorName",
+    },
+    {
+      label: "Address",
+      value: "address",
+    },
+    {
+      label: "Profile picture",
+      value: "profilePic",
+      type: "file",
+    },
+  ]
 
   const fetchContact = async (id: any) => {
     try {
@@ -94,6 +112,7 @@ const ContactViewPage = () => {
       {selectedItem ? (
         <View
           item={selectedItem}
+          //@ts-ignore
           fields={contactFields}
           handleEdit={handleEdit}
         />

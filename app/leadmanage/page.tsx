@@ -1,24 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import axios from "axios";
-import Papa from "papaparse";
-import * as XLSX from "xlsx";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faEye,
-  faPhone,
-  faTrashCan,
-  faDownload,
 } from "@fortawesome/free-solid-svg-icons";
-import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
-import Link from "next/link";
-import { checkButtonVisibility } from "@/app/utils/helperFunc";
-import { usePermissions } from "@/app/contexts/permissionContext";
 import Table from "../components/table";
-import DeleteModal from "../components/deletemodel";
-import EmployeeListModal from "../components/employeeModal";
 const columns = [
   { header: "Employee Name", accessor: "by.employeeName", type: "text" },
 ];

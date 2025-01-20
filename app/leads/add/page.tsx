@@ -7,11 +7,13 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+    const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
   
   const [initialData, setInitialData] = useState(null);
 
@@ -149,16 +151,24 @@ const ContactAddPageContent = () => {
     };
     fetchContactData();
   }, [id, reset]);
-
+  useEffect(() => {
+    fetchEmployeeId()
+  }, [employeeId]);
   // Form submit handler
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
+      console.log(id);
+      
       if (id) {
         delete data._id;
       }
+      data.by={
+          employeeId: employeeId,
+          employeeName: employeeName
+      }
       const payload = data;
-      const method = "PUT";
-      const url = `/api/leads/student-leads?id=${id}`;
+      const method = id ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const url = id ? `/api/leads/student-leads?id=${id}` : "/api/leads/student-leads";
       const response = await fetch(url, {
         method,
         headers: {
@@ -170,12 +180,12 @@ const ContactAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.back();
+        router.push("/leads"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
       }
-    } catch (error) {
+    }  catch (error) {
       console.error("Error submitting form:", error);
     }
   };
