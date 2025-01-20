@@ -213,6 +213,18 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Ground Leads Management",
+      name: "permissions.leadmanage",
+      type: "multiselect",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      required: true,
+    },
+    {
       label: "Colleges",
       name: "permissions.college",
       type: "multiselect",
@@ -225,7 +237,7 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
-      label: "Leads",
+      label: "Ground Leads",
       name: "permissions.lead",
       type: "multiselect",
       options: [
