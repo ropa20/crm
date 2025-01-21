@@ -7,7 +7,6 @@ import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faEye,
-  faPhone,
   faTrashCan,
   faDownload,
 } from "@fortawesome/free-solid-svg-icons";
@@ -18,7 +17,7 @@ import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
-import EmployeeListModal from "../components/employeeModal";
+import Pagination from "../components/pagination";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -40,9 +39,10 @@ const leadsPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [limit, setPageLimit] = useState(10);
 
 
-  const fetchStudentleadsbyleadsId = async (page = 1, searchTerm="") => {
+  const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
     setLoading(true);
     setError(null);
     try {
@@ -62,9 +62,9 @@ const leadsPage = () => {
    fetchStudentleadsbyleadsId(1,query)
   };
   useEffect(() => {
-    fetchStudentleadsbyleadsId();
+    fetchStudentleadsbyleadsId(currentPage, searchQuery);
     fetchEmployeeId()
-  }, [employeeId]);
+  }, [employeeId, limit, searchQuery]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -181,7 +181,7 @@ const leadsPage = () => {
         employeeName: employeeName
       }
       await axios.post(`/api/leads`,leadsPayload)
-      fetchStudentleadsbyleadsId(currentPage); // Fetch data for the current page
+      fetchStudentleadsbyleadsId(currentPage, searchQuery); // Fetch data for the current page
     } catch (error) {
       console.error("Error importing contacts:", error);
       alert("Missing required headers/Duplicate phone number");
@@ -210,20 +210,8 @@ const leadsPage = () => {
       setCurrentPage(page);
       fetchStudentleadsbyleadsId(page, searchQuery);
     }
-  };   
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-      fetchStudentleadsbyleadsId(currentPage - 1, searchQuery);
-    }
-  }; 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-      fetchStudentleadsbyleadsId(currentPage + 1, searchQuery);
-    }
   };  
-  if (loading) {
+  if (loading && !searchQuery) {
     return <Loader />;
   }
   return (
@@ -274,34 +262,16 @@ const leadsPage = () => {
           db={currentPage - 1}
         />
       </div>
-      <div className="flex items-center justify-center py-4">
-        <button
-          onClick={handlePreviousPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          disabled={currentPage === 1} // Disable when on the first page
-        >
-          Previous
-        </button>
-        {/* Page number buttons */}
-        <div className="flex space-x-2 mx-4 overflow-x-auto">
-          {Array.from({ length: totalPages }, (_, index) => (
-            <button
-              key={index}
-              onClick={() => handlePageChange(index + 1)}
-              className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
-            >
-              {index + 1}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={handleNextPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          disabled={currentPage === totalPages} // Disable when on the last page
-        >
-          Next
-        </button>
-      </div>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={handlePageChange}
+        onPageLimitChange={(limit) => {
+        setPageLimit(limit);
+        setCurrentPage(1); // Reset to first page when limit changes
+        }}
+        pageLimit={limit}
+      />
 
       {/* Delete Modal */}
       <DeleteModal
