@@ -19,6 +19,7 @@ interface Column {
     | "course"
     | "remark"
     | "link"
+    | "priority"
     | "employee"
     | "file";
   hideOnMobile?: boolean;
@@ -137,11 +138,11 @@ const Table: React.FC<TableProps> = ({
   const getStatusClass = (status: string) => {
     switch (status) {
       case "PENDING":
-        return "bg-yellow-500 text-white hover:bg-yellow-700";
-      case "CONTACTED":
-        return "bg-green-500 text-white hover:bg-green-700";
-      case "SPAM":
         return "bg-red-500 text-white hover:bg-red-700";
+      case "DONE":
+        return "bg-green-500 text-white hover:bg-green-700";
+      case "PROGRESS":
+        return "bg-orange-400 text-white hover:bg-orange-700";
       case "INTERESTED":
         return "bg-green-500 text-green-900 hover:bg-green-700";
       case "NOT INTERESTED":
@@ -334,6 +335,19 @@ const Table: React.FC<TableProps> = ({
                         </a>
                       );
                     }
+                    if (col.type === "priority") {
+                      return (
+                        <div className="flex items-center space-x-2">
+                          <div
+                            className={`w-4 h-4 rounded-full ${
+                              value === "HIGH" || value === "PENDING" ? "bg-red-500" : value === "MEDIUM" || value === "PROGRESS" ? "bg-yellow-500" : "bg-green-500"
+                            }`}
+                            title={value}
+                          ></div>
+                          <span className="capitalize">{value}</span>
+                        </div>
+                      );
+                    }                    
                     if (col.type === "file") {
                       return (
                         <div className="flex items-center space-x-4">

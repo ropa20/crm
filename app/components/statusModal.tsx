@@ -22,21 +22,21 @@ const StatusModal: React.FC<StatusModalProps> = ({
         <div className="grid grid-cols-1 gap-4 mb-6">
           <button
             className="w-full py-2 px-4 rounded-lg bg-green-500 text-white text-lg font-medium hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-300 transition-all duration-200"
-            onClick={() => onStatusChange("CONTACTED")}
+            onClick={() => onStatusChange("DONE")}
           >
-            CONTACTED
+            Done
           </button>
           <button
             className="w-full py-2 px-4 rounded-lg bg-yellow-500 text-white text-lg font-medium hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-300 transition-all duration-200"
-            onClick={() => onStatusChange("PENDING")}
+            onClick={() => onStatusChange("PROGRESS")}
           >
-            PENDING
+           IN PROGRESS
           </button>
           <button
             className="w-full py-2 px-4 rounded-lg bg-red-500 text-white text-lg font-medium hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-300 transition-all duration-200"
-            onClick={() => onStatusChange("SPAM")}
+            onClick={() => onStatusChange("PENDING")}
           >
-            SPAM
+            PENDING
           </button>
         </div>
         <div className="flex justify-between">

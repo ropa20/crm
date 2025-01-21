@@ -13,7 +13,7 @@ const InfoCard: React.FC<EmployeeInfoProps> = ({ name, email, role, tasksAssigne
       <div className="hidden sm:flex items-center space-x-2">
         {/* Profile Icon */}
         <div className="bg-deepblue text-white rounded-full h-10 w-10 flex items-center justify-center text-[10px] font-bold">
-          {name[0].toUpperCase()}
+          <img src="/profilepic.png"/>
         </div>
         {/* Employee Details */}
         <div>
@@ -23,7 +23,7 @@ const InfoCard: React.FC<EmployeeInfoProps> = ({ name, email, role, tasksAssigne
       </div>
       {/* Task Info */}
       <div className="text-center border-l px-2">
-        <p className="text-[10px] text-gray-500">Tasks Assigned</p>
+        <p className="text-[10px] text-gray-500">Pending Tasks</p>
         <p className="text-sm md:text-lg font-bold text-deepblue">{tasksAssigned}</p>
       </div>
     </div>

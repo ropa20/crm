@@ -201,6 +201,18 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Task Management",
+      name: "permissions.taskmanage",
+      type: "multiselect",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      required: true,
+    },
+    {
       label: "Database Management",
       name: "permissions.database",
       type: "multiselect",

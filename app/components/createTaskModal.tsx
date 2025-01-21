@@ -7,9 +7,9 @@ interface DatabaseModalProps {
   onClose: () => void;
   onSave: (name: string, desc?: string, priority?: string) => void;
   name: string;
-  defaultValue?: string; // Initial value for name
-  defaultDesc?: string; // Initial value for description
-  defaultPriority?: string; // Initial value for priority
+  defaultValue?: string; 
+  defaultDesc?: string;
+  defaultPriority?: string; 
 }
 
 const TaskModal: React.FC<DatabaseModalProps> = ({
@@ -19,7 +19,7 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
   name,
   defaultValue = "",
   defaultDesc = "",
-  defaultPriority = "medium",
+  defaultPriority = "MEDIUM",
 }) => {
   if (!show) return null;
 
@@ -39,7 +39,7 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
             name: Yup.string().required(`${name} name is required`),
             desc: Yup.string(),
             priority: Yup.string().oneOf(
-              ["high", "medium", "low"],
+              ["HIGH", "MEDIUM", "LOW"],
               "Invalid priority value"
             ),
           })}
@@ -68,7 +68,7 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
 
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold text-deepblue">
-                  Description (Optional)
+                  Description
                 </label>
                 <Field
                   as="textarea"
@@ -85,16 +85,16 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
 
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold text-deepblue">
-                  Priority (Optional)
+                  Priority
                 </label>
                 <Field
                   as="select"
                   name="priority"
                   className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                 >
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
+                  <option className="bg-red" value="HIGH">HIGH</option>
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="LOW">LOW</option>
                 </Field>
                 <ErrorMessage
                   name="priority"

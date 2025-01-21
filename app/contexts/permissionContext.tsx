@@ -4,6 +4,7 @@ import axios from "axios";
 export type PermissionsContextType = {
   permissions: Record<string, string[]> | "all";
   role: string;
+  email: string;
   loading: boolean;
   error: string | null;
   resetPermissions: () => void;
@@ -13,6 +14,7 @@ export type PermissionsContextType = {
 const PermissionsContext = createContext<PermissionsContextType>({
   permissions: {},
   role: "",
+  email:"",
   loading: true,
   error: null,
   resetPermissions: () => {},
@@ -28,6 +30,7 @@ export const PermissionsProvider = ({
   const [role, setRole] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState<string>("");
 
   // Fetch permissions logic
   const fetchPermissions = async () => {
@@ -73,7 +76,8 @@ export const PermissionsProvider = ({
       const email = localStorage.getItem("email");
       
       console.log("Token:", token, "Role:", userRole, "Email:", email); // Add log statements
-  
+      //@ts-ignore
+      setEmail(email)
       if (token && userRole && email) {
         fetchPermissions();
       } else {
@@ -98,6 +102,7 @@ export const PermissionsProvider = ({
         loading,
         error,
         resetPermissions,
+        email,
         fetchPermissions, // Expose the function to fetch permissions manually
       }}
     >

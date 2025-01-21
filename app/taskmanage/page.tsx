@@ -13,15 +13,21 @@ import EmployeeListModal from "../components/employeeModal";
 import Loader from "../components/loader";
 import DatabaseModal from "../components/createdatabaseModal";
 import TaskModal from "../components/createTaskModal";
+import RemarkModal from "../components/remarkModal";
+import StatusModal from "../components/statusModal";
 
 interface TaskManageItem {
   _id: string;
   name: string;
+  desc: string;
+  priority: string;
   createdAt: string;
+  status: string;
   employee?: {
     id: string;
     name?: string;
   };
+  remark: string;
 }
 
 const TaskManagePage = () => {
@@ -38,28 +44,16 @@ const TaskManagePage = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showTaskManageModal, setShowTaskManageModal] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
+  const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
 
-  const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
-  const [showInterestedClients, setShowInterestedClients] = useState(false);
-
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [counts, setCounts] = useState({
-    interested: 0,
-    followUp: 0,
-    transfer: 0,
-  });
   
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
-  const [isEditing, setIsEditing] = useState(false)
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
-  const [initialData, setInitialData] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageLimit, setPageLimit] = useState(10);
-  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     fetchEmployees();
+    fetchTaskManage()
   }, []);
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
@@ -81,73 +75,20 @@ const TaskManagePage = () => {
     }
   };
   const columns = [
-    {
-      label: "Name",
-      name: "name",
-      type: "text",
-      placeholder: "Name",
-    },
-    {
-      label: "Email",
-      name: "email",
-      type: "text",
-      placeholder: "Email",
-    },
-    {
-      label: "Mobile",
-      name: "phoneNumber",
-      type: "text",
-      placeholder: "Mobile",
-    },
-    {
-      label: "State",
-      name: "state",
-      type: "text",
-      placeholder: "State",
-    },
-    {
-      label: "Status",
-      name: "status",
-      type: "select",
-      options: [
-        { label: "INTERESTED", value: "INTERESTED" },
-        { label: "NOT INTERESTED", value: "NOT INTERESTED" },
-        { label: "DNP", value: "DNP" },
-        { label: "FOLLOW UP", value: "FOLLOW UP" },
-        { label: "SWITCH OFF", value: "SWITCH OFF" },
-        { label: "CALL DISCONNECTED", value: "CALL DISCONNECTED" },
-        { label: "OTHERS", value: "OTHERS" },
-      ],
-    },
-    {
-      label: "Looking for",
-      name: "course",
-      type: "select",
-      options: [
-        { label: "UG", value: "UG" },
-        { label: "PG", value: "PG" },
-      ],
-    },
-    {
-      label: "Remark",
-      name: "remark",
-      type: "textarea",
-      placeholder: "Remark",
-    },
-    {
-      label: "Transfer to",
-      name: "transferTo.id",
-      type: "select",
-      options: employees, // Ensure `employees` is an array
-    },
+    { header: "Task", accessor: "name", type: "text" },
+    { header: "Assigned at", accessor: "employee.assignedAt", type: "dateTime" },
+    { header: "Assigned to", accessor: "employee.name", type: "employee" },
+    { header: "Status", accessor: "status", type: "priority" },
+    { header: "Priority", accessor: "priority", type: "priority" },
+    { header: "Remark", accessor: "remark", type: "remark" },
   ];
   // Fetch taskManage
   const fetchTaskManage = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/taskManage");
-      setTaskManage(response.data);
+      const response = await axios.get("/api/tasks");
+      setTaskManage(response.data?.tasks);
     } catch (err) {
       setError("Failed to load taskManage.");
     } finally {
@@ -159,7 +100,7 @@ const TaskManagePage = () => {
       setLoading(true);
       setError(null);
       try {
-        const response = await axios.get(`/api/taskManage?id=${id}`);
+        const response = await axios.get(`/api/tasks?id=${id}`);
         setTaskManageName(response.data);
       } catch (err) {
         setError("Failed to load taskManage.");
@@ -168,17 +109,17 @@ const TaskManagePage = () => {
       }
   };
   // Assign employee to a taskManage item
-  const handleEmployee = async (id: string, name: string, permissions: []) => {
+  const handleEmployee = async (id: string, name: string ) => {
     console.log(id, name, permissions);
     
     if (selectedItem) {
       const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
       const payload = {
         ...selectedItem,
-        employee: { id, name, permissions, assignedAt: istDate },
+        employee: { id, name, assignedAt: istDate },
       };
       try {
-        const response = await axios.put(`/api/taskManage?id=${selectedItem._id}`, payload);
+        const response = await axios.put(`/api/tasks?id=${selectedItem._id}`, payload);
         if (response.status === 200) {
           fetchTaskManage();
           setShowEmployeeModal(false);
@@ -188,13 +129,34 @@ const TaskManagePage = () => {
       }
     }
   };
+  const handleRemark = async (remark: string) => {
+    if (selectedItem) {
+      setLoading(true)
+      const payload = { ...selectedItem, remark: remark };
+      try {
+        const response = await axios.put(
+          `/api/tasks?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+            fetchTaskManage();
+            setShowRemarkModal(false);
+            setLoading(false)
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+        setLoading(false)
+      }
+    }
+  };
+
   // Handle actions
-  const handleView = (item: any) => router.push(`/taskManage/${item._id}`);
+  const handleView = (item: any) => router.push(`/taskmanage/${item._id}`);
   const handleEdit = (item: any) => {fetchTaskManageId(item._id)};
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/taskManage?id=${selectedItem._id}`);
+        await axios.delete(`/api/tasks?id=${selectedItem._id}`);
         setTaskManage((prev) => prev.filter((db) => db._id !== selectedItem._id));
         setShowDeleteModal(false);
         fetchTaskManage();
@@ -204,25 +166,28 @@ const TaskManagePage = () => {
       }
     }
   };
-  const handleAddTaskManage = async (name: string) => {
+  const handleAddTaskManage = async (name: string, desc: string, priority: string) => {
     try {
+        setLoading(true)
       //@ts-ignore
       if (taskManageName?._id) {
         // Update existing taskManage
         //@ts-ignore
-        await axios.put(`/api/taskManage?id=${taskManageName?._id}`, { name });
+        await axios.put(`/api/tasks?id=${taskManageName?._id}`, { name, desc, priority });
       } else {
         // Create new taskManage
-        await axios.post("/api/taskManage", { name });
+        await axios.post("/api/tasks", {  name, desc, priority, status:"PENDING" });
       }
   
       // Refresh the taskManage list after the operation
       fetchTaskManage();
       setShowTaskManageModal(false);
+      setLoading(false)
     } catch (error) {
       console.error("Error saving taskManage:", error);
       //@ts-ignore
       setError(`Failed to ${taskManageName?._id ? "update" : "add"} taskManage.`);
+      setLoading(false)
     }
   };
   // Search debounce
@@ -242,12 +207,16 @@ const TaskManagePage = () => {
     setSelectedItem(item);
     setShowEmployeeModal(true);
   };
- 
+  const openRemarkModal = (item: any) => {
+    setSelectedItem(item);
+    setShowRemarkModal(true);
+  };
+
   // Conditional rendering
   if (loading && !searchQuery) return <Loader />;
 
   return (
-    <RouteGuard requiredPermission="taskManage">
+    <RouteGuard requiredPermission="taskmanage">
       <div className="container">
         {/* Header Section */}
         <div className="flex items-center justify-between px-4 mt-10">
@@ -269,12 +238,13 @@ const TaskManagePage = () => {
             //@ts-ignore
             columns={columns}
             onEmployeeSelect={openEmployeeSelectModal}
+            onRemarkChangeClick={openRemarkModal}
             actions={(item) => (
               <div className="flex gap-2">
                 <button className="h-5 w-5" onClick={() => handleView(item)}>
                   <FontAwesomeIcon icon={faEye} />
                 </button>
-                {checkButtonVisibility(permissions, "taskManage", "edit") && (
+                {checkButtonVisibility(permissions, "taskmanage", "edit") && (
                   <button
                     className="h-5 w-5 text-purple-400"
                     onClick={() => {
@@ -285,7 +255,7 @@ const TaskManagePage = () => {
                     <FontAwesomeIcon icon={faEdit} />
                   </button>
                 )}
-                {checkButtonVisibility(permissions, "taskManage", "delete") && (
+                {checkButtonVisibility(permissions, "taskmanage", "delete") && (
                   <button
                     className="h-5 w-5 text-bloodred"
                     onClick={() => openDeleteModal(item)}
@@ -303,13 +273,19 @@ const TaskManagePage = () => {
           onClose={() => setShowDeleteModal(false)}
           onDelete={handleDelete}
         />
+        <RemarkModal
+          show={showRemarkModal}
+          onClose={() => setShowRemarkModal(false)}
+          onSave={handleRemark}
+        />
         <TaskModal
           show={showTaskManageModal}
           onClose={() => setShowTaskManageModal(false)}
-          onSave={handleAddTaskManage}
-          name="TaskManage"
           //@ts-ignore
-          defaultValue={taskManageName?.name}
+          onSave={handleAddTaskManage}
+          name="task"
+          //@ts-ignore
+          defaultValue={taskManageName?.name} defaultDesc={taskManageName?.desc} defaultPriority={taskManageName?.priority}
         />
         <EmployeeListModal
           show={showEmployeeModal}

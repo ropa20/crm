@@ -28,12 +28,18 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
+import InfoCard from "./infoCard";
+import { useEmployeeContext } from "../contexts/employeeContext";
+import axios from "axios";
 
 const Sidebar = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { permissions, role, loading, error, resetPermissions, fetchPermissions } = usePermissions();
+  const { permissions, role, loading, error, resetPermissions, fetchPermissions, email } = usePermissions();
   const [hasRedirected, setHasRedirected] = useState(false);
+  const { employeeName, employeeId, fetchEmployeeId } = useEmployeeContext();
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [errorapi, setError] = useState<string | null>(null);
 
   const adminNavigations = [
     { icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" },
@@ -43,7 +49,7 @@ const Sidebar = () => {
     { icon: faDatabase, label: "Database Management", link: "/database", permission: "database", showFor: "ALL" },
     { icon: faBook, label: "Ground Leads Management", link: "/leadmanage", permission: "leadmanage", showFor: "ALL" },
 
-    { icon: faListCheck, label: "Tasks", link: "/task", permission: "mytask", showFor: "EMPLOYEE" },
+    { icon: faListCheck, label: "My Tasks", link: "/mytask", permission: "mytask", showFor: "EMPLOYEE" },
     { icon: faTable, label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase", showFor: "EMPLOYEE" },
 
 
@@ -82,6 +88,21 @@ const Sidebar = () => {
     }
   }, [error, router]);
 
+  const fetchTasks = async () => {
+    if(employeeId)
+    {
+      try {
+        const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=PENDING`);
+        setTasks(response.data);
+        } catch (err) {
+          setError("Failed to load tasks.");
+        }
+    }
+  };
+  useEffect(()=>{
+    fetchEmployeeId()
+    fetchTasks()
+  },[employeeId])
   const handleLogout = () => {
     localStorage.clear();
     resetPermissions();
@@ -115,9 +136,27 @@ const Sidebar = () => {
     );
   });
   
+  // Example employee data; in a real scenario, replace with data from context or API
+  const employee = {
+    name: "John Doe",
+    email: "john.doe@example.com",
+    role: "Admin",
+    tasksAssigned: 8,
+  };
+
 
   return (
-    <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
+    <>
+      <Link href={'/mytask'}>
+        <InfoCard
+          name={employeeName || "Employee loading..."}
+          email={email}
+          role={role}
+          //@ts-ignore
+          tasksAssigned={tasks?.totalCount || 0}
+        />
+      </Link>
+     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
       <div className="bg-white flex flex-col items-center">
         <img
           src="/europass.logo.png"
@@ -162,6 +201,8 @@ const Sidebar = () => {
         </div>
       </div>
     </div>
+    </>
+   
   );
 };
 

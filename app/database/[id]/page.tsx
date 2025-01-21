@@ -19,6 +19,7 @@ import CourseModal from "@/app/components/courseModal";
 import RemarkModal from "@/app/components/remarkModal";
 import TransferModal from "@/app/components/transferModal";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
+import Loader from "@/app/components/loader";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -388,7 +389,6 @@ const DatabasePage = () => {
       alert("Missing required headers: name, email, phoneNumber, state");
     }
   };
-  
   const handleDownload = async () => {
     const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label
@@ -427,7 +427,7 @@ const DatabasePage = () => {
   }; 
 
   if (loading) {
-    return <div>Loading contacts...</div>;
+    return <Loader/>;
   }
   return (
     <div className="container">

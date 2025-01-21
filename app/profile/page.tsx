@@ -68,7 +68,7 @@ const Profile = () => {
   // Render the profile details once they are fetched successfully
   return (
     <div className="container">
-      <div className="bg-white shadow-md rounded-lg md:p-8 p-2 w-full my-4 mx-1">
+      <div className="bg-white shadow-md rounded-lg md:p-8 p-2 w-full my-8 mx-1">
         <div className="flex items-center gap-5">
           <img
             src={userDetails?.basicField?.profilePic || "/profilepic.png"}
