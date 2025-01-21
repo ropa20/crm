@@ -47,7 +47,7 @@ const leadsPage = () => {
     setError(null);
     try {
       const response = await axios.get(
-        `/api/leads/student-leads?employeeId=${employeeId}&page=${page}&searchTerm=${searchTerm}`
+        `/api/leads/student-leads?employeeId=${employeeId}&page=${page}&searchTerm=${searchTerm}&limit=${limit}`
       );
       setContacts(response?.data?.students);
       setTotalPages(response?.data?.totalPages);
@@ -260,6 +260,8 @@ const leadsPage = () => {
           actions={renderActions}
           //@ts-ignore
           db={currentPage - 1}
+          pagination="manual"
+          itemsPerPage={limit}
         />
       </div>
       <Pagination
