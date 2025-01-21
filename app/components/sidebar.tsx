@@ -21,12 +21,10 @@ import {
   faBuilding,
   faExchangeAlt,
   faFileInvoice,
-  faFileAlt, // Add icon for Salary Slip
-  faCampground,
-  faLandmark,
-  faLandmarkFlag,
-  faLandmarkDome,
-  faPlantWilt
+  faFileAlt,
+  faPlantWilt,
+  faListCheck,
+  faTableList
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -40,14 +38,20 @@ const Sidebar = () => {
   const adminNavigations = [
     { icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" },
     { icon: faTv, label: "Dashboard", link: "/dashboard", permission: "dashboard", showFor: "ALL" },
+
+    { icon: faTableList, label: "Tasks Management", link: "/taskmanage", permission: "taskmanage", showFor: "ALL" },
+    { icon: faDatabase, label: "Database Management", link: "/database", permission: "database", showFor: "ALL" },
+    { icon: faBook, label: "Ground Leads Management", link: "/leadmanage", permission: "leadmanage", showFor: "ALL" },
+
+    { icon: faListCheck, label: "Tasks", link: "/task", permission: "mytask", showFor: "EMPLOYEE" },
+    { icon: faTable, label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase", showFor: "EMPLOYEE" },
+
+
     { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee", showFor: "ALL" },
     { icon: faStore, label: "Clients", link: "/client", permission: "client", showFor: "ALL" },
-    { icon: faDatabase, label: "Database Management", link: "/database", permission: "database", showFor: "ALL" },
 
-    { icon: faBook, label: "Ground Leads Management", link: "/leadmanage", permission: "leadmanage", showFor: "ALL" },
     { icon: faPlantWilt, label: "Ground Leads", link: "/leads", permission: "lead", showFor: "ALL" },
 
-    { icon: faTable, label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase", showFor: "EMPLOYEE" },
 
     { icon: faExchangeAlt, label: "Transferred Leads", link: "/transfer", permission: "transfer", showFor: "EMPLOYEE" },
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
@@ -61,7 +65,6 @@ const Sidebar = () => {
     { icon: faBank, label: "Loan", link: "/loan", permission: "loan", showFor: "ALL" },
     { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid", showFor: "ALL" },
     { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog", showFor: "ALL" },
-  
   ];
 
   useEffect(() => {
@@ -86,7 +89,7 @@ const Sidebar = () => {
   };
 
   const isAdminSpecific = (nav: any) =>
-    nav.permission === "mydatabase" || nav.permission === "transfer";
+    nav.permission === "mydatabase" || nav.permission === "transfer" || nav.permission === "mytask";
 
   const filteredNavigations = adminNavigations.filter((nav) => {
     const isEmployee = role === "EMPLOYEE";
@@ -95,7 +98,7 @@ const Sidebar = () => {
     const isProfile = nav.permission === "profile";
   
     const isEmployeeSpecific =
-      (nav.permission === "mydatabase" || nav.permission === "transfer") && isEmployee;
+      (nav.permission === "mydatabase" || nav.permission === "transfer" || nav.permission === "mytask") && isEmployee;
   
     const isGroundLeads = nav.permission === "lead";
   
