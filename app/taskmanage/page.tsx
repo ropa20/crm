@@ -12,6 +12,7 @@ import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
 import Loader from "../components/loader";
 import DatabaseModal from "../components/createdatabaseModal";
+import TaskModal from "../components/createTaskModal";
 
 interface TaskManageItem {
   _id: string;
@@ -302,7 +303,7 @@ const TaskManagePage = () => {
           onClose={() => setShowDeleteModal(false)}
           onDelete={handleDelete}
         />
-        <DatabaseModal
+        <TaskModal
           show={showTaskManageModal}
           onClose={() => setShowTaskManageModal(false)}
           onSave={handleAddTaskManage}

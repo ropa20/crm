@@ -9,22 +9,22 @@ interface EmployeeInfoProps {
 
 const InfoCard: React.FC<EmployeeInfoProps> = ({ name, email, role, tasksAssigned }) => {
   return (
-    <div className="flex absolute top-1 right-4 bg-transparent w-50 gap-5">
-      <div className="flex items-center space-x-4">
+    <div className="flex absolute lg:mt-2 mt-1 right-4 bg-transparent w-50 gap-5">
+      <div className="hidden sm:flex items-center space-x-2">
         {/* Profile Icon */}
-        <div className="bg-deepblue text-white rounded-full h-10 w-10 flex items-center justify-center text-sm font-bold">
+        <div className="bg-deepblue text-white rounded-full h-10 w-10 flex items-center justify-center text-[10px] font-bold">
           {name[0].toUpperCase()}
         </div>
         {/* Employee Details */}
         <div>
-          <h2 className="text-lg font-semibold text-gray-800">{name}</h2>
-          <p className="text-sm text-gray-500">{email}</p>
+          <h2 className="text-sm font-semibold text-gray-800">{name}</h2>
+          <p className="text-[10px] text-gray-500">{email}</p>
         </div>
       </div>
       {/* Task Info */}
       <div className="text-center border-l px-2">
-        <p className="text-sm text-gray-500">Tasks Assigned</p>
-        <p className="text-xl font-bold text-deepblue">{tasksAssigned}</p>
+        <p className="text-[10px] text-gray-500">Tasks Assigned</p>
+        <p className="text-sm md:text-lg font-bold text-deepblue">{tasksAssigned}</p>
       </div>
     </div>
   );
