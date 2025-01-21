@@ -184,7 +184,7 @@ const leadsPage = () => {
       fetchStudentleadsbyleadsId(currentPage); // Fetch data for the current page
     } catch (error) {
       console.error("Error importing contacts:", error);
-      alert("Missing required headers");
+      alert("Missing required headers/Duplicate phone number");
     }
   };
   const handleDownload = async () => {

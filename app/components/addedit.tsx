@@ -261,6 +261,34 @@ const AddEdit: React.FC<AddEditProps> = ({
                     </div>
                   );
                 }
+                if (field.type === "phoneNumber") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label className="text-sm font-semibold text-deepblue">
+                        {field.label}
+                      </label>
+                      <Field
+                        name={field.name}
+                        type="text"
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                        maxLength={10} // Set maximum length to 10 digits
+                        pattern="\d{10}" // Regex to ensure exactly 10 digits
+                        title="Phone number must be exactly 10 digits"
+                        onInput={(e : any) => {
+                          e.target.value = e.target.value.replace(/[^0-9]/g, ""); // Remove non-numeric characters
+                        }}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                }
+                                
                 if (field.type === "editor") {
                   return (
                     <div key={field.name} className="flex flex-col w-full">
@@ -405,18 +433,18 @@ const AddEdit: React.FC<AddEditProps> = ({
               const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
 
               return (
-        <div className="flex items-center mb-4">
-        <input
-         type="checkbox"
-         checked={giveAllPermissions}
-         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-         handleGiveAllPermissionsChange(e);
-         setFieldValue("permissions", e.target.checked ? "all" : "");
-         }}
-         className="mr-2"
-       />
-        <label className="text-lg font-semibold text-deepblue">Give All Permissions</label>
-      </div>
+              <div className="flex items-center mb-4">
+              <input
+              type="checkbox"
+              checked={giveAllPermissions}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+              handleGiveAllPermissionsChange(e);
+              setFieldValue("permissions", e.target.checked ? "all" : "");
+              }}
+              className="mr-2"
+            />
+              <label className="text-lg font-semibold text-deepblue">Give All Permissions</label>
+              </div>
               )
             })}
            {/* Display multiselect fields only if giveAllPermissions is false */}

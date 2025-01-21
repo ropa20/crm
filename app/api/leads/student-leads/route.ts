@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import clientPromise from "../../../lib/mongodb"; // Adjust the path if necessary
+import clientPromise from "../../../lib/mongodb"; 
 import { ObjectId } from "mongodb";
 
 export async function POST(request: Request) {
@@ -30,13 +30,16 @@ export async function POST(request: Request) {
       profilePic,
     } = await request.json();
 
-    // Validate required fields
-    // if (!name || !phoneNumber || !email) {
-    //   return NextResponse.json(
-    //     { error: "Name, phone number, and email are required" },
-    //     { status: 400 }
-    //   );
-    // }
+    // Check if phoneNumber already exists
+    const existingStudent = await collection.findOne({ phoneNumber });
+    if (existingStudent) {
+      return NextResponse.json(
+        {
+          error: `Duplicate phone number detected: ${phoneNumber}`,
+        },
+        { status: 400 }
+      );
+    }
 
     // Prepare the document to insert
     const newStudent = {
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
       createdAt: new Date(),
       updatedAt: new Date(),
       by: by,
-      to: to
+      to: to,
     };
 
     // Insert the new document
@@ -70,14 +73,26 @@ export async function POST(request: Request) {
       message: "Student record created successfully",
       id: result.insertedId,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error(error);
+
+    // Handle unique index error
+    if (error.code === 11000 && error.keyPattern.phoneNumber) {
+      return NextResponse.json(
+        {
+          error: `Duplicate phone number detected: ${error.keyValue.phoneNumber}`,
+        },
+        { status: 400 }
+      );
+    }
+
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }
     );
   }
 }
+
 // Handle GET requests to fetch all students or a specific student by ID
 export async function GET(request: Request) {
   try {
@@ -229,7 +244,7 @@ export async function PUT(request: Request) {
       counsellorName,
       address,
       profilePic,
-      to
+      to,
     } = await request.json();
 
     // Create updates object
@@ -282,6 +297,21 @@ export async function PUT(request: Request) {
       );
     }
 
+    // Check for duplicate phoneNumber
+    if (phoneNumber) {
+      const duplicate = await collection.findOne({
+        phoneNumber,
+        _id: { $ne: new ObjectId(id) }, // Exclude the current document
+      });
+
+      if (duplicate) {
+        return NextResponse.json(
+          { error: `Duplicate phone number detected: ${phoneNumber}` },
+          { status: 400 }
+        );
+      }
+    }
+
     // Perform the update
     const result = await collection.updateOne(
       { _id: new ObjectId(id) },
@@ -306,6 +336,7 @@ export async function PUT(request: Request) {
     );
   }
 }
+
 // Handle DELETE requests to delete a student record by ID
 export async function DELETE(request: Request) {
   try {

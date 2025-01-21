@@ -28,8 +28,9 @@ const ContactAddPageContent = () => {
     {
       label: "Mobile",
       name: "phoneNumber",
-      type: "text",
+      type: "phoneNumber",
       placeholder: "Mobile",
+      required: true
     },
     {
       label: "Email",
@@ -187,7 +188,7 @@ const ContactAddPageContent = () => {
         router.push("/leads"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
-        console.error("Error submitting form:", errorData.error);
+        alert("Duplicate phone number");
       }
     }  catch (error) {
       console.error("Error submitting form:", error);
