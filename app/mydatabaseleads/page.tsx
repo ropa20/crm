@@ -627,7 +627,7 @@ const DatabasePage = () => {
         <Table data={activeTab === "DATABASE LEADS"? database : leads?.data}
          //@ts-ignore 
          columns={activeTab==="DATABASE LEADS" ? columns : leadsColumns } 
-         handleView={handleView}
+        //  handleView={handleView}
          onStatusChangeClick={openStatusModal}
          onCourseChangeClick={openCourseModal}
          onRemarkChangeClick={openRemarkModal}
