@@ -254,7 +254,7 @@ const Table: React.FC<TableProps> = ({
               </td>
               )}
                 <td className="py-2 px-2 sm:px-4 text-sm">
-                  {db ? db * 10 + index + 1 : startIndex + index + 1}
+                  {db ? db * (itemsPerPage || 10) + index + 1 : startIndex + index + 1}
                 </td>
                 {columns.map((col) => {
                   const value = getNestedValue(item, col.accessor, col.type);
