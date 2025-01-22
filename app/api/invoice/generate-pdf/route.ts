@@ -176,10 +176,19 @@ columnPositions.forEach((columnX, i) => {
   });
 });
 
+
 // Table rows
 let yPosition = tableStartY;
+const rowHeight = 20; // Default row height
+
 for (const [index, item] of invoiceData.items.entries()) {
-  const rowHeight = 20; 
+  // Wrap text for the "Description" column
+  const descriptionWidth = columnWidths[0] - 10; // Column width with padding
+  const wrappedDescription = wrapText(item.description, descriptionWidth, textFont, 12);
+
+  // Determine the height needed for the row
+  const requiredHeight = wrappedDescription.length * 15; // 15 is approximate line height
+  const actualRowHeight = Math.max(requiredHeight, rowHeight);
 
   // Draw row borders
   page.drawLine({
@@ -189,11 +198,11 @@ for (const [index, item] of invoiceData.items.entries()) {
     thickness: 1,
   });
 
-  // Draw vertical lines for the columns
+  // Adjust vertical lines for the row height
   columnPositions.forEach((columnX) => {
     page.drawLine({
       start: { x: columnX, y: yPosition },
-      end: { x: columnX, y: yPosition - rowHeight },
+      end: { x: columnX, y: yPosition - actualRowHeight },
       color: rgb(0.8, 0.8, 0.8),
       thickness: 1,
     });
@@ -201,7 +210,7 @@ for (const [index, item] of invoiceData.items.entries()) {
 
   // Add cell content
   const columnValues = [
-    item.description,
+    wrappedDescription, // Wrapped description
     item.quantity,
     `${item.totalamount}/-`,
     `${item.paidamount}/-`,
@@ -210,22 +219,40 @@ for (const [index, item] of invoiceData.items.entries()) {
   ];
 
   columnValues.forEach((value, i) => {
-    page.drawText(value, {
-      x: columnPositions[i] + 5, 
-      y: yPosition - 15,
-      size: 12,
-      font: textFont,
-      color: rgb(0, 0, 0),
-    });
+    if (i === 0) {
+      // Special handling for wrapped text in the "Description" column
+      let textY = yPosition - 12; // Slight padding from top of the cell
+      for (const line of wrappedDescription) {
+        page.drawText(line, {
+          x: columnPositions[i] + 5, // Padding from left
+          y: textY,
+          size: 12,
+          font: textFont,
+          color: rgb(0, 0, 0),
+        });
+        textY -= 15; // Move to the next line
+      }
+    } else {
+      
+      // Standard single-line text for other columns
+      page.drawText(value.toString(), {
+        x: columnPositions[i] + 5,
+        y: yPosition - 15, 
+        size: 12,
+        font: textFont,
+        color: rgb(0, 0, 0),
+      });
+    }
   });
 
-  yPosition -= rowHeight;
+  // Move to the next row
+  yPosition -= actualRowHeight;
 }
 
-
+// Draw a final border line below the table
 page.drawLine({
-  start: { x: 50, y: yPosition },
-  end: { x: width - 50, y: yPosition },
+  start: { x: 50, y: yPosition }, 
+  end: { x: width - 50, y: yPosition }, 
   color: rgb(0.8, 0.8, 0.8),
   thickness: 1,
 });
@@ -234,36 +261,37 @@ page.drawLine({
   const BalanceAmount = invoiceData.items.reduce((sum: number, item: any) => sum + parseFloat(item.balanceamount), 0);
   const PaidAmount= invoiceData.items.reduce((sum: number, item: any) => sum + parseFloat(item.paidamount), 0);
 // Place totals on the right side
-  const totalsX = width - 200; // Adjust X position for alignment
-  const totalsY = yPosition - 20;
+const totalsX = width - 160; 
+const totalsY = yPosition - 20;
 
-    // Paid Amount
-    page.drawText("Total Paid Amount :", {
-      x: totalsX - 100, // Align the text after the rupee icon
-      y: totalsY,
-      size: 12,
-      font: textFont,
-      color: rgb(0.1, 0.5, 0.8),
-    });
-    page.drawText(`Rs. ${PaidAmount.toFixed(2)}/-`, {
-      x: totalsX,
-      y: totalsY,
-      ...textOptions,
-    });
-    
-    // Balance Amount
-    page.drawText("Total Balance Amount :", {
-      x: totalsX - 120, // Align the text after the rupee icon
-      y: totalsY - 20,
-      size: 12,
-      font: textFont,
-      color: rgb(0.1, 0.5, 0.8),
-    });
-    page.drawText(`Rs. ${BalanceAmount.toFixed(2)}/-`, {
-      x: totalsX,
-      y: totalsY - 20,
-      ...textOptions,
-    });
+// Paid Amount
+page.drawText("Total Paid Amount :", {
+  x: totalsX - 60, 
+  y: totalsY,
+  size: 12,
+  font: textFont,
+  color: rgb(0.1, 0.5, 0.8),
+});
+page.drawText(`Rs. ${PaidAmount.toFixed(2)}/-`, {
+  x: totalsX + 40, 
+  y: totalsY,
+  ...textOptions,
+});
+
+// Balance Amount
+page.drawText("Total Balance Amount :", {
+  x: totalsX - 80, 
+  y: totalsY - 20,
+  size: 12,
+  font: textFont,
+  color: rgb(0.1, 0.5, 0.8),
+});
+page.drawText(`Rs. ${BalanceAmount.toFixed(2)}/-`, {
+  x: totalsX + 40, 
+  y: totalsY - 20,
+  ...textOptions,
+});
+
     // Payment Information
     yPosition -= 60;
     page.drawText('Payment Information:', { x: 50, y: yPosition, size: 12, font: textFont });
