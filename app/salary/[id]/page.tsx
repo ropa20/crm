@@ -176,10 +176,12 @@ const SalarySlipPage = () => {
             </div>
             {/* Payslip of the Month */}
             <div className="mt-4 text-sm font-bold text-deepblue">
-              <p>
-                PAYSLIP OF THE MONTH:{" "}
-                <span className="font-normal text-deepblue">{salary?.salaryDate}</span>
-              </p>
+            <p>
+    PAYSLIP OF THE MONTH:{" "}
+    <span className="font-bold text-deepblue">
+      {salary?.salaryDate ? new Date(salary.salaryDate).toLocaleString('default', { month: 'long' }) : ''}
+    </span>
+  </p>
             </div>
           </div>
         </div>

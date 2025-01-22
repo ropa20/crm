@@ -12,7 +12,7 @@ interface SalarySlipFields {
   _id: any;
   employeeName: string;
   employeeId: string;
-  jobRole: string;
+  designation: string;
   department: string;
   location: string;
   lop:string;
@@ -41,7 +41,7 @@ interface Employee {
   basicField: any;
   _id: string;
   name: string;
-  jobRole: string;
+  designation: string;
   bankName: string;
   bankAccountNumber: string;
   ifsc: string;
@@ -91,7 +91,7 @@ const SalarySlipPage = () => {
           setValue("employeeName", data?.employeeName);
           setValue("salaryDate", data?.salaryDate);
           setValue("lop", data?.lop);
-          setValue("jobRole", data?.jobRole);
+          setValue("designation", data?.designation);
           setValue("bankName", data?.bankName);
           setValue("bankAccountNumber", data?.bankAccountNumber);
           setValue("ifsc", data?.ifsc);
@@ -124,7 +124,7 @@ const SalarySlipPage = () => {
       setSelectedEmployee(employee);
       setValue("employeeId", employee.basicField?.empId);
       setValue("employeeName", employee.basicField?.name);  // Access basicField.name instead of employee.name
-      setValue("jobRole", employee.basicField?.jobRole);
+      setValue("designation", employee.basicField?.jobRole);
       setValue("bankName", employee.bankField?.bankName);
       setValue("bankAccountNumber", employee.bankField?.bankAccountNumber);
       setValue("ifsc", employee.bankField?.ifscCode);
@@ -332,7 +332,7 @@ const SalarySlipPage = () => {
             <input
               id="jobRole"
               type="text"
-              {...register("jobRole")}
+              {...register("designation")}
               placeholder="Designation"
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
