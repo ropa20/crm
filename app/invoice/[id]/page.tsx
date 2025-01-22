@@ -128,148 +128,157 @@ const InvoiceViewPage = () => {
   const paidAmountFormatted = parseInt(paidAmount.toString(), 10);
 
   return (
-    <div className="container invoice-container p-5">
-      <div className="flex justify-between mb-4">
-        <Link
-          className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-          href={'/invoice'}
-        >
-          Back
-        </Link>
-        <div className="flex gap-5">
-        <button
-          className="text-blue-500 hover:text-deepblue cursor-pointer"
-          onClick={handleEdit}
-        >
-          <FontAwesomeIcon icon={faEdit} />
-        </button>
-        <button
-          className="text-blue-500 hover:text-deepblue cursor-pointer"
-          onClick={handlePdf}
-        >
-          <FontAwesomeIcon icon={faDownload} />
-        </button>
-        <button
-          className="text-blue-500 hover:text-deepblue cursor-pointer"
-          onClick={handlePrint}
-        >
-          <FontAwesomeIcon icon={faPrint} />
-        </button>
-        </div>
-       
-      </div>
-
-      <div id="printable-section" className="relative my-5">
-        <div className="flex justify-between items-center border-b-2 border-gray-300 pb-4">
-          <div className="flex items-center justify-center w-full">
-            <img src="/logo.png" alt="Logo" className="h-8 mr-2" />
-            <h1 className="text-2xl font-bold text-deepblue">
-              EUROPASS IMMIGRATION(OPC) PRIVATE LIMITED
-            </h1>
+      <div className="container invoice-container p-5">
+        <div className="flex justify-between mb-4">
+          <Link
+            className="text-blue-500 underline hover:text-deepblue cursor-pointer"
+            href={'/invoice'}
+          >
+            Back
+          </Link>
+          <div className="flex gap-5">
+          <button
+            className="text-blue-500 hover:text-deepblue cursor-pointer"
+            onClick={handleEdit}
+          >
+            <FontAwesomeIcon icon={faEdit} />
+          </button>
+          <button
+            className="text-blue-500 hover:text-deepblue cursor-pointer"
+            onClick={handlePdf}
+          >
+            <FontAwesomeIcon icon={faDownload} />
+          </button>
+          <button
+            className="text-blue-500 hover:text-deepblue cursor-pointer"
+            onClick={handlePrint}
+          >
+            <FontAwesomeIcon icon={faPrint} />
+          </button>
           </div>
-          <div className="text-right">
-            <p className="text-lg font-bold text-deepblue">Invoice</p>
-          </div>
+        
         </div>
 
-        <div className="grid grid-cols-2 gap-4 py-4 text-sm text-gray-800">
-          <div>
-            <p>
-              <span className="font-bold">Bill to:</span> {selectedItem.to}
-            </p>
-            <p>
-              <span className="font-bold">Date:</span> {selectedItem.date}
-            </p>
-            <p>
-              <span className="font-bold">Invoice No.:</span>{" "}
-              {selectedItem.invoiceNumber}
-            </p>
-            <p>
-              <span className="font-bold">GST No.:</span>{" "}
-              {selectedItem.gstNumber}
-            </p>
+        <div id="printable-section" className="relative my-5">
+          <div className="flex justify-between items-center border-b-2 border-gray-300 pb-4">
+            <div className="flex items-center justify-center w-full">
+              <img src="/logo.png" alt="Logo" className="h-8 mr-2" />
+              <h1 className="text-2xl font-bold text-deepblue">
+                EUROPASS IMMIGRATION(OPC) PRIVATE LIMITED
+              </h1>
+            </div>
+            <div className="text-right">
+              <p className="text-lg font-bold text-deepblue">Invoice</p>
+            </div>
           </div>
-          <div className="text-right">
-            <p className="font-bold">From,</p>
-            <p>{selectedItem.from}</p>
-            <p>{selectedItem.address}</p>
+
+          <div className="grid grid-cols-2 gap-4 py-4 text-sm text-gray-800">
+            <div>
+              <p>
+                <span className="font-bold">Bill to:</span> {selectedItem.to}
+              </p>
+              <p>
+                <span className="font-bold">Date:</span> {selectedItem.date}
+              </p>
+              <p>
+                <span className="font-bold">Invoice No.:</span>{" "}
+                {selectedItem.invoiceNumber}
+              </p>
+              <p>
+                <span className="font-bold">GST No.:</span>{" "}
+                {selectedItem.gstNumber}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="font-bold">From,</p>
+              <p>{selectedItem.from}</p>
+              <p>{selectedItem.address}</p>
+            </div>
           </div>
-        </div>
 
-        <table className="w-full text-sm text-left text-gray-600 border-collapse border border-gray-200 mb-4">
-          <thead>
-            <tr className="bg-deepblue text-white">
-              <th className="border border-gray-300 px-4 py-2">Description</th>
-              <th className="border border-gray-300 px-4 py-2">Qty</th>
-              <th className="border border-gray-300 px-4 py-2">Total Amount</th>
-              <th className="border border-gray-300 px-4 py-2">Paid Amount</th>
-              <th className="border border-gray-300 px-4 py-2">GST %</th>
-              <th className="border border-gray-300 px-4 py-2">Balance Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {selectedItem.items.map((item: any, index: number) => (
-              <tr key={index}>
-                <td className="border border-gray-300 px-4 py-2">
-                  {item.description}
-                </td>
-                <td className="border border-gray-300 px-4 py-2">
-                  {item.quantity}
-                </td>
-                <td className="border border-gray-300 px-4 py-2">
-                  {item.totalamount}/-
-                </td>
-                <td className="border border-gray-300 px-4 py-2">
-                  {item.paidamount}/-
-                </td>
-                <td className="border border-gray-300 px-4 py-2">
-                  {item.gst || 0} %
-                </td>
-
-                <td className="border border-gray-300 px-4 py-2">
-                  {item.balanceamount}/-
-                </td>
+          <table className="w-full text-sm text-left text-gray-600 border-collapse border border-gray-200 mb-4">
+            <thead>
+              <tr className="bg-deepblue text-white">
+                <th className="border border-gray-300 px-4 py-2">Description</th>
+                <th className="border border-gray-300 px-4 py-2">Qty</th>
+                <th className="border border-gray-300 px-4 py-2">Total Amount</th>
+                <th className="border border-gray-300 px-4 py-2">Paid Amount</th>
+                <th className="border border-gray-300 px-4 py-2">GST %</th>
+                <th className="border border-gray-300 px-4 py-2">Balance Amount</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {selectedItem.items.map((item: any, index: number) => (
+                <tr key={index}>
+                  <td className="border border-gray-300 px-4 py-2">
+                    {item.description}
+                  </td>
+                  <td className="border border-gray-300 px-4 py-2">
+                    {item.quantity}
+                  </td>
+                  <td className="border border-gray-300 px-4 py-2">
+                    {item.totalamount}/-
+                  </td>
+                  <td className="border border-gray-300 px-4 py-2">
+                    {item.paidamount}/-
+                  </td>
+                  <td className="border border-gray-300 px-4 py-2">
+                    {item.gst || 0} %
+                  </td>
 
-        <div className="mt-4 text-sm">
-          <div className="border-t border-gray-300 pt-4">
-            {/* Total Amount */}
-            <p className="text-right font-bold">
-              Paid Amount: {paidAmountFormatted} /- 
-            </p>
-            {/* Balance Amount */}
-            <p className="text-right font-bold">
-              Balance Amount: {balanceAmountFormatted} /-
-            </p>
-          </div>
-          <div className="mt-4">
-            <p className="font-bold">Thank you!</p>
-            <div className="mt-2">
-              <p className="font-bold">Payment Information:</p>
-              <p>
-                <span className="font-bold">Name:</span> {selectedItem.from}
+                  <td className="border border-gray-300 px-4 py-2">
+                    {item.balanceamount}/-
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="mt-4 text-sm">
+            <div className="border-t border-gray-300 pt-4">
+              {/* Total Amount */}
+              <p className="text-right text-deepblue font-bold">
+                Paid Amount: {paidAmountFormatted} /- 
               </p>
-              <p>
-                <span className="font-bold">Bank:</span> {selectedItem.bank}
+              {/* Balance Amount */}
+              <p className="text-right text-deepblue font-bold">
+                Balance Amount: {balanceAmountFormatted} /-
               </p>
-              <p>
-                <span className="font-bold">A/c No:</span> {selectedItem.accNo}
-              </p>
-              <p>
-                <span className="font-bold">IFSC:</span> {selectedItem.ifsc}
-              </p>
-              <p>
-                <span className="font-bold">UPI Payment:</span>{" "}
-                {selectedItem.upi}
-              </p>
+            </div>
+            <div className="mt-4">
+              <p className="font-bold">Thank you!</p>
+              <div className="mt-2">
+                <p className="font-bold">Payment Information:</p>
+                <p>
+                  <span className="font-bold">Name:</span> {selectedItem.from}
+                </p>
+                <p>
+                  <span className="font-bold">Bank:</span> {selectedItem.bank}
+                </p>
+                <p>
+                  <span className="font-bold">A/c No:</span> {selectedItem.accNo}
+                </p>
+                <p>
+                  <span className="font-bold">IFSC:</span> {selectedItem.ifsc}
+                </p>
+                <p>
+                  <span className="font-bold">UPI Payment:</span>{" "}
+                  {selectedItem.upi}
+                </p>
+              </div>
             </div>
           </div>
         </div>
+
+      {/* Footer Section */}
+      <footer className="mt-10 border-t border-gray-300 pt-4 text-sm text-gray-600 flex justify-center items-center gap-8">
+        <p className="font-bold text-deepblue">
+          EUROPASS IMMIGRATION(OPC) PRIVATE LIMITED
+        </p>
+        <p className="font-bold text-deepblue">Phone: +91 7667896481</p>
+        <p className="font-bold text-deepblue">Email: info@europass.in</p>
+      </footer>
       </div>
-    </div>
   );
 };
 

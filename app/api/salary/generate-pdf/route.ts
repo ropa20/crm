@@ -5,12 +5,13 @@ import path from 'path';
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const salary = JSON.parse(body.content); // Parse the incoming JSON string
+    const salary = JSON.parse(body.content);
 
     const {
       employeeId,
       employeeName,
       jobRole,
+      lop,
       department,
       location,
       salaryDate,
@@ -49,108 +50,111 @@ export async function POST(req: Request) {
     const { width, height } = page.getSize();
     const fontSize = 12;
 
-    // Add logo image
-    const logoPath = path.resolve('public', 'logo.png'); // Adjust the path as per your folder structure
-    const logoBytes = fs.readFileSync(logoPath);
-    const logoImage = await pdfDoc.embedPng(logoBytes);
+// Add logo image
+const logoPath = path.resolve('public', 'logo.png');
+const logoBytes = fs.readFileSync(logoPath);
+const logoImage = await pdfDoc.embedPng(logoBytes);
 
-    const logoDims = logoImage.scale(0.1); // Adjust size of the logo
-    const logoX = 50;
-    const logoY = height - logoDims.height - 20; // Leave some margin from the top
+const logoDims = logoImage.scale(0.1);
+const logoX = 50; // Starting x-coordinate for the logo
+const logoY = height - logoDims.height - 20;
 
-    page.drawImage(logoImage, {
-      x: logoX,
-      y: logoY,
-      width: logoDims.width,
-      height: logoDims.height,
-    });
+page.drawImage(logoImage, {
+  x: logoX,
+  y: logoY,
+  width: logoDims.width,
+  height: logoDims.height,
+});
 
-    // Add logo watermark
-    const watermarkDims = logoImage.scale(0.5); // Larger size for watermark
-    page.drawImage(logoImage, {
-      x: width / 2 - watermarkDims.width / 2,
-      y: height / 2 - watermarkDims.height / 2,
-      width: watermarkDims.width,
-      height: watermarkDims.height,
-      opacity: 0.1, // Transparent watermark
-    });
+// Header (Company Name and Address) next to the logo
+const headerX = logoX + logoDims.width + 10; // Adjusted x-coordinate to place text beside the logo
+const headerY = logoY + logoDims.height - 10; // Align header text vertically with the logo
 
-    // Add header (Company Name and Address)
-    const headerY = logoY - 30; // Adjust based on logo height
-    page.drawText('Europass Immigration (OPC) Private Limited', {
-      x: logoX + logoDims.width + 10,
-      y: headerY,
-      size: 14,
-      font: boldFont,
-      color: rgb(0.06, 0.02, 0.25), // #0F0440 in RGB
-    });
-    page.drawText('Office No. 606, 6th Floor, Verma Centre,', {
-      x: 120,
-      y: headerY - 20,
-      size: fontSize,
-      font: timesRomanFont,
-      color: rgb(0.06, 0.02, 0.25),
-    });
-    page.drawText('Boring Road, Patna, Bihar - 800001', {
-      x: 120,
-      y: headerY - 35,
-      size: fontSize,
-      font: timesRomanFont,
-      color: rgb(0.06, 0.02, 0.25),
-    });
+page.drawText('Europass Immigration (OPC) Private Limited', {
+  x: headerX,
+  y: headerY,
+  size: 16,
+  font: boldFont,
+  color: rgb(0.06, 0.02, 0.25),
+});
+page.drawText('Office No. 606, 6th Floor, Verma Centre,', {
+  x: headerX,
+  y: headerY - 20,
+  size: fontSize,
+  font: timesRomanFont,
+  color: rgb(0.06, 0.02, 0.25),
+});
+page.drawText('Boring Road, Patna, Bihar - 800001', {
+  x: headerX,
+  y: headerY - 35,
+  size: fontSize,
+  font: timesRomanFont,
+  color: rgb(0.06, 0.02, 0.25),
+});
 
-    // Payslip of the Month
+
+    // Payslip Header
     const payslipY = headerY - 60;
-    page.drawText(`Payslip of the Month: ${salaryDate}`, {
+    const salaryMonth = new Date(salaryDate).toLocaleString('default', {
+      month: 'long',
+    });
+
+    page.drawText(`Payslip of the Month: ${salaryMonth}`, {
       x: width / 2 - 100,
       y: payslipY,
-      size: fontSize,
+      size: 14,
       font: boldFont,
       color: rgb(0.2, 0.4, 0.8),
     });
 
-    // Function to draw tables
-    const drawTable = (table : any, x : any, y : any, columnWidths : any) => {
-      const rowHeight = 20;
+    // Draw Table Function
+    const drawTable = (table: any, x: number, y: number, columnWidths: number[], headerColor: any) => {
+      const rowHeight = 25;
 
       // Draw header row
       page.drawRectangle({
         x,
         y: y - rowHeight,
-        width: columnWidths.reduce((a : any, b : any) => a + b, 0),
+        width: columnWidths.reduce((a, b) => a + b, 0),
         height: rowHeight,
-        color: rgb(0.8, 0.8, 0.8),
+        color: headerColor,
       });
 
-      table[0].forEach((cell : any, i : any) => {
+      table[0].forEach((cell: string, i: number) => {
         page.drawText(cell, {
-          x: x + (i > 0 ? columnWidths.slice(0, i).reduce((a : any, b : any) => a + b, 0) : 0) + 5,
-          y: y - 15,
+          x: x + (i > 0 ? columnWidths.slice(0, i).reduce((a, b) => a + b, 0) : 0) + 5,
+          y: y - 18,
           size: fontSize,
           font: boldFont,
+          color: rgb(1, 1, 1),
         });
       });
 
-      // Draw rows
-      table.slice(1).forEach((row : any, rowIndex : any) => {
+      // Draw rows (white background for all rows)
+      table.slice(1).forEach((row: any, rowIndex: number) => {
         const rowY = y - (rowIndex + 1) * rowHeight - rowHeight;
 
-        row.forEach((cell : any, colIndex : any) => {
-          const cellX = x + (colIndex > 0 ? columnWidths.slice(0, colIndex).reduce((a : any, b : any) => a + b, 0) : 0);
+        row.forEach((cell: string, colIndex: number) => {
+          const cellX = x + (colIndex > 0 ? columnWidths.slice(0, colIndex).reduce((a, b) => a + b, 0) : 0);
 
+          // Draw cell background
           page.drawRectangle({
             x: cellX,
             y: rowY,
             width: columnWidths[colIndex],
             height: rowHeight,
+            color: rgb(1, 1, 1), 
             borderColor: rgb(0.8, 0.8, 0.8),
+            borderWidth: 1,
           });
 
+          // Draw cell text
           page.drawText(cell.toString(), {
             x: cellX + 5,
             y: rowY + 5,
             size: fontSize,
             font: timesRomanFont,
+            color: rgb(0.06, 0.02, 0.25),
           });
         });
       });
@@ -160,11 +164,12 @@ export async function POST(req: Request) {
     const employeeDetailsTable = [
       ['Employee ID', employeeId],
       ['Employee Name', employeeName],
-      ['Job Role', jobRole],
+      ['Designation', jobRole],
       ['Department', department],
       ['Location', location],
+      ['Loss Of Pay',lop],
     ];
-    drawTable(employeeDetailsTable, 50, payslipY - 30, [150, 300]);
+    drawTable(employeeDetailsTable, 50, payslipY - 30, [200, 300], rgb(0.2, 0.4, 0.8));
 
     // Earnings Table
     const earningsTable = [
@@ -177,7 +182,7 @@ export async function POST(req: Request) {
       ['Special Allowance', specialAllowancePetrolAllowance],
       ['Incentive', incentive],
     ];
-    drawTable(earningsTable, 50, payslipY - 180, [250, 200]);
+    drawTable(earningsTable, 50, payslipY - 200, [250, 200], rgb(0.2, 0.8, 0.2));
 
     // Deductions Table
     const deductionsTable = [
@@ -186,24 +191,85 @@ export async function POST(req: Request) {
       ['Provident Fund', providentFund],
       ['Professional Tax', professionalTax],
     ];
-    drawTable(deductionsTable, 50, payslipY - 400, [250, 200]);
+    drawTable(deductionsTable, 50, payslipY - 400, [250, 200], rgb(0.8, 0.2, 0.2));
 
     // Net Payment
+    const netSalaryBoxY = payslipY - 570;
     page.drawRectangle({
       x: 50,
-      y: payslipY - 570,
+      y: netSalaryBoxY,
       width: 500,
-      height: 30,
+      height: 40,
+      color: rgb(0.2, 0.6, 0.2),
       borderColor: rgb(0, 0, 0),
-    });
-    page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)}`, {
-      x: 55,
-      y: payslipY - 565,
-      size: fontSize,
-      font: boldFont,
+      borderWidth: 1,
     });
 
-    // Save and send PDF
+    page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)}`, {
+      x: 55,
+      y: netSalaryBoxY + 10,
+      size: 14,
+      font: boldFont,
+      color: rgb(1, 1, 1),
+    });
+
+    // Footer
+    const footerY = 90;
+// Phone icon and number
+const phoneIconPath = path.resolve('public', 'telephone.png');
+const phoneIconBytes = fs.readFileSync(phoneIconPath);
+const phoneIconImage = await pdfDoc.embedPng(phoneIconBytes);
+const phoneIconDims = phoneIconImage.scale(0.03);
+
+page.drawImage(phoneIconImage, {
+  x: 50,
+  y: footerY - 20,
+  width: phoneIconDims.width,
+  height: phoneIconDims.height,
+});
+
+page.drawText('+91 76678 96481', {
+  x: 50 + phoneIconDims.width + 5,
+  y: footerY - 15,
+  size: 10,
+  font: timesRomanFont,
+  color: rgb(0.06, 0.02, 0.25),
+});
+
+// Email icon and address
+const emailIconPath = path.resolve('public', 'gmail.png');
+const emailIconBytes = fs.readFileSync(emailIconPath);
+const emailIconImage = await pdfDoc.embedPng(emailIconBytes);
+const emailIconDims = emailIconImage.scale(0.03);
+
+page.drawImage(emailIconImage, {
+  x: 50,
+  y: footerY - 45,
+  width: emailIconDims.width,
+  height: emailIconDims.height,
+});
+
+page.drawText('info@europass.in', {
+  x: 50 + emailIconDims.width + 5,
+  y: footerY - 40,
+  size: 10,
+  font: timesRomanFont,
+  color: rgb(0.06, 0.02, 0.25),
+});
+
+// Centered footer message
+const footerMessage = 'This is a system-generated payslip and does not require a signature.';
+const textWidth = timesRomanFont.widthOfTextAtSize(footerMessage, 10);
+
+page.drawText(footerMessage, {
+  x: (width - textWidth) / 2, // Center the text horizontally
+  y: footerY - 70, 
+  size: 10,
+  font: timesRomanFont,
+  color: rgb(0, 0, 0),
+});
+
+    // Save and return PDF
     const pdfBytes = await pdfDoc.save();
     return new Response(pdfBytes, {
       headers: {
