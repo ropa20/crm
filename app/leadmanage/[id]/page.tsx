@@ -74,6 +74,7 @@ const leadsPage = () => {
             setContacts(response?.data?.students);
             setTotalPages(response?.data?.totalPages);
             setTotalStatus(response?.data?.totalStatusCount)
+            setTotalAllCount(response?.data?.totalCount)
           } catch (err) {
             setError("Failed to load student leads.");
           } finally {
