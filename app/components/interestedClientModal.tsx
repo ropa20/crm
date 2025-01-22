@@ -24,10 +24,11 @@ interface InterestedClientsModalProps {
   contactFieldsEdit: { label: string; value: string }[];
   onSubmit: (data: any) => void;
   onPageChange: (page: number) => void;
-  onPageLimitChange: (page: number) => void;
+  onPageLimitChange?: (page: number) => void;
   currentPage: number;
   totalPages: number;
   pageLimit: number;
+  columns?: any[]
 }
 
 const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
@@ -49,11 +50,12 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
   onPageChange,
   currentPage,
   totalPages,
-  pageLimit
+  pageLimit,
+  columns
 }) => {
   if (!isVisible) return null;
 
-  const columns = [
+  const columnsFields = [
     { header: "Name", accessor: "name", type: "text" },
     { header: "Mobile", accessor: "phoneNumber", type: "text" },
     { header: "Status", accessor: "status", type: "text" },
@@ -94,7 +96,7 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
               <Table
                 data={data}
                 //@ts-ignore
-                columns={columns}
+                columns={columns || columnsFields}
                 actions={(item) => (
                   <button
                     className="h-5 w-5 text-purple-500"

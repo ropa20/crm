@@ -90,14 +90,8 @@ const TaskViewPage = () => {
             <h3 className="text-sm font-medium text-gray-500">Status</h3>
             <p className="mt-1 text-sm font-semibold">{task.status || "N/A"}</p>
           </div>
-
-          {/* Status Updated At */}
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Status Updated At</h3>
-            <p className="mt-1 text-sm">{task.statusUpdatedAt || "N/A"}</p>
-          </div>
-          {/* Assigned by */}
-          <div>
+            {/* Assigned by */}
+            <div>
             <h3 className="text-sm font-medium text-gray-500">Assigned By</h3>
             <p className="mt-1 text-sm font-semibold">
               {task.by?.employeeName || "N/A"}
@@ -110,11 +104,15 @@ const TaskViewPage = () => {
               {task.employee?.name || "N/A"}
             </p>
           </div>
-
-          {/* Assigned At */}
-          <div>
+           {/* Assigned At */}
+           <div>
             <h3 className="text-sm font-medium text-gray-500">Assigned At</h3>
             <p className="mt-1 text-sm">{task.employee?.assignedAt || "N/A"}</p>
+          </div>
+          {/* Status Updated At */}
+          <div>
+            <h3 className="text-sm font-medium text-gray-500">Status Updated At</h3>
+            <p className="mt-1 text-sm">{task.statusUpdatedAt || "N/A"}</p>
           </div>
 
           {/* Remark */}

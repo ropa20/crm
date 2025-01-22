@@ -25,6 +25,7 @@ const columns = [
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Email", accessor: "email", type: "text" },
   { header: "Assigned to", accessor: "to.name", type: "text" },
+  {header: "Status", accessor:"status", type:"text"}
 ];
 
 const leadsPage = () => {

@@ -12,6 +12,8 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
+    const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1
+    const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 records per page
 
     // Initialize the query object
     let query: any = {};
@@ -34,20 +36,45 @@ export async function GET(request: Request) {
       ];
     }
 
-    // Fetch students by the query with pagination
-    const students = await collection.find(query).toArray();
+    // Fetch total counts for all statuses
+    const totalCountsByStatus = await collection.aggregate([
+      {
+        $group: {
+          _id: {
+            status: "$status",
+          },
+          count: { $sum: 1 },
+        },
+      },
+    ]).toArray();
 
-    // Check if students are found
-    if (students.length === 0) {
-      return NextResponse.json([], { status: 200 });
-    }
+    // Ensure we have all statuses in the counts (even if some have 0)
+    const defaultStatuses = ["INTERESTED", "FOLLOW UP"];
+    const formattedCounts = defaultStatuses.map((status) => {
+      const found = totalCountsByStatus.find((item) => item._id.status === status);
+      return { status, count: found?.count || 0 };
+    });
 
-    // Return the students along with pagination info (total count)
-    const totalCount = await collection.countDocuments(query);
+    // Total count for the filtered query
+    const filteredCount = await collection.countDocuments(query);
+
+    // Calculate pagination details
+    const totalPages = Math.ceil(filteredCount / limit);
+    const skip = (page - 1) * limit;
+
+    // Fetch filtered students with pagination
+    const students = await collection
+      .find(query)
+      .skip(skip)
+      .limit(limit)
+      .toArray();
 
     return NextResponse.json({
       students,
-      totalCount,
+      filteredCount,
+      totalPages,
+      currentPage: page,
+      totalCounts: formattedCounts, // Includes counts for all statuses
     });
   } catch (e) {
     console.error(e);
@@ -57,4 +84,3 @@ export async function GET(request: Request) {
     );
   }
 }
-
