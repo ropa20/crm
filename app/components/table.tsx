@@ -18,6 +18,7 @@ interface Column {
     | "transfer"
     | "course"
     | "remark"
+    | "comment"
     | "link"
     | "priority"
     | "employee"
@@ -310,7 +311,7 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-                    if (col.type === "remark" && onRemarkChangeClick) {
+                    if ((col.type === "remark" || col.type === "comment") && onRemarkChangeClick) {
                       return (
                         <button
                           className="text-deepblue underline"
@@ -319,7 +320,7 @@ const Table: React.FC<TableProps> = ({
                             onRemarkChangeClick(item);
                           }}
                         >
-                          {value === "-" ? "ADD REMARK" : value}
+                          {value === "-" ? (col.type==="remark"?"ADD REMARK":"ADD COMMENT") : value}
                         </button>
                       );
                     }

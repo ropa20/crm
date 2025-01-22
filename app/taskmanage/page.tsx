@@ -11,10 +11,9 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
 import Loader from "../components/loader";
-import DatabaseModal from "../components/createdatabaseModal";
 import TaskModal from "../components/createTaskModal";
 import RemarkModal from "../components/remarkModal";
-import StatusModal from "../components/statusModal";
+import { useEmployeeContext } from "../contexts/employeeContext";
 
 interface TaskManageItem {
   _id: string;
@@ -33,6 +32,8 @@ interface TaskManageItem {
 const TaskManagePage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
+  const { employeeId, employeeName, fetchEmployeeId } = useEmployeeContext();
+  const { role, resetPermissions, fetchPermissions, email } = usePermissions();
 
   // State Variables
   const [taskManage, setTaskManage] = useState<TaskManageItem[]>([]);
@@ -54,6 +55,7 @@ const TaskManagePage = () => {
   useEffect(() => {
     fetchEmployees();
     fetchTaskManage()
+    fetchEmployeeId()
   }, []);
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
@@ -76,6 +78,7 @@ const TaskManagePage = () => {
   };
   const columns = [
     { header: "Task", accessor: "name", type: "text" },
+    { header: "Assigned by", accessor: "by.employeeName", type: "text" },
     { header: "Assigned at", accessor: "employee.assignedAt", type: "dateTime" },
     { header: "Assigned to", accessor: "employee.name", type: "employee" },
     { header: "Status", accessor: "status", type: "priority" },
@@ -110,14 +113,26 @@ const TaskManagePage = () => {
   };
   // Assign employee to a taskManage item
   const handleEmployee = async (id: string, name: string ) => {
-    console.log(id, name, permissions);
-    
+    console.log(role, email);
+    let payload
     if (selectedItem) {
       const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
-      const payload = {
-        ...selectedItem,
-        employee: { id, name, assignedAt: istDate },
-      };
+      role==="ADMIN"
+      {
+        payload = {
+          ...selectedItem,
+          employee: { id, name, assignedAt: istDate},
+          by: {employeeName: employeeName, employeeId: employeeId}
+        };
+      }
+      role==="EMPLOYEE"
+      {
+        payload = {
+          ...selectedItem,
+          employee: { id, name, assignedAt: istDate},
+          by: {employeeName: email, employeeId: email}
+        };
+      }
       try {
         const response = await axios.put(`/api/tasks?id=${selectedItem._id}`, payload);
         if (response.status === 200) {

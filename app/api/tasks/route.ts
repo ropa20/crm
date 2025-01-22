@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("tasks");
 
-    const { name, desc, priority, status } = await request.json();
+    const { name, desc, priority, status, by } = await request.json();
 
     if (!name) {
       return NextResponse.json({ error: "Name is required." }, { status: 400 });
@@ -86,6 +86,7 @@ export async function POST(request: Request) {
       priority,
       status,
       createdAt,
+      by
     });
 
     return NextResponse.json(

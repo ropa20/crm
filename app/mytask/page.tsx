@@ -11,11 +11,13 @@ import RouteGuard from "../components/routegaurd";
 import Loader from "../components/loader";
 import StatusModal from "../components/statusModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import RemarkModal from "../components/remarkModal";
 const columns = [
-  { header: "Name", accessor: "name", type: "text" },
+  { header: "Task Name", accessor: "name", type: "text" },
   { header: "Assigned At", accessor: "employee.assignedAt", type: "dateTime" },
   { header: "Priority", accessor: "priority", type: "priority" },
   { header: "Status", accessor: "status", type: "status" },
+  { header: "Comment", accessor: "comment", type: "comment" },
 ];
 
 const MyTaskPage = () => {
@@ -28,6 +30,7 @@ const MyTaskPage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
+  const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
 
   const fetchTasks = async () => {
     if(employeeId)
@@ -80,6 +83,26 @@ const MyTaskPage = () => {
       }
     }
   };
+  const handleRemark = async (remark: string) => {
+    if (selectedItem) {
+      setLoading(true)
+      const payload = { ...selectedItem, comment: remark };
+      try {
+        const response = await axios.put(
+          `/api/tasks?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+            fetchTasks();
+            setShowRemarkModal(false);
+            setLoading(false)
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+        setLoading(false)
+      }
+    }
+  };
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -105,7 +128,10 @@ const MyTaskPage = () => {
     setSelectedItem(item);
     setShowStatusModal(true);
   };
-
+  const openRemarkModal = (item: any) => {
+    setSelectedItem(item);
+    setShowRemarkModal(true);
+  };
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -137,9 +163,14 @@ const MyTaskPage = () => {
             actions={renderActions}
             handleView={handleView}
             onStatusChangeClick={openStatusModal}
+            onRemarkChangeClick={openRemarkModal}
           />
         </div>
-
+        <RemarkModal
+          show={showRemarkModal}
+          onClose={() => setShowRemarkModal(false)}
+          onSave={handleRemark}
+        />
         {/* Delete Modal */}
         <DeleteModal
           show={showModal}

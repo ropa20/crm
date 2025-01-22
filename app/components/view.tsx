@@ -12,7 +12,7 @@ import {
 interface Field {
   label: string;
   value: string; // Should match the field name in `item`, e.g., "basic.name"
-  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop" ;
+  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop"| "textarea" ;
 }
 
 interface ViewProps {
@@ -88,48 +88,53 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
 
       return (
         <div className="flex flex-col md:my-2" key={index}>
-          <label className="text-gray-400 md:font-medium font-[10px] md:my-2 my-1">
-            {field.label}
-          </label>
-          {field.type === "boolean" ? (
-            <p className="text-deepblue md:font-medium">
-              {fieldValue ? (
-                <FontAwesomeIcon icon={faCheck} className="text-green-500" />
-              ) : (
-                <FontAwesomeIcon icon={faTimes} className="text-red-500" />
-              )}
-            </p>
-          ) : field.type === "array" ? (
-            <p className="text-deepblue md:font-medium font-xs">
-              {Array.isArray(fieldValue) ? fieldValue.join(", ") : "N/A"}
-            </p>
-          ) : field.type === "link" ? (
-            <a
-              href={fieldValue}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-500 underline hover:text-blue-700"
-            >
-              {fieldValue || "Open Link"}
-            </a>
-          ) : field.type === "semester" ? (
-            <div className="text-deepblue md:font-medium">
-              {item &&
-                Object.keys(item)
-                  .filter((key) => key.startsWith("semester"))
-                  .map((semesterKey, semesterIndex) => (
-                    <p key={semesterIndex} className="font-xs my-1">
-                      <span className="font-semibold">Semester {semesterIndex + 1}:</span>
-                      {item[semesterKey] || "N/A"}
-                    </p>
-                  ))}
-            </div>
-          ) : (
-            <p className="text-deepblue md:font-medium font-[10px]">
-              {fieldValue || "N/A"}
-            </p>
-          )}
-        </div>
+        <label className="text-gray-400 md:font-medium font-[10px] md:my-2 my-1">
+          {field.label}
+        </label>
+        {field.type === "boolean" ? (
+          <p className="text-deepblue md:font-medium">
+            {fieldValue ? (
+              <FontAwesomeIcon icon={faCheck} className="text-green-500" />
+            ) : (
+              <FontAwesomeIcon icon={faTimes} className="text-red-500" />
+            )}
+          </p>
+        ) : field.type === "array" ? (
+          <p className="text-deepblue md:font-medium font-xs">
+            {Array.isArray(fieldValue) ? fieldValue.join(", ") : "N/A"}
+          </p>
+        ) : field.type === "link" ? (
+          <a
+            href={fieldValue}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-500 underline hover:text-blue-700"
+          >
+            {fieldValue || "Open Link"}
+          </a>
+        ) : field.type === "semester" ? (
+          <div className="text-deepblue md:font-medium">
+            {item &&
+              Object.keys(item)
+                .filter((key) => key.startsWith("semester"))
+                .map((semesterKey, semesterIndex) => (
+                  <p key={semesterIndex} className="font-xs my-1">
+                    <span className="font-semibold">Semester {semesterIndex + 1}:</span>
+                    {item[semesterKey] || "N/A"}
+                  </p>
+                ))}
+          </div>
+        ) : field.type === "textarea" ? (
+          <p className="text-deepblue md:font-medium font-xs whitespace-pre-wrap max-h-60 border border-gray-300 rounded-lg p-4">
+            {fieldValue || "N/A"}
+          </p>
+        ) : (
+          <p className="text-deepblue md:font-medium font-[10px]">
+            {fieldValue || "N/A"}
+          </p>
+        )}
+      </div>
+      
       );
     })}
 </div>

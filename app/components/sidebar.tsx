@@ -148,13 +148,13 @@ const Sidebar = () => {
   return (
     <>
       <Link href={'/mytask'}>
-        <InfoCard
+        {role !== "ADMIN" && <InfoCard
           name={employeeName || "Employee loading..."}
           email={email}
           role={role}
           //@ts-ignore
           tasksAssigned={tasks?.totalCount || 0}
-        />
+        />}
       </Link>
      <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
       <div className="bg-white flex flex-col items-center">
