@@ -10,6 +10,7 @@ import {
   faPhone,
   faTrashCan,
   faDownload,
+  faFilter,
 } from "@fortawesome/free-solid-svg-icons";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
@@ -23,11 +24,21 @@ import Pagination from "@/app/components/pagination";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  { header: "Email", accessor: "email", type: "text" },
   { header: "Assigned to", accessor: "to.name", type: "text" },
+  { header: "Assigned at", accessor: "to.assignedAt", type: "dateTime" },
   {header: "Status", accessor:"status", type:"text"}
 ];
-
+const statusOptions = [
+  "ALL",
+  "INTERESTED",
+  "NOT INTERESTED",
+  "DNP",
+  "FOLLOW UP",
+  "SWITCH OFF",
+  "CALL DISCONNECTED",
+  "OTHERS",
+  "TOTAL CALLS"
+];
 const leadsPage = () => {
   const router = useRouter();
   const params = useParams();
@@ -35,7 +46,7 @@ const leadsPage = () => {
   
   const { id } = params;
   const [contacts, setContacts] = useState<any[]>([]);
-  const [leads, setleads] = useState<any>([]);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,18 +57,23 @@ const leadsPage = () => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [pageLimit, setPageLimit] = useState(10);
+  const [totalAllCount, setTotalAllCount] = useState(1);
+  const [totalCalls, setTotalCalls] = useState(1);
+  const [showFilter, setShowFilter] = useState<boolean>(false); 
+  const [totalStatus, setTotalStatus] = useState<boolean>(false); 
 
-  const fetchStudentleadsbyleadsId = async (page = 1, searchTerm="") => {
+  const fetchStudentleadsbyleadsId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
     setError(null);
     if(id)
     {
         try {
             const response = await axios.get(
-              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}`
+              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}`
             );
             setContacts(response?.data?.students);
             setTotalPages(response?.data?.totalPages);
+            setTotalStatus(response?.data?.totalStatusCount)
           } catch (err) {
             setError("Failed to load student leads.");
           } finally {
@@ -145,7 +161,11 @@ const leadsPage = () => {
         console.error("Error updating status:", error);
       }
     };
-    
+    const handleStatusFilter = (status: string) => {
+      setStatusFilter(status);
+      setCurrentPage(1)
+      fetchStudentleadsbyleadsId(1, status, searchQuery)
+    };
   const handleSelectAll = (isChecked : any) => {
     if (isChecked) {
       const allIds = contacts.map((item) => item._id);
@@ -176,7 +196,7 @@ const leadsPage = () => {
       fetchStudentleadsbyleadsId(page, searchQuery);
     }
   };   
-  if (loading) {
+  if (loading && !searchQuery) {
     return <Loader />;
   }
   return (
@@ -192,6 +212,66 @@ const leadsPage = () => {
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="lg:text-3xl text-deepblue w-full">Ground leads</div>
       </div>
+      <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={()=>setShowFilter(!showFilter)}>
+              <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
+              <div className="underline">{showFilter? "Hide Filters" : "Show Filters"}</div>
+            </div>
+            {/* Status Filter */}
+            {showFilter && <div className="flex space-x-4 overflow-x-auto px-4 py-2">
+              {statusOptions.map((status) => {
+                // Determine the color for each status
+                let statusColor = "bg-gray-300"; // Default color
+                if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+                if (status === "INTERESTED")
+                  statusColor =
+                    "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+                if (status === "NOT INTERESTED")
+                  statusColor =
+                    "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+                if (status === "DNP")
+                  statusColor =
+                    "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+                if (status === "FOLLOW UP")
+                  statusColor =
+                    "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+                if (status === "SWITCH OFF")
+                  statusColor =
+                    "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+                if (status === "CALL DISCONNECTED")
+                  statusColor =
+                    "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+                if (status === "OTHERS")
+                  statusColor =
+                    "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+                if (status === "TOTAL CALLS")
+                  statusColor =
+                    "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+      
+                //@ts-ignore
+                const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+                let countToShow = 0;
+      
+                // Determine which count to display based on the status
+                if (status === "ALL") {
+                  countToShow = totalAllCount;
+                } else if (status === "TOTAL CALLS") {
+                  countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
+                } else {
+                  countToShow = statusCount;
+                }
+                return (
+                  <button
+                    key={status}
+                    className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                      statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+                    }`}
+                    onClick={() => handleStatusFilter(status)}
+                  >
+                    {status} ({countToShow})
+                  </button>
+                );
+              })}
+            </div>}
       <div className="my-4 flex gap-1">
         <input
           type="text"
@@ -202,10 +282,11 @@ const leadsPage = () => {
         />
       </div>
       <div className="my-10">
-      <button className={`mx-5 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
+      <button className={`mx-4 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
         onClick={openEmployeeSelectModal}>
         Assign to Employee
       </button>
+
         <Table
           data={contacts}
           //@ts-ignore

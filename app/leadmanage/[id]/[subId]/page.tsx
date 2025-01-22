@@ -67,6 +67,22 @@ const ContactViewPage = () => {
       value: "address",
     },
     {
+      label: "Assigned by",
+      value: "by.employeeName",
+    },
+    {
+      label: "Status",
+      value: "status",
+    },
+    {
+      label: "Assigned to",
+      value: "to.name",
+    },
+    {
+      label: "Assigned at",
+      value: "to.assignedAt",
+    },
+    {
       label: "Profile picture",
       value: "profilePic",
       type: "file",

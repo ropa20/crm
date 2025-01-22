@@ -166,6 +166,7 @@ const leadsPage = () => {
     const timeoutId = setTimeout(() => {
     }, 500);
     setDebounceTimeout(timeoutId);
+    fetchTotalByStatus(currentPage, statusFilter, query)
   };
   const renderActions = (item: any) => (
     <>
@@ -205,7 +206,7 @@ const leadsPage = () => {
       fetchTotalByStatus(page, statusFilter, searchQuery);
     }
   };  
-  if (loading) {
+  if (loading && !searchQuery) {
     return <Loader />;
   }  
   return (
