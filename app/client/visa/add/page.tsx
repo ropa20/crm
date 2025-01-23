@@ -58,6 +58,11 @@ const ClientAddPage = () => {
         { value: "FEMALE", label: "Female" }
       ]
     },
+    { label: "Degree Applying for (UG/PG/PHD)", name: "studentInfo.degree", type: "select", required: true, options: [
+      { value: "UG", label: "UG" },
+      { value: "PG", label: "PG" },
+      { value: "PHD", label: "PHD" },
+    ], },
     { label: "Country Applying For", name: "studentInfo.countryApplyingFor", type: "country", required: true,  options: [
         // { value: "INDIA", label: "INDIA" },
         { value: "USA", label: "USA" },
@@ -407,16 +412,21 @@ const ClientAddPage = () => {
       const resCity= await axios.get("/api/cities")
 
       // Transform data into label and value format
-      const transformedData = response.data.map((item: any) => ({
-        value: item?.basicField.email,
-        label: item?.basicField.email,
-      }));
-      setEmployeeData(transformedData);
+      const employeesData = response.data.map((employee: any) => {
+        if (!employee.basicField?.email || !employee._id) {
+          console.warn("Skipping employee with missing data:", employee);
+          return null;
+        }
+        return {
+          label: employee.basicField.email,
+          value: employee._id,
+        };
+      }).filter(Boolean); // Remove null entries
+  
+      setEmployeeData(employeesData);
       setStateData(res?.data)   
       setCityData(resCity?.data?.states)  
-console.log(resCity);
-
-      console.log(transformedData);
+console.log(employeesData);
     } catch (err) {
       setError("Failed to load.");
     } finally {
@@ -425,7 +435,7 @@ console.log(resCity);
   };
   useEffect(() => {
     fetchEmployees();
-  },[]);
+  },[activeAccordion1]);
   // Setup react-hook-form with Yup validation
   const {
     register,

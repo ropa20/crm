@@ -42,7 +42,6 @@ export async function POST(request: Request) {
     );
   }
 }
-// Handle READ requests to fetch all contacts or a specific contact by ID, flag, or createdAt
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -52,7 +51,8 @@ export async function GET(request: Request) {
     // Extract parameters from the request URL
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
-    const flag = url.searchParams.get("flag");
+    const status = url.searchParams.get("status");
+    const flag = url.searchParams.get("flag"); // Add flag filter
     const page = parseInt(url.searchParams.get("page") || "1", 10); // Default page is 1
     const date = url.searchParams.get("date"); // Specific date for createdAt filter
     const limit = 10; // Number of documents per page
@@ -80,8 +80,13 @@ export async function GET(request: Request) {
       return NextResponse.json(contact);
     }
 
+    // Apply flag filter if provided
     if (flag) {
       query.flag = flag;
+    }
+
+    if (status) {
+      query.status = status;
     }
 
     if (date) {
@@ -121,10 +126,27 @@ export async function GET(request: Request) {
 
     const reversedContacts = contacts.reverse(); // Reverse for chronological order
 
+    // Calculate individual status counts after filtering by flag
+    const statusCountsAggregation = await collection
+      .aggregate([
+        { $match: query }, // Match with the filters (including flag, status, etc.)
+        { $group: { _id: "$action", count: { $sum: 1 } } }, // Group by status and count
+        { $project: { status: "$_id", count: 1, _id: 0 } }, // Format the output
+      ])
+      .toArray();
+
+    // Calculate total status count after filtering by flag
+    const totalStatusCount = statusCountsAggregation.reduce(
+      (sum, status) => sum + status.count,
+      0
+    );
+
     return NextResponse.json({
       contacts: reversedContacts,
       totalPages,
       currentPage: page,
+      statusCounts: statusCountsAggregation, // Array of individual status counts after flag filter
+      totalStatusCount, // Total of all statuses after flag filter
     });
   } catch (e) {
     console.error(e);
@@ -134,7 +156,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 
 // Handle PUT requests to UPDATE an existing contact
 export async function PUT(request: Request) {

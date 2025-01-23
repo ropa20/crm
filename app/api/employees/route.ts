@@ -40,6 +40,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
   const email = url.searchParams.get("email");
+  const searchTerm = url.searchParams.get("searchTerm"); // Added searchTerm for search functionality
 
   try {
     const employeesCollection = await getEmployeesCollection();
@@ -73,8 +74,35 @@ export async function GET(request: Request) {
         );
       }
       return NextResponse.json(employee, { status: 200 });
+    } else if (searchTerm) {
+      // Debugging: Log the search term
+      console.log("Search Term:", searchTerm);
+
+      // Add search functionality for name and email
+      const query = {
+        $or: [
+          { 'basicField.name': { $regex: searchTerm, $options: 'i' } },
+          { 'basicField.email': { $regex: searchTerm, $options: 'i' } },
+        ],
+      };
+      const employees = await employeesCollection.find(query).toArray();
+      
+
+      // Debugging: Log the query
+      console.log("Search Query:", query);
+
+      // Debugging: Log the results
+      console.log("Search Results:", employees);
+
+      if (!employees || employees.length === 0) {
+        return NextResponse.json(
+          { error: "No employees found" },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json(employees, { status: 200 });
     } else {
-      // If neither id nor email is provided, return all employees
+      // If neither id nor email nor searchTerm is provided, return all employees
       const employees = await employeesCollection.find().toArray();
       return NextResponse.json(employees, { status: 200 });
     }
@@ -86,6 +114,8 @@ export async function GET(request: Request) {
     );
   }
 }
+
+
 // PUT API - Update Employee by ID
 export async function PUT(request: Request) {
   const updates = await request.json();

@@ -42,41 +42,36 @@ const EmployeePage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>("BIHAR"); 
 
-  useEffect(() => {
-    const fetchEmployees = async () => {
-      setLoading(true);
-      try {
-        const response = await axios.get("api/employees");
-        console.log(employeeId);
-        
-        if(employeeId)
-        {
-          const filtered = response.data.filter(
-            (employee: any) => employee?._id !== employeeId
-          );
-          setEmployees(filtered);
-        }
-        else setEmployees(response?.data);
-
-        setLoading(false);
-      } catch (error: any) {
-        setError(error.message);
-        setLoading(false);
-      }finally{
-        setLoading(false);
+  const fetchEmployees = async (search="") => {
+    setLoading(true);
+    try {
+      const response = await axios.get(`api/employees?searchTerm=${search}`);
+      console.log(employeeId);
+      
+      if(employeeId)
+      {
+        const filtered = response.data.filter(
+          (employee: any) => employee?._id !== employeeId
+        );
+        setEmployees(filtered);
       }
-  };
+      else setEmployees(response?.data);
 
+      setLoading(false);
+    } catch (error: any) {
+      setError(error.message);
+      setLoading(false);
+    }finally{
+      setLoading(false);
+    }
+};
+  useEffect(() => {
     fetchEmployees();
   }, [employeeId, activeTab]); 
 
   useEffect(() => {
     filterEmployeesByTab(employees, activeTab); // Filter on tab change
   }, [activeTab, employees]);
-
-  useEffect(() => {
-    handleSearch(searchQuery); // Filter based on search query
-  }, [searchQuery, activeTab, employees]);
 
   const filterEmployeesByTab = (allEmployees: any[], location: string) => {
     const filtered = allEmployees.filter(
@@ -86,16 +81,8 @@ const EmployeePage = () => {
   };
 
   const handleSearch = (query: string) => {
-    const lowercasedQuery = query.toLowerCase();
-    const filtered = employees
-      .filter((employee) => employee?.basicField?.jobLocation === activeTab)
-      .filter(
-        (employee) =>
-          employee.basicField?.name?.toLowerCase()?.includes?.(lowercasedQuery) ||
-          employee.basicField?.phoneNumber?.includes?.(lowercasedQuery) ||
-          employee.basicField.email?.toLowerCase()?.includes?.(lowercasedQuery)
-      );
-    setFilteredEmployees(filtered);
+      setSearchQuery(query);
+      fetchEmployees( query)
   };
 
   const handleView = (item: any) => {
@@ -135,7 +122,7 @@ const EmployeePage = () => {
   );
   
 
-  if (loading) {
+  if (loading && !searchQuery) {
     return <Loader />;
   }
 
@@ -157,15 +144,15 @@ const EmployeePage = () => {
         </div>
 
         {/* Search */}
-        <div className="mt-6 px-4">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, phone, or email"
-            className="w-full md:w-1/2 p-2 border border-gray-300 rounded-md focus:ring focus:ring-deepblue focus:outline-none"
-          />
-        </div>
+        <div className="my-4 flex gap-1">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => handleSearch(e.target.value)} 
+          placeholder="Search by name or email"
+          className="border p-2 w-full lg:w-1/3 rounded-lg"
+        />
+      </div>
 
         {/* Tabs */}
         <div className="flex space-x-4 mt-10 px-4 md:gap-5">

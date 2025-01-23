@@ -35,7 +35,17 @@ const options = [
   { value: "VISIT", label: "VISIT US", url: "visit" },
   { value: "CONTACT", label: "CONTACT US", url: "contact" },
 ];
-
+const statusOptions = [
+  "ALL",
+  "INTERESTED",
+  "NOT INTERESTED",
+  "DNP",
+  "FOLLOW UP",
+  "SWITCH OFF",
+  "CALL DISCONNECTED",
+  "OTHERS",
+  "TOTAL CALLS"
+];
 const EnquiryPage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
@@ -57,10 +67,14 @@ const EnquiryPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
+  const [totalAllCount, setTotalAllCount] = useState(1);
+  const [totalCalls, setTotalCalls] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [totalStatus, setTotalStatus] = useState<any>([]); 
+
   const fetchEnquiries = async (tab: any, page: any) => {
     setLoading(true);
     setError(null);
-  
     try {
       // Build the API URL based on the tab
       let url = `/api/${tab.url}?page=${page}`;
@@ -82,6 +96,8 @@ const EnquiryPage = () => {
       setEnquiries(data);
       setTotalPages(totalPages);
       setFilteredEnquiries(data);
+      setTotalStatus(response?.data?.statusCounts)      
+      setTotalAllCount(response?.data?.totalStatusCount)
     } catch (err) {
       console.error("Error fetching enquiries:", err);
       setError("Failed to load enquiries.");
@@ -201,6 +217,11 @@ const EnquiryPage = () => {
       }
     }
   };
+  const handleStatusFilter = (status: string) => {
+    setStatusFilter(status);
+    setCurrentPage(1)
+    fetchEnquiries(activeTab, currentPage);
+  };
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
@@ -305,7 +326,64 @@ const EnquiryPage = () => {
             </div>
           ))}
         </div>
-        <div className="my-10 px-2">
+        {/* Status Filter */}
+        {<div className="flex space-x-4 overflow-x-auto px-4 p-2">
+              {statusOptions.map((status) => {
+                // Determine the color for each status
+                let statusColor = "bg-gray-300"; // Default color
+                if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+                if (status === "INTERESTED")
+                  statusColor =
+                    "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+                if (status === "NOT INTERESTED")
+                  statusColor =
+                    "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+                if (status === "DNP")
+                  statusColor =
+                    "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+                if (status === "FOLLOW UP")
+                  statusColor =
+                    "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+                if (status === "SWITCH OFF")
+                  statusColor =
+                    "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+                if (status === "CALL DISCONNECTED")
+                  statusColor =
+                    "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+                if (status === "OTHERS")
+                  statusColor =
+                    "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+                if (status === "TOTAL CALLS")
+                  statusColor =
+                    "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+      
+                //@ts-ignore
+                const filteredItem = totalStatus?.find(item => item.status === status);
+                const statusCount= filteredItem?.count;
+                let countToShow = 0;
+      
+                // Determine which count to display based on the status
+                if (status === "ALL") {
+                  countToShow = totalAllCount;
+                } else if (status === "TOTAL CALLS") {
+                  countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
+                } else {
+                  countToShow = statusCount;
+                }
+                return (
+                  <button
+                    key={status}
+                    className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                      statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+                    }`}
+                    onClick={() => handleStatusFilter(status)}
+                  >
+                    {status} ({countToShow})
+                  </button>
+                );
+              })}
+            </div>}
+        <div className="my-5 px-2">
           <Table
             data={filteredEnquiries}
             //@ts-ignore

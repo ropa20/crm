@@ -49,7 +49,6 @@ export async function POST(request: Request) {
   }
 }
 
-// GET API - Fetch Visit by ID or Get All Visits with Pagination
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
@@ -79,18 +78,40 @@ export async function GET(request: Request) {
         );
       }
 
-      const visits = await visitsCollection
+      const contacts = await visitsCollection
         .find()
         .sort({ _id: -1 }) // Sort by _id in descending order
         .skip(skip)
         .limit(limit)
         .toArray();
 
+      // Calculate statusCounts using aggregation
+      const statusCounts = await visitsCollection
+        .aggregate([
+          {
+            $group: {
+              _id: "$action",
+              count: { $sum: 1 },
+            },
+          },
+          {
+            $project: {
+              status: "$_id",
+              count: 1,
+              _id: 0,
+            },
+          },
+        ])
+        .toArray();
+        const totalCount = await visitsCollection.countDocuments();
+
       return NextResponse.json(
         {
-          contacts: visits,
+          contacts, // Return visits as "contacts" or simply "visits"
           totalPages,
           currentPage: page,
+          statusCounts,
+          totalStatusCount: totalCount
         },
         { status: 200 }
       );
@@ -103,6 +124,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 // PUT API - Update Visit by ID
 export async function PUT(request: Request) {

@@ -7,10 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faEye,
-  faPhone,
   faTrashCan,
-  faDownload,
-  faFilter,
 } from "@fortawesome/free-solid-svg-icons";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
@@ -59,7 +56,6 @@ const leadsPage = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalAllCount, setTotalAllCount] = useState(1);
   const [totalCalls, setTotalCalls] = useState(1);
-  const [showFilter, setShowFilter] = useState<boolean>(false); 
   const [totalStatus, setTotalStatus] = useState<boolean>(false); 
 
   const fetchStudentleadsbyleadsId = async (page = 1, status="ALL", searchTerm="") => {
@@ -84,7 +80,7 @@ const leadsPage = () => {
   }; 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-   fetchStudentleadsbyleadsId(1,query)
+   fetchStudentleadsbyleadsId(1,statusFilter, query)
   };
   useEffect(() => {
     fetchStudentleadsbyleadsId();
@@ -213,12 +209,8 @@ const leadsPage = () => {
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="lg:text-3xl text-deepblue w-full">Ground leads</div>
       </div>
-      <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={()=>setShowFilter(!showFilter)}>
-              <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
-              <div className="underline">{showFilter? "Hide Filters" : "Show Filters"}</div>
-            </div>
             {/* Status Filter */}
-            {showFilter && <div className="flex space-x-4 overflow-x-auto px-4 py-2">
+            {<div className="flex space-x-4 overflow-x-auto px-4 py-2">
               {statusOptions.map((status) => {
                 // Determine the color for each status
                 let statusColor = "bg-gray-300"; // Default color
@@ -282,7 +274,7 @@ const leadsPage = () => {
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
-      <div className="my-10">
+      <div className="my-5">
       <button className={`mx-4 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
         onClick={openEmployeeSelectModal}>
         Assign to Employee

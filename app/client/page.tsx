@@ -38,7 +38,8 @@ const ClientPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>(options[0].value);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [addpageNav, setAddpageNav] = useState<string>("client/add");
+  const [addpageNav, setAddpageNav] = useState<string>("");
+  const [selectedTab, setSelectedTab] = useState(activeTab || ''); // Local state for dropdown value
 
   const fetchContacts = useCallback(async (clientType:any, search:any) => {
     setLoading(true);
@@ -61,6 +62,24 @@ const ClientPage = () => {
   useEffect(() => {
     fetchContacts(activeTab, searchTerm);
   }, [fetchContacts]);
+
+  // Initialize the dropdown and navigation link based on activeTab
+  useEffect(() => {
+    const initialOption = options.find((option) => option.value === activeTab);
+    if (initialOption) {
+      setSelectedTab(activeTab); // Set the selected tab to the activeTab
+      setAddpageNav(initialOption.link); // Set the initial navigation link
+    }
+  }, [activeTab, options]);
+
+  // Handle dropdown change
+  const handleDropdownChange = (e : any) => {
+    const newValue = e.target.value;
+    setSelectedTab(newValue); // Update selected tab
+    const selectedOption = options.find((option) => option.value === newValue);
+    setAddpageNav(selectedOption?.link || ''); // Update navigation link
+  };
+
   // useEffect(() => {
   //   fetchContacts(activeTab, searchTerm);
   // }, [searchTerm]);
@@ -114,7 +133,7 @@ const ClientPage = () => {
     </>
   );
 
-  if (loading) {
+  if (loading && !searchTerm) {
     return <Loader />;
   }
 
@@ -125,28 +144,31 @@ const ClientPage = () => {
           <div className="md:text-3xl text-lg text-deepblue">Clients</div>
           <div className="flex items-center w-full justify-end pr-2 md:pr-4">
             {checkButtonVisibility(permissions, "client", "add") && (
-              <div className="flex items-center">
-              <div
-                className="bg-gradient-to-r from-blue-900 to-deepblue ml-2 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
-              >
-                <select
-                  className="mx-2 bg-white text-black px-2 py-1 rounded-md text-sm md:text-base"
-                  onChange={(e) => setAddpageNav(e.target.value)} // Add appropriate event handling
-                >
-                  {options.map((option) => (
-                    <option key={option.value} value={option.link}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                Client
-              </div >
-              <Link href={addpageNav} className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
-              >
-                ADD
-              </Link>
-            </div>
-            
+               <div className="flex items-center">
+               {/* Dropdown and label */}
+               <div className="bg-gradient-to-r from-blue-900 to-deepblue ml-2 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center">
+                 <select
+                   className="mx-2 bg-white text-black px-2 py-1 rounded-md text-sm md:text-base"
+                   value={selectedTab} // Use local state for the dropdown value
+                   onChange={handleDropdownChange} // Update state on change
+                 >
+                   {options.map((option) => (
+                     <option key={option.value} value={option.value}>
+                       {option.label}
+                     </option>
+                   ))}
+                 </select>
+                 Client
+               </div>
+         
+               {/* ADD button */}
+               <Link
+                 href={addpageNav || '#'}
+                 className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
+               >
+                 ADD
+               </Link>
+             </div>       
             )}
           </div>
         </div>

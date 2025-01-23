@@ -3,12 +3,19 @@ import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb"; // Adjust the path if necessary
 import { ObjectId } from "mongodb";
 
-// GET API - Fetch Payment by ID or All Payments with Pagination, returning 'contacts' in the response
+// Function to connect to MongoDB and get the visits collection
+async function getCheckoutCollection() {
+  const client = await clientPromise; // Using clientPromise for connection
+  const db = client.db("mydatabase");
+  return db.collection("payments");
+}
+
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("payments");
+    const contactCollection = await getCheckoutCollection();
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
@@ -55,11 +62,33 @@ export async function GET(request: Request) {
         .limit(limit)
         .toArray();
 
+      // Calculate statusCounts using aggregation
+      const statusCounts = await collection
+        .aggregate([
+          {
+            $group: {
+              _id: "$action",
+              count: { $sum: 1 },
+            },
+          },
+          {
+            $project: {
+              status: "$_id",
+              count: 1,
+              _id: 0,
+            },
+          },
+        ])
+        .toArray();
+        const totalCount = await contactCollection.countDocuments();
+
       return NextResponse.json(
         {
-          contacts: payments, // Change 'payments' to 'contacts' in the response
+          contacts: payments, // Payments returned as "contacts" for consistency
           totalPages,
           currentPage: page,
+          statusCounts,
+          totalStatusCount: totalCount
         },
         { status: 200 }
       );
@@ -72,6 +101,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 
 export async function POST(request: Request) {
