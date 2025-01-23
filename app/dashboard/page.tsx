@@ -24,6 +24,7 @@ import ECommerce from "../components/Dashboard/E-commerce";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import Loader from "../components/loader";
+import Pagination from "../components/pagination";
 interface IUserDetails {
   studentReg: any;
   email: string;
@@ -48,17 +49,20 @@ const Dashboard = () => {
   const [totalInterested, setTotalInterested] = useState<number>(0);
   const [summary, setSummary] = useState<any | null>(null);
   const [loadingClients, setLoadingClients] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1)
+
   const columns2 = [
     { header: "Name", accessor: "name", type: "text" },
     { header: "Mobile", accessor: "phoneNumber", type: "text" },
-    // { header: "Email", accessor: "email", type: "text" },
+    { header: "Employee", accessor: "employee.name", type: "text" },
     { header: "State", accessor: "state", type: "text" },
   ];
   const columns = [
     { header: "Name", accessor: "name", type: "text" },
     { header: "Mobile", accessor: "phoneNumber", type: "text" },
     // { header: "Email", accessor: "email", type: "text" },
-    { header: "State", accessor: "state", type: "text" },
+    { header: "Employee", accessor: "employee.name", type: "text" },
     {
       header: "Called at",
       accessor: "calledAt",
@@ -197,7 +201,7 @@ const Dashboard = () => {
       }
   
       setFilteredClients(data);
-  
+      setTotalPages(response?.data?.totalPages)
     } catch (err) {
       console.error(err);
       setError("Failed to load data. Please try again.");
@@ -205,8 +209,6 @@ const Dashboard = () => {
       setLoadingClients(false);
     }
   };
-  
-  
   
   useEffect(() => {
     const fetchSummary = async () => {
@@ -230,8 +232,7 @@ const Dashboard = () => {
   }, []);
   useEffect(() => {
     handleButtonClick("INTERESTED", "TODAY")
-    handleButtonClick("FOLLOW UP", "TODAY")
-    
+    handleButtonClick("FOLLOW UP", "TODAY") 
   }, []);
   useEffect(() =>{
     handleButtonClick("INTERESTED", "WEEKLY")
@@ -279,7 +280,21 @@ const Dashboard = () => {
     setIsModalOpen(false);
     setModalData([]);
   };
-
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+    }
+  }; 
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  }; 
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  }; 
   const renderActions = (item: any) => (
     <>
       {/* <button
@@ -299,7 +314,7 @@ const Dashboard = () => {
 
   return (
     <RouteGuard requiredPermission="dashboard">   
-      <div className="container max-w-8xl mx-auto">
+      <div className="container max-w-8xl mx-auto my-10">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Section 1: Today's Achievement */}
           <div className="p-5 border rounded-lg shadow-lg bg-gradient-to-r from-blue-900 to-deepblue">
@@ -469,6 +484,34 @@ const Dashboard = () => {
             actions={renderActions}
             // handleView={handleView}
           />
+        <div className="flex items-center justify-center py-4">
+        <button
+          onClick={handlePreviousPage}
+          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+          disabled={currentPage === 1} // Disable when on the first page
+        >
+          Previous
+        </button>
+        {/* Page number buttons */}
+        <div className="flex space-x-2 mx-4 overflow-x-auto">
+          {Array.from({ length: totalPages }, (_, index) => (
+            <button
+              key={index}
+              onClick={() => handlePageChange(index + 1)}
+              className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
+            >
+              {index + 1}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={handleNextPage}
+          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
+          disabled={currentPage === totalPages} // Disable when on the last page
+        >
+          Next
+        </button>
+      </div>
         </div>
       )}
 
@@ -482,7 +525,7 @@ const Dashboard = () => {
 )}
 
       </div>
-      <ECommerce />
+      {/* <ECommerce /> */}
      
     </RouteGuard>
   );

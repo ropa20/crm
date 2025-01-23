@@ -39,6 +39,11 @@ const ClientViewPage = () => {
         { value: "FEMALE", label: "Female" }
       ]
     },
+    { label: "Degree Applying for (UG/PG/PHD)", value: "studentInfo.degree", type: "select",  options: [
+      { value: "UG", label: "UG" },
+      { value: "PG", label: "PG" },
+      { value: "PHD", label: "PHD" },
+    ], },
     { label: "Country Applying For", value: "studentInfo.countryApplyingFor" },
     { label: "Job Profile Applying for", value: "studentInfo.jobProfile"},
     {
