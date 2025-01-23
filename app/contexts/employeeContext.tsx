@@ -7,6 +7,7 @@ import axios from "axios";
 interface EmployeeContextType {
   employeeId: string | null;
   employeeName: string | null;
+  employeeEmail: string | null;
   loading: boolean;
   error: string | null;
   fetchEmployeeId: () => void; // Add this method
@@ -15,6 +16,7 @@ interface EmployeeContextType {
 const EmployeeContext = createContext<EmployeeContextType>({
   employeeId: null,
   employeeName: null,
+  employeeEmail: null,
   loading: true,
   error: null,
   fetchEmployeeId: () => {}, // Default implementation
@@ -25,6 +27,7 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [employeeName, setEmployeeName] = useState<string | null>(null);
+  const [employeeEmail, setEmployeeEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,6 +44,7 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
       const response = await axios.get(`/api/employees?email=${email}`);
       setEmployeeId(response.data._id);
       setEmployeeName(response?.data?.basicField?.name)
+      setEmployeeEmail(response?.data?.basicField?.email)
     } catch (err) {
       console.error("Error fetching employee ID:", err);
       setError("Failed to fetch employee ID.");
@@ -55,7 +59,7 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
 
   return (
     <EmployeeContext.Provider
-      value={{ employeeId, employeeName, loading, error, fetchEmployeeId }}
+      value={{ employeeId, employeeName, employeeEmail, loading, error, fetchEmployeeId }}
     >
       {children}
     </EmployeeContext.Provider>

@@ -13,6 +13,7 @@ export async function GET(request: Request) {
     const id = url.searchParams.get("id");
     const employeeId = url.searchParams.get("employeeId");
     const status = url.searchParams.get("status");
+    const search = url.searchParams.get("search"); // Search term
 
     // Fetch by document ID
     if (id) {
@@ -42,6 +43,15 @@ export async function GET(request: Request) {
     }
     if (status) {
       query.status = status;
+    }
+
+    // Add search functionality
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: "i" } }, // Search in name field
+        { "employee.name": { $regex: search, $options: "i" } }, // Search in employee.name field
+        { "employee.email": { $regex: search, $options: "i" } }, // Search in employee.email field
+      ];
     }
 
     // Fetch tasks based on the query

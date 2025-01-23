@@ -32,7 +32,7 @@ interface TaskManageItem {
 const TaskManagePage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
-  const { employeeId, employeeName, fetchEmployeeId } = useEmployeeContext();
+  const { employeeId, employeeName, fetchEmployeeId, employeeEmail } = useEmployeeContext();
   const { role, resetPermissions, fetchPermissions, email } = usePermissions();
 
   // State Variables
@@ -46,36 +46,56 @@ const TaskManagePage = () => {
   const [showTaskManageModal, setShowTaskManageModal] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
-
+  const [selectedEmployee, setSelectedEmployee] = useState()
   const [searchQuery, setSearchQuery] = useState("");
   
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
 
   useEffect(() => {
-    fetchEmployees();
     fetchTaskManage()
     fetchEmployeeId()
+    fetchEmployees();
   }, []);
+
+  useEffect(() => {
+    fetchTaskManage("", selectedEmployee)
+  }, [selectedEmployee]);
+
   const fetchEmployees = async () => {
-    setLoading(true); // Set loading true when fetching employees
+    setLoading(true); // Start loading state
     try {
+      // Fetch employees from the API
       const response = await axios.get(`/api/employees`);
-      let employeesData = response.data || [];
-
-      // Map the data into { label, value } format
-      const segmentedData = employeesData.map((employee: any) => ({
-        label: employee.basicField.name,
-        value: employee._id,
-      }));
-
-      setEmployees(segmentedData);
+  
+      // Validate the response data structure
+      if (!response.data || !Array.isArray(response.data)) {
+        throw new Error("Unexpected API response format");
+      }
+  
+      // Map employee data into label-value pairs for the dropdown
+      const employeesData = response.data.map((employee: any) => {
+        if (!employee.basicField?.email || !employee._id) {
+          console.warn("Skipping employee with missing data:", employee);
+          return null;
+        }
+        return {
+          label: employee.basicField.email,
+          value: employee._id,
+        };
+      }).filter(Boolean); // Remove null entries
+  
+      setEmployees(employeesData); // Update state with processed employees
+      console.log(employeesData);
+      
     } catch (error: any) {
-      setError(error.message);
+      console.error("Error fetching employees:", error.message);
+      setError(error.message || "Failed to fetch employee list.");
     } finally {
-      setLoading(false); // Set loading to false after employee data is fetched
+      setLoading(false); // End loading state
     }
   };
+  
   const columns = [
     { header: "Task", accessor: "name", type: "text" },
     { header: "Assigned by", accessor: "by.employeeName", type: "text" },
@@ -86,11 +106,11 @@ const TaskManagePage = () => {
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
   // Fetch taskManage
-  const fetchTaskManage = async () => {
+  const fetchTaskManage = async (search = "", employeeId="") => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/tasks");
+      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${employeeId}`);
       setTaskManage(response.data?.tasks);
     } catch (err) {
       setError("Failed to load taskManage.");
@@ -113,24 +133,26 @@ const TaskManagePage = () => {
   };
   // Assign employee to a taskManage item
   const handleEmployee = async (id: string, name: string ) => {
-    console.log(role, email);
+    console.log(role, email, employeeEmail);
     let payload
     if (selectedItem) {
       const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
-      role==="ADMIN"
+      if(role==="ADMIN" && email)
       {
         payload = {
           ...selectedItem,
           employee: { id, name, assignedAt: istDate},
-          by: {employeeName: employeeName, employeeId: employeeId}
+          by: {employeeName: email, employeeId: email, employeeEmail: email}
         };
       }
-      role==="EMPLOYEE"
+      else if(role==="EMPLOYEE")
       {
+        console.log("innnnnn");
+        
         payload = {
           ...selectedItem,
           employee: { id, name, assignedAt: istDate},
-          by: {employeeName: email, employeeId: email}
+          by: {employeeName: employeeName, employeeId: employeeId, employeeEmail :employeeEmail}
         };
       }
       try {
@@ -212,6 +234,7 @@ const TaskManagePage = () => {
     const timeoutId = setTimeout(() => {
     }, 500);
     setDebounceTimeout(timeoutId);
+    fetchTaskManage(query)
   };
   // Modal and button helpers
   const openDeleteModal = (item: any) => {
@@ -245,7 +268,41 @@ const TaskManagePage = () => {
             </button>
           )}
         </div>
-
+        <div className="my-4 flex gap-1 mx-2">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => handleSearch(e.target.value)} 
+          placeholder="Search by task name, employee name and email"
+          className="border p-2 w-full lg:w-1/2 rounded-lg"
+        />
+        </div>
+        {/* Filters */}
+        <div className="flex mx-4 my-4 gap-2 flex-wrap">
+          <div className="flex flex-col mb-4 relative w-48">
+            <select
+              className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedEmployee ? 'pr-8 appearance-none' : 'pr-4'}`}
+              value={selectedEmployee || ""}
+              onChange={(e: any) => setSelectedEmployee(e.target.value)}
+            >
+              <option value="" label="Select Employee" />
+              {employees.map((employee) => (
+                <option key={employee.value} value={employee.value}>
+                  {employee.label}
+                </option>
+              ))}
+            </select>
+            {selectedEmployee && (
+              <button
+                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+                //@ts-ignore
+                onClick={() => setSelectedEmployee("")}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </div>
         {/* Main Data Table */}
         <div className="my-5 px-2">
           <Table
