@@ -19,6 +19,7 @@ interface FieldConfig {
   placeholder?: string;
   options?: { value: string; label: string }[];
   required?: boolean;
+  initialValue?: boolean;
 }
 
 interface AddEditProps {
@@ -65,6 +66,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const [customCourse, setCustomCourse] = useState("");
   const [customSession, setCustomSession] = useState("");
   const [customExam, setCustomExam] = useState("");
+  const [leadCategory, setLeadCategory] = useState("");
 
   useEffect(() => {
     if (initialData) {
@@ -184,6 +186,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
             setCity(values?.studentInfo?.cityApplyingFor || "")
             setCourse(values?.studentInfo?.courseApplyingFor || "")
             setExam(values?.studentInfo?.testExam || "")
+            setLeadCategory(values?.leadCategory)
           }, [
             values?.studentInfo?.degree,
             values?.testasInfo?.testas,
@@ -194,7 +197,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
             values?.personalInfo?.state,
             // values?.studentReg?.cityApplyingFor,
             values?.studentInfo?.courseApplyingFor,
-            values?.studentInfo?.testExam
+            values?.studentInfo?.testExam,
+            values?.leadCategory
           ]);
           return (
             <Form className="space-y-6">
@@ -226,35 +230,67 @@ const AddEditClient: React.FC<AddEditProps> = ({
                     );
                   }
                   if (field.type === "select") {
-                    return (
-                      <div key={fieldName} className="flex flex-col">
-                        <label
-                          htmlFor={fieldName}
-                          className="text-sm font-semibold text-deepblue"
-                        >
-                          {field.label}
-                        </label>
-                        <Field
-                          as="select"
-                          name={fieldName}
-                          className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                          required={field.required}
-                        >
-                          <option value="">Select an option</option>
-                          {field.options?.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </Field>
-                        <ErrorMessage
-                          name={fieldName}
-                          component="div"
-                          className="text-red-500 text-xs mt-1"
-                        />
-                      </div>
-                    );
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label
+                        htmlFor={field.name}
+                        className="text-sm font-semibold text-deepblue"
+                      >
+                        {field.label}
+                      </label>
+                      <Field
+                        as="select"
+                        name={field.name}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                        defaultValue={
+                          field.initialValue 
+                            ? field.options?.[0]?.value // Default to the first option's value if initialValue exists
+                            : ""
+                        }
+                      >
+                        <option value="">Select an option</option>
+                        {field.options?.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Field>
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
                   }
+                  if (field.type === "phoneNumber") {
+                  return (
+                    <div key={field.name} className="flex flex-col">
+                      <label className="text-sm font-semibold text-deepblue">
+                        {field.label}
+                      </label>
+                      <Field
+                        name={field.name}
+                        type="text"
+                        placeholder={field.placeholder}
+                        className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        required={field.required}
+                        maxLength={10} // Set maximum length to 10 digits
+                        pattern="\d{10}" // Regex to ensure exactly 10 digits
+                        title="Phone number must be exactly 10 digits"
+                        onInput={(e : any) => {
+                          e.target.value = e.target.value.replace(/[^0-9]/g, ""); // Remove non-numeric characters
+                        }}
+                      />
+                      <ErrorMessage
+                        name={field.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  );
+                  }                   
                   if (field.type === "checkbox") {
                     const { values, setFieldValue } =
                       useFormikContext<FormikValues>();

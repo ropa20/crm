@@ -8,6 +8,7 @@ import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
+import AddEditClient from "@/app/components/addeditClient";
 
 const ContactAddPageContent = () => {
   const router = useRouter();
@@ -124,6 +125,17 @@ const ContactAddPageContent = () => {
       placeholder: "Address",
     },
     {
+      label: "Lead Category",
+      name: "leadCategory",
+      type: "select",
+      initialValue: true,
+      placeholder: "Category",
+      options:[
+        { value: "GROUND", label: "GROUND LEAD" },
+        { value: "WALKING", label: "WALKING LEAD" },
+      ],      
+    },
+    {
       label: "Profile picture",
       name: "profilePic",
       type: "file",
@@ -163,13 +175,23 @@ const ContactAddPageContent = () => {
       if (id) {
         delete data._id;
       }
-      data.by={
-          employeeId: employeeId,
-          employeeName: employeeName
+  
+      // Set default value for leadCategory if it doesn't exist
+      if (!data.leadCategory) {
+        data.leadCategory = "GROUND";
       }
+  
+      data.by = {
+        employeeId: employeeId,
+        employeeName: employeeName,
+      };
+  
       const payload = data;
       const method = id ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = id ? `/api/leads/student-leads?id=${id}` : "/api/leads/student-leads";
+      const url = id
+        ? `/api/leads/student-leads?id=${id}`
+        : "/api/leads/student-leads";
+  
       const response = await fetch(url, {
         method,
         headers: {
@@ -177,11 +199,14 @@ const ContactAddPageContent = () => {
         },
         body: JSON.stringify(payload),
       });
-      const leadsPayload= {
+  
+      const leadsPayload = {
         employeeId: employeeId,
-        employeeName: employeeName
-      }
-      await axios.post(`/api/leads`,leadsPayload)
+        employeeName: employeeName,
+      };
+  
+      await axios.post(`/api/leads`, leadsPayload);
+  
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
@@ -190,10 +215,11 @@ const ContactAddPageContent = () => {
         const errorData = await response.json();
         alert("Duplicate phone number");
       }
-    }  catch (error) {
+    } catch (error) {
       console.error("Error submitting form:", error);
     }
   };
+  
 
   return (
     <div className="container">
@@ -207,10 +233,10 @@ const ContactAddPageContent = () => {
       </button>
 
       {/* Form component (AddEdit) */}
-      <AddEdit
+      <AddEditClient
         fields={contactFields}
         initialData={initialData}
-        onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
+        onSubmit={handleFormSubmit}
       />
     </div>
   );

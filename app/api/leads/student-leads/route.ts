@@ -12,7 +12,6 @@ export async function POST(request: Request) {
       name,
       email,
       phoneNumber,
-      leadsId,
       status,
       course,
       remark,
@@ -27,6 +26,7 @@ export async function POST(request: Request) {
       address,
       by,
       to,
+      leadCategory,
       profilePic,
     } = await request.json();
 
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       name,
       email,
       phoneNumber,
-      leadsId,
+      leadCategory,
       date: date || null,
       tenthPercent: tenthPercent || null,
       twelfthPercent: twelfthPercent || null,
@@ -244,6 +244,7 @@ export async function PUT(request: Request) {
       counsellorName,
       address,
       profilePic,
+      leadCategory,
       to,
     } = await request.json();
 
@@ -267,6 +268,7 @@ export async function PUT(request: Request) {
       counsellorName: string;
       address: string;
       profilePic: string;
+      leadCategory: string;
       to: any;
     }> = {};
 
@@ -288,6 +290,7 @@ export async function PUT(request: Request) {
     if (counsellorName) updates.counsellorName = counsellorName;
     if (address) updates.address = address;
     if (profilePic) updates.profilePic = profilePic;
+    if (leadCategory) updates.leadCategory = leadCategory;
     if (to) updates.to = to;
 
     if (Object.keys(updates).length === 0) {

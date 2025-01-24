@@ -67,6 +67,10 @@ const ContactViewPage = () => {
       value: "address",
     },
     {
+      label: "Lead Category",
+      value: "leadCategory",      
+    },
+    {
       label: "Profile picture",
       value: "profilePic",
       type: "file",

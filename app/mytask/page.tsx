@@ -2,12 +2,9 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import DeleteModal from "../components/deletemodel";
-import RouteGuard from "../components/routegaurd";
+import { faEye } from "@fortawesome/free-solid-svg-icons";
 import Loader from "../components/loader";
 import StatusModal from "../components/statusModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
@@ -103,27 +100,6 @@ const MyTaskPage = () => {
       }
     }
   };
-  const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await axios.delete(`/api/tasks?id=${selectedItem._id}`);
-        setTasks((prevTasks) =>
-          prevTasks.filter((task) => task._id !== selectedItem._id)
-        );
-        setShowModal(false);
-      } catch (error) {
-        console.error("Error deleting task:", error);
-        setError("Failed to delete task.");
-      } finally {
-        await fetchTasks();
-      }
-    }
-  };
-
-  const openDeleteModal = (item: any) => {
-    setSelectedItem(item);
-    setShowModal(true);
-  };
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
@@ -136,12 +112,6 @@ const MyTaskPage = () => {
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
-      </button>
-      <button
-        className="h-5 w-5 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
       </button>
     </>
   );
@@ -170,12 +140,6 @@ const MyTaskPage = () => {
           show={showRemarkModal}
           onClose={() => setShowRemarkModal(false)}
           onSave={handleRemark}
-        />
-        {/* Delete Modal */}
-        <DeleteModal
-          show={showModal}
-          onClose={() => setShowModal(false)}
-          onDelete={handleDelete}
         />
         <StatusModal
         show={showStatusModal}

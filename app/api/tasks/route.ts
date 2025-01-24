@@ -3,7 +3,6 @@ import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
 
 // Handle GET requests to fetch all task or a specific task by ID
-// Handle GET requests to fetch all tasks or a specific task by ID
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;

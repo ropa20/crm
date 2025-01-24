@@ -287,8 +287,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                       />
                     </div>
                   );
-                }
-                                
+                }                             
                 if (field.type === "editor") {
                   return (
                     <div key={field.name} className="flex flex-col w-full">
@@ -451,54 +450,54 @@ const AddEdit: React.FC<AddEditProps> = ({
            {!giveAllPermissions && fields
             .filter((field) => field.type === "multiselect") // Filtering by multiselect type
             .map((field) => {
-    const fieldName = field.name;
-    const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
-
-    return (
-      <div key={fieldName}>
-        <label className="text-sm font-semibold text-deepblue p-b py-4">
-          {field.label}
-        </label>
-        <div className="flex flex-col md:flex-row gap-5 my-5">
-          {field.options?.map((option) => {
-            const isSelected = selectedValues.includes(option.value);
+          const fieldName = field.name;
+          const selectedValues = getNestedValue(values, fieldName) || []; // Ensure it's an array or fallback to empty array
 
             return (
-              <div key={option.value} className="flex items-center">
-                <input
-                  type="checkbox"
-                  name={fieldName}
-                  value={option.value}
-                  className="mr-1"
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    //@ts-ignore
-                    const updatedSelectedValues = new Set<string>(selectedValues); // Create a Set to avoid duplicates
-                    if (e.target.checked) {
-                      updatedSelectedValues.add(option.value); // Add the selected value
-                    } else {
-                      updatedSelectedValues.delete(option.value); // Remove the unselected value
-                    }
-
-                    // Update Formik values (ensure it's set to the correct nested field)
-                    setNestedValue(values, fieldName, Array.from(updatedSelectedValues)); // Set the nested value
-                    setFieldValue(fieldName, Array.from(updatedSelectedValues)); // Update Formik field value
-                  }}
-                  checked={isSelected} // Ensure the checkbox is checked based on selected values
-                />
-                <label htmlFor={option.value} className="text-sm text-gray-700">
-                  {option.label}
+              <div key={fieldName}>
+                <label className="text-sm font-semibold text-deepblue p-b py-4">
+                  {field.label}
                 </label>
+                <div className="flex flex-col md:flex-row gap-5 my-5">
+                  {field.options?.map((option) => {
+                    const isSelected = selectedValues.includes(option.value);
+
+                    return (
+                      <div key={option.value} className="flex items-center">
+                        <input
+                          type="checkbox"
+                          name={fieldName}
+                          value={option.value}
+                          className="mr-1"
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                            //@ts-ignore
+                            const updatedSelectedValues = new Set<string>(selectedValues); // Create a Set to avoid duplicates
+                            if (e.target.checked) {
+                              updatedSelectedValues.add(option.value); // Add the selected value
+                            } else {
+                              updatedSelectedValues.delete(option.value); // Remove the unselected value
+                            }
+
+                            // Update Formik values (ensure it's set to the correct nested field)
+                            setNestedValue(values, fieldName, Array.from(updatedSelectedValues)); // Set the nested value
+                            setFieldValue(fieldName, Array.from(updatedSelectedValues)); // Update Formik field value
+                          }}
+                          checked={isSelected} // Ensure the checkbox is checked based on selected values
+                        />
+                        <label htmlFor={option.value} className="text-sm text-gray-700">
+                          {option.label}
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+                <ErrorMessage
+                  name={fieldName}
+                  component="div"
+                  className="text-red-500 text-xs mt-1"
+                />
               </div>
             );
-          })}
-        </div>
-        <ErrorMessage
-          name={fieldName}
-          component="div"
-          className="text-red-500 text-xs mt-1"
-        />
-      </div>
-    );
            })}
             <button
               type="submit"
