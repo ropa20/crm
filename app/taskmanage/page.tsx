@@ -248,7 +248,7 @@ const TaskManagePage = () => {
     }, 500);
     setDebounceTimeout(timeoutId);
     //@ts-ignore
-    fetchTaskManage(1, selectedEmployee, query)
+    fetchTaskManage(1, query, selectedEmployee)
   };
   // Modal and button helpers
   const openDeleteModal = (item: any) => {

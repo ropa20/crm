@@ -62,17 +62,24 @@ const TaskViewPage = () => {
 
       <div className="bg-white shadow-lg rounded-lg p-6 border border-gray-200">
         {/* Task Header */}
-        <div className="border-b pb-6 mb-8 bg-gradient-to-r from-blue-100 via-green-100 to-pink-100 rounded-lg shadow-sm p-6 bg-[url('/pattern.jpg')] bg-repeat">
-        <div className="mb-4">
-          <h2 className="text-2xl font-semibold text-gray-800 mb-2">Task Name</h2>
-          <p className="text-lg text-gray-700">{task.name || "N/A"}</p>
-        </div>
-
-        <div>
-          <h2 className="text-2xl font-semibold text-gray-800 mb-2">Description</h2>
-          <p className="text-base text-gray-600">{task.desc || "No description provided."}</p>
+        <div className="border-b pb-6 mb-8 rounded-lg shadow-sm p-6 relative">
+        {/* Background image */}
+        <img
+          src="/pattern.jpg"
+          alt="Background Pattern"
+          className="absolute inset-0 w-full h-full object-cover opacity-50"
+        />
+        
+        {/* Content */}
+        <div className="relative z-10">
+          <h2 className="text-xl font-semibold text-gray-800">Task Name</h2>
+          <p className="text-lg text-gray-600">{task.name || "N/A"}</p>
+          
+          <h2 className="text-xl font-semibold text-gray-800 mt-4">Description</h2>
+          <p className="text-sm text-gray-600">{task.desc || "No description provided."}</p>
         </div>
       </div>
+
         {/* Task Details */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Priority */}

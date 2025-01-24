@@ -53,6 +53,8 @@ export async function GET(request: Request) {
         { name: { $regex: search, $options: "i" } },
         { "employee.name": { $regex: search, $options: "i" } },
         { "employee.email": { $regex: search, $options: "i" } },
+        { "by.employeeName": { $regex: search, $options: "i" } },
+        { "by.employeeEmail": { $regex: search, $options: "i" } },
       ];
     }
 
@@ -73,6 +75,9 @@ export async function GET(request: Request) {
       .limit(limit)
       .toArray();
 
+    // Reverse the order for pagination to show the most recent first
+    tasks.reverse();
+
     return NextResponse.json(
       {
         tasks, // Paginated tasks for the current page
@@ -90,6 +95,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 // Handle POST requests to CREATE a new task
 export async function POST(request: Request) {
