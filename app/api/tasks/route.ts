@@ -3,6 +3,7 @@ import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
 
 // Handle GET requests to fetch all task or a specific task by ID
+// Handle GET requests to fetch all tasks or a specific task by ID
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -58,16 +59,16 @@ export async function GET(request: Request) {
       ];
     }
 
-    // Total count of all matching tasks (not affected by pagination)
-    const totalCount = await collection.countDocuments();
+    // Get total count based on the query (filtered by search or employeeId)
+    const totalCount = await collection.countDocuments(query);
 
-    // Calculate total pages
+    // Calculate total pages based on filtered totalCount
     const totalPages = Math.ceil(totalCount / limit);
 
     // Pagination logic: calculate documents to skip
     const skip = (page - 1) * limit;
 
-    // Fetch paginated tasks
+    // Fetch paginated tasks based on query
     const tasks = await collection
       .find(query)
       .sort({ _id: -1 }) // Sort by _id in descending order
@@ -82,7 +83,7 @@ export async function GET(request: Request) {
       {
         tasks, // Paginated tasks for the current page
         totalCount, // Total tasks matching the query (independent of pagination)
-        totalPages, // Total pages based on totalCount and limit
+        totalPages, // Total pages based on filtered totalCount and limit
         currentPage: page, // Current page number
       },
       { status: 200 }
@@ -95,7 +96,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 
 // Handle POST requests to CREATE a new task
 export async function POST(request: Request) {

@@ -112,11 +112,11 @@ const TaskManagePage = () => {
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
   // Fetch taskManage
-  const fetchTaskManage = async (page=1, search = "", employeeId="") => {
+  const fetchTaskManage = async (page=1, search = "", empId="") => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${employeeId}&page=${page}&limit=${pageLimit}`);
+      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${empId}&page=${page}&limit=${pageLimit}`);
       setTaskManage(response.data?.tasks);
       setTotalPages(response.data?.totalPages)
     } catch (err) {
