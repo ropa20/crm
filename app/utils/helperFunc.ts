@@ -13,3 +13,16 @@ export const checkButtonVisibility = (
 
   return permissions[tab]?.includes(action); // Check if the action is allowed for the tab
 };
+export const formatDateTime = (dateTime: string) => {
+  const date = new Date(dateTime);
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  };
+  return date.toLocaleString("en-IN", options);
+};

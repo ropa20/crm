@@ -12,7 +12,7 @@ import {
 interface Field {
   label: string;
   value: string; // Should match the field name in `item`, e.g., "basic.name"
-  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop"| "textarea" ;
+  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop"| "textarea"| "dateTime" ;
 }
 
 interface ViewProps {
@@ -58,7 +58,19 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
       console.error("Failed to open PDF in a new window.");
     }
   };
-
+  const formatDateTime = (dateTime: string) => {
+    const date = new Date(dateTime);
+    const options: Intl.DateTimeFormatOptions = {
+      weekday: "short",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    };
+    return date.toLocaleString("en-IN", options);
+  };
   return (
     <div className="mt-4 p-6 bg-white rounded-lg shadow-lg border border-gray-200">
       <div className="flex justify-end mb-6">
@@ -112,7 +124,12 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
           >
             {fieldValue || "Open Link"}
           </a>
-        ) : field.type === "semester" ? (
+        ): field.type === "dateTime" ? (
+          <p className="text-deepblue md:font-medium">
+            {fieldValue ? formatDateTime(fieldValue) : "N/A"}
+          </p>
+        )
+         : field.type === "semester" ? (
           <div className="text-deepblue md:font-medium">
             {item &&
               Object.keys(item)
