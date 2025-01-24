@@ -53,7 +53,7 @@ const EmployeeAddPage = () => {
     {
       label: "Mobile",
       name: "basicField.phoneNumber",
-      type: "number",
+      type: "phoneNumber",
       placeholder: "Mobile",
       required: true,
     },
