@@ -34,8 +34,8 @@ const ClientAddPage = () => {
   const studentInfo = [
     { label: "Name", name: "studentInfo.name", type: "text", required: true },
     { label: "Email", name: "studentInfo.email", type: "email", required: true },
-    { label: "Contact Number", name: "studentInfo.contact", type: "text", required: true },
-    { label: "Parent's Number", name: "studentInfo.parentContact", type: "text", required: true },
+    { label: "Contact Number", name: "studentInfo.contact", type: "phoneNumber", required: true },
+    { label: "Parent's Number", name: "studentInfo.parentContact", type: "phoneNumber", required: true },
     {
       label: "D.O.B",
       name: "studentInfo.dob",

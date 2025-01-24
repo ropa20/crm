@@ -32,8 +32,8 @@ const ClientAddPage = () => {
   const studentInfo = [
     { label: "Name", name: "studentInfo.name", type: "text", required: true },
     { label: "Email", name: "studentInfo.email", type: "email", required: true },
-    { label: "Contact Number", name: "studentInfo.contact", type: "text", required: true },
-    { label: "Parent's Number", name: "studentInfo.parentContact", type: "text", required: true },
+    { label: "Contact Number", name: "studentInfo.contact", type: "phoneNumber", required: true },
+    { label: "Parent's Number", name: "studentInfo.parentContact", type: "phoneNumber", required: true },
     {
       label: "D.O.B",
       name: "studentInfo.dob",
@@ -285,18 +285,21 @@ const ClientAddPage = () => {
       const response = await axios.get("/api/employees");
       const res= await axios.get("/api/states")
       const resCity= await axios.get("/api/cities")
-
+  
       // Transform data into label and value format
-      const transformedData = response.data.map((item: any) => ({
-        value: item?.basicField.email,
-        label: item?.basicField.email,
-      }));
-      setEmployeeData(transformedData);
+      const employeesData = response.data.map((employee: any) => {
+        if (!employee.basicField?.email || !employee._id) {
+          console.warn("Skipping employee with missing data:", employee);
+          return null;
+        }
+        return {
+          label: employee.basicField.email,
+          value: employee.basicField.email,
+        };
+      }).filter(Boolean); // Remove null entries
+  
+      setEmployeeData(employeesData);
       setStateData(res?.data)   
-      setCityData(resCity?.data?.states)  
-console.log(resCity);
-
-      console.log(transformedData);
     } catch (err) {
       setError("Failed to load.");
     } finally {
