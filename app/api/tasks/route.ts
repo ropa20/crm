@@ -56,9 +56,13 @@ export async function GET(request: Request) {
       ];
     }
 
-    // Count total documents for pagination
-    const totalCount = await collection.countDocuments(query);
+    // Total count of all matching tasks (not affected by pagination)
+    const totalCount = await collection.countDocuments();
+
+    // Calculate total pages
     const totalPages = Math.ceil(totalCount / limit);
+
+    // Pagination logic: calculate documents to skip
     const skip = (page - 1) * limit;
 
     // Fetch paginated tasks
@@ -71,10 +75,10 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        tasks,
-        totalCount, // Total number of tasks matching the query
+        tasks, // Paginated tasks for the current page
+        totalCount, // Total tasks matching the query (independent of pagination)
         totalPages, // Total pages based on totalCount and limit
-        currentPage: page,
+        currentPage: page, // Current page number
       },
       { status: 200 }
     );

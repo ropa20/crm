@@ -65,7 +65,9 @@ const TaskManagePage = () => {
   useEffect(() => {
     fetchTaskManage(1, "", selectedEmployee)
   }, [selectedEmployee]);
-
+  useEffect(() => {
+    fetchTaskManage(currentPage, "", selectedEmployee)
+  }, [pageLimit]);
   const fetchEmployees = async () => {
     setLoading(true); // Start loading state
     try {
@@ -114,7 +116,7 @@ const TaskManagePage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${employeeId}&limit=${pageLimit}`);
+      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${employeeId}&page=${page}&limit=${pageLimit}`);
       setTaskManage(response.data?.tasks);
       setTotalPages(response.data?.totalPages)
     } catch (err) {
@@ -191,8 +193,7 @@ const TaskManagePage = () => {
       }
     }
   };
-
-  // Handle actions
+ // Handle actions
   const handleView = (item: any) => router.push(`/taskmanage/${item._id}`);
   const handleEdit = (item: any) => {fetchTaskManageId(item._id)};
   const handleDelete = async () => {
@@ -236,7 +237,7 @@ const TaskManagePage = () => {
     if (page !== currentPage) {
       setCurrentPage(page);
       //@ts-ignore
-      fetchTaskManage(page, searchQuery, employeeId);
+      fetchTaskManage(page, searchQuery, selectedEmployee);
     }
   };  
   // Search debounce
@@ -247,7 +248,7 @@ const TaskManagePage = () => {
     }, 500);
     setDebounceTimeout(timeoutId);
     //@ts-ignore
-    fetchTaskManage(1, employeeId, query)
+    fetchTaskManage(1, selectedEmployee, query)
   };
   // Modal and button helpers
   const openDeleteModal = (item: any) => {
@@ -325,6 +326,7 @@ const TaskManagePage = () => {
             onEmployeeSelect={openEmployeeSelectModal}
             onRemarkChangeClick={openRemarkModal}
             itemsPerPage={pageLimit}
+            pagination="manual"
             actions={(item) => (
               <div className="flex gap-2">
                 <button className="h-5 w-5" onClick={() => handleView(item)}>
