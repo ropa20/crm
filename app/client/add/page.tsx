@@ -453,7 +453,6 @@ const fetchEmployees = async () => {
   useEffect(() => {
     fetchEmployees();
   },[]);
-  // Setup react-hook-form with Yup validation
   const {
     register,
     handleSubmit,
