@@ -342,7 +342,7 @@ if (loading) {
 }
 
   return (
-    <div className="container">
+    <div className="container my-10">
       <button
         className="text-blue-500 underline hover:text-deepblue cursor-pointer"
         onClick={() => {
@@ -351,27 +351,37 @@ if (loading) {
       >
         Back
       </button>
-      <div className="flex items-center gap-5 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r rounded-lg py-2 px-2">
+      <div className="flex flex-col md:flex-row items-center gap-6 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen rounded-lg p-6 shadow-lg transition-all duration-300">
         <img
           src={selectedItem?.studentInfo?.passportSizePhoto || "/profilepic.png"}
           alt="Profile Picture"
-          className="md:w-32 md:h-32 w-12 h-12 rounded-full mb-4"
+          className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white shadow-lg mb-4 md:mb-0"
         />
-        <div className="text-white">
-          <h2 className="md:text-2xl font-semibold md:mb-2">
-            {selectedItem?.studentReg?.studentName}
+        <div className="text-white text-center md:text-left">
+          <h2 className="text-xl md:text-xl font-extrabold mb-2 text-shadow-md">
+            {selectedItem?.studentInfo?.name || "Name not available"}
           </h2>
-          <p className="md:text-lg text-[12px]">
-            Balance Amount = ₹
-            {selectedItem?.invoiceInfo?.europassPackage === "Others"
-              ? selectedItem?.invoiceInfo?.customise -
-                selectedItem?.invoiceInfo?.paidAmt
-              : selectedItem?.invoiceInfo?.europassPackage -
-                selectedItem?.invoiceInfo?.paidAmt}
+          <p className="text-sm md:text-base font-medium mb-1">
+            <span className="font-semibold">Country Applying For: </span> 
+            {selectedItem?.studentInfo?.countryApplyingFor || "Not specified"}
           </p>
-          <p className="text-[10px] text-gray-400">
-            Balance Amount = Package Selected - Amount Paid
+          <p className="text-sm md:text-base font-medium mb-1">
+            <span className="font-semibold">Course Applying For: </span> 
+            {selectedItem?.studentInfo?.courseApplyingFor || "Not specified"}
           </p>
+          <div className="mt-4">
+            <p className="text-lg md:text-xl font-semibold text-yellow-300">
+              Balance Amount: ₹
+              {selectedItem?.invoiceInfo?.europassPackage === "Others"
+                ? selectedItem?.invoiceInfo?.customise -
+                  selectedItem?.invoiceInfo?.paidAmt
+                : selectedItem?.invoiceInfo?.europassPackage -
+                  selectedItem?.invoiceInfo?.paidAmt || "0"}
+            </p>
+            <p className="text-xs text-gray-300 italic mt-2">
+              (Balance = Package Selected - Amount Paid)
+            </p>
+          </div>
         </div>
       </div>
       {selectedItem ? (
