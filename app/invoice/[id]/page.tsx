@@ -34,8 +34,8 @@ const InvoiceViewPage = () => {
   // Handle edit functionality
   const handleEdit = () => {
     if (selectedItem && selectedItem._id) {
-      router.push(`/invoice/add?id=${selectedItem._id}`);
-    }
+      router.push(`/invoice/add?id=${id}`);
+    }   
   };
   // Generate PDF
   const handlePdf = async () => {
@@ -223,7 +223,7 @@ const InvoiceViewPage = () => {
                     {item.paidamount}/-
                   </td>
                   <td className="border border-gray-300 px-4 py-2">
-                    {item.gst || 0} %
+                  {item.gst && Number(item.gst) !== 0 ? `${item.gst} %` : "NA"}
                   </td>
 
                   <td className="border border-gray-300 px-4 py-2">
@@ -273,7 +273,7 @@ const InvoiceViewPage = () => {
       {/* Footer Section */}
       <footer className="mt-10 border-t border-gray-300 pt-4 text-sm text-gray-600 flex justify-center items-center gap-8">
         <p className="font-bold text-deepblue">
-          EUROPASS IMMIGRATION(OPC) PRIVATE LIMITED
+          www.europass.in
         </p>
         <p className="font-bold text-deepblue">Phone: +91 7667896481</p>
         <p className="font-bold text-deepblue">Email: info@europass.in</p>

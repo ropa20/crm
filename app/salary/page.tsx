@@ -13,7 +13,7 @@ import Loader from "../components/loader";  // Import the Loader component
 const columns = [
   { header: "Employee", accessor: "employeeName", type: "text" },
   { header: "Salary Date", accessor: "salaryDate", type: "date" },
-  { header: "Designation", accessor: "jobRole", type: "text" },
+  { header: "Designation", accessor: "designation", type: "text" },
   { header: "Location", accessor: "location", type: "text" },
 ];
 

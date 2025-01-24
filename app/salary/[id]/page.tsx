@@ -19,6 +19,7 @@ const SalarySlipPage = () => {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
   const [userError, setUserError] = useState<string | null>(null);
 
+
   useEffect(() => {
     const fetchSalarySlip = async () => {
       setLoading(true);
@@ -193,7 +194,7 @@ const SalarySlipPage = () => {
             <div className="border px-4 py-2 rounded-md">{salary.employeeId}</div>
 
             <div className="font-bold">Designation:</div>
-            <div className="border px-4 py-2 rounded-md">{salary.jobRole}</div>
+            <div className="border px-4 py-2 rounded-md">{salary.designation}</div>
 
             <div className="font-bold">Department:</div>
             <div className="border px-4 py-2 rounded-md">{salary.department}</div>
@@ -202,7 +203,7 @@ const SalarySlipPage = () => {
             <div className="border px-4 py-2 rounded-md">{salary.location}</div>
 
             <div className="font-bold">Loss of Pay (LOP):</div>
-            <div className="border px-4 py-2 rounded-md">{salary.lop}</div>
+            <div className="border px-4 py-2 rounded-md">{salary.lop || 'Not Applicable'}</div>
           </div>
           <div className="space-y-4">
             <div className="font-bold">Employee Name:</div>
