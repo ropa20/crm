@@ -76,6 +76,7 @@ export async function GET(request: Request) {
         $or: [
           { "studentInfo.name": { $regex: search, $options: "i" } },
           { "studentInfo.email": { $regex: search, $options: "i" } },
+          { "studentInfo.contact": { $regex: search, $options: "i" } },
         ],
       };
 
