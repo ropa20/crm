@@ -14,6 +14,7 @@ import Loader from "../components/loader";
 import TaskModal from "../components/createTaskModal";
 import RemarkModal from "../components/remarkModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import Pagination from "../components/pagination";
 
 interface TaskManageItem {
   _id: string;
@@ -51,6 +52,9 @@ const TaskManagePage = () => {
   
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageLimit, setPageLimit] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     fetchTaskManage()
@@ -59,7 +63,7 @@ const TaskManagePage = () => {
   }, []);
 
   useEffect(() => {
-    fetchTaskManage("", selectedEmployee)
+    fetchTaskManage(1, "", selectedEmployee)
   }, [selectedEmployee]);
 
   const fetchEmployees = async () => {
@@ -97,7 +101,7 @@ const TaskManagePage = () => {
   };
   
   const columns = [
-    { header: "Task", accessor: "name", type: "text" },
+    { header: "Task Name", accessor: "name", type: "text" },
     { header: "Assigned by", accessor: "by.employeeName", type: "text" },
     { header: "Assigned at", accessor: "employee.assignedAt", type: "dateTime" },
     { header: "Assigned to", accessor: "employee.name", type: "employee" },
@@ -106,12 +110,13 @@ const TaskManagePage = () => {
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
   // Fetch taskManage
-  const fetchTaskManage = async (search = "", employeeId="") => {
+  const fetchTaskManage = async (page=1, search = "", employeeId="") => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${employeeId}`);
+      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${employeeId}&limit=${pageLimit}`);
       setTaskManage(response.data?.tasks);
+      setTotalPages(response.data?.totalPages)
     } catch (err) {
       setError("Failed to load taskManage.");
     } finally {
@@ -227,6 +232,13 @@ const TaskManagePage = () => {
       setLoading(false)
     }
   };
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      //@ts-ignore
+      fetchTaskManage(page, searchQuery, employeeId);
+    }
+  };  
   // Search debounce
   const handleSearch = (query: string) => {    
     setSearchQuery(query);
@@ -234,7 +246,8 @@ const TaskManagePage = () => {
     const timeoutId = setTimeout(() => {
     }, 500);
     setDebounceTimeout(timeoutId);
-    fetchTaskManage(query)
+    //@ts-ignore
+    fetchTaskManage(1, employeeId, query)
   };
   // Modal and button helpers
   const openDeleteModal = (item: any) => {
@@ -311,6 +324,7 @@ const TaskManagePage = () => {
             columns={columns}
             onEmployeeSelect={openEmployeeSelectModal}
             onRemarkChangeClick={openRemarkModal}
+            itemsPerPage={pageLimit}
             actions={(item) => (
               <div className="flex gap-2">
                 <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -338,6 +352,16 @@ const TaskManagePage = () => {
               </div>
             )}
           />
+          <Pagination
+            currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              onPageLimitChange={(limit) => {
+                setPageLimit(limit);
+                setCurrentPage(1); // Reset to first page when limit changes
+              }}
+              pageLimit={pageLimit}
+            />
         </div>
         {/* Modals */}
         <DeleteModal
@@ -355,7 +379,7 @@ const TaskManagePage = () => {
           onClose={() => setShowTaskManageModal(false)}
           //@ts-ignore
           onSave={handleAddTaskManage}
-          name="task"
+          name="Task"
           //@ts-ignore
           defaultValue={taskManageName?.name} defaultDesc={taskManageName?.desc} defaultPriority={taskManageName?.priority}
         />

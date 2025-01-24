@@ -13,7 +13,9 @@ export async function GET(request: Request) {
     const id = url.searchParams.get("id");
     const employeeId = url.searchParams.get("employeeId");
     const status = url.searchParams.get("status");
-    const search = url.searchParams.get("search"); // Search term
+    const search = url.searchParams.get("search");
+    const page = parseInt(url.searchParams.get("page") || "1", 10);
+    const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
     // Fetch by document ID
     if (id) {
@@ -24,16 +26,16 @@ export async function GET(request: Request) {
         );
       }
 
-      const student = await collection.findOne({ _id: new ObjectId(id) });
+      const task = await collection.findOne({ _id: new ObjectId(id) });
 
-      if (!student) {
+      if (!task) {
         return NextResponse.json(
           { error: "No document found with that ID" },
           { status: 404 }
         );
       }
 
-      return NextResponse.json(student, { status: 200 });
+      return NextResponse.json(task, { status: 200 });
     }
 
     // Build query object dynamically
@@ -48,20 +50,31 @@ export async function GET(request: Request) {
     // Add search functionality
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: "i" } }, // Search in name field
-        { "employee.name": { $regex: search, $options: "i" } }, // Search in employee.name field
-        { "employee.email": { $regex: search, $options: "i" } }, // Search in employee.email field
+        { name: { $regex: search, $options: "i" } },
+        { "employee.name": { $regex: search, $options: "i" } },
+        { "employee.email": { $regex: search, $options: "i" } },
       ];
     }
 
-    // Fetch tasks based on the query
-    const tasks = await collection.find(query).toArray();
-    const totalCount = await collection.countDocuments(query); // Get the total count of documents matching the query
+    // Count total documents for pagination
+    const totalCount = await collection.countDocuments(query);
+    const totalPages = Math.ceil(totalCount / limit);
+    const skip = (page - 1) * limit;
+
+    // Fetch paginated tasks
+    const tasks = await collection
+      .find(query)
+      .sort({ _id: -1 }) // Sort by _id in descending order
+      .skip(skip)
+      .limit(limit)
+      .toArray();
 
     return NextResponse.json(
       {
         tasks,
-        totalCount, // Include total count in the response
+        totalCount, // Total number of tasks matching the query
+        totalPages, // Total pages based on totalCount and limit
+        currentPage: page,
       },
       { status: 200 }
     );

@@ -422,26 +422,34 @@ const expDocuments = [
   { label: "Experience letter", name: "expInfo.expLetter", type: "file" },
 ];
                     
-  const fetchEmployees = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get("/api/employees");
-      const res= await axios.get("/api/states")
-      // Transform data into label and value format
-      const transformedData = response.data.map((item: any) => ({
-        value: item?.basicField.email,
-        label: item?.basicField.email,
-      }));
-      setEmployeeData(transformedData);
-      setStateData(res?.data)      
-      console.log(transformedData);
-    } catch (err) {
-      setError("Failed to load.");
-    } finally {
-      setLoading(false);
-    }
-  };
+const fetchEmployees = async () => {
+  setLoading(true);
+  setError(null);
+  try {
+    const response = await axios.get("/api/employees");
+    const res= await axios.get("/api/states")
+    const resCity= await axios.get("/api/cities")
+
+    // Transform data into label and value format
+    const employeesData = response.data.map((employee: any) => {
+      if (!employee.basicField?.email || !employee._id) {
+        console.warn("Skipping employee with missing data:", employee);
+        return null;
+      }
+      return {
+        label: employee.basicField.email,
+        value: employee._id,
+      };
+    }).filter(Boolean); // Remove null entries
+
+    setEmployeeData(employeesData);
+    setStateData(res?.data)   
+  } catch (err) {
+    setError("Failed to load.");
+  } finally {
+    setLoading(false);
+  }
+};
   useEffect(() => {
     fetchEmployees();
   },[]);
