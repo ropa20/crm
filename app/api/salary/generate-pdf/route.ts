@@ -10,9 +10,8 @@ export async function POST(req: Request) {
     const {
       employeeId,
       employeeName,
-      jobRole,
-      lop,
       department,
+      designation,
       location,
       salaryDate,
       basicSalary,
@@ -26,7 +25,7 @@ export async function POST(req: Request) {
       providentFund,
       professionalTax,
     } = salary;
-
+    const lop = salary.lop || "N/A";
     const totalEarnings =
       Number(basicSalary) +
       Number(hra) +
@@ -37,7 +36,7 @@ export async function POST(req: Request) {
       Number(incentive);
 
     const totalDeductions =
-      Number(incomeTax) + Number(providentFund) + Number(professionalTax);
+      Number(incomeTax) + Number(providentFund) + Number(professionalTax) + Number(lop);
 
     const netPayment = totalEarnings - totalDeductions;
 
@@ -164,7 +163,7 @@ page.drawText('Boring Road, Patna, Bihar - 800001', {
     const employeeDetailsTable = [
       ['Employee ID', employeeId],
       ['Employee Name', employeeName],
-      ['Designation', jobRole],
+      ['Designation', designation],
       ['Department', department],
       ['Location', location],
       ['Loss Of Pay',lop],

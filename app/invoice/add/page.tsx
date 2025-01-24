@@ -71,34 +71,34 @@ const InvoiceAddPageInvoice = () => {
   const watchItems = watch("items");
 
   // Function to calculate balance amount
-  const calculateBalanceAmount = (totalamount: string, paidamount: string, gst: string) => {
-    // Only calculate if all values are present
+  const calculateBalanceAmount = (totalamount: string, paidamount: string, gst?: string) => {
     if (!totalamount || !paidamount) {
-      return "";
+      return ""; // Return an empty string if required fields are missing
     }
-    
-    const total = parseFloat(totalamount) || 0;
-    const paid = parseFloat(paidamount) || 0;
-    const gstValue = parseFloat(gst) || 0;
-    const gstAmount = (paid * gstValue) / 100;
-    return (total - (paid + gstAmount)).toFixed(2);
+  
+    const total = parseFloat(totalamount) || 0; // Convert total amount to a number
+    const paid = parseFloat(paidamount) || 0;   // Convert paid amount to a number
+    const gstValue = gst ? parseFloat(gst) || 0 : 0; // If GST is empty or invalid, treat as 0
+    const gstAmount = (paid * gstValue) / 100;  // Calculate GST amount if GST exists
+  
+    return (total - (paid + gstAmount)).toFixed(2); // Calculate and return the balance
   };
+  
 
   // Update balance amount whenever any field changes
   useEffect(() => {
     if (watchItems) {
       watchItems.forEach((item, index) => {
-        if (item.totalamount && item.paidamount && item.gst) {
-          const balance = calculateBalanceAmount(
-            item.totalamount,
-            item.paidamount,
-            item.gst
-          );
-          setValue(`items.${index}.balanceamount`, balance);
-        }
+        const balance = calculateBalanceAmount(
+          item.totalamount,
+          item.paidamount,
+          item.gst
+        );
+        setValue(`items.${index}.balanceamount`, balance);
       });
     }
   }, [watchItems, setValue]);
+
 
   // Fetch initial data for editing an existing invoice
   useEffect(() => {
@@ -375,7 +375,7 @@ const InvoiceAddPageInvoice = () => {
                         setValue(`items.${index}.paidamount`, value);
                         const totalAmount = watch(`items.${index}.totalamount`);
                         const gst = watch(`items.${index}.gst`);
-                        if (value && totalAmount && gst) {
+                        if (value && totalAmount) {
                           const balance = calculateBalanceAmount(totalAmount, value, gst);
                           setValue(`items.${index}.balanceamount`, balance);
                         }
@@ -383,24 +383,26 @@ const InvoiceAddPageInvoice = () => {
                     />
                   </td>
                   <td>
-                    <input
-                      {...register(`items.${index}.gst`)}
-                      className="w-full border px-4 py-2"
-                      placeholder="GST %"
-                      type="text"
-                      step="0.01"
-                      onChange={(e) => {
-                        const { value } = e.target;
-                        setValue(`items.${index}.gst`, value);
-                        const totalAmount = watch(`items.${index}.totalamount`);
-                        const paidAmount = watch(`items.${index}.paidamount`);
-                        if (value && totalAmount && paidAmount) {
-                          const balance = calculateBalanceAmount(totalAmount, paidAmount, value);
-                          setValue(`items.${index}.balanceamount`, balance);
-                        }
-                      }}
-                    />
-                  </td>
+  <input
+    {...register(`items.${index}.gst`)}
+    className="w-full border px-4 py-2"
+    placeholder="GST %"
+    type="text"
+    step="0.01"
+    onChange={(e) => {
+      const { value } = e.target;
+      setValue(`items.${index}.gst`, value);
+      const totalAmount = watch(`items.${index}.totalamount`);
+      const paidAmount = watch(`items.${index}.paidamount`);
+      const gst = value || "0";
+
+      if (totalAmount && paidAmount) {
+        const balance = calculateBalanceAmount(totalAmount, paidAmount, gst);
+        setValue(`items.${index}.balanceamount`, balance);
+      }
+    }}
+  />
+</td>
                  
                   <td>
                     <input

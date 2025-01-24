@@ -25,19 +25,21 @@ function wrapText(text: string, maxWidth: number, font: any, fontSize: number): 
     const testLine = currentLine ? `${currentLine} ${word}` : word;
     const lineWidth = font.widthOfTextAtSize(testLine, fontSize);
     if (lineWidth > maxWidth) {
-      lines.push(currentLine);
-      currentLine = word;
+      lines.push(currentLine); // Push the current line if it exceeds maxWidth
+      currentLine = word; // Start a new line with the current word
     } else {
-      currentLine = testLine;
+      currentLine = testLine; // Add the word to the current line
     }
   }
 
   if (currentLine) {
-    lines.push(currentLine);
+    lines.push(currentLine); // Push the last line
   }
 
   return lines;
 }
+
+
 
 export async function POST(req: Request) {
   try {
@@ -66,7 +68,7 @@ export async function POST(req: Request) {
         height: logoDims.height,
       });
 
-const headerFont = await pdfDoc.embedFont('Helvetica-Bold');
+const headerFont = await pdfDoc.embedFont('Times-Bold');
 const headerFontSize = 20;
 const headerColor = rgb(0.1, 0.1, 0.5);
 const companyNameX = logoX + logoDims.width + 5; 
@@ -100,7 +102,7 @@ page.drawText('Europass Immigration (OPC) PRIVATE LIMITED', {
     const textOptions = { size: 12, color: rgb(0, 0, 0), font: textFont };
     const marginX = 50;
     const infoYStart = height - 200;
- page.drawText(`Bill to : ${invoiceData.to}`, { x: marginX, y: infoYStart, ...textOptions });
+    page.drawText(`Bill to : ${invoiceData.to}`, { x: marginX, y: infoYStart, ...textOptions });
     page.drawText(`Date: ${invoiceData.date}`, { x: marginX, y: infoYStart - 20, ...textOptions });
     page.drawText(`Invoice No.: ${invoiceData.invoiceNumber}`, { x: marginX, y: infoYStart - 40, ...textOptions });
     page.drawText(`GST No.: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 60, ...textOptions });
@@ -128,7 +130,7 @@ page.drawImage(logoImage, {
 
 // Table headers
 const tableStartY = addressY - 30;
-const tableHeaderFont = await pdfDoc.embedFont('Helvetica-Bold');
+const tableHeaderFont = await pdfDoc.embedFont('Times-Bold');
 const tableHeaderHeight = 20;
 const tableHeaderColor = rgb(0.1, 0.1, 0.5);
 
@@ -187,8 +189,7 @@ for (const [index, item] of invoiceData.items.entries()) {
   const wrappedDescription = wrapText(item.description, descriptionWidth, textFont, 12);
 
   // Determine the height needed for the row
-  const requiredHeight = wrappedDescription.length * 15; // 15 is approximate line height
-  const actualRowHeight = Math.max(requiredHeight, rowHeight);
+  const requiredHeight = Math.max(wrappedDescription.length * 15, rowHeight); // 15 is approximate line height
 
   // Draw row borders
   page.drawLine({
@@ -202,42 +203,45 @@ for (const [index, item] of invoiceData.items.entries()) {
   columnPositions.forEach((columnX) => {
     page.drawLine({
       start: { x: columnX, y: yPosition },
-      end: { x: columnX, y: yPosition - actualRowHeight },
+      end: { x: columnX, y: yPosition - requiredHeight },
       color: rgb(0.8, 0.8, 0.8),
       thickness: 1,
     });
   });
 
   // Add cell content
+  const safeWrappedDescription = wrappedDescription.length > 0 ? wrappedDescription : ['N/A'];
+
   const columnValues = [
-    wrappedDescription, // Wrapped description
+    safeWrappedDescription, // Wrapped description
     item.quantity,
     `${item.totalamount}/-`,
     `${item.paidamount}/-`,
-    `${item.gst || 0}%`,
+    (item.gst === 0 || item.gst === '0' || item.gst === undefined) ? 'N/A' : `${item.gst}`,
     `${item.balanceamount}/-`,
   ];
 
   columnValues.forEach((value, i) => {
     if (i === 0) {
-      // Special handling for wrapped text in the "Description" column
-      let textY = yPosition - 12; // Slight padding from top of the cell
-      for (const line of wrappedDescription) {
+      // Handling wrapped text for the "Description" column
+      let textY = yPosition - 12; // Padding for text positioning
+      const descriptionLines = Array.isArray(value) ? value : ['N/A']; // Ensure value is an array
+      descriptionLines.forEach((line) => {
         page.drawText(line, {
-          x: columnPositions[i] + 5, // Padding from left
+          x: columnPositions[i] + 5,
           y: textY,
           size: 12,
           font: textFont,
           color: rgb(0, 0, 0),
         });
-        textY -= 15; // Move to the next line
-      }
+        textY -= 15; // Move to the next line (line height 15)
+      });
     } else {
-      
-      // Standard single-line text for other columns
-      page.drawText(value.toString(), {
+      // Standard handling for other columns
+      const text = value?.toString() || 'N/A'; // Convert value to string or fallback to 'N/A'
+      page.drawText(text, {
         x: columnPositions[i] + 5,
-        y: yPosition - 15, 
+        y: yPosition - 15,
         size: 12,
         font: textFont,
         color: rgb(0, 0, 0),
@@ -246,13 +250,13 @@ for (const [index, item] of invoiceData.items.entries()) {
   });
 
   // Move to the next row
-  yPosition -= actualRowHeight;
+  yPosition -= requiredHeight; // Adjust for the actual row height
 }
 
-// Draw a final border line below the table
+// Draw a final border line at the bottom of the table
 page.drawLine({
-  start: { x: 50, y: yPosition }, 
-  end: { x: width - 50, y: yPosition }, 
+  start: { x: 50, y: yPosition },
+  end: { x: width - 50, y: yPosition },
   color: rgb(0.8, 0.8, 0.8),
   thickness: 1,
 });
@@ -266,7 +270,7 @@ const totalsY = yPosition - 20;
 
 // Paid Amount
 page.drawText("Total Paid Amount :", {
-  x: totalsX - 60, 
+  x: totalsX - 61, 
   y: totalsY,
   size: 12,
   font: textFont,
@@ -314,19 +318,21 @@ page.drawText(`Rs. ${BalanceAmount.toFixed(2)}/-`, {
 const footerHeight = 50;
 const footerYStart = 50; // Space above the footer line
 
+
+const footerYAdjustment = 10; // Decrease this value to move the footer upwards
 // Draw a light gray background for the footer
 page.drawRectangle({
   x: 0,
-  y: 0,
+  y: footerHeight + footerYAdjustment,
   width: width,
   height: footerHeight + 10,
-  color: rgb(0.95, 0.95, 0.95), // Light gray background
+  color: rgb(1, 1, 1) // Light gray background
 });
 
 // Draw a horizontal line above the footer
 page.drawLine({
-  start: { x: 50, y: footerHeight + 10 },
-  end: { x: width - 50, y: footerHeight + 10 },
+  start: { x: 50, y: footerHeight + 10 + footerYAdjustment },
+  end: { x: width - 50, y: footerHeight + 10 + footerYAdjustment},
   color: rgb(0.7, 0.7, 0.7), // Gray color for the line
   thickness: 1.5,
 });
@@ -343,15 +349,17 @@ const phoneIconImage = await pdfDoc.embedPng(phoneIconBytes);
 const emailIconImage = await pdfDoc.embedPng(emailIconBytes);
 const websiteIconImage = await pdfDoc.embedPng(websiteIconBytes);
 const iconSize = 12;
+const textYAdjustment = 20; // Decrease this value to move the text upwards
+
 // Calculate positions for icons and text
 const phoneIconX = width / 2 - 70; // Centered horizontally
-const phoneIconY = 20;
+const phoneIconY = 20 + textYAdjustment;
 
 const emailIconX = width - 210; // Right-aligned
-const emailIconY = 20;
+const emailIconY = 20 + textYAdjustment;
 
 const websiteIconX = 50; // Left-aligned
-const websiteIconY = 20;
+const websiteIconY = 20 + textYAdjustment;
 
 
 page.drawImage(websiteIconImage, {
@@ -361,16 +369,15 @@ page.drawImage(websiteIconImage, {
   height: iconSize,
 });
 
-const footerFont = await pdfDoc.embedFont('Helvetica');
-const footerBoldFont = await pdfDoc.embedFont('Helvetica-Bold');
+const footerFont = await pdfDoc.embedFont('Times-Roman');
 const footerFontSize = 8;
 
 page.drawText('www.europass.in', {
   x: websiteIconX + iconSize + 5, // Add padding after the icon
-  y: websiteIconY + 2, // Adjust Y for alignment with the icon
-  size: 9, 
-  font: footerBoldFont,
-  color: rgb(0.2, 0.2, 0.2), 
+  y: websiteIconY + 2 ,
+  font: footerFont, // Adjust Y for alignment with the icon
+  size: 8, 
+  color:rgb(0, 0, 0)  
 });
 
 // Draw the phone icon and text
@@ -383,7 +390,7 @@ page.drawImage(phoneIconImage, {
 
 page.drawText('+91 76678 96481', {
   x: phoneIconX + iconSize + 5, 
-  y: phoneIconY + 2, 
+  y: phoneIconY + 2 , 
   size: footerFontSize,
   font: footerFont,
   color: rgb(0, 0, 0), 
@@ -399,7 +406,7 @@ page.drawImage(emailIconImage, {
 
 page.drawText('info@europass.in', {
   x: emailIconX + iconSize + 5, 
-  y: emailIconY + 2, 
+  y: emailIconY + 2 , 
   size: footerFontSize,
   font: footerFont,
   color: rgb(0, 0, 0), 
