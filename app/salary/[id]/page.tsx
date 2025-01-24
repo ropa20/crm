@@ -120,7 +120,7 @@ const SalarySlipPage = () => {
   const netPayment = totalEarnings - totalDeductions;
 
   return (
-    <div className="container">
+    <div className="container my-10">
      <div className="flex justify-between mb-4">
         <Link
           className="text-blue-500 underline hover:text-deepblue cursor-pointer"

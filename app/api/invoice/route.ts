@@ -180,7 +180,7 @@ export async function PUT(request: Request) {
       );
     }
 
-    return NextResponse.json({ message: "Invoice updated successfully" });
+    return NextResponse.json({ message: "Invoice updated successfully", id });
   } catch (e) {
     console.error(e);
     return NextResponse.json(

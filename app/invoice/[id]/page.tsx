@@ -128,7 +128,7 @@ const InvoiceViewPage = () => {
   const paidAmountFormatted = parseInt(paidAmount.toString(), 10);
 
   return (
-      <div className="container invoice-container p-5">
+      <div className="container invoice-container p-5 my-10">
         <div className="flex justify-between mb-4">
           <Link
             className="text-blue-500 underline hover:text-deepblue cursor-pointer"

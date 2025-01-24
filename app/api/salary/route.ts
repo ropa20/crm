@@ -95,26 +95,20 @@ export async function PUT(request: Request) {
   }
 
   try {
-    // If updating the password, hash it before saving
-    // if (updates.password) {
-    //   updates.password = await bcrypt.hash(updates.password, 10);
-    // }
-
     const salaryCollection = await getSalaryCollection();
-    const result = await salaryCollection
-    .updateOne(
+    const result = await salaryCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updates }
     );
 
     if (result.matchedCount === 0) {
       return NextResponse.json(
-        { error: "No client found with that ID" },
+        { error: "No salary slip found with that ID" },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({ message: "salary slip updated successfully" });
+    return NextResponse.json({ message: "Salary slip updated successfully", id });
   } catch (error) {
     console.error("Failed to update salary slip:", error);
     return NextResponse.json(
@@ -123,6 +117,7 @@ export async function PUT(request: Request) {
     );
   }
 }
+
 
 // DELETE API - Delete Employee by ID
 export async function DELETE(request: Request) {
