@@ -18,10 +18,23 @@ import { usePermissions } from "@/app/contexts/permissionContext";
 import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
 import Pagination from "../components/pagination";
+const statusOptions = [
+  "ALL",
+  "INTERESTED",
+  "NOT INTERESTED",
+  "DNP",
+  "FOLLOW UP",
+  "SWITCH OFF",
+  "CALL DISCONNECTED",
+  "OTHERS",
+  "TOTAL CALLS"
+];
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  { header: "Email", accessor: "email", type: "text" },
+  { header: "Assigned to", accessor: "to.name", type: "text" },
+  { header: "Assigned at", accessor: "to.assignedAt", type: "dateTime" },
+  {header: "Status", accessor:"status", type:"text"}
 ];
 
 const leadsPage = () => {
@@ -40,7 +53,9 @@ const leadsPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
-
+  const [totalAllCount, setTotalAllCount] = useState(1);
+  const [totalCalls, setTotalCalls] = useState(1);
+  const [totalStatus, setTotalStatus] = useState<boolean>(false); 
 
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
     setLoading(true);
@@ -51,6 +66,8 @@ const leadsPage = () => {
       );
       setContacts(response?.data?.students);
       setTotalPages(response?.data?.totalPages);
+      setTotalStatus(response?.data?.totalStatusCount)
+      setTotalAllCount(response?.data?.totalCount)
     } catch (err) {
       setError("Failed to load student leads.");
     } finally {
@@ -252,6 +269,59 @@ const leadsPage = () => {
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
+{/* Status Filter */}
+           {<div className="flex space-x-4 overflow-x-auto px-4 py-2">
+              {statusOptions.map((status) => {
+                // Determine the color for each status
+                let statusColor = "bg-gray-300"; // Default color
+                if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+                if (status === "INTERESTED")
+                  statusColor =
+                    "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+                if (status === "NOT INTERESTED")
+                  statusColor =
+                    "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+                if (status === "DNP")
+                  statusColor =
+                    "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+                if (status === "FOLLOW UP")
+                  statusColor =
+                    "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+                if (status === "SWITCH OFF")
+                  statusColor =
+                    "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+                if (status === "CALL DISCONNECTED")
+                  statusColor =
+                    "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+                if (status === "OTHERS")
+                  statusColor =
+                    "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+                if (status === "TOTAL CALLS")
+                  statusColor =
+                    "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+      
+                //@ts-ignore
+                const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+                let countToShow = 0;
+      
+                // Determine which count to display based on the status
+                if (status === "ALL") {
+                  countToShow = totalAllCount;
+                } else if (status === "TOTAL CALLS") {
+                  countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
+                } else {
+                  countToShow = statusCount;
+                }
+                return (
+                  <button
+                    key={status}
+                    className={`px-1 py-1 rounded-lg text-white ${statusColor}`}
+                  >
+                    {status} ({countToShow})
+                  </button>
+                );
+              })}
+            </div>}
       <div className="my-10">
         <Table
           data={contacts}

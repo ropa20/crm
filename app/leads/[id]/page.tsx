@@ -67,8 +67,21 @@ const ContactViewPage = () => {
       value: "address",
     },
     {
-      label: "Lead Category",
-      value: "leadCategory",      
+      label: "Assigned by",
+      value: "by.employeeName",
+    },
+    {
+      label: "Status",
+      value: "status",
+    },
+    {
+      label: "Assigned to",
+      value: "to.name",
+    },
+    {
+      label: "Assigned at",
+      value: "to.assignedAt",
+      type: "dateTime"
     },
     {
       label: "Profile picture",
@@ -76,7 +89,6 @@ const ContactViewPage = () => {
       type: "file",
     },
   ]
-
   const fetchContact = async (id: any) => {
     try {
       const response = await axios.get(

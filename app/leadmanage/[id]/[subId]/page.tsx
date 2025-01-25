@@ -81,6 +81,7 @@ const ContactViewPage = () => {
     {
       label: "Assigned at",
       value: "to.assignedAt",
+      type: "dateTime"
     },
     {
       label: "Profile picture",
