@@ -39,13 +39,12 @@ const stateCoordinates: Record<string, [number, number]> = {
   DN: [20.1807, 73.0169], // Dadra and Nagar Haveli and Daman and Diu
   LD: [10.568, 72.6348],  // Lakshadweep
   PY: [11.9416, 79.8083], // Puducherry
-  
 };
 
 interface Student {
-  studentReg: {
+  personalInfo: {
     state: string;
-    coordinates?: [number, number]; 
+    coordinates?: [number, number];
   };
 }
 
@@ -83,83 +82,105 @@ const stateData = [
   { label: "Dadra and Nagar Haveli and Daman and Diu", value: "DN" },
   { label: "Lakshadweep", value: "LD" },
   { label: "Delhi", value: "DL" },
-  { label: "Puducherry", value: "PY" }
+  { label: "Puducherry", value: "PY" },
 ];
 
 const MapWithPins: React.FC = () => {
   const [indiaGeoJson, setIndiaGeoJson] = useState<any>(null);
-  const [students, setStudents] = useState<Student[]>([]); 
+  const [students, setStudents] = useState<Student[]>([]);
 
-  // Function to fetch student data from the API
-  const fetchStudentData = () => {
-    fetch("/api/client") 
-      .then((response) => response.json())
-      .then((data) => {
-        setStudents(data); 
-      })
-      .catch((error) => console.error("Error loading student data:", error));
-  };
-
-  // Fetch GeoJSON data for India (only once)
+  // Fetch GeoJSON data for India
   useEffect(() => {
-    // Fetch GeoJSON data for India (or use your own file)
-    fetch("/india.geojson") // Update the path if needed
+    fetch("/india.geojson")
       .then((response) => response.json())
       .then((data) => setIndiaGeoJson(data))
       .catch((error) => console.error("Error loading GeoJSON data:", error));
   }, []);
 
-  // Fetch student data every 30 seconds 
+  // Fetch student data once on component mount
   useEffect(() => {
-    fetchStudentData(); 
-    const interval = setInterval(fetchStudentData, 30000); 
-  }, []);
+    const fetchStudentData = async () => {
+      try {
+        const response = await fetch("/api/client");
+        const data = await response.json();
+        console.log("Fetched students data:", data); // Debugging
+        setStudents(data);
+      } catch (error) {
+        console.error("Error loading student data:", error);
+      }
+    };
 
-  // Function to get coordinates for a state (either from API data or default)
-  const getStateCoordinates = (state: string, coordinates?: [number, number]) => {
-    // If student data has coordinates, return them
-    if (coordinates) {
+    fetchStudentData();
+  }, []); // Empty dependency array ensures it runs only once
+
+  const getStateCoordinates = (state: string | undefined, coordinates?: [number, number]): [number, number] => {
+    if (coordinates && coordinates.length === 2) {
       return coordinates;
     }
 
-    // Otherwise, look up coordinates based on the state
-    const stateCode = stateData.find((s) => s.label === state)?.value; // Find the corresponding state code
-    return stateCoordinates[stateCode as string] || [0, 0]; // Default to [0, 0] if not found
+    if (!state || typeof state !== "string" || state.trim() === "") {
+      console.warn(`Invalid or missing state provided: ${state}`);
+      return [0, 0];
+    }
+
+    const normalizedState = state.trim().toLowerCase();
+    const stateCode = stateData.find((s) => s.label.toLowerCase() === normalizedState)?.value;
+
+    if (stateCode && stateCoordinates[stateCode]) {
+      return stateCoordinates[stateCode];
+    }
+
+    console.warn(`State not found in predefined list: ${state}`);
+    return [0, 0];
   };
+
+  // Count the number of students in each state
+  const stateCount = students.reduce((acc, student) => {
+    const state = student?.personalInfo?.state || "Unknown";
+    if (acc[state]) {
+      acc[state]++;
+    } else {
+      acc[state] = 1;
+    }
+    return acc;
+  }, {} as Record<string, number>);
 
   return (
     <div className="col-span-12 rounded-sm bg-white px-7.5 py-6 shadow-default xl:col-span-7">
-      <h4 className="mb-2 text-xl font-semibold text-black">
-        Clients all over India
-      </h4>
+      <h4 className="mb-2 text-xl font-semibold text-black">Clients all over India</h4>
       <div className="h-[500px] relative z-10 india-map-container">
-        <MapContainer
-          center={[20.5937, 78.9629]} // Center of India
-          zoom={5}
-          style={{ height: "100%", width: "100%" }}
-        >
+        <MapContainer center={[20.5937, 78.9629]} zoom={5} style={{ height: "100%", width: "100%" }}>
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           />
 
-          {/* Display GeoJSON map data for India */}
           {indiaGeoJson && <GeoJSON data={indiaGeoJson} />}
 
-          {/* Mark selected states with pins based on student data */}
-          {students.map((student) => {
-            const state = student.studentReg?.state;
-            const coordinates = student.studentReg?.coordinates;
+          {students
+            .map((student, index) => {
+              const state = student?.personalInfo?.state || "Unknown";
+              const coordinates = student?.personalInfo?.coordinates;
+              const markerCoordinates = getStateCoordinates(state, coordinates);
 
-            // Get coordinates, either from student data or fallback to predefined
-            const markerCoordinates = getStateCoordinates(state, coordinates);
+              if (markerCoordinates[0] === 0 && markerCoordinates[1] === 0) {
+                console.warn(`Skipping marker for invalid or missing state: ${state}`);
+                return null;
+              }
 
-            return (
-              <Marker position={markerCoordinates} key={state} icon={customIcon}>
-                <Popup>{state}</Popup>
-              </Marker>
-            );
-          })}
+              return (
+                <Marker
+                  position={markerCoordinates as L.LatLngTuple}
+                  key={`${state}-${index}`} // Key includes both state and index
+                  icon={customIcon}
+                >
+                  <Popup>
+                    {state} - {stateCount[state] || 0} clients
+                  </Popup>
+                </Marker>
+              );
+            })
+            .filter(Boolean)}
         </MapContainer>
       </div>
     </div>
@@ -168,9 +189,8 @@ const MapWithPins: React.FC = () => {
 
 export default MapWithPins;
 
-// Custom marker icon
 const customIcon = new L.Icon({
-  iconUrl: "/pin.png", // Custom marker image URL
+  iconUrl: "/pin.png",
   iconSize: [15, 20],
-  iconAnchor: [12, 25], // Adjust as needed
+  iconAnchor: [12, 25],
 });
