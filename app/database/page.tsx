@@ -61,28 +61,6 @@ const DatabasePage = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
-  useEffect(() => {
-    fetchEmployees();
-  }, []);
-  const fetchEmployees = async () => {
-    setLoading(true); // Set loading true when fetching employees
-    try {
-      const response = await axios.get(`/api/employees`);
-      let employeesData = response.data || [];
-
-      // Map the data into { label, value } format
-      const segmentedData = employeesData.map((employee: any) => ({
-        label: employee.basicField.name,
-        value: employee._id,
-      }));
-
-      setEmployees(segmentedData);
-    } catch (error: any) {
-      setError(error.message);
-    } finally {
-      setLoading(false); // Set loading to false after employee data is fetched
-    }
-  };
   const contactFieldsEdit = [
     {
       label: "Name",
@@ -136,12 +114,6 @@ const DatabasePage = () => {
       name: "remark",
       type: "textarea",
       placeholder: "Remark",
-    },
-    {
-      label: "Transfer to",
-      name: "transferTo.id",
-      type: "select",
-      options: employees, // Ensure `employees` is an array
     },
   ];
   // Fetch database

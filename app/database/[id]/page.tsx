@@ -20,6 +20,7 @@ import RemarkModal from "@/app/components/remarkModal";
 import TransferModal from "@/app/components/transferModal";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
+import { usePermissions } from "@/app/contexts/permissionContext";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -52,6 +53,7 @@ const DatabasePage = () => {
   const params = useParams();
   const { id } = params;
   const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
+  const { role, resetPermissions, fetchPermissions, email } = usePermissions();
   
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
@@ -205,16 +207,34 @@ const DatabasePage = () => {
       const now = new Date();
       const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
       const transferAt = new Date(now.getTime() + istOffset);
-      const payload = {
-        ...selectedItem,
-        transferAt,
-        transferTo,
-        transferFrom:{
-          id : employeeId,
-          //@ts-ignore
-          name : employeeName
+      let payload
+      if(role==="ADMIN" && email)
+        {
+          payload = {
+            ...selectedItem,
+            transferAt,
+            transferTo,
+            transferFrom:{
+              id : email,
+              //@ts-ignore
+              name : email
+            }
+          }
         }
-      };
+        else if(role==="EMPLOYEE")
+        {        
+          payload = {
+            ...selectedItem,
+            transferAt,
+            transferTo,
+            transferFrom:{
+              id : employeeId,
+              //@ts-ignore
+              name : employeeName
+            }
+          };
+        }
+
       try {
         const response = await axios.put(
           `/api/database/student-database?id=${selectedItem._id}`,

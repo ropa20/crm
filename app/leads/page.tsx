@@ -53,8 +53,7 @@ const leadsPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
-  const [totalAllCount, setTotalAllCount] = useState(1);
-  const [totalCalls, setTotalCalls] = useState(1);
+  const [totalAllCount, setTotalAllCount] = useState(0);
   const [totalStatus, setTotalStatus] = useState<boolean>(false); 
 
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
@@ -303,8 +302,6 @@ const leadsPage = () => {
                 let countToShow = 0;
                 if (status === "ALL") {
                   countToShow = totalAllCount;
-                } else if (status === "TOTAL CALLS") {
-                  countToShow = totalCalls;
                 } else {
                   countToShow = statusCount;
                 }

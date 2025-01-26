@@ -54,8 +54,8 @@ const leadsPage = () => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [pageLimit, setPageLimit] = useState(10);
-  const [totalAllCount, setTotalAllCount] = useState(1);
-  const [totalCalls, setTotalCalls] = useState(1);
+  const [totalAllCount, setTotalAllCount] = useState(0);
+  const [totalCalls, setTotalCalls] = useState(0);
   const [totalStatus, setTotalStatus] = useState<boolean>(false); 
 
   const fetchStudentleadsbyleadsId = async (page = 1, status="ALL", searchTerm="") => {
@@ -247,8 +247,6 @@ const leadsPage = () => {
                 // Determine which count to display based on the status
                 if (status === "ALL") {
                   countToShow = totalAllCount;
-                } else if (status === "TOTAL CALLS") {
-                  countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
                 } else {
                   countToShow = statusCount;
                 }

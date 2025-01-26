@@ -438,7 +438,7 @@ const fetchEmployees = async () => {
       }
       return {
         label: employee.basicField.email,
-        value: employee.basicField.email,
+        value: employee.basicField._id,
       };
     }).filter(Boolean); // Remove null entries
 

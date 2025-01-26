@@ -136,11 +136,7 @@ export async function GET(request: Request) {
     if (status === "TOTAL CALLS") {
       query.calledAt = { $exists: true };
     } else if (status !== "ALL") {
-      if (status === "TRANSFER") {
-        query.transferAt = { $exists: true };
-      } else {
-        query.status = status;
-      }
+      query.status = status;
     }
 
     if (employeeId) {
@@ -177,20 +173,27 @@ export async function GET(request: Request) {
     const totalCount = reversedStudents.length;
 
     // Aggregation to get the total count per status
-    const statusAggregation = await collection.aggregate([
-      { $match: query },
-      {
-        $group: {
-          _id: "$status",
-          count: { $sum: 1 },
+    const statusAggregation = await collection
+      .aggregate([
+        { $match: query },
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+          },
         },
-      },
-    ]).toArray();
+      ])
+      .toArray();
 
     const statusTotals: { [key: string]: number } = {};
     statusAggregation.forEach((statusItem: any) => {
       statusTotals[statusItem._id] = statusItem.count;
     });
+
+    // Add TOTAL CALLS to the totalStatusCount with filters
+    const totalCallsQuery = { ...query, calledAt: { $exists: true } }; // Include filters in the query
+    const totalCallsCount = await collection.countDocuments(totalCallsQuery);
+    statusTotals["TOTAL CALLS"] = totalCallsCount;
 
     return NextResponse.json({
       students: paginatedStudents,
@@ -207,6 +210,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 //individual PUT
 export async function PUT(request: Request) {

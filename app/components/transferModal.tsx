@@ -74,9 +74,9 @@ const TransferModal: React.FC<StatusModalProps> = ({
             <option value="" disabled>
               Select an employee
             </option>
-            {employees.map((employee) => (
+            {employees?.map((employee) => (
               <option key={employee._id} value={employee._id}>
-                {employee.basicField.name}
+                {employee?.basicField?.name}
               </option>
             ))}
           </select>

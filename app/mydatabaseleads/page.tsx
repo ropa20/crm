@@ -94,8 +94,7 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
-  const [totalCalls, setTotalCalls] = useState(1);
-  const [totalAllCount, setTotalAllCount] = useState(1);
+  const [totalAllCount, setTotalAllCount] = useState(0);
   const [totalStatus, setTotalStatus] = useState(1);
 
   const contactFieldsEdit = [
@@ -602,9 +601,8 @@ const DatabasePage = () => {
                   if (status === "ALL") {
                     //@ts-ignore
                     countToShow = leads?.totalCount || 0;
-                  } else if (status === "TOTAL CALLS") {
-                    countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
-                  } else {
+                  }  // Assuming totalCalls is a variable holding the total call count
+                  else {
                     {/* @ts-ignore */}
                     countToShow = leads?.totalStatusCount?.[status || 0]
                   }
