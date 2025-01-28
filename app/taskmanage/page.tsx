@@ -33,7 +33,7 @@ interface TaskManageItem {
 const TaskManagePage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
-  const { employeeId, employeeName, fetchEmployeeId, employeeEmail } = useEmployeeContext();
+  const { employeeId, employeeName, employeeEmail } = useEmployeeContext();
   const { role, resetPermissions, fetchPermissions, email } = usePermissions();
 
   // State Variables
@@ -58,7 +58,7 @@ const TaskManagePage = () => {
 
   useEffect(() => {
     fetchTaskManage()
-    fetchEmployeeId()
+    // fetchEmployeeId()
     fetchEmployees();
   }, []);
 
@@ -140,28 +140,15 @@ const TaskManagePage = () => {
   };
   // Assign employee to a taskManage item
   const handleEmployee = async (id: string, name: string ) => {
-    console.log(role, email, employeeEmail);
+    console.log(role, email, employeeEmail,employeeId)
     let payload
     if (selectedItem) {
       const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
-      if(role==="ADMIN" && email)
-      {
-        payload = {
-          ...selectedItem,
-          employee: { id, name, assignedAt: istDate},
-          by: {employeeName: email, employeeId: email, employeeEmail: email}
-        };
-      }
-      else if(role==="EMPLOYEE")
-      {
-        console.log("innnnnn");
-        
         payload = {
           ...selectedItem,
           employee: { id, name, assignedAt: istDate},
           by: {employeeName: employeeName, employeeId: employeeId, employeeEmail :employeeEmail}
         };
-      }
       try {
         const response = await axios.put(`/api/tasks?id=${selectedItem._id}`, payload);
         if (response.status === 200) {

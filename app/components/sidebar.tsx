@@ -31,15 +31,19 @@ import Link from "next/link";
 import InfoCard from "./infoCard";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import axios from "axios";
+import Notification from "./notification";
 
 const Sidebar = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { permissions, role, loading, error, resetPermissions, fetchPermissions, email } = usePermissions();
   const [hasRedirected, setHasRedirected] = useState(false);
-  const { employeeName, employeeId, fetchEmployeeId } = useEmployeeContext();
+  const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
   const [tasks, setTasks] = useState<any[]>([]);
+  const [newTaskNotification, setNewTaskNotification] = useState<string | null>(null);  // Notification state
+  const [unseenTasks, setUnseenTasks] = useState<any[]>([]);
   const [errorapi, setError] = useState<string | null>(null);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
 
   const adminNavigations = [
     { icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" },
@@ -87,31 +91,61 @@ const Sidebar = () => {
       router.push("/");
     }
   }, [error, router]);
-
+  useEffect(() => {
+    setShowNotificationModal(unseenTasks.length > 0);
+  }, [unseenTasks]);
+  
   const fetchTasks = async () => {
-    if(employeeId)
-    {
-      try {
-        const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=PENDING`);
-        setTasks(response.data);
-        } catch (err) {
-          setError("Failed to load tasks.");
-        }
+    if (!employeeId) {
+      console.error("Employee ID is not available.");
+      return;
+    }
+  
+    try {
+      const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=PENDING`);
+  
+      // Ensure we are accessing the 'tasks' array properly
+      const tasks = response.data.tasks;
+      console.log("Fetched tasks:", tasks); // Debugging log
+      const unseen = tasks.filter((task: any) => !task.seen); // Only filter if tasks is an array
+      setTasks(tasks); // Set the full tasks array
+      setUnseenTasks(unseen); // Set the unseen tasks for notification
+    } catch (error: any) {
+      console.error("Error fetching tasks:", error.message);
     }
   };
-  useEffect(()=>{
-    fetchEmployeeId()
-    fetchTasks()
-  },[employeeId])
-  const handleLogout = () => {
-    localStorage.clear();
-    resetPermissions();
-    router.push("/");
+  
+  
+  const markTasksAsSeen = async () => {
+    try {
+      // Corrected syntax: moved the payload to the second argument of axios.put
+      await Promise.all(
+        unseenTasks.map((task) =>
+          axios.put(`/api/tasks?id=${task._id}`, { seen: true }) // Make sure the payload is passed correctly
+        )
+      );
+      setUnseenTasks([]); // Clear unseen tasks after marking them as seen
+    } catch (error: any) {
+      console.error("Error marking tasks as seen:", error.message);
+    }
+  };
+  
+  
+
+  useEffect(() => {
+    if (role === "EMPLOYEE") {
+      fetchTasks();
+      const interval = setInterval(fetchTasks, 100000);
+      return () => clearInterval(interval);
+    }
+  }, [employeeId, role]);
+
+  const handleNotificationClose = () => {
+    setShowNotificationModal(false);
   };
 
   const isAdminSpecific = (nav: any) =>
     nav.permission === "mydatabase" || nav.permission === "transfer" || nav.permission === "mytask";
-
   const filteredNavigations = adminNavigations.filter((nav) => {
     const isEmployee = role === "EMPLOYEE";
     const isAdmin = role === "ADMIN";
@@ -135,74 +169,74 @@ const Sidebar = () => {
       (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav))
     );
   });
+  console.log(tasks)
   
-  // Example employee data; in a real scenario, replace with data from context or API
-  const employee = {
-    name: "John Doe",
-    email: "john.doe@example.com",
-    role: "Admin",
-    tasksAssigned: 8,
-  };
-
-
   return (
     <>
+      {showNotificationModal && (
+        <Notification
+          message="You have new tasks!"
+          onClose={handleNotificationClose}
+          tasks={unseenTasks}
+          markTasksAsSeen={markTasksAsSeen}
+        />
+      )}
       <Link href={'/mytask'}>
-        {role !== "ADMIN" && <InfoCard
+        <InfoCard
           name={employeeName || "Employee loading..."}
-          email={email}
+          email={employeeEmail || "Email loading..."}
           role={role}
           //@ts-ignore
-          tasksAssigned={tasks?.totalCount || 0}
-        />}
-      </Link>
-     <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
-      <div className="bg-white flex flex-col items-center">
-        <img
-          src="/europass.logo.png"
-          alt="App Logo"
-          className="object-contain my-5 mx-2 hidden md:flex"
-          height={100}
-          width={200}
+          tasksAssigned={tasks?.length || 0 }
         />
-        <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
-      </div>
-      <div className="flex-grow bg-white md:px-2 px-1 flex flex-col">
-        {filteredNavigations.map((nav) => (
-          <div
-            key={nav.label}
-            className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
-              pathname?.includes(nav.link)
-                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
-            }`}
-          >
-            <Link
-              href={nav.link}
-              className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
-            >
-              <div className="md:pr-5 flex">
-                <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
-              </div>
-              <div className="text-m font-semibold hidden md:block">{nav.label}</div>
-            </Link>
-          </div>
-        ))}
-      </div>
-      <div
-        onClick={handleLogout}
-        className="my-1 rounded-lg cursor-pointer text-gray-600 hover:text-white mt-auto bg-white"
-      >
-        <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
-          <div className="flex w-full gap-2 justify-center items-center">
-            <span className="text-lg font-semibold hidden md:block">Logout</span>
-            <FontAwesomeIcon icon={faSignOut} className="h-5 w-5 text-base md:text-lg" />
-          </div>
+      </Link>
+      <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
+        <div className="bg-white flex flex-col items-center">
+          <img
+            src="/europass.logo.png"
+            alt="App Logo"
+            className="object-contain my-5 mx-2 hidden md:flex"
+            height={100}
+            width={200}
+          />
+          <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
         </div>
+        <div className="flex-grow bg-white md:px-2 px-1 flex flex-col">
+          {filteredNavigations.map((nav) => (
+            <div
+              key={nav.label}
+              className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
+                pathname?.includes(nav.link)
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
+              }`}
+            >
+              <Link
+                href={nav.link}
+                className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
+              >
+                <div className="md:pr-5 flex">
+                  <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
+                </div>
+                <div className="text-m font-semibold hidden md:block">{nav.label}</div>
+              </Link>
+            </div>
+          ))}
+        </div>
+        <Link
+          href={`/`}
+          onClick={logout}
+          className="my-1 rounded-lg cursor-pointer text-gray-600 hover:text-white mt-auto bg-white"
+        >
+          <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
+            <div className="flex w-full gap-2 justify-center items-center">
+              <span className="text-lg font-semibold hidden md:block">Logout</span>
+              <FontAwesomeIcon icon={faSignOut} className="h-5 w-5 text-base md:text-lg" />
+            </div>
+          </div>
+        </Link>
       </div>
-    </div>
     </>
-   
   );
 };
 

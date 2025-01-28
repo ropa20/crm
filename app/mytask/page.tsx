@@ -19,7 +19,7 @@ const columns = [
 
 const MyTaskPage = () => {
   const router = useRouter();
-  const { employeeId, fetchEmployeeId } = useEmployeeContext();
+  const { employeeId } = useEmployeeContext();
   
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -48,10 +48,6 @@ const MyTaskPage = () => {
   useEffect(() => {
     fetchTasks();
   }, [employeeId]);
-
-  useEffect(() => {
-    fetchEmployeeId()
-  }, []);
 
   const handleView = (item: any) => {
     router.push(`/mytask/${item._id}`);

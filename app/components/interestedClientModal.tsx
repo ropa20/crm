@@ -60,6 +60,8 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
     { header: "Mobile", accessor: "phoneNumber", type: "text" },
     { header: "Status", accessor: "status", type: "text" },
     { header: "Employee", accessor: "employee.name", type: "text" },
+    { header: "Transferred to", accessor: "transferTo.name", type: "text" },
+    { header: "Transferred From", accessor: "transferFrom.name", type: "text" },
   ];
 
   return (

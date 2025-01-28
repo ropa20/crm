@@ -42,7 +42,7 @@ const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-  const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
+  const { employeeId, employeeName } = useEmployeeContext();
 
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
@@ -117,7 +117,6 @@ const DatabasePage = () => {
   }, [id]);
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
-    fetchEmployeeId();
   }, []);
   const handleDelete = async () => {
     if (selectedItem) {

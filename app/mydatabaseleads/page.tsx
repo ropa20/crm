@@ -61,7 +61,7 @@ const leadsColumns = [
 
 const DatabasePage = () => {
   const router = useRouter();
-  const { employeeId, fetchEmployeeId } = useEmployeeContext();
+  const { employeeId } = useEmployeeContext();
 
   const [database, setDatabase] = useState<DatabaseItem[]>([]);
   const [leads, setLeads] = useState<any[]>();
@@ -457,9 +457,6 @@ const DatabasePage = () => {
     setSelectedItem(item);
     setShowCallModal(true);
   };
-  useEffect(() => {
-    fetchEmployeeId();
-  }, []);
   useEffect(() => { 
     fetchContactData();
     fetchClientsByStatus(statusFilter, searchQuery, currentPage)

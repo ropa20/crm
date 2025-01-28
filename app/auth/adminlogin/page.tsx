@@ -7,13 +7,15 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
+import Loader from "@/app/components/loader";
 
 export default function Auth() {
   const router = useRouter();
   const { fetchPermissions } = usePermissions();
-  const { fetchEmployeeId } = useEmployeeContext();
+  const { refetchEmployeeDetails } = useEmployeeContext();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false)
 
   const validationSchema = yup.object().shape({
     email: yup
@@ -27,6 +29,7 @@ export default function Auth() {
   });
 
   const handleSubmit = async (values: any) => {
+    setLoading(true)
     try {
       const response = await fetch("/api/auth/admin/login", {
         method: "POST",
@@ -49,7 +52,8 @@ export default function Auth() {
         router.push("/profile");
         // Trigger permission and employeeId fetch after successful login
         fetchPermissions();
-        fetchEmployeeId();
+        refetchEmployeeDetails()
+        setLoading(false)
       } else {
         console.error("Login failed:", data.error);
         alert(data.error);
@@ -59,7 +63,9 @@ export default function Auth() {
       alert("An error occurred. Please try again later.");
     }
   };
-
+  if (loading) {
+    return <Loader />;
+  }
   return (
     <div className="w-screen h-screen overflow-hidden flex flex-col md:flex-row">
       {/* Left Container (hidden on mobile screen)*/}

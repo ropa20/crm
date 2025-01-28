@@ -14,7 +14,7 @@ const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-    const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
+    const { employeeId, employeeName } = useEmployeeContext();
   
   const [initialData, setInitialData] = useState(null);
 
@@ -165,7 +165,6 @@ const ContactAddPageContent = () => {
     fetchContactData();
   }, [id, reset]);
   useEffect(() => {
-    fetchEmployeeId()
   }, [employeeId]);
   // Form submit handler
   const handleFormSubmit = async (data: { [key: string]: any }) => {

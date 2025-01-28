@@ -15,6 +15,7 @@ import Loader from "../components/loader";
 import { columns, contactFields, statusTabs } from "../dummy/database";
 import StatusTab from "../components/statusTab";
 import InterestedClientsModal from "../components/interestedClientModal";
+import { useEmployeeContext } from "../contexts/employeeContext";
 
 interface DatabaseItem {
   _id: string;
@@ -29,6 +30,7 @@ interface DatabaseItem {
 const DatabasePage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
+  const { employeeId, employeeName } = useEmployeeContext();
 
   // State Variables
   const [database, setDatabase] = useState<DatabaseItem[]>([]);
@@ -61,6 +63,28 @@ const DatabasePage = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+  const fetchEmployees = async () => {
+    setLoading(true); // Set loading true when fetching employees
+    try {
+      const response = await axios.get(`/api/employees`);
+      let employeesData = response.data || [];
+
+      // Map the data into { label, value } format
+      const segmentedData = employeesData.map((employee: any) => ({
+        label: employee.basicField.name,
+        value: employee._id,
+      }));
+
+      setEmployees(segmentedData);
+    } catch (error: any) {
+      setError(error.message);
+    } finally {
+      setLoading(false); // Set loading to false after employee data is fetched
+    }
+  };
   const contactFieldsEdit = [
     {
       label: "Name",
@@ -115,6 +139,12 @@ const DatabasePage = () => {
       type: "textarea",
       placeholder: "Remark",
     },
+    {
+      label: "Transfer to",
+      name: "transferTo.id",
+      type: "select",
+      options: employees, // Ensure `employees` is an array
+    },
   ];
   // Fetch database
   const fetchDatabase = async () => {
@@ -162,7 +192,7 @@ const fetchTotalByStatus = async () => {
     console.error("Error fetching total by status:", err);
     setError("Failed to fetch total by status.");
   }
-  };
+};
   //@ts-ignore
   const fetchInterestedFollowClients = async (page: number, status: string, searchTerm = "") => {
     try {
@@ -254,21 +284,22 @@ const fetchTotalByStatus = async () => {
   };
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
+      // Remove _id from data if updating an existing item
       if (selectedItem?._id) {
         delete data._id;
       }
-      // Check if transferTo.id exists in the data
+  
+      // If transferTo.id exists, fetch employee details and update transferTo.name
       if (data.transferTo?.id) {
         try {
-          // Fetch employee details using transferTo.id
           const employeeResponse = await fetch(`/api/employees?id=${data.transferTo.id}`);
           if (employeeResponse.ok) {
             const employeeData = await employeeResponse.json();
-            // Update transferTo.name with the employee's name
-            data.transferTo.name = employeeData?.basicField?.name;
-            fetchContactData()
+            data.transferTo.name = employeeData?.basicField?.name; // Update transferTo.name
+            fetchContactData(); // Refresh contact data
           } else {
-            console.error("Error fetching employee details:", await employeeResponse.json());
+            const errorDetails = await employeeResponse.json();
+            console.error("Error fetching employee details:", errorDetails);
             return; // Stop submission if fetching employee fails
           }
         } catch (error) {
@@ -276,10 +307,21 @@ const fetchTotalByStatus = async () => {
           return; // Stop submission if there's an error
         }
       }
+  
+      // Set transfer timestamp in IST timezone
       const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset (5 hours 30 minutes)
       const createdAt = new Date(now.getTime() + istOffset);
-      data.transferAt= createdAt
+      data.transferAt = createdAt;
+  
+      // Add transferFrom information using logged-in employee details
+      data.transferFrom = {
+        id: employeeId,
+        //@ts-ignore
+        name: employeeName,
+      };
+  
+      // Prepare payload and send API request
       const payload = data;
       const method = "PUT";
       const url = `/api/database/student-database?id=${selectedItem?._id}`;
@@ -291,11 +333,13 @@ const fetchTotalByStatus = async () => {
         body: JSON.stringify(payload),
       });
   
+      // Handle response
       if (response.ok) {
         const result = await response.json();
-        alert("Data has been updated");
-        setIsEditing(false)
-        // setSelectedItem(null)
+        alert("Data has been updated successfully.");
+        setIsEditing(false); // Exit editing mode
+        // Optionally clear selectedItem
+        // setSelectedItem(null);
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);

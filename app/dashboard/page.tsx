@@ -1,72 +1,49 @@
 "use client";
-import React, { useEffect, useState, useRef } from "react";
-import ListComponent from "../components/listComponent";
-import CircularProgressBar from "../components/circularProgressBar";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-    faEye,
-    faTrashCan,
-    faHome,
-    faPeopleGroup,
-    faPhone,
-    faStore,
-    faBook,
-    faArrowRight,
-    faSyncAlt,
-    faBlog,
-} from "@fortawesome/free-solid-svg-icons";
-import axios from "axios";
-import Table from "../components/table";
-import DeleteModal from "../components/deletemodel";
+
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import RouteGuard from "../components/routegaurd";
-import ECommerce from "../components/Dashboard/E-commerce";
-import { checkButtonVisibility } from "../utils/helperFunc";
-import { usePermissions } from "../contexts/permissionContext";
+import Table from "../components/table";
+import CircularProgressBar from "../components/circularProgressBar";
+import DeleteModal from "../components/deletemodel";
 import Loader from "../components/loader";
-import Pagination from "../components/pagination";
-interface IUserDetails {
-    studentReg: any;
-    email: string;
-    name: string;
-}
+import ECommerce from "../components/Dashboard/E-commerce";
+import { usePermissions } from "../contexts/permissionContext";
 
 const Dashboard = () => {
     const router = useRouter();
     const { permissions } = usePermissions();
 
-    // State
-    const [loading, setLoading] = useState(false);
-    const [modalData, setModalData] = useState<any[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const [filteredClients, setFilteredClients] = useState<any[]>([]);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [showModal, setShowModal] = useState<boolean>(false);
-    const [selectedItem, setSelectedItem] = useState<any>(null);
-    const [summary, setSummary] = useState<any | null>(null);
-    const [loadingClients, setLoadingClients] = useState(false);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(1);
-    const isInitialRender = useRef(true);
-    const [clickedButton, setClickedButton] = useState<{ status: string, timeFrame: keyof AchievementData } | null>(null);
-
     // Define a strict type for achievementData
     type AchievementData = {
         [key in "today" | "weekly" | "monthly" | "total"]: {
             interested: number;
-            followUp: number
+            followUp: number;
         };
     };
 
+    const timeFrames = ["today", "weekly", "monthly", "total"] as const;
+
+    // States
+    const [loading, setLoading] = useState(false);
+    const [loadingClients, setLoadingClients] = useState(false);
     const [achievementData, setAchievementData] = useState<AchievementData>({
         today: { interested: 0, followUp: 0 },
         weekly: { interested: 0, followUp: 0 },
         monthly: { interested: 0, followUp: 0 },
         total: { interested: 0, followUp: 0 },
     });
-
-    const timeFrames = ["today", "weekly", "monthly", "total"] as const;
-
+    const [summary, setSummary] = useState<any | null>(null);
+    const [filteredClients, setFilteredClients] = useState<any[]>([]);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [clickedButton, setClickedButton] = useState<{ status: string; timeFrame: keyof AchievementData } | null>(
+        null
+    );
+    const [error, setError] = useState<string | null>(null);
+    const [showModal, setShowModal] = useState<boolean>(false);
+    const [selectedItem, setSelectedItem] = useState<any>(null);
+    const [timeFrame, setTimeFrame] = useState<any>(null);
     const columns = [
         { header: "Name", accessor: "name", type: "text" },
         { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -77,107 +54,59 @@ const Dashboard = () => {
         { header: "Remark", accessor: "remark", type: "remark" },
     ];
 
-    const handleRedirect = (link: string) => {
-        router.push(link);
-    };
-  const handleButtonClick = async (status: string, timeFrame: keyof AchievementData, openModal: boolean = false) => {
-    setLoadingClients(true);
-    setError(null);
+    // Fetch data dynamically
+    const handleButtonClick = useCallback(
+        async (status: string, timeFrame: keyof AchievementData, openModal = false) => {
+            setLoadingClients(true);
+            setError(null);
 
-    try {
-        const response = await axios.get(`/api/database/student-database/total?status=${status}`);
-        let data = response.data?.students;
+            try {
+                const response = await axios.get(`/api/database/student-database/total?timeframe=${timeFrame}`);
+                let data = response.data?.students;
+                const today = new Date();
+                const todayDate = today.toISOString().split("T")[0];
 
-      // Get today's date components for comparison
-        const today = new Date();
-        const todayDate = today.toISOString().split("T")[0];
 
-        if (timeFrame === "today") {
-            data = data.filter((item: any) => {
-                const statusDate = new Date(item.statusUpdatedAt).toISOString().split("T")[0];
-                return status === item.status && statusDate === todayDate;
-            });
-        }
-        if (timeFrame === "weekly") {
-            const startOfLastWeek = new Date(today);
-            startOfLastWeek.setDate(today.getDate() - 6);
-            data = data.filter((item: any) => {
-                const statusDate = new Date(item.statusUpdatedAt);
-                return status === item.status && statusDate >= startOfLastWeek && statusDate <= today;
-            });
-        }
-        if (timeFrame === "monthly") {
-            const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-            data = data.filter((item: any) => {
-                const statusDate = new Date(item.statusUpdatedAt);
-                return status === item.status && statusDate >= startOfMonth && statusDate <= today;
-            });
-        }
 
-        if (status === "INTERESTED") {
-            setAchievementData((prevState) => ({
-                ...prevState,
-                [timeFrame]: { ...prevState[timeFrame], interested: data.length },
-            }));
-        }
-        if (status === "FOLLOW UP") {
-            setAchievementData((prevState) => ({
-                ...prevState,
-                [timeFrame]: { ...prevState[timeFrame], followUp: data.length },
-            }));
-        }
-        setFilteredClients(data);
-        setTotalPages(response?.data?.totalPages);
-        if(openModal) {
-             setClickedButton({ status, timeFrame });
-        }
-    } catch (err) {
-        console.error(err);
-        setError("Failed to load data. Please try again.");
-    } finally {
-        setLoadingClients(false);
-    }
-};
+                setAchievementData((prev) => ({
+                    ...prev,
+                    [timeFrame]: {
+                        ...prev[timeFrame],
+                        [status === "INTERESTED" ? "interested" : "followUp"]: response?.data?.totalCount,
+                    },
+                }));
+                setFilteredClients(data);
+                if (openModal) setClickedButton({ status, timeFrame });
+            } catch (error) {
+                console.error(error);
+                setError("Failed to load data. Please try again.");
+            } finally {
+                setLoadingClients(false);
+            }
+        },
+        []
+    );
 
-useEffect(() => {
-  let isMounted = true; // Flag to handle cleanup on unmount
+    useEffect(() => {
+        let isMounted = true;
+        const fetchInitialData = async () => {
+            setLoading(true);
+            try {
+                const response = await axios.get("/api/dashboard/summary");
+                setSummary(response.data);
 
-  const fetchInitialData = async () => {
-      if (isMounted) {
-          setLoading(true); // Start loading
-      }
-      try {
-          const response = await axios.get("/api/dashboard/summary");
-          if (isMounted && response.status === 200) {
-              // Store the summary data into the state
-              setSummary(response.data);
-              // Set achievement data
-              setAchievementData({
-                  today: { interested: response.data.todayInterested, followUp: response.data.todayFollow },
-                  weekly: { interested: response.data.weeklyInterested, followUp: response.data.weeklyFollow },
-                  monthly: { interested: response.data.monthlyInterested, followUp: response.data.monthlyFollow },
-                  total: { interested: response.data.totalInterested, followUp: response.data.totalFollow },
-              });
-
-              // Fetch initial data for all timeframes without opening the modal
-              for (const timeFrame of timeFrames) {
-                  await handleButtonClick("INTERESTED", timeFrame);
-                  await handleButtonClick("FOLLOW UP", timeFrame);
-              }
-          } else if (isMounted) {
-              setError("Failed to fetch summary data.");
-          }
-      } catch (err) {
-          if (isMounted) {
-              console.error("Error fetching summary:", err);
-              setError("An error occurred while fetching summary data.");
-          }
-      } finally {
-          if (isMounted) {
-              setLoading(false); // Stop loading
-          }
-      }
-  };
+                // Initialize achievements data
+                for (const timeFrame of timeFrames) {
+                    await handleButtonClick("INTERESTED", timeFrame);
+                    await handleButtonClick("FOLLOW UP", timeFrame);
+                }
+            } catch (err) {
+                console.error("Error fetching summary:", err);
+                setError("An error occurred while fetching summary data.");
+            } finally {
+                setLoading(false);
+            }
+        };
 
   fetchInitialData();
 
@@ -229,25 +158,8 @@ useEffect(() => {
 
     const closeModal = () => {
         setIsModalOpen(false);
-        setModalData([]);
-         setClickedButton(null)
+        setClickedButton(null);
     };
-    const handlePageChange = (page: number) => {
-      if (page !== currentPage) {
-        setCurrentPage(page);
-      }
-    };
-    const handlePreviousPage = () => {
-      if (currentPage > 1) {
-        setCurrentPage(currentPage - 1);
-      }
-    };
-    const handleNextPage = () => {
-      if (currentPage < totalPages) {
-        setCurrentPage(currentPage + 1);
-      }
-    };
-
     const renderActions = (item: any) => (
         <>
             {/*  <button
@@ -258,7 +170,6 @@ useEffect(() => {
             </button> */}
         </>
     );
-
     if (loading || loadingClients) {
         return <Loader />;
     }
@@ -286,6 +197,7 @@ useEffect(() => {
                               <button
                                   onClick={() => {
                                       handleButtonClick("INTERESTED", timeFrame, true);
+                                      setTimeFrame(timeFrame)
                                   }}
                                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
                               >
@@ -297,6 +209,7 @@ useEffect(() => {
                               <button
                                   onClick={() => {
                                       handleButtonClick("FOLLOW UP", timeFrame, true);
+                                      setTimeFrame(timeFrame)
                                   }}
                                   className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
                               >
@@ -370,8 +283,8 @@ useEffect(() => {
                   </div>
               </div>
           )}
+        <ECommerce />
   </div>
-    <ECommerce />
       
   </RouteGuard>
   

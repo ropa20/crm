@@ -22,10 +22,10 @@ const InfoCard: React.FC<EmployeeInfoProps> = ({ name, email, role, tasksAssigne
         </div>
       </div>
       {/* Task Info */}
-      <div className="text-center border-l px-2">
+      {role==="EMPLOYEE" && <div className="text-center border-l px-2">
         <p className="text-[10px] text-gray-500">Pending Tasks</p>
         <p className="text-sm md:text-lg font-bold text-deepblue">{tasksAssigned}</p>
-      </div>
+      </div>}
     </div>
   );
 };

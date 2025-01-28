@@ -43,7 +43,7 @@ const leadsPage = () => {
   const { permissions } = usePermissions();
   
   const { id } = params;
-  const { employeeId, fetchEmployeeId, employeeName } = useEmployeeContext();
+  const { employeeId, employeeName,employeeEmail} = useEmployeeContext();
   const [contacts, setContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -79,7 +79,6 @@ const leadsPage = () => {
   };
   useEffect(() => {
     fetchStudentleadsbyleadsId(currentPage, searchQuery);
-    fetchEmployeeId()
   }, [employeeId, limit, searchQuery]);
   const handleDelete = async () => {
     if (selectedItem) {
@@ -119,90 +118,96 @@ const leadsPage = () => {
       )}
     </>
   );
+  const validateData = (data: any[], headers: string[]) => {
+    console.log(data);
+    
+    const missingHeaders = headers.filter(header => !data?.[0]?.hasOwnProperty(header));
+    if (missingHeaders.length > 0) {
+      alert(`Missing required headers: ${missingHeaders.join(", ")}`);
+      return false;
+    }
+    return true;
+  };
+  
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (file) {
-    // Check if the file is a CSV or Excel file
-    if (file.name.endsWith(".csv")) {
-      Papa.parse(file, {
-        header: true,
-        complete: (results: any) => {
-          const importedData = results.data.map((row: any) => {
-            // Get the headers from the CSV file (from the first row)
-            const headers = results.meta.fields;
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.name.endsWith(".csv")) {
+        Papa.parse(file, {
+          header: true,
+          complete: (results: any) => {
+            const importedData = results.data;
+            console.log("Parsed CSV Data:", importedData);
+  
+            // Validate CSV data
+            if (!validateData(importedData, results.meta.fields)) {
+              return;
+            }
+  
+            importContacts(importedData);
+          },
+          error: (error: any) => {
+            console.error("Error parsing CSV file:", error);
+          },
+        });
+      } else if (file.name.endsWith(".xlsx")) {
+        const reader = new FileReader();
+        reader.onload = (event: any) => {
+          const data = new Uint8Array(event.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+  
+          console.log("Parsed Excel Data:", sheetData);
+          //@ts-ignore
+          const headers: any[] = sheetData[0];
+          //@ts-ignore
+          const processedData = sheetData.slice(1).map((row: any[]) => {
             const rowWithEmptyValues: any = {};
-
-            // For each header, ensure the value is set, even if missing
-            headers.forEach((header: string) => {
-              rowWithEmptyValues[header] = row[header] || ""; // Replace missing data with ""
+            headers.forEach((header: string, index: number) => {
+              rowWithEmptyValues[header] = row[index] || "";
             });
-
             return rowWithEmptyValues;
           });
-
-          importContacts(importedData);
-        },
-        error: (error: any) => {
-          console.error("Error parsing CSV file:", error);
-        },
-      });
-    } else if (file.name.endsWith(".xlsx")) {
-      const reader = new FileReader();
-      reader.onload = (event: any) => {
-        const data = event.target.result;
-        const workbook = XLSX.read(data, { type: "binary" });
-
-        // Assuming you want to parse the first sheet
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 }); // Load as array of arrays
-
-        // Get headers (first row of the Excel sheet)
-        const headers:any = sheetData[0];
-        //@ts-ignore
-        const processedData = sheetData.slice(1).map((row: any[]) => {
-          const rowWithEmptyValues: any = {};
-
-          headers.forEach((header:any, index:any) => {
-            // Map the value from the row to the header, if the value is missing, set it to ""
-            rowWithEmptyValues[header] = row[index] !== undefined ? row[index] : "";
-          });
-
-          return rowWithEmptyValues;
-        });
-
-        importContacts(processedData);
-      };
-      reader.readAsBinaryString(file);
+  
+          // Validate Excel data
+          if (!validateData(processedData, headers)) {
+            return;
+          }
+  
+          importContacts(processedData);
+        };
+        reader.readAsArrayBuffer(file);
+      }
     }
-  }
   };
+  
   const importContacts = async (data: any[]) => {
-    console.log("excelsheet", data);
+    console.log("Excel/CSV Data:", data);
     try {
-      // Add `employee: leads.employee` to each object
       const updatedData = data.map((contact: any) => ({
         ...contact,
         by: {
-          employeeId: employeeId,
-          employeeName: employeeName
-        }, // Add employee key from leads.employee or null
+          employeeId,
+          employeeName,
+          employeeEmail
+        },
       }));
   
-      console.log("Updated Data with Employee:", updatedData);
+      console.log("Updated Data with Employee Info:", updatedData);
   
-      // Send the updated data array in the request
       await axios.post(`/api/leads/student-leads/import`, updatedData);
-      const leadsPayload= {
-        employeeId: employeeId,
-        employeeName: employeeName
-      }
-      await axios.post(`/api/leads`,leadsPayload)
-      fetchStudentleadsbyleadsId(currentPage, searchQuery); // Fetch data for the current page
+      await axios.post(`/api/leads`, { employeeId, employeeName, employeeEmail});
+  
+      fetchStudentleadsbyleadsId(currentPage, searchQuery);
+      alert("Contacts imported successfully.");
     } catch (error) {
-      console.error("Error importing contacts:", error);
-      alert("Missing required headers/Duplicate phone number");
+      //@ts-ignore
+      console.error("Error importing contacts:", error.response?.data || error.message);
+      alert("Failed to import contacts. Check the console for more details.");
     }
   };
+  
   const handleDownload = async () => {
     const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/ExcelSheet.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label

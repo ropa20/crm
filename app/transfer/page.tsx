@@ -55,7 +55,7 @@ const options = [
 const DatabasePage = () => {
   const router = useRouter();
   const params = useParams();
-  const { employeeId, fetchEmployeeId } = useEmployeeContext();
+  const { employeeId } = useEmployeeContext();
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
@@ -132,10 +132,6 @@ const DatabasePage = () => {
   useEffect(() => {
     fetchStudentDatabasebyEmployeeId();
   }, [activeTab]);
-
-  useEffect(()=>{
-    fetchEmployeeId()
-  },[])
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   // }, []);
