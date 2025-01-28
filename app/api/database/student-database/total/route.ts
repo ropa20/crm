@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const searchTerm = url.searchParams.get("searchTerm"); // Search term
     const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1
     const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 items per page
-    const timeFrame = url.searchParams.get("timeFrame"); // Time frame filter
+    const timeFrame = url.searchParams.get("timeframe"); // Time frame filter
 
     const today = new Date();
     const todayYear = today.getFullYear();
@@ -38,14 +38,14 @@ export async function GET(request: Request) {
     }
 
     // Time frame filters
-    if (timeFrame === "TODAY") {
+    if (timeFrame === "today") {
       const startOfToday = new Date(todayYear, todayMonth, todayDate);
       const endOfToday = new Date(todayYear, todayMonth, todayDate + 1);
-      query.statusUpdatedAt = { $gte: startOfToday, $lt: endOfToday };
-    } else if (timeFrame === "WEEKLY") {
-      query.statusUpdatedAt = { $gte: startOfLastWeek, $lte: today };
-    } else if (timeFrame === "MONTHLY") {
-      query.statusUpdatedAt = { $gte: startOfMonth, $lte: today };
+      query.statusUpdatedAt = { $gte: startOfToday.toISOString(), $lt: endOfToday.toISOString() };
+    } else if (timeFrame === "weekly") {
+      query.statusUpdatedAt = { $gte: startOfLastWeek.toISOString(), $lte: today.toISOString() };
+    } else if (timeFrame === "monthly") {
+      query.statusUpdatedAt = { $gte: startOfMonth.toISOString(), $lte: today.toISOString() };
     }
 
     // Search term filter

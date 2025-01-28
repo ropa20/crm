@@ -10,6 +10,7 @@ import DeleteModal from "../components/deletemodel";
 import Loader from "../components/loader";
 import ECommerce from "../components/Dashboard/E-commerce";
 import { usePermissions } from "../contexts/permissionContext";
+import Pagination from "../components/pagination";
 
 const Dashboard = () => {
     const router = useRouter();
@@ -44,6 +45,9 @@ const Dashboard = () => {
     const [showModal, setShowModal] = useState<boolean>(false);
     const [selectedItem, setSelectedItem] = useState<any>(null);
     const [timeFrame, setTimeFrame] = useState<any>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageLimit, setPageLimit] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
     const columns = [
         { header: "Name", accessor: "name", type: "text" },
         { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -61,11 +65,11 @@ const Dashboard = () => {
             setError(null);
 
             try {
-                const response = await axios.get(`/api/database/student-database/total?timeframe=${timeFrame}`);
+                const response = await axios.get(`/api/database/student-database/total?status=${status}&timeframe=${timeFrame}`);
                 let data = response.data?.students;
                 const today = new Date();
                 const todayDate = today.toISOString().split("T")[0];
-
+                setTotalPages(response.data?.totalPages)
 
 
                 setAchievementData((prev) => ({
@@ -155,7 +159,13 @@ const Dashboard = () => {
     const handleView = (item: any) => {
       
     };
-
+    const handlePageChange = (page: number) => {
+        if (page !== currentPage) {
+          setCurrentPage(page);
+          //@ts-ignore
+          fetchTaskManage(page, searchQuery, selectedEmployee);
+        }
+      }; 
     const closeModal = () => {
         setIsModalOpen(false);
         setClickedButton(null);
@@ -273,6 +283,16 @@ const Dashboard = () => {
                                   columns={columns}
                                   actions={renderActions}
                               />
+                              <Pagination
+                                currentPage={currentPage}
+                                totalPages={totalPages}
+                                onPageChange={handlePageChange}
+                                onPageLimitChange={(limit) => {
+                                    setPageLimit(limit);
+                                    setCurrentPage(1); // Reset to first page when limit changes
+                                }}
+                                pageLimit={pageLimit}
+                                />
                           </div>
                       )}
                       <DeleteModal
