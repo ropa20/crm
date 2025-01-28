@@ -13,18 +13,6 @@ export async function GET(request: Request) {
     const id = url.searchParams.get("id");
     const employeeId = url.searchParams.get("employeeId");
 
-    // Pagination parameters
-    const page = parseInt(url.searchParams.get("page") || "1", 10);
-    const limit = parseInt(url.searchParams.get("limit") || "10", 10);
-
-    // Ensure page and limit are valid numbers
-    if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1) {
-      return NextResponse.json(
-        { error: "Invalid page or limit parameter" },
-        { status: 400 }
-      );
-    }
-
     // Fetch by document ID
     if (id) {
       if (!ObjectId.isValid(id)) {
@@ -46,45 +34,21 @@ export async function GET(request: Request) {
       return NextResponse.json(student, { status: 200 });
     }
 
-    // Fetch by employeeId with pagination, sort by latest first
+    // Fetch by employeeId
     if (employeeId) {
-      const totalDocuments = await collection.countDocuments({ "employee.id": employeeId });
-      const database = await collection
+      const students = await collection
         .find({ "employee.id": employeeId })
-        .sort({ createdAt: -1 }) // Sort by latest first
-        .skip((page - 1) * limit)
-        .limit(limit)
         .toArray();
 
-      return NextResponse.json(
-        {
-          database: database.reverse(), // Reverse the response for the current page
-          totalCount: totalDocuments,
-          currentPage: page,
-          totalPages: Math.ceil(totalDocuments / limit),
-        },
-        { status: 200 }
-      );
+        if (students.length === 0) {
+          return NextResponse.json([], { status: 200 });
+        }        
+      return NextResponse.json(students, { status: 200 });
     }
 
-    // Fetch all documents with pagination, sort by latest first
-    const totalDocuments = await collection.countDocuments();
-    const database = await collection
-      .find({})
-      .sort({ createdAt: -1 }) // Sort by latest first
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .toArray();
-
-    return NextResponse.json(
-      {
-        database: database.reverse(), // Reverse the response for the current page
-        totalCount: totalDocuments,
-        currentPage: page,
-        totalPages: Math.ceil(totalDocuments / limit),
-      },
-      { status: 200 }
-    );
+    // Fetch all documents
+    const students = await collection.find({}).toArray();
+    return NextResponse.json(students, { status: 200 });
   } catch (e) {
     console.error(e);
     return NextResponse.json(
