@@ -7,6 +7,8 @@ export async function POST(req: Request) {
     const body = await req.json();
     const salary = JSON.parse(body.content);
 
+    const parseNumber = (value: any) => isNaN(Number(value)) ? 0 : Number(value);
+
     const {
       employeeId,
       employeeName,
@@ -14,29 +16,30 @@ export async function POST(req: Request) {
       designation,
       location,
       salaryDate,
-      basicSalary,
-      hra,
-      telephoneReimbursement,
-      bonus,
-      lta,
-      specialAllowancePetrolAllowance,
-      incentive,
-      incomeTax,
-      providentFund,
-      professionalTax,
     } = salary;
-    const lop = salary.lop || "N/A";
-    const totalEarnings =
-      Number(basicSalary) +
-      Number(hra) +
-      Number(telephoneReimbursement) +
-      Number(bonus) +
-      Number(lta) +
-      Number(specialAllowancePetrolAllowance) +
-      Number(incentive);
 
-    const totalDeductions =
-      Number(incomeTax) + Number(providentFund) + Number(professionalTax) + Number(lop);
+    const basicSalary = parseNumber(salary.basicSalary);
+    const hra = parseNumber(salary.hra);
+    const telephoneReimbursement = parseNumber(salary.telephoneReimbursement);
+    const bonus = parseNumber(salary.bonus);
+    const lta = parseNumber(salary.lta);
+    const specialAllowancePetrolAllowance = parseNumber(salary.specialAllowancePetrolAllowance);
+    const incentive = parseNumber(salary.incentive);
+    const incomeTax = parseNumber(salary.incomeTax);
+    const providentFund = parseNumber(salary.providentFund);
+    const professionalTax = parseNumber(salary.professionalTax);
+    const lop = parseNumber(salary.lop);
+
+    const totalEarnings =
+      basicSalary +
+      hra +
+      telephoneReimbursement +
+      bonus +
+      lta +
+      specialAllowancePetrolAllowance +
+      incentive;
+
+    const totalDeductions = incomeTax + providentFund + professionalTax + lop;
 
     const netPayment = totalEarnings - totalDeductions;
 
@@ -49,48 +52,47 @@ export async function POST(req: Request) {
     const { width, height } = page.getSize();
     const fontSize = 12;
 
-// Add logo image
-const logoPath = path.resolve('public', 'logo.png');
-const logoBytes = fs.readFileSync(logoPath);
-const logoImage = await pdfDoc.embedPng(logoBytes);
+    // Add logo image
+    const logoPath = path.resolve('public', 'logo.png');
+    const logoBytes = fs.readFileSync(logoPath);
+    const logoImage = await pdfDoc.embedPng(logoBytes);
 
-const logoDims = logoImage.scale(0.1);
-const logoX = 50; // Starting x-coordinate for the logo
-const logoY = height - logoDims.height - 20;
+    const logoDims = logoImage.scale(0.1);
+    const logoX = 50;
+    const logoY = height - logoDims.height - 20;
 
-page.drawImage(logoImage, {
-  x: logoX,
-  y: logoY,
-  width: logoDims.width,
-  height: logoDims.height,
-});
+    page.drawImage(logoImage, {
+      x: logoX,
+      y: logoY,
+      width: logoDims.width,
+      height: logoDims.height,
+    });
 
-// Header (Company Name and Address) next to the logo
-const headerX = logoX + logoDims.width + 10; // Adjusted x-coordinate to place text beside the logo
-const headerY = logoY + logoDims.height - 10; // Align header text vertically with the logo
+    // Header (Company Name and Address)
+    const headerX = logoX + logoDims.width + 10;
+    const headerY = logoY + logoDims.height - 10;
 
-page.drawText('Europass Immigration (OPC) Private Limited', {
-  x: headerX,
-  y: headerY,
-  size: 16,
-  font: boldFont,
-  color: rgb(0.06, 0.02, 0.25),
-});
-page.drawText('Office No. 606, 6th Floor, Verma Centre,', {
-  x: headerX,
-  y: headerY - 20,
-  size: fontSize,
-  font: timesRomanFont,
-  color: rgb(0.06, 0.02, 0.25),
-});
-page.drawText('Boring Road, Patna, Bihar - 800001', {
-  x: headerX,
-  y: headerY - 35,
-  size: fontSize,
-  font: timesRomanFont,
-  color: rgb(0.06, 0.02, 0.25),
-});
-
+    page.drawText('Europass Immigration (OPC) Private Limited', {
+      x: headerX,
+      y: headerY,
+      size: 16,
+      font: boldFont,
+      color: rgb(0.06, 0.02, 0.25),
+    });
+    page.drawText('Office No. 606, 6th Floor, Verma Centre,', {
+      x: headerX,
+      y: headerY - 20,
+      size: fontSize,
+      font: timesRomanFont,
+      color: rgb(0.06, 0.02, 0.25),
+    });
+    page.drawText('Boring Road, Patna, Bihar - 800001', {
+      x: headerX,
+      y: headerY - 35,
+      size: fontSize,
+      font: timesRomanFont,
+      color: rgb(0.06, 0.02, 0.25),
+    });
 
     // Payslip Header
     const payslipY = headerY - 60;
@@ -120,7 +122,7 @@ page.drawText('Boring Road, Patna, Bihar - 800001', {
       });
 
       table[0].forEach((cell: string, i: number) => {
-        page.drawText(cell, {
+        page.drawText(cell?.toString() || '', {
           x: x + (i > 0 ? columnWidths.slice(0, i).reduce((a, b) => a + b, 0) : 0) + 5,
           y: y - 18,
           size: fontSize,
@@ -129,26 +131,24 @@ page.drawText('Boring Road, Patna, Bihar - 800001', {
         });
       });
 
-      // Draw rows (white background for all rows)
+      // Draw rows
       table.slice(1).forEach((row: any, rowIndex: number) => {
         const rowY = y - (rowIndex + 1) * rowHeight - rowHeight;
 
         row.forEach((cell: string, colIndex: number) => {
           const cellX = x + (colIndex > 0 ? columnWidths.slice(0, colIndex).reduce((a, b) => a + b, 0) : 0);
 
-          // Draw cell background
           page.drawRectangle({
             x: cellX,
             y: rowY,
             width: columnWidths[colIndex],
             height: rowHeight,
-            color: rgb(1, 1, 1), 
+            color: rgb(1, 1, 1),
             borderColor: rgb(0.8, 0.8, 0.8),
             borderWidth: 1,
           });
 
-          // Draw cell text
-          page.drawText(cell.toString(), {
+          page.drawText(cell?.toString() || '', {
             x: cellX + 5,
             y: rowY + 5,
             size: fontSize,
@@ -166,7 +166,7 @@ page.drawText('Boring Road, Patna, Bihar - 800001', {
       ['Designation', designation],
       ['Department', department],
       ['Location', location],
-      ['Loss Of Pay',lop],
+      ['Loss Of Pay', lop],
     ];
     drawTable(employeeDetailsTable, 50, payslipY - 30, [200, 300], rgb(0.2, 0.4, 0.8));
 
@@ -189,6 +189,7 @@ page.drawText('Boring Road, Patna, Bihar - 800001', {
       ['Income Tax', incomeTax],
       ['Provident Fund', providentFund],
       ['Professional Tax', professionalTax],
+      ['Loss Of Pay', lop],
     ];
     drawTable(deductionsTable, 50, payslipY - 400, [250, 200], rgb(0.8, 0.2, 0.2));
 
@@ -204,80 +205,27 @@ page.drawText('Boring Road, Patna, Bihar - 800001', {
       borderWidth: 1,
     });
 
-    page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)}`, {
-      x: 55,
-      y: netSalaryBoxY + 10,
-      size: 14,
-      font: boldFont,
-      color: rgb(1, 1, 1),
-    });
-
-    // Footer
-    const footerY = 90;
-// Phone icon and number
-const phoneIconPath = path.resolve('public', 'telephone.png');
-const phoneIconBytes = fs.readFileSync(phoneIconPath);
-const phoneIconImage = await pdfDoc.embedPng(phoneIconBytes);
-const phoneIconDims = phoneIconImage.scale(0.03);
-
-page.drawImage(phoneIconImage, {
-  x: 50,
-  y: footerY - 20,
-  width: phoneIconDims.width,
-  height: phoneIconDims.height,
-});
-
-page.drawText('+91 76678 96481', {
-  x: 50 + phoneIconDims.width + 5,
-  y: footerY - 15,
-  size: 10,
-  font: timesRomanFont,
-  color: rgb(0.06, 0.02, 0.25),
-});
-
-// Email icon and address
-const emailIconPath = path.resolve('public', 'gmail.png');
-const emailIconBytes = fs.readFileSync(emailIconPath);
-const emailIconImage = await pdfDoc.embedPng(emailIconBytes);
-const emailIconDims = emailIconImage.scale(0.03);
-
-page.drawImage(emailIconImage, {
-  x: 50,
-  y: footerY - 45,
-  width: emailIconDims.width,
-  height: emailIconDims.height,
-});
-
-page.drawText('info@europass.in', {
-  x: 50 + emailIconDims.width + 5,
-  y: footerY - 40,
-  size: 10,
-  font: timesRomanFont,
-  color: rgb(0.06, 0.02, 0.25),
-});
-
-// Centered footer message
-const footerMessage = 'This is a system-generated payslip and does not require a signature.';
-const textWidth = timesRomanFont.widthOfTextAtSize(footerMessage, 10);
-
-page.drawText(footerMessage, {
-  x: (width - textWidth) / 2, // Center the text horizontally
-  y: footerY - 70, 
-  size: 10,
-  font: timesRomanFont,
-  color: rgb(0, 0, 0),
-});
-
-    // Save and return PDF
-    const pdfBytes = await pdfDoc.save();
-    return new Response(pdfBytes, {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': 'attachment; filename="salary-slip.pdf"',
-      },
-    });
-  } catch (error: any) {
-    console.error('Error generating PDF:', error);
-    return new Response(JSON.stringify({ error: error.message }), { status: 400 });
+       // Draw net salary text
+       page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)}`, {
+        x: 55,
+        y: netSalaryBoxY + 10,
+        size: 14,
+        font: boldFont,
+        color: rgb(1, 1, 1),
+      });
+  
+      // Save and return PDF
+      const pdfBytes = await pdfDoc.save();
+      return new Response(pdfBytes, {
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': 'attachment; filename="salary-slip.pdf"',
+        },
+      });
+    } catch (error: any) {
+      console.error('Error generating PDF:', error);
+      return new Response(JSON.stringify({ error: error.message }), { status: 400 });
+    }
   }
-}
+  
+    

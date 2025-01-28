@@ -101,7 +101,7 @@ const DatabasePage = () => {
     setError(null);
     try {
       const response = await axios.get(`/api/database?id=${id}`);
-      setDatabase(response?.data?.database);
+      setDatabase(response?.data);
       setPermission(response?.data?.employee?.permissions)
       console.log("database", response?.data?.employee?.permissions);
     } catch (err) {

@@ -72,14 +72,18 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
             {selectedItem ? "View Student" : "Students Table"}
           </h2>
           <button
-            onClick={() =>
-              selectedItem && !isEditing
-                ? setSelectedItem(null) // Go back to the table view
-                : onClose() // Close modal entirely
+           onClick={() => {
+            if (!selectedItem && !isEditing) {
+              onClose(); // Go back to the table view
+            } else if (selectedItem && !isEditing) {
+              setSelectedItem(null); // Reset selectedItem to null
+            } else {
+              onEditToggle(false); // Close modal entirely when isEditing is true
             }
+          }}          
             className="text-bloodred hover:text-red-700 transition"
           >
-            {selectedItem || !isEditing ? "Back" : "Closer"}
+            {!selectedItem && !isEditing ? "Close" : "Back"}
           </button>
         </div>
 

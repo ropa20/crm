@@ -15,6 +15,7 @@ import CourseModal from "../components/courseModal";
 import DbStatusModal from "../components/dbStatusModal";
 import RemarkModal from "../components/remarkModal";
 import CallModal from "../components/callModal";
+import Pagination from "../components/pagination";
 
 interface DatabaseItem {
   _id: string;
@@ -61,14 +62,14 @@ const leadsColumns = [
 
 const DatabasePage = () => {
   const router = useRouter();
-  const { employeeId } = useEmployeeContext();
+  const { employeeId, employeeName } = useEmployeeContext();
 
   const [database, setDatabase] = useState<DatabaseItem[]>([]);
   const [leads, setLeads] = useState<any[]>();
   const [clientsByStatus, setClientsByStatus] = useState({
     INTERESTED: { clients: [], total: 0 },
     "FOLLOW UP": { clients: [], total: 0 },
-    TRANSFER: { clients: [], total: 0 },
+    // "TRANSFER": { clients: [], total: 0 },
   });
   const [counts, setCounts] = useState({
     interested: 0,
@@ -88,7 +89,12 @@ const DatabasePage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
-  const [showModal, setShowModal] = useState<boolean>(false);
+  const [currentPageDb, setCurrentPageDb] = useState(1);
+  const [totalPagesDb, setTotalPagesDb] = useState(1);
+  const [pagelimitDb, setPageLimitDb] = useState(10);
+  const [currentPageLd, setCurrentPageLd] = useState(1);
+  const [totalPagesLd, setTotalPagesLd] = useState(1);
+  const [pagelimitLd, setPageLimitLd] = useState(10);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
@@ -159,13 +165,15 @@ const DatabasePage = () => {
     },
   ];
   // Fetch all databases for the employee
-  const fetchDatabase = async () => {
+  const fetchDatabase = async (page=1) => {
     setLoading(true);
     try {
       if (employeeId) {
-        let url = `/api/database?employeeId=${employeeId}`;
+        let url = `/api/database?employeeId=${employeeId}&page=${page}&limit=${pagelimitDb}`;
         const response = await axios.get(url);
-        setDatabase(response?.data) 
+        setDatabase(response?.data?.database);
+        //@ts-ignore
+        setTotalPagesDb(response?.data?.totalPages)
       }
     } catch (err) {
       console.error("Error fetching database:", err);
@@ -178,8 +186,8 @@ const DatabasePage = () => {
     setLoading(true);
     try {
       if (employeeId) {
-        let url =`/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}`;
-        await axios.get(`/api/leads/student-leads?total&status=${status}`)
+        let url =`/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${pagelimitLd}`;
+        await axios.get(`/api/leads/student-leads?status=${status}`)
         const response = await axios.get(url);
         setLeads({
           //@ts-ignore
@@ -187,7 +195,7 @@ const DatabasePage = () => {
           totalStatusCount: response?.data?.totalStatusCount || 0,
           totalCount: response?.data?.totalCount || 0
         });
-        setTotalPages(response?.data?.totalPages)
+        setTotalPagesLd(response?.data?.totalPages)
         }
     } catch (err) {
       console.error("Error fetching database:", err);
@@ -204,7 +212,7 @@ const DatabasePage = () => {
 
       // Fetch database IDs
       const response = await axios.get(databaseUrl);
-      const databaseIds = response?.data.map((db: DatabaseItem) => db._id);
+      const databaseIds = response?.data?.database?.map((db: DatabaseItem) => db._id);
 
       if (!databaseIds.length) {
         setClientsByStatus((prev) => ({
@@ -242,6 +250,28 @@ const DatabasePage = () => {
       setError(`Failed to fetch ${status} clients.`);
     }
   };
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+  const fetchEmployees = async () => {
+    setLoading(true); // Set loading true when fetching employees
+    try {
+      const response = await axios.get(`/api/employees`);
+      let employeesData = response.data || [];
+
+      // Map the data into { label, value } format
+      const segmentedData = employeesData.map((employee: any) => ({
+        label: employee.basicField.name,
+        value: employee._id,
+      }));
+
+      setEmployees(segmentedData);
+    } catch (error: any) {
+      setError(error.message);
+    } finally {
+      setLoading(false); // Set loading to false after employee data is fetched
+    }
+  };
   // Unified click handler for statuses
   const handleStatusClick = (status: string) => {
     setStatusFilter(status);
@@ -250,8 +280,8 @@ const DatabasePage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    setCurrentPage(1)
-   fetchLeads(statusFilter, currentPage)
+    setCurrentPageLd(1)
+   fetchLeads(statusFilter, currentPageLd)
   };
   const handleCloseModal = () => {
     setShowClientsModal(false);
@@ -270,7 +300,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchLeads(statusFilter, currentPage)
+          fetchLeads(statusFilter, currentPageLd)
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -294,7 +324,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchLeads(statusFilter, currentPage)
+          fetchLeads(statusFilter, currentPageLd)
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -311,29 +341,11 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchDatabase();
+          fetchDatabase(currentPageDb);
           setShowCourseModal(false);
         }
       } catch (error) {
         console.error("Error updating status:", error);
-      }
-    }
-  };
-  const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await axios.delete(
-          `/api/database/student-database?id=${selectedItem._id}`
-        );
-        setDatabase((prevContacts) =>
-          prevContacts.filter((contact) => contact._id !== selectedItem._id)
-        );
-        setShowModal(false);
-      } catch (error) {
-        console.error("Error deleting student data:", error);
-        setError("Failed to delete student data.");
-      } finally {
-        await fetchDatabase();
       }
     }
   };
@@ -354,7 +366,7 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchLeads(statusFilter, currentPage)
+          fetchLeads(statusFilter, currentPageLd)
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -406,10 +418,19 @@ const DatabasePage = () => {
           return; // Stop submission if there's an error
         }
       }
+
       const now = new Date();
       const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
       const createdAt = new Date(now.getTime() + istOffset);
-      data.transferAt= createdAt
+      if(data.transferTo?.id)
+        {
+          data.transferFrom = {
+            id: employeeId,
+            //@ts-ignore
+            name: employeeName,
+          };
+          data.transferAt = createdAt;
+        }
       const payload = data;
       const method = "PUT";
       const url = `/api/database/student-database?id=${selectedItem?._id}`;
@@ -437,10 +458,6 @@ const DatabasePage = () => {
   const handleViewStudent = (item: any) => {
     router.push(`/mydatabase/${item.databaseId}/${item._id}`);
   };
-  const openDeleteModal = (item: any) => {
-    setSelectedItem(item);
-    setShowModal(true);
-  };
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
@@ -464,10 +481,11 @@ const DatabasePage = () => {
   }, [!isEditing, selectedItem, limit]);
   useEffect(() => {
     if (employeeId) {
-      fetchDatabase();
-      fetchLeads(statusFilter, currentPage)
+      fetchDatabase(currentPageDb);
+      fetchLeads(statusFilter, currentPageLd)
     }
-  }, [employeeId, activeTab, statusFilter, currentPage]);
+  }, [employeeId, activeTab, statusFilter, currentPageLd, pagelimitDb, pagelimitLd]);
+
   useEffect(() => {
     fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
     fetchClientsByStatus("FOLLOW UP", searchQuery, currentPage);
@@ -479,6 +497,18 @@ const DatabasePage = () => {
       fetchClientsByStatus(statusFilter, searchQuery, page);
     }
   }; 
+  const handlePageChangeDb = (page: number) => {
+    if (page !== currentPageDb) {
+      setCurrentPageDb(page);
+      fetchDatabase(page)
+    }
+  }; 
+  const handlePageChangeLd = (page: number) => {
+    if (page !== currentPageLd) {
+      setCurrentPageLd(page);
+      fetchClientsByStatus(statusFilter, searchQuery, page);
+    }
+  }; 
   const renderActions = (item: any) => (
     <>
       {activeTab==="GROUND LEADS" && <button className="h-5 w-5" onClick={() => openCallModal(item)}>
@@ -487,35 +517,12 @@ const DatabasePage = () => {
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      <button
-        className="h-5 w-5 text-bloodred"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
     </>
   );
   if (loading) {
     return <Loader />;
   }
-  const handleLeadPageChange = (page: number) => {
-    if (page !== currentPage) {
-      setCurrentPage(page);
-      fetchLeads(statusFilter, currentPage)
-    }
-  };
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-      fetchLeads(statusFilter, currentPage-1)
-    }
-  }; 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-      fetchLeads(statusFilter, currentPage+1)
-    }
-  };
+
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
@@ -546,7 +553,7 @@ const DatabasePage = () => {
         ))}
       </div>
         {activeTab === "DATABASE LEADS" &&<div className="flex w-1/2 mt-5 mx-5 gap-4">
-          {["INTERESTED", "FOLLOW UP", "TRANSFER"].map((status) => (
+          {["INTERESTED", "FOLLOW UP"].map((status) => (
             <div
               key={status}
               onClick={() => handleStatusClick(status)}
@@ -628,35 +635,25 @@ const DatabasePage = () => {
          onCourseChangeClick={openCourseModal}
          onRemarkChangeClick={openRemarkModal}
          actions={renderActions}
+         pagination="manual"
+         itemsPerPage={activeTab==="DATABASE LEADS" ? pagelimitDb : pagelimitLd}
          />
-      {activeTab === "GROUND LEADS" && <div className="flex items-center justify-center py-4">
-      <button
-        onClick={handlePreviousPage}
-        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-        disabled={currentPage === 1} // Disable when on the first page
-      >
-        Previous
-      </button>
-      {/* Page number buttons */}
-      <div className="flex space-x-2 mx-4 overflow-x-auto">
-        {Array.from({ length: totalPages }, (_, index) => (
-          <button
-            key={index}
-            onClick={() => handleLeadPageChange(index + 1)}
-            className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
-          >
-            {index + 1}
-          </button>
-        ))}
-      </div>
-      <button
-        onClick={handleNextPage}
-        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-        disabled={currentPage === totalPages} // Disable when on the last page
-      >
-        Next
-      </button>
-      </div>}
+       <Pagination
+        currentPage={activeTab === "DATABASE LEADS" ? currentPageDb : currentPageLd}
+        totalPages={activeTab === "DATABASE LEADS" ? totalPagesDb : totalPagesLd}
+        onPageChange={activeTab === "DATABASE LEADS" ? handlePageChangeDb : handlePageChangeLd}
+        onPageLimitChange={(limit) => {
+          if (activeTab === "DATABASE LEADS") {
+            setPageLimitDb(limit);  // Set the limit for DATABASE LEADS tab
+            setCurrentPageDb(1);     // Reset to first page for DATABASE LEADS
+          } else {
+            setPageLimitLd(limit);  // Set the limit for LEADS tab
+            setCurrentPageLd(1);     // Reset to first page for LEADS
+          }
+        }}
+        pageLimit={activeTab === "DATABASE LEADS" ? pagelimitDb : pagelimitLd}
+      />
+
       </div>
 
       {showClientsModal && (
@@ -684,11 +681,6 @@ const DatabasePage = () => {
         totalPages={(clientsByStatus[statusFilter]?.totalPages)}
         pageLimit={limit}/>
       )}
-      <DeleteModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        onDelete={handleDelete}
-      />
       <CourseModal
         show={showCourseModal}
         onClose={() => setShowCourseModal(false)}

@@ -322,14 +322,17 @@ const fetchTotalByStatus = async () => {
       const now = new Date();
       const istOffset = 5.5 * 60 * 60 * 1000; // IST offset (5 hours 30 minutes)
       const createdAt = new Date(now.getTime() + istOffset);
-      data.transferAt = createdAt;
   
       // Add transferFrom information using logged-in employee details
-      data.transferFrom = {
-        id: employeeId,
-        //@ts-ignore
-        name: employeeName,
-      };
+      if(data.transferTo?.id)
+      {
+        data.transferFrom = {
+          id: employeeId,
+          //@ts-ignore
+          name: employeeName,
+        };
+        data.transferAt = createdAt;
+      }
   
       // Prepare payload and send API request
       const payload = data;
@@ -476,8 +479,8 @@ const fetchTotalByStatus = async () => {
             currentPage={currentPageDb} 
             totalPages={totalPagesDb} 
             onPageChange={handlePageChangeDb}
-            onPageLimitChange={(limitDb) => { 
-           setPageLimitDb(limitDb); 
+            onPageLimitChange={(pageLimitDb) => { 
+           setPageLimitDb(pageLimitDb); 
            setCurrentPageDb(1); // Reset to first page when limit changes 
            }}
           pageLimit={pageLimitDb} 

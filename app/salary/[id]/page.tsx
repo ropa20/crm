@@ -112,7 +112,7 @@ const SalarySlipPage = () => {
     "incentive",
   ].reduce((sum, field) => sum + (Number(salary[field]) || 0), 0);
 
-  const totalDeductions = ["incomeTax", "providentFund", "professionalTax"].reduce(
+  const totalDeductions = ["incomeTax", "providentFund", "professionalTax", "lop"].reduce (
     (sum, field) => sum + (Number(salary[field]) || 0),
     0
   );
@@ -120,7 +120,7 @@ const SalarySlipPage = () => {
   const netPayment = totalEarnings - totalDeductions;
 
   return (
-    <div className="container my-10">
+    <div className="container mt-10">
      <div className="flex justify-between mb-4">
         <Link
           className="text-blue-500 underline hover:text-deepblue cursor-pointer"
@@ -178,11 +178,11 @@ const SalarySlipPage = () => {
             {/* Payslip of the Month */}
             <div className="mt-4 text-sm font-bold text-deepblue">
             <p>
-    PAYSLIP OF THE MONTH:{" "}
-    <span className="font-bold text-deepblue">
-      {salary?.salaryDate ? new Date(salary.salaryDate).toLocaleString('default', { month: 'long' }) : ''}
-    </span>
-  </p>
+              PAYSLIP OF THE MONTH:{" "}
+              <span className="font-bold text-deepblue">
+                {salary?.salaryDate ? new Date(salary.salaryDate).toLocaleString('default', { month: 'long' }) : ''}
+              </span>
+            </p>
             </div>
           </div>
         </div>
