@@ -18,6 +18,7 @@ import { usePermissions } from "@/app/contexts/permissionContext";
 import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
 import Pagination from "../components/pagination";
+import Modal from "../components/genericModal";
 const statusOptions = [
   "ALL",
   "INTERESTED",
@@ -55,6 +56,8 @@ const leadsPage = () => {
   const [limit, setPageLimit] = useState(10);
   const [totalAllCount, setTotalAllCount] = useState(0);
   const [totalStatus, setTotalStatus] = useState<boolean>(false); 
+  const [modalMessage, setModalMessage] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
     setLoading(true);
@@ -118,9 +121,7 @@ const leadsPage = () => {
       )}
     </>
   );
-  const validateData = (data: any[], headers: string[]) => {
-    console.log(data);
-    
+  const validateData = (data: any[], headers: string[]) => {    
     const missingHeaders = headers.filter(header => !data?.[0]?.hasOwnProperty(header));
     if (missingHeaders.length > 0) {
       alert(`Missing required headers: ${missingHeaders.join(", ")}`);
@@ -181,7 +182,15 @@ const leadsPage = () => {
       }
     }
   };
-  
+  const openModal = (message: string) => {
+  setModalMessage(message);
+  setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setModalMessage(null);
+    setIsModalOpen(false);
+  };
   const importContacts = async (data: any[]) => {
     console.log("Excel/CSV Data:", data);
     try {
@@ -190,21 +199,25 @@ const leadsPage = () => {
         by: {
           employeeId,
           employeeName,
-          employeeEmail
+          employeeEmail,
         },
       }));
-  
+
       console.log("Updated Data with Employee Info:", updatedData);
-  
+
       await axios.post(`/api/leads/student-leads/import`, updatedData);
-      await axios.post(`/api/leads`, { employeeId, employeeName, employeeEmail});
-  
+      await axios.post(`/api/leads`, { employeeId, employeeName, employeeEmail });
+
       fetchStudentleadsbyleadsId(currentPage, searchQuery);
       alert("Contacts imported successfully.");
-    } catch (error) {
-      //@ts-ignore
-      console.error("Error importing contacts:", error.response?.data || error.message);
-      alert("Failed to import contacts. Check the console for more details.");
+    } catch (error: any) {
+      const duplicateNumbers = error.response?.data?.duplicates || [];
+      const errorMessage = duplicateNumbers.length
+        ? `Duplicate phone numbers found:\n${duplicateNumbers.join(", ")}`
+        : error.response?.data?.error || "An error occurred. Please try again.";
+
+      // Open the modal with the error message
+      openModal(errorMessage);
     }
   };
   
@@ -348,6 +361,13 @@ const leadsPage = () => {
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
       />
+      {isModalOpen && modalMessage && (
+        <Modal
+          title="Error"
+          description={modalMessage}
+          onClose={closeModal}
+        />
+      )}
     </div>
   );
 };
