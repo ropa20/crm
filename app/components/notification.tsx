@@ -17,7 +17,6 @@ type NotificationProps = {
 const Notification = ({ message, tasks, onClose, markTasksAsSeen }: NotificationProps) => {
   const handleClose = () => {
     markTasksAsSeen();
-    onClose();
   };
 
   return (
@@ -30,7 +29,7 @@ const Notification = ({ message, tasks, onClose, markTasksAsSeen }: Notification
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-bold">{message}</h3>
         <button
-          onClick={handleClose}
+          onClick={onClose}
           className="ml-2 text-sm text-white bg-red-500 hover:bg-red-700 rounded-full px-3 py-1 transition duration-200"
           aria-label="Close notifications"
         >

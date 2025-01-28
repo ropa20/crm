@@ -16,6 +16,7 @@ import { columns, contactFields, statusTabs } from "../dummy/database";
 import StatusTab from "../components/statusTab";
 import InterestedClientsModal from "../components/interestedClientModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import Pagination from "../components/pagination";
 
 interface DatabaseItem {
   _id: string;
@@ -62,6 +63,9 @@ const DatabasePage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [currentPageDb, setCurrentPageDb] = useState(1); 
+  const [pageLimitDb, setPageLimitDb] = useState(10); 
+  const [totalPagesDb, setTotalPagesDb] = useState(1);
 
   useEffect(() => {
     fetchEmployees();
@@ -147,19 +151,25 @@ const DatabasePage = () => {
     },
   ];
   // Fetch database
-  const fetchDatabase = async () => {
+  const fetchDatabase = async (page = 1) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/database");
+      const response = await axios.get(`/api/database?page=${page}&limit=${pageLimitDb}`)
       setDatabase(response.data);
-      setFilteredDatabase(response.data);
+      setFilteredDatabase(response.data.database);
+      setTotalPagesDb(response?.data?.totalPages)
     } catch (err) {
       setError("Failed to load database.");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchDatabase(currentPageDb)
+  },[pageLimitDb]);
+
   // Fetch database by id
   const fetchDatabaseId = async (id:any) => {
       setLoading(true);
@@ -388,6 +398,12 @@ const fetchTotalByStatus = async () => {
       fetchInterestedFollowClients(page, statusFilter, searchQuery);
     }
   };  
+  const handlePageChangeDb = (page: number) => { 
+    if (page !== currentPageDb) { 
+      setCurrentPageDb(page); 
+      fetchDatabase(page); 
+    }
+  }; 
   // Conditional rendering
   if (loading && !searchQuery) return <Loader />;
 
@@ -453,7 +469,19 @@ const fetchTotalByStatus = async () => {
                 )}
               </div>
             )}
+            pagination="manual"
+            itemsPerPage={pageLimitDb}
           />
+         <Pagination
+            currentPage={currentPageDb} 
+            totalPages={totalPagesDb} 
+            onPageChange={handlePageChangeDb}
+            onPageLimitChange={(limitDb) => { 
+           setPageLimitDb(limitDb); 
+           setCurrentPageDb(1); // Reset to first page when limit changes 
+           }}
+          pageLimit={pageLimitDb} 
+         />
         </div>
         {/* Interested Clients Modal */}
         {showInterestedClients && (

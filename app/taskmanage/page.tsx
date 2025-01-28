@@ -143,11 +143,15 @@ const TaskManagePage = () => {
     console.log(role, email, employeeEmail,employeeId)
     let payload
     if (selectedItem) {
+      delete selectedItem.seen;
+      console.log(selectedItem)
+      
       const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
         payload = {
           ...selectedItem,
           employee: { id, name, assignedAt: istDate},
-          by: {employeeName: employeeName, employeeId: employeeId, employeeEmail :employeeEmail}
+          by: {employeeName: employeeName, employeeId: employeeId, employeeEmail :employeeEmail},
+          seen : false
         };
       try {
         const response = await axios.put(`/api/tasks?id=${selectedItem._id}`, payload);

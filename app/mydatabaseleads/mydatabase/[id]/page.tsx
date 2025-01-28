@@ -101,8 +101,8 @@ const DatabasePage = () => {
     setError(null);
     try {
       const response = await axios.get(`/api/database?id=${id}`);
-      setDatabase(response?.data);
-      setPermission(response?.data?.employee?.permissions);
+      setDatabase(response?.data?.database);
+      setPermission(response?.data?.employee?.permissions)
       console.log("database", response?.data?.employee?.permissions);
     } catch (err) {
       setError("Failed to load student database.");

@@ -53,8 +53,7 @@ const ContactViewPage = () => {
     setLoading(true);
     try {
       const response = await axios.get(`/api/database?id=${id}`);
-      setPermission(response?.data?.employee?.permissions);
-      console.log("database", response?.data?.employee?.permissions);
+      setPermission(response?.data?.employee?.permissions)
     } catch (err) {
       setError("Failed to load student database.");
     } finally {

@@ -99,17 +99,15 @@ const Sidebar = () => {
     if (!employeeId) {
       console.error("Employee ID is not available.");
       return;
-    }
-  
+    }  
     try {
       const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=PENDING`);
   
-      // Ensure we are accessing the 'tasks' array properly
       const tasks = response.data.tasks;
       console.log("Fetched tasks:", tasks); // Debugging log
-      const unseen = tasks.filter((task: any) => !task.seen); // Only filter if tasks is an array
-      setTasks(tasks); // Set the full tasks array
-      setUnseenTasks(unseen); // Set the unseen tasks for notification
+      const unseen = tasks.filter((task: any) => !task.seen);
+      setTasks(tasks);
+      setUnseenTasks(unseen);
     } catch (error: any) {
       console.error("Error fetching tasks:", error.message);
     }
@@ -135,10 +133,10 @@ const Sidebar = () => {
   useEffect(() => {
     if (role === "EMPLOYEE") {
       fetchTasks();
-      const interval = setInterval(fetchTasks, 100000);
+      const interval = setInterval(fetchTasks, 30000); // Adjusted to 30 seconds
       return () => clearInterval(interval);
     }
-  }, [employeeId, role]);
+  }, [employeeId, role]);  
 
   const handleNotificationClose = () => {
     setShowNotificationModal(false);

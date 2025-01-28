@@ -165,7 +165,7 @@ const DatabasePage = () => {
       if (employeeId) {
         let url = `/api/database?employeeId=${employeeId}`;
         const response = await axios.get(url);
-        setDatabase(response?.data) 
+        setDatabase(response?.data?.database);
       }
     } catch (err) {
       console.error("Error fetching database:", err);
@@ -204,8 +204,7 @@ const DatabasePage = () => {
 
       // Fetch database IDs
       const response = await axios.get(databaseUrl);
-      const databaseIds = response?.data.map((db: DatabaseItem) => db._id);
-
+      const databaseIds = response?.data?.database((db: DatabaseItem) => db._id);
       if (!databaseIds.length) {
         setClientsByStatus((prev) => ({
           ...prev,
