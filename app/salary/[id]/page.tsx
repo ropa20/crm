@@ -247,7 +247,7 @@ const SalarySlipPage = () => {
                   <td className="border px-3 py-1 text-sm">
                     {field.replace(/([A-Z])/g, " $1").toUpperCase()}:
                   </td>
-                  <td className="border px-3 py-1 text-sm">{salary[field] || 0}</td>
+                  <td className="border px-3 py-1 text-sm">{salary[field] || ""}</td>
                 </tr>
               ))}
             </tbody>
@@ -276,7 +276,7 @@ const SalarySlipPage = () => {
                   <td className="border px-3 py-1 text-sm">
                     {field.replace(/([A-Z])/g, " $1").toUpperCase()}:
                   </td>
-                  <td className="border px-3 py-1 text-sm">{salary[field] || 0}</td>
+                  <td className="border px-3 py-1 text-sm">{salary[field] || ""}</td>
                 </tr>
               ))}
             </tbody>

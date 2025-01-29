@@ -8,6 +8,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import Loader from "../components/loader";
+import RouteGuard from "../components/routegaurd";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
 
 const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
@@ -17,7 +20,9 @@ const columns = [
 ];
 
 const InvoicePage = () => {
-  const router = useRouter();  
+  const router = useRouter(); 
+  const { permissions } = usePermissions();
+   
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -121,28 +126,31 @@ const InvoicePage = () => {
       >
         <FontAwesomeIcon icon={faDownload} />
       </button>
-      <button
+      {checkButtonVisibility(permissions, "invoice", "delete") && ( 
+        <button
         className="h-5 w-5 text-bloodred"
         onClick={() => openDeleteModal(item)}
       >
         <FontAwesomeIcon icon={faTrashCan} />
-      </button>
+      </button>)}
     </>
   );
 
   if (loading || isGeneratingPDF) return <Loader />;
 
   return (
+    <RouteGuard requiredPermission="invoice">
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="text-3xl text-deepblue">Invoices</div>
         <div className="flex items-center w-full justify-end pr-4">
+          {checkButtonVisibility(permissions, "invoice", "add") && ( 
           <Link
             href={`/invoice/add`}
             className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
           >
             + Add Invoice
-          </Link>
+          </Link>)}
         </div>
       </div>
 
@@ -164,6 +172,7 @@ const InvoicePage = () => {
         onDelete={handleDelete}
       />
     </div>
+    </RouteGuard>
   );
 };
 

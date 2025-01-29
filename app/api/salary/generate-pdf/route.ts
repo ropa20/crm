@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
+import { toWords } from 'number-to-words';  // To convert number to words
 
 export async function POST(req: Request) {
   try {
@@ -42,6 +43,9 @@ export async function POST(req: Request) {
     const totalDeductions = incomeTax + providentFund + professionalTax + lop;
 
     const netPayment = totalEarnings - totalDeductions;
+
+    // Convert Net Salary to Words (capitalize first letter)
+    const netSalaryInWords = toWords(netPayment).replace(/^\w/, (c) => c.toUpperCase());
 
     // Create a PDF document
     const pdfDoc = await PDFDocument.create();
@@ -137,6 +141,8 @@ export async function POST(req: Request) {
 
         row.forEach((cell: string, colIndex: number) => {
           const cellX = x + (colIndex > 0 ? columnWidths.slice(0, colIndex).reduce((a, b) => a + b, 0) : 0);
+          //@ts-ignore
+          const cellValue = cell === 0 ? '' : cell;
 
           page.drawRectangle({
             x: cellX,
@@ -148,7 +154,7 @@ export async function POST(req: Request) {
             borderWidth: 1,
           });
 
-          page.drawText(cell?.toString() || '', {
+          page.drawText(cellValue?.toString() || '', {
             x: cellX + 5,
             y: rowY + 5,
             size: fontSize,
@@ -159,6 +165,8 @@ export async function POST(req: Request) {
       });
     };
 
+    const commonWidth = 500;  // Width for all tables and net salary box
+
     // Employee Details Table
     const employeeDetailsTable = [
       ['Employee ID', employeeId],
@@ -166,9 +174,9 @@ export async function POST(req: Request) {
       ['Designation', designation],
       ['Department', department],
       ['Location', location],
-      ['Loss Of Pay', lop],
+      // ['Loss Of Pay', lop],
     ];
-    drawTable(employeeDetailsTable, 50, payslipY - 30, [200, 300], rgb(0.2, 0.4, 0.8));
+    drawTable(employeeDetailsTable, 50, payslipY - 30, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.4, 0.8));
 
     // Earnings Table
     const earningsTable = [
@@ -181,7 +189,7 @@ export async function POST(req: Request) {
       ['Special Allowance', specialAllowancePetrolAllowance],
       ['Incentive', incentive],
     ];
-    drawTable(earningsTable, 50, payslipY - 200, [250, 200], rgb(0.2, 0.8, 0.2));
+    drawTable(earningsTable, 50, payslipY - 200, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.8, 0.2));
 
     // Deductions Table
     const deductionsTable = [
@@ -191,41 +199,49 @@ export async function POST(req: Request) {
       ['Professional Tax', professionalTax],
       ['Loss Of Pay', lop],
     ];
-    drawTable(deductionsTable, 50, payslipY - 400, [250, 200], rgb(0.8, 0.2, 0.2));
+    drawTable(deductionsTable, 50, payslipY - 400, [commonWidth / 2, commonWidth / 2], rgb(0.8, 0.2, 0.2));
 
     // Net Payment
     const netSalaryBoxY = payslipY - 570;
     page.drawRectangle({
       x: 50,
       y: netSalaryBoxY,
-      width: 500,
+      width: commonWidth,
       height: 40,
       color: rgb(0.2, 0.6, 0.2),
       borderColor: rgb(0, 0, 0),
       borderWidth: 1,
     });
 
-       // Draw net salary text
-       page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)}`, {
-        x: 55,
-        y: netSalaryBoxY + 10,
-        size: 14,
-        font: boldFont,
-        color: rgb(1, 1, 1),
-      });
-  
-      // Save and return PDF
-      const pdfBytes = await pdfDoc.save();
-      return new Response(pdfBytes, {
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': 'attachment; filename="salary-slip.pdf"',
-        },
-      });
-    } catch (error: any) {
-      console.error('Error generating PDF:', error);
-      return new Response(JSON.stringify({ error: error.message }), { status: 400 });
-    }
+    page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)} (${netSalaryInWords})`, {
+      x: 55,
+      y: netSalaryBoxY + 10,
+      size: 14,
+      font: boldFont,
+      color: rgb(1, 1, 1),
+    });
+
+    // Footer Text
+    const footerText = "This is a system-generated salary slip and does not require a signature.";
+    const footerY = 50;
+    page.drawText(footerText, {
+      x: width / 2 - (footerText.length * fontSize) / 4,
+      y: footerY,
+      size: fontSize,
+      font: timesRomanFont,
+      color: rgb(0.06, 0.02, 0.25),
+    });
+
+    // Save and return PDF
+    const pdfBytes = await pdfDoc.save();
+    return new Response(pdfBytes, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename="salary-slip.pdf"',
+      },
+    });
+  } catch (error: any) {
+    console.error('Error generating PDF:', error);
+    return new Response(JSON.stringify({ error: error.message }), { status: 400 });
   }
-  
-    
+}

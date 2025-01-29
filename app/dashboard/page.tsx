@@ -49,13 +49,13 @@ const Dashboard = () => {
     const [pageLimit, setPageLimit] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
     const columns = [
-        { header: "Name", accessor: "name", type: "text" },
-        { header: "Mobile", accessor: "phoneNumber", type: "text" },
-        { header: "Employee", accessor: "employee.name", type: "text" },
-        { header: "Called at", accessor: "calledAt", type: "dateTime" },
-        { header: "Status", accessor: "status", type: "status" },
-        { header: "Looking for", accessor: "course", type: "course" },
-        { header: "Remark", accessor: "remark", type: "remark" },
+    { header: "Name", accessor: "name", type: "text" },
+    { header: "Mobile", accessor: "phoneNumber", type: "text" },
+    { header: "Employee", accessor: "employee.name", type: "text" },
+    { header: "Called at", accessor: "calledAt", type: "dateTime" },
+    { header: "Status", accessor: "status", type: "status" },
+    { header: "Looking for", accessor: "course", type: "course" },
+    { header: "Remark", accessor: "remark", type: "remark" },
     ];
 
     // Fetch data dynamically
@@ -118,7 +118,7 @@ const Dashboard = () => {
   return () => {
       isMounted = false;
   };
-}, []);
+    }, []);
 
     useEffect(() => {
         if (clickedButton) {

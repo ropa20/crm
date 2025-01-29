@@ -19,6 +19,7 @@ import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
 import Pagination from "../components/pagination";
 import Modal from "../components/genericModal";
+import RouteGuard from "../components/routegaurd";
 const statusOptions = [
   "ALL",
   "INTERESTED",
@@ -58,6 +59,8 @@ const leadsPage = () => {
   const [totalStatus, setTotalStatus] = useState<boolean>(false); 
   const [modalMessage, setModalMessage] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [isImporting, setIsImporting] = useState(false);
 
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
     setLoading(true);
@@ -83,6 +86,18 @@ const leadsPage = () => {
   useEffect(() => {
     fetchStudentleadsbyleadsId(currentPage, searchQuery);
   }, [employeeId, limit, searchQuery]);
+  useEffect(() => {
+    const ws = new WebSocket("ws://localhost:3000/api/leads/student-leads/import");
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      setProgress(data.progress);
+    };
+
+    return () => {
+      ws.close();
+    };
+  }, []);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -129,72 +144,94 @@ const leadsPage = () => {
     }
     return true;
   };
-  
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.name.endsWith(".csv")) {
-        Papa.parse(file, {
-          header: true,
-          complete: (results: any) => {
-            const importedData = results.data;
-            console.log("Parsed CSV Data:", importedData);
+    if (!file) return;
   
-            // Validate CSV data
-            if (!validateData(importedData, results.meta.fields)) {
-              return;
-            }
+    if (file.name.endsWith(".csv")) {
+      Papa.parse(file, {
+        header: true,
+        complete: (results) => {
+          const importedData = results.data;
+          console.log("Parsed CSV Data:", importedData);
   
-            importContacts(importedData);
-          },
-          error: (error: any) => {
-            console.error("Error parsing CSV file:", error);
-          },
-        });
-      } else if (file.name.endsWith(".xlsx")) {
-        const reader = new FileReader();
-        reader.onload = (event: any) => {
-          const data = new Uint8Array(event.target.result);
-          const workbook = XLSX.read(data, { type: "array" });
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+          if (!validateData(importedData, results.meta.fields || [])) return;
+          
+          importContacts(importedData);
+        },
+        error: (error) => console.error("Error parsing CSV file:", error),
+      });
+    } 
+    else if (file.name.endsWith(".xlsx")) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const data = event.target?.result;
+        if (!data) return;
   
-          console.log("Parsed Excel Data:", sheetData);
-          //@ts-ignore
-          const headers: any[] = sheetData[0];
-          //@ts-ignore
-          const processedData = sheetData.slice(1).map((row: any[]) => {
-            const rowWithEmptyValues: any = {};
-            headers.forEach((header: string, index: number) => {
-              rowWithEmptyValues[header] = row[index] || "";
-            });
-            return rowWithEmptyValues;
-          });
+        const workbook = XLSX.read(new Uint8Array(data as ArrayBuffer), { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
   
-          // Validate Excel data
-          if (!validateData(processedData, headers)) {
-            return;
+        console.log("Parsed Excel Data:", sheetData);
+        
+        if (!Array.isArray(sheetData) || sheetData.length < 2) {
+          console.error("Invalid Excel structure");
+          return;
+        }
+  
+        const headers: string[] = sheetData[0] as string[];
+  
+        // 🔍 **Detect and Log Potential Issues**
+        console.log("Total Rows in sheetData:", sheetData.length);
+        
+        // Check for duplicate header row within data
+        const duplicateHeaderIndex = sheetData.findIndex((row, index) => 
+          index > 0 && JSON.stringify(row) === JSON.stringify(headers)
+        );
+        if (duplicateHeaderIndex !== -1) {
+          console.warn(`⚠️ Duplicate header row found at row ${duplicateHeaderIndex + 1}! Removing it.`);
+          sheetData.splice(duplicateHeaderIndex, 1);
+        }
+        //@ts-ignore
+        const processedData = sheetData.slice(1).map((row: any[], rowIndex: number) => {
+          if (!row || row.every((cell) => cell === undefined || cell === "")) {
+            console.warn(`⚠️ Skipping empty row at index ${rowIndex + 1}:`, row);
+            return null; // Mark empty rows
           }
   
-          importContacts(processedData);
-        };
-        reader.readAsArrayBuffer(file);
-      }
+          const rowWithEmptyValues: Record<string, any> = {};
+          headers.forEach((header, index) => {
+            rowWithEmptyValues[header] = row[index] || "";
+          });
+  
+          return rowWithEmptyValues;
+        }).filter(Boolean); // Remove `null` rows
+  
+        console.log("Total Rows in processedData:", processedData.length);
+        console.log("Last 5 Rows of sheetData:", sheetData.slice(-5));
+        console.log("Last 5 Rows of processedData:", processedData.slice(-5));
+  
+        if (!validateData(processedData, headers)) return;
+  
+        importContacts(processedData);
+      };
+      reader.readAsArrayBuffer(file);
     }
   };
+  
   const openModal = (message: string) => {
   setModalMessage(message);
   setIsModalOpen(true);
   };
-
   const closeModal = () => {
     setModalMessage(null);
     setIsModalOpen(false);
   };
-  const importContacts = async (data: any[]) => {
-    console.log("Excel/CSV Data:", data);
+  const importContacts = async (data : any) => {
+    setIsImporting(true);
+    setProgress(0);
     try {
-      const updatedData = data.map((contact: any) => ({
+      const updatedData = data.map((contact : any) => ({
         ...contact,
         by: {
           employeeId,
@@ -202,22 +239,28 @@ const leadsPage = () => {
           employeeEmail,
         },
       }));
-
-      console.log("Updated Data with Employee Info:", updatedData);
-
-      await axios.post(`/api/leads/student-leads/import`, updatedData);
+      console.log(updatedData);
+      
+      const response = await axios.post(`/api/leads/student-leads/import`, updatedData);
+      console.log(response.data?.duplicateEntries);
+  
+      const duplicateEntries = response.data?.duplicateEntries;
+  
+      // Convert duplicate entries array to a formatted string
+      const formattedDuplicateEntries = duplicateEntries?.map((entry: { phoneNumber: string, name: string }) => {
+        return `Duplicate Entries: \n Name: ${entry.name}, Phone: ${entry.phoneNumber}`;
+      }).join("\n");
+  
+      openModal(formattedDuplicateEntries);
+  
       await axios.post(`/api/leads`, { employeeId, employeeName, employeeEmail });
-
+  
       fetchStudentleadsbyleadsId(currentPage, searchQuery);
-      alert("Contacts imported successfully.");
-    } catch (error: any) {
-      const duplicateNumbers = error.response?.data?.duplicates || [];
-      const errorMessage = duplicateNumbers.length
-        ? `Duplicate phone numbers found:\n${duplicateNumbers.join(", ")}`
-        : error.response?.data?.error || "An error occurred. Please try again.";
-
-      // Open the modal with the error message
-      openModal(errorMessage);
+    } catch (error) {
+      console.error("Error importing contacts:", error);
+      alert("Error importing contacts.");
+    } finally {
+      setIsImporting(false);
     }
   };
   
@@ -249,10 +292,11 @@ const leadsPage = () => {
     return <Loader />;
   }
   return (
+    <RouteGuard requiredPermission="lead">
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="lg:text-3xl text-deepblue w-full">Ground leads</div>
-        <div className="flex items-center w-full justify-end pr-4">
+        {checkButtonVisibility(permissions, "lead", "add") && ( <div className="flex items-center w-full justify-end pr-4">
           <Link
             href={`/leads/add`}
             className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
@@ -260,7 +304,7 @@ const leadsPage = () => {
             + Add Lead
           </Link>
           <label className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer">
-            + Import
+            + {isImporting ? "Importing..." : "Import"}
             <input
               type="file"
               accept=".csv,.xlsx"
@@ -275,7 +319,7 @@ const leadsPage = () => {
             <FontAwesomeIcon icon={faDownload} className="h-5 w-5 text-xl pr-2" />
             Sample excel sheet
           </label>
-        </div>
+        </div>)}
       </div>
       <div className="my-4 flex gap-1">
         <input
@@ -355,6 +399,16 @@ const leadsPage = () => {
         }}
         pageLimit={limit}
       />
+      {isImporting && (
+        <div className="mt-4 w-full bg-gray-200 rounded">
+          <div
+            className="bg-blue-500 text-xs font-medium text-white text-center p-1 leading-none rounded"
+            style={{ width: `${progress}%` }}
+          >
+            {progress}%
+          </div>
+        </div>
+      )}
       {/* Delete Modal */}
       <DeleteModal
         show={showModal}
@@ -363,12 +417,13 @@ const leadsPage = () => {
       />
       {isModalOpen && modalMessage && (
         <Modal
-          title="Error"
+          title="Success importing!"
           description={modalMessage}
           onClose={closeModal}
         />
       )}
     </div>
+    </RouteGuard>
   );
 };
 
