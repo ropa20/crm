@@ -171,7 +171,7 @@ const leadsPage = () => {
     } else {
       setSelectedRows([]);
     }
-  };
+    };
   // Handles individual row checkbox
   //@ts-ignore
   const handleRowSelect = (isChecked, rowId) => {

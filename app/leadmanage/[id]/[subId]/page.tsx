@@ -67,6 +67,10 @@ const ContactViewPage = () => {
       value: "address",
     },
     {
+      label: "Lead Category",
+      value: "leadCategory",     
+    },
+    {
       label: "Assigned by",
       value: "by.employeeName",
     },
@@ -104,7 +108,7 @@ const ContactViewPage = () => {
   };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/leads/add?id=${item._id}`);
+    router.push(`/leadmanage/${id}/${subId}/add?id=${item._id}`);
   };
   useEffect(() => {
     if (id) {
@@ -131,7 +135,7 @@ const ContactViewPage = () => {
           item={selectedItem}
           //@ts-ignore
           fields={contactFields}
-        //   handleEdit={handleEdit}
+          handleEdit={handleEdit}
         />
       ) : (
         <p>No contact found</p>

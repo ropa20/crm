@@ -101,30 +101,26 @@ export async function GET(request: Request) {
     const collection = db.collection("student-leads");
 
     const url = new URL(request.url);
-    const id = url.searchParams.get("id"); // Get 'id' from query parameters
-    const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
+    const id = url.searchParams.get("id");
+    const status = url.searchParams.get("status") || "ALL";
     const page = parseInt(url.searchParams.get("page") || "1");
-    const searchTerm = url.searchParams.get("searchTerm"); // Single search term
-    const employeeId = url.searchParams.get("employeeId"); // Get by._id
-    const assignId = url.searchParams.get("assignId"); // Get to._id
-    const itemsPerPage = parseInt(url.searchParams.get("limit") || "10"); // Take limit from query or default to 10
+    const searchTerm = url.searchParams.get("searchTerm");
+    const employeeId = url.searchParams.get("employeeId");
+    const assignId = url.searchParams.get("assignId");
+    const category = url.searchParams.get("category");
+    const date = url.searchParams.get("date"); // New: Get date filter
+    const itemsPerPage = parseInt(url.searchParams.get("limit") || "10");
 
     // If 'id' is provided, fetch a single student by ID
     if (id) {
       if (!ObjectId.isValid(id)) {
-        return NextResponse.json(
-          { error: "Invalid ID format" },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
       }
 
       const student = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!student) {
-        return NextResponse.json(
-          { error: "No student found with that ID" },
-          { status: 404 }
-        );
+        return NextResponse.json({ error: "No student found with that ID" }, { status: 404 });
       }
 
       return NextResponse.json(student);
@@ -147,6 +143,10 @@ export async function GET(request: Request) {
       query["to.id"] = assignId;
     }
 
+    if (category) {
+      query.leadCategory = category;
+    }
+
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: "i" } },
@@ -155,15 +155,21 @@ export async function GET(request: Request) {
       ];
     }
 
+    // **Filter by Date (createdAt)**
+    if (date) {
+      const startOfDay = new Date(`${date}T00:00:00.000Z`); // Start of day in UTC
+      const endOfDay = new Date(`${date}T23:59:59.999Z`); // End of day in UTC
+    
+      query.createdAt = { $gte: startOfDay, $lte: endOfDay };
+    }
+    
+
     // Fetch all students matching the query and reverse the results
     const allStudents = await collection.find(query).toArray();
     const reversedStudents = allStudents.reverse();
 
     // Apply pagination and limit on the reversed results
-    const paginatedStudents = reversedStudents.slice(
-      (page - 1) * itemsPerPage,
-      page * itemsPerPage
-    );
+    const paginatedStudents = reversedStudents.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
     if (paginatedStudents.length === 0) {
       return NextResponse.json([], { status: 200 });
@@ -191,7 +197,7 @@ export async function GET(request: Request) {
     });
 
     // Add TOTAL CALLS to the totalStatusCount with filters
-    const totalCallsQuery = { ...query, calledAt: { $exists: true } }; // Include filters in the query
+    const totalCallsQuery = { ...query, calledAt: { $exists: true } };
     const totalCallsCount = await collection.countDocuments(totalCallsQuery);
     statusTotals["TOTAL CALLS"] = totalCallsCount;
 
@@ -204,13 +210,9 @@ export async function GET(request: Request) {
     });
   } catch (e) {
     console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
-
 
 //individual PUT
 export async function PUT(request: Request) {
@@ -351,35 +353,43 @@ export async function DELETE(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("student-leads");
 
-    // Extract the student ID from the request URL
+    // Extract query param for single deletion
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
 
-    if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { error: "Invalid or missing ID" },
-        { status: 400 }
-      );
+    // Extract body for multiple deletions
+    const { ids } = await request.json().catch(() => ({}));
+
+    if (!id && (!ids || !Array.isArray(ids) || ids.length === 0)) {
+      return NextResponse.json({ error: "Invalid or missing ID(s)" }, { status: 400 });
     }
 
-    // Perform the deletion
-    const result = await collection.deleteOne({ _id: new ObjectId(id) });
+    let result;
+
+    if (id) {
+      // Single deletion
+      if (!ObjectId.isValid(id)) {
+        return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
+      }
+      result = await collection.deleteOne({ _id: new ObjectId(id) });
+    } else {
+      // Multiple deletion
+      const objectIds = ids.map((item: string) => (ObjectId.isValid(item) ? new ObjectId(item) : null)).filter(Boolean);
+      result = await collection.deleteMany({ _id: { $in: objectIds } });
+    }
 
     if (result.deletedCount === 0) {
-      return NextResponse.json(
-        { error: "No document found with that ID" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "No matching records found" }, { status: 404 });
     }
 
     return NextResponse.json({
-      message: "Student record deleted successfully",
+      message: `${result.deletedCount} student record(s) deleted successfully`,
     });
+
   } catch (e) {
-    console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
+    console.error("Error deleting student records:", e);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
+

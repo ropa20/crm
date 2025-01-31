@@ -499,7 +499,7 @@ const CollegePage = () => {
       )}
     </div>
   )}
-</div>
+  </div>
 
 
     {/* College Table */}
