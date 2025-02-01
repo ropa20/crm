@@ -262,6 +262,7 @@ const leadsPage = () => {
   const closeModal = () => {
     setModalMessage(null);
     setIsModalOpen(false);
+    setSelectedItem(null)
   };
   const openEmployeeSelectModal = (item: any) => {
     setShowModal(true);

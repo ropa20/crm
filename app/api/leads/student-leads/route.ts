@@ -110,6 +110,7 @@ export async function GET(request: Request) {
     const category = url.searchParams.get("category");
     const date = url.searchParams.get("date"); // New: Get date filter
     const itemsPerPage = parseInt(url.searchParams.get("limit") || "10");
+    const assigned = url.searchParams.get("assigned");
 
     // If 'id' is provided, fetch a single student by ID
     if (id) {
@@ -156,27 +157,40 @@ export async function GET(request: Request) {
     }
 
     // **Filter by Date (createdAt)**
+    // Filter by date if provided (assuming createdAt is stored as a string)
     if (date) {
-      const startOfDay = new Date(`${date}T00:00:00.000Z`); // Start of day in UTC
-      const endOfDay = new Date(`${date}T23:59:59.999Z`); // End of day in UTC
-    
-      query.createdAt = { $gte: startOfDay, $lte: endOfDay };
+      const startOfDay = new Date(`${date}T00:00:00.000Z`);
+      const endOfDay = new Date(`${date}T23:59:59.999Z`);
+      query.$expr = {
+        $and: [
+          { $gte: [{ $dateFromString: { dateString: "$createdAt" } }, startOfDay] },
+          { $lte: [{ $dateFromString: { dateString: "$createdAt" } }, endOfDay] },
+        ],
+      };
     }
     
+    // **Filter by Assigned/Unassigned**
+    // If "assigned" is provided, filter documents based on the existence of the "to" key.
+    if (assigned) {
+      if (assigned === "ASSIGNED") {
+        query.to = { $exists: true };
+      } else if (assigned === "UNASSIGNED") {
+        query.to = { $exists: false };
+      }
+    }
 
     // Fetch all students matching the query and reverse the results
     const allStudents = await collection.find(query).toArray();
-    const reversedStudents = allStudents.reverse();
 
     // Apply pagination and limit on the reversed results
-    const paginatedStudents = reversedStudents.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+    const paginatedStudents = allStudents.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
     if (paginatedStudents.length === 0) {
       return NextResponse.json([], { status: 200 });
     }
 
     // Calculate total count of students
-    const totalCount = reversedStudents.length;
+    const totalCount = allStudents.length;
 
     // Aggregation to get the total count per status
     const statusAggregation = await collection
@@ -391,5 +405,3 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
-
-
