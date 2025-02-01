@@ -13,6 +13,7 @@ import Loader from "@/app/components/loader";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Table from "@/app/components/table";
 import DeleteModal from "@/app/components/deletemodel";
+import Pagination from "@/app/components/pagination";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -59,19 +60,19 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
   const [totalCalls, setTotalCalls] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
-
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageLimit, setPageLimit] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
   const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/database/student-database?databaseId=${id}&page=${page}&status=${status}&searchTerm=${searchTerm}`
+        `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
       );
       const res = await axios.get(
         `/api/database/student-database?databaseId=${id}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
@@ -117,7 +118,7 @@ const DatabasePage = () => {
   }, [id]);
   useEffect(() => {
     fetchStudentDatabasebyDatabaseId();
-  }, []);
+  }, [pageLimit]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -304,21 +305,10 @@ const DatabasePage = () => {
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
+      //@ts-ignore
       fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
     }
-  };
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-      fetchStudentDatabasebyDatabaseId(currentPage - 1, statusFilter, searchQuery);
-    }
   }; 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-      fetchStudentDatabasebyDatabaseId(currentPage + 1, statusFilter, searchQuery);
-    }
-  };
   return (
     <div className="container">
       <button
@@ -408,35 +398,19 @@ const DatabasePage = () => {
           // handleView={handleView}
           //@ts-ignore
           db={currentPage - 1}
+          pagination="manual"
+          itemsPerPage={pageLimit}
         />
-      </div>
-      <div className="flex items-center justify-center py-4">
-      <button
-        onClick={handlePreviousPage}
-        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-        disabled={currentPage === 1} // Disable when on the first page
-      >
-        Previous
-      </button>
-      {/* Page number buttons */}
-      <div className="flex space-x-2 mx-4 overflow-x-auto">
-        {Array.from({ length: totalPages }, (_, index) => (
-          <button
-            key={index}
-            onClick={() => handlePageChange(index + 1)}
-            className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
-          >
-            {index + 1}
-          </button>
-        ))}
-      </div>
-      <button
-        onClick={handleNextPage}
-        className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-        disabled={currentPage === totalPages} // Disable when on the last page
-      >
-        Next
-      </button>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={(limit) => {
+            setPageLimit(limit);
+            setCurrentPage(1); // Reset to first page when limit changes
+            }}
+          pageLimit={pageLimit}
+        />
       </div>
       {/* Delete Modal */}
       <DeleteModal

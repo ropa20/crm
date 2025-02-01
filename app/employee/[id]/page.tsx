@@ -34,6 +34,11 @@ const employeeFields = [
     type: "text",
   },
   {
+    label: "D.O.B.",
+    value: "basicField.dob",
+    type: "dateTime"
+  },
+  {
     label: "Personal email id",
     value: "basicField.personalEmail",
     type: "text",

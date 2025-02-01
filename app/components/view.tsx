@@ -61,16 +61,20 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
   const formatDateTime = (dateTime: string) => {
     const date = new Date(dateTime);
     const options: Intl.DateTimeFormatOptions = {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
+      weekday: "short",   // e.g., "Fri"
+      month: "short",     // e.g., "Jan"
+      year: "numeric",    // e.g., "2025"
+      hour: "2-digit",    // e.g., "11"
+      minute: "2-digit",  // e.g., "36"
+      hour12: true,       // e.g., "am"
+      timeZone: "UTC"     // Use UTC so that the time doesn't convert to IST
     };
     return date.toLocaleString("en-IN", options);
   };
+  
+  console.log(formatDateTime("2025-01-31T11:36:19.523Z"));
+  // Expected output (approximately): "Fri, Jan, 2025, 11:36 AM"  
+  
   return (
     <div className="mt-4 p-6 bg-white rounded-lg shadow-lg border border-gray-200">
       <div className="flex justify-end mb-6">

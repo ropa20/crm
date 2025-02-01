@@ -16,7 +16,10 @@ const columns = [
   { header: "Status", accessor: "status", type: "status" },
   { header: "Comment", accessor: "comment", type: "comment" },
 ];
-
+const statuses = [
+  "DONE",
+  "PENDING"
+];
 const MyTaskPage = () => {
   const router = useRouter();
   const { employeeId } = useEmployeeContext();
@@ -28,6 +31,7 @@ const MyTaskPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [selectedStatus, setSelectedStatus] = useState("");
 
   const fetchTasks = async () => {
     if(employeeId)
@@ -35,7 +39,7 @@ const MyTaskPage = () => {
         setLoading(true);
         setError(null);
         try {
-          const response = await axios.get(`/api/tasks?employeeId=${employeeId}`);
+          const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=${selectedStatus}`);
           setTasks(response.data?.tasks);
         } catch (err) {
           setError("Failed to load tasks.");
@@ -47,7 +51,7 @@ const MyTaskPage = () => {
 
   useEffect(() => {
     fetchTasks();
-  }, [employeeId]);
+  }, [employeeId, selectedStatus]);
 
   const handleView = (item: any) => {
     router.push(`/mytask/${item._id}`);
@@ -120,6 +124,30 @@ const MyTaskPage = () => {
       <div className="container">
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="text-3xl text-deepblue">My Tasks</div>
+        </div>
+        <div className="flex mx-4 my-4 gap-2 flex-wrap">
+          <div className="flex flex-col mb-4 relative w-48">
+          <select
+            className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedStatus ? 'pr-8 appearance-none' : 'pr-4'}`}
+            value={selectedStatus || ""}
+            onChange={(e : any) => setSelectedStatus(e.target.value)}
+          >
+            <option value="" label="Status" />
+            {statuses.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+          {selectedStatus && (
+            <button
+              className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+              onClick={() => setSelectedStatus("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
         </div>
         <div className="my-10 px-2">
           <Table

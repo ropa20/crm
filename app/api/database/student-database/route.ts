@@ -13,11 +13,11 @@ export async function GET(request: Request) {
     const id = url.searchParams.get("id"); // Get 'id' from query parameters
     const databaseId = url.searchParams.get("databaseId");
     const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
-    const page = parseInt(url.searchParams.get("page") || "1");
     const searchTerm = url.searchParams.get("searchTerm"); // Single search term
     const employeeId = url.searchParams.get("employeeId"); // Get 'employeeId' from query parameters
-    const itemsPerPage = 10; // Set number of items per page
-    
+    const itemsPerPageDefault = 10; // Default number of items per page
+    const assigned = url.searchParams.get("assigned"); // (Not used here, but could be implemented similarly)
+
     // If 'id' is provided, fetch a single student by ID
     if (id) {
       if (!ObjectId.isValid(id)) {
@@ -34,10 +34,10 @@ export async function GET(request: Request) {
           { status: 404 }
         );
       }
-
-      return NextResponse.json(student);
+      return NextResponse.json(student, { status: 200 });
     }
 
+    // Build the query based on the provided filters
     const query: any = {};
 
     if (databaseId) {
@@ -69,28 +69,54 @@ export async function GET(request: Request) {
       ];
     }
 
-    // Pagination: Calculate the skip and limit
-    const skip = (page - 1) * itemsPerPage;
-    const limit = itemsPerPage;
+    // Determine if pagination parameters are provided
+    const hasPagination =
+      url.searchParams.has("page") && url.searchParams.has("limit");
 
-    // Fetch students by the query with pagination
-    const students = await collection.find(query).skip(skip).limit(limit).toArray();
+    let students;
+    let totalCount;
+    let currentPage = 1;
+    let totalPages = 1;
 
+    if (hasPagination) {
+      // Parse pagination parameters
+      const page = parseInt(url.searchParams.get("page") || "1", 10);
+      const limit = parseInt(url.searchParams.get("limit") || `${itemsPerPageDefault}`, 10);
+
+      // Validate page and limit
+      if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1) {
+        return NextResponse.json(
+          { error: "Invalid page or limit parameter" },
+          { status: 400 }
+        );
+      }
+
+      // Calculate skip value and fetch paginated documents
+      const skip = (page - 1) * limit;
+      students = await collection.find(query).skip(skip).limit(limit).toArray();
+      totalCount = await collection.countDocuments(query);
+      currentPage = page;
+      totalPages = Math.ceil(totalCount / limit);
+    } else {
+      // No pagination parameters provided; fetch all matching documents
+      students = await collection.find(query).toArray();
+      totalCount = students.length;
+    }
+
+    // If no students found, return an empty array
     if (students.length === 0) {
       return NextResponse.json([], { status: 200 });
     }
 
-    // Calculate total count of students
-    const totalCount = await collection.countDocuments(query);
-
     // Aggregation to get the total count per status
     const statusAggregation = await collection.aggregate([
       { $match: query }, // Apply the same query filters
-      { $group: {
+      {
+        $group: {
           _id: "$status", // Group by status field
-          count: { $sum: 1 } // Count the number of students per status
-        }
-      }
+          count: { $sum: 1 }, // Count the number of students per status
+        },
+      },
     ]).toArray();
 
     // Prepare the status totals in a convenient format
@@ -99,13 +125,16 @@ export async function GET(request: Request) {
       statusTotals[statusItem._id] = statusItem.count;
     });
 
-    return NextResponse.json({
-      students,
-      totalCount,
-      totalStatusCount: statusTotals, // Add the status totals to the response
-      page,
-      totalPages: Math.ceil(totalCount / itemsPerPage),
-    });
+    return NextResponse.json(
+      {
+        students,
+        totalCount,
+        totalStatusCount: statusTotals, // Add the status totals to the response
+        page: currentPage,
+        totalPages,
+      },
+      { status: 200 }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(
@@ -114,6 +143,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 
 // Handle PUT requests to UPDATE an existing student record
 export async function PUT(request: Request) {

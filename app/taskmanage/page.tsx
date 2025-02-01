@@ -16,6 +16,11 @@ import RemarkModal from "../components/remarkModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Pagination from "../components/pagination";
 
+const statuses = [
+  "DONE",
+  "PENDING"
+];
+
 interface TaskManageItem {
   _id: string;
   name: string;
@@ -55,19 +60,23 @@ const TaskManagePage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [selectedStatus, setSelectedStatus] = useState("");
 
   useEffect(() => {
     fetchTaskManage()
     // fetchEmployeeId()
     fetchEmployees();
   }, []);
-
+  useEffect(() => {
+    fetchTaskManage()
+  }, [selectedStatus]);
   useEffect(() => {
     fetchTaskManage(1, "", selectedEmployee)
   }, [selectedEmployee]);
   useEffect(() => {
     fetchTaskManage(currentPage, "", selectedEmployee)
   }, [pageLimit]);
+
   const fetchEmployees = async () => {
     setLoading(true); // Start loading state
     try {
@@ -116,7 +125,7 @@ const TaskManagePage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${empId}&page=${page}&limit=${pageLimit}`);
+      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${empId}&page=${page}&limit=${pageLimit}&status=${selectedStatus}`);
       setTaskManage(response.data?.tasks);
       setTotalPages(response.data?.totalPages)
     } catch (err) {
@@ -146,8 +155,10 @@ const TaskManagePage = () => {
       delete selectedItem.seen;
       console.log(selectedItem)
       
-      const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
-        payload = {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+      const istDate = new Date(now.getTime() + istOffset);
+          payload = {
           ...selectedItem,
           employee: { id, name, assignedAt: istDate},
           by: {employeeName: employeeName, employeeId: employeeId, employeeEmail :employeeEmail},
@@ -307,6 +318,28 @@ const TaskManagePage = () => {
               </button>
             )}
           </div>
+          <div className="flex flex-col mb-4 relative w-48">
+          <select
+            className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedStatus ? 'pr-8 appearance-none' : 'pr-4'}`}
+            value={selectedStatus || ""}
+            onChange={(e : any) => setSelectedStatus(e.target.value)}
+          >
+            <option value="" label="Status" />
+            {statuses.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+          {selectedStatus && (
+            <button
+              className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+              onClick={() => setSelectedStatus("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
         </div>
         {/* Main Data Table */}
         <div className="my-5 px-2">
