@@ -17,6 +17,9 @@ export async function POST(req: Request) {
       designation,
       location,
       salaryDate,
+      dob, 
+      doj, 
+      gender,
     } = salary;
 
     const basicSalary = parseNumber(salary.basicSalary);
@@ -44,8 +47,25 @@ export async function POST(req: Request) {
 
     const netPayment = totalEarnings - totalDeductions;
 
-    // Convert Net Salary to Words (capitalize first letter)
-    const netSalaryInWords = toWords(netPayment).replace(/^\w/, (c) => c.toUpperCase());
+    // Corrected Net Salary to Words Conversion
+    //@ts-ignore
+    const convertToWords=(num) => {
+      const lakhs = Math.floor(num / 100000);
+      const thousands = Math.floor((num % 100000) / 1000);
+      const hundreds = Math.floor((num % 1000) / 100);
+      const remainder = num % 100;
+    
+      let words = '';
+    
+      if (lakhs > 0) words += toWords(lakhs) + ' Lacs ';
+      if (thousands > 0) words += toWords(thousands) + ' Thousand ';
+      if (hundreds > 0) words += toWords(hundreds) + ' Hundred ';
+      if (remainder > 0) words += toWords(remainder);
+    
+      return words.trim().replace(/\b\w/g, (char) => char.toUpperCase());
+    }
+
+    const netSalaryInWords = convertToWords(netPayment);
 
     // Create a PDF document
     const pdfDoc = await PDFDocument.create();
@@ -102,8 +122,8 @@ export async function POST(req: Request) {
     const payslipY = headerY - 60;
     const salaryMonth = new Date(salaryDate).toLocaleString('default', {
       month: 'long',
+      year: 'numeric',
     });
-
     page.drawText(`Payslip of the Month: ${salaryMonth}`, {
       x: width / 2 - 100,
       y: payslipY,
@@ -112,9 +132,27 @@ export async function POST(req: Request) {
       color: rgb(0.2, 0.4, 0.8),
     });
 
+      // Top Right Corner Timestamp (Small Font)
+      const pdfDownloadedAt = new Date().toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
+  
+      page.drawText(`Downloaded At: ${pdfDownloadedAt}`, {
+        x: width - 150,
+        y: height - 10,
+        size: 8,
+        font: timesRomanFont,
+        color: rgb(0.5, 0.5, 0.5),
+      });
+
     // Draw Table Function
     const drawTable = (table: any, x: number, y: number, columnWidths: number[], headerColor: any) => {
-      const rowHeight = 25;
+      const rowHeight = 20;
 
       // Draw header row
       page.drawRectangle({
@@ -174,6 +212,9 @@ export async function POST(req: Request) {
       ['Designation', designation],
       ['Department', department],
       ['Location', location],
+      ['Date of Birth', dob],
+      ['Date of Joining', doj],
+      ['Gender', gender],
       // ['Loss Of Pay', lop],
     ];
     drawTable(employeeDetailsTable, 50, payslipY - 30, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.4, 0.8));
