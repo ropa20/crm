@@ -16,6 +16,7 @@ interface FieldConfig {
   label: string;
   name: string;
   type: string;
+  folder?: string; // Optional folder property
   placeholder?: string;
   options?: { value: string; label: string }[];
   required?: boolean;
@@ -84,10 +85,10 @@ const AddEditClient: React.FC<AddEditProps> = ({
   const handleFileUpload = async (
     file: File,
     fieldName: string,
-    setFieldValue: (field: string, value: any) => void
+    setFieldValue: (field: string, value: any) => void,
+    folderNameFromConfig?: string, // added folder
   ) => {
-    setLoading(true); // Activate loading state
-  
+    setLoading(true); // Activate loading state  
     if (file) {
       if (
         fieldName === "studentInfo.passportSizePhoto" &&
@@ -98,11 +99,13 @@ const AddEditClient: React.FC<AddEditProps> = ({
         setLoading(false); // Ensure loading state is deactivated
         return;
       }
+      const folderName = folderNameFromConfig ? folderNameFromConfig : fieldName.split(".").pop();  // Extract the folder name from fieldName
   
       try {
         const response = await axios.post("/api/auth/sign_s3", {
           fileName: file.name,
           fileType: file.type,
+          folderName,
         });
   
         const { uploadURL, fileURL } = response.data;
@@ -373,7 +376,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
                           const file = event.target.files?.[0];
                           if (file) {
                             // Handle the file upload and update the nested field
-                            handleFileUpload(file, field.name, setFieldValue);
+                            handleFileUpload(file, field.name, setFieldValue, field.folder);
                           }
                           }}
                           accept=".pdf, .jpg, .jpeg, .png"

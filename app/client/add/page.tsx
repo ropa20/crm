@@ -106,6 +106,7 @@ const studentInfo = [
       name: "studentInfo.studentAgreement",
       type: "file",
       required: true,
+      folder:"studentagreement",
   },
 ];
 //personalInfo
