@@ -134,8 +134,6 @@ const CollegePage = () => {
       setError("Failed to load courses.");
     }
   };
-  
-  
   const fetchStreams = async (selectedCourse: any) => {
     try {
       const response = await axios.get(`/api/college?courseName=${selectedCourse}`);
@@ -162,19 +160,17 @@ const CollegePage = () => {
       setStreams([]); // Clear streams on error
     }
   };
-  
-    // Fetch states from the API
-    const fetchStates = async () => {
+  // Fetch states from the API
+  const fetchStates = async () => {
       try {
         const response = await axios.get("/api/states"); // Replace with actual API URL
         setStates(response.data);
       } catch (error) {
         console.error("Error fetching states:", error);
       }
-    };
-  
-    // Fetch cities based on the state selected
-    const fetchCities = async (state: string) => {
+  }; 
+  // Fetch cities based on the state selected
+  const fetchCities = async (state: string) => {
       try {
         const response = await axios.get(`/api/cities?state=${state}`); // Replace with actual API URL
         setCities(response.data?.cities || []);
@@ -183,12 +179,11 @@ const CollegePage = () => {
       } catch (error) {
         console.error("Error fetching cities:", error);
       }
-    };
+  };
   
   useEffect(() => {
     fetchStates()
-  },[])
-  
+  },[]) 
   useEffect(() => {
     fetchCities(selectedState)
     fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
@@ -212,6 +207,7 @@ const CollegePage = () => {
   useEffect(() => {    
     fetchCollege(selectedCountry, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   }, [selectedCountry]);
+  
   const handleView = (item: any) => {
     router.push(`/college/${item._id}`);
   };
@@ -252,12 +248,10 @@ const CollegePage = () => {
         </button>
       )}
       <button className="relative w-[100px] h-[60px]" onClick={() => handleOverView(item)}>
-        <Image
-          src="/university.png"
+        <img
+          src={item?.img || "/university.png"}
           alt="university"
-          width={100}
-          height={100}
-          className="object-cover rounded-md"
+          className="object-cover rounded-md w-full h-[60px]"
         />
         <div className="absolute inset-0 flex items-center justify-center text-white hover:bg-opacity-50 bg-black bg-opacity-20 rounded-md">
           Overview
