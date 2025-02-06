@@ -4,290 +4,300 @@ import path from 'path';
 import { toWords } from 'number-to-words';  // To convert number to words
 
 export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    const salary = JSON.parse(body.content);
+    try {
+        const body = await req.json();
+        const salary = JSON.parse(body.content);
 
-    const parseNumber = (value: any) => isNaN(Number(value)) ? 0 : Number(value);
+        const parseNumber = (value: any) => isNaN(Number(value)) ? 0 : Number(value);
 
-    const {
-      employeeId,
-      employeeName,
-      department,
-      designation,
-      location,
-      salaryDate,
-      dob, 
-      doj, 
-      gender,
-      bankAccountNumber,
-      pan
-    } = salary;
+        const {
+            employeeId,
+            employeeName,
+            department,
+            designation,
+            location,
+            salaryDate,
+            dob,
+            doj,
+            gender,
+            bankAccountNumber,
+            pan
+        } = salary;
 
-    const basicSalary = parseNumber(salary.basicSalary);
-    const hra = parseNumber(salary.hra);
-    const telephoneReimbursement = parseNumber(salary.telephoneReimbursement);
-    const bonus = parseNumber(salary.bonus);
-    const lta = parseNumber(salary.lta);
-    const specialAllowancePetrolAllowance = parseNumber(salary.specialAllowancePetrolAllowance);
-    const incentive = parseNumber(salary.incentive);
-    const incomeTax = parseNumber(salary.incomeTax);
-    const providentFund = parseNumber(salary.providentFund);
-    const professionalTax = parseNumber(salary.professionalTax);
-    const lop = parseNumber(salary.lop);
+        const basicSalary = parseNumber(salary.basicSalary);
+        const hra = parseNumber(salary.hra);
+        const telephoneReimbursement = parseNumber(salary.telephoneReimbursement);
+        const bonus = parseNumber(salary.bonus);
+        const lta = parseNumber(salary.lta);
+        const specialAllowancePetrolAllowance = parseNumber(salary.specialAllowancePetrolAllowance);
+        const incentive = parseNumber(salary.incentive);
+        const incomeTax = parseNumber(salary.incomeTax);
+        const providentFund = parseNumber(salary.providentFund);
+        const professionalTax = parseNumber(salary.professionalTax);
+        const lop = parseNumber(salary.lop);
 
-    const totalEarnings =
-      basicSalary +
-      hra +
-      telephoneReimbursement +
-      bonus +
-      lta +
-      specialAllowancePetrolAllowance +
-      incentive;
+        const totalEarnings =
+            basicSalary +
+            hra +
+            telephoneReimbursement +
+            bonus +
+            lta +
+            specialAllowancePetrolAllowance +
+            incentive;
 
-    const totalDeductions = incomeTax + providentFund + professionalTax + lop;
+        const totalDeductions = incomeTax + providentFund + professionalTax + lop;
 
-    const netPayment = totalEarnings - totalDeductions;
+        const netPayment = totalEarnings - totalDeductions;
 
-    // Corrected Net Salary to Words Conversion
-    //@ts-ignore
-    const convertToWords=(num) => {
-      const lakhs = Math.floor(num / 100000);
-      const thousands = Math.floor((num % 100000) / 1000);
-      const hundreds = Math.floor((num % 1000) / 100);
-      const remainder = num % 100;
-    
-      let words = '';
-    
-      if (lakhs > 0) words += toWords(lakhs) + ' Lacs ';
-      if (thousands > 0) words += toWords(thousands) + ' Thousand ';
-      if (hundreds > 0) words += toWords(hundreds) + ' Hundred ';
-      if (remainder > 0) words += toWords(remainder);
-    
-      return words.trim().replace(/\b\w/g, (char) => char.toUpperCase());
-    }
+        // Corrected Net Salary to Words Conversion
+        //@ts-ignore
+        const convertToWords = (num) => {
+            const lakhs = Math.floor(num / 100000);
+            const thousands = Math.floor((num % 100000) / 1000);
+            const hundreds = Math.floor((num % 1000) / 100);
+            const remainder = num % 100;
 
-    const netSalaryInWords = convertToWords(netPayment);
+            let words = '';
 
-    // Create a PDF document
-    const pdfDoc = await PDFDocument.create();
-    const timesRomanFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
-    const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+            if (lakhs > 0) words += toWords(lakhs) + ' Lacs ';
+            if (thousands > 0) words += toWords(thousands) + ' Thousand ';
+            if (hundreds > 0) words += toWords(hundreds) + ' Hundred ';
+            if (remainder > 0) words += toWords(remainder);
 
-    const page = pdfDoc.addPage([600, 800]);
-    const { width, height } = page.getSize();
-    const fontSize = 12;
+            return words.trim().replace(/\b\w/g, (char) => char.toUpperCase());
+        }
 
-    // Add logo image
-    const logoPath = path.resolve('public', 'logo.png');
-    const logoBytes = fs.readFileSync(logoPath);
-    const logoImage = await pdfDoc.embedPng(logoBytes);
+        const netSalaryInWords = convertToWords(netPayment);
 
-    const logoDims = logoImage.scale(0.1);
-    const logoX = 50;
-    const logoY = height - logoDims.height - 20;
+        // Create a PDF document
+        const pdfDoc = await PDFDocument.create();
+        const timesRomanFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+        const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-    page.drawImage(logoImage, {
-      x: logoX,
-      y: logoY,
-      width: logoDims.width,
-      height: logoDims.height,
-    });
+       
+        const page = pdfDoc.addPage([600, 900]);
+        const { width, height } = page.getSize();
+        const fontSize = 10; 
 
-    // Header (Company Name and Address)
-    const headerX = logoX + logoDims.width + 10;
-    const headerY = logoY + logoDims.height - 10;
+        // Add logo image
+        const logoPath = path.resolve('public', 'logo.png');
+        const logoBytes = fs.readFileSync(logoPath);
+        const logoImage = await pdfDoc.embedPng(logoBytes);
 
-    page.drawText('Europass Immigration (OPC) Private Limited', {
-      x: headerX,
-      y: headerY,
-      size: 16,
-      font: boldFont,
-      color: rgb(0.06, 0.02, 0.25),
-    });
-    page.drawText('Office No. 606, 6th Floor, Verma Centre,', {
-      x: headerX,
-      y: headerY - 20,
-      size: fontSize,
-      font: timesRomanFont,
-      color: rgb(0.06, 0.02, 0.25),
-    });
-    page.drawText('Boring Road, Patna, Bihar - 800001', {
-      x: headerX,
-      y: headerY - 35,
-      size: fontSize,
-      font: timesRomanFont,
-      color: rgb(0.06, 0.02, 0.25),
-    });
+        const logoDims = logoImage.scale(0.1);
+        const logoX = 50;
+        const logoY = height - logoDims.height - 20;
 
-    // Payslip Header
-    const payslipY = headerY - 60;
-    const salaryMonth = new Date(salaryDate).toLocaleString('default', {
-      month: 'long',
-      year: 'numeric',
-    });
-    page.drawText(`Payslip of the Month: ${salaryMonth}`, {
-      x: width / 2 - 100,
-      y: payslipY,
-      size: 14,
-      font: boldFont,
-      color: rgb(0.2, 0.4, 0.8),
-    });
-
-      // Top Right Corner Timestamp (Small Font)
-      const pdfDownloadedAt = new Date().toLocaleString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
-  
-      page.drawText(`Downloaded At: ${pdfDownloadedAt}`, {
-        x: width - 150,
-        y: height - 10,
-        size: 8,
-        font: timesRomanFont,
-        color: rgb(0.5, 0.5, 0.5),
-      });
-
-    // Draw Table Function
-    const drawTable = (table: any, x: number, y: number, columnWidths: number[], headerColor: any) => {
-      const rowHeight = 20;
-
-      // Draw header row
-      page.drawRectangle({
-        x,
-        y: y - rowHeight,
-        width: columnWidths.reduce((a, b) => a + b, 0),
-        height: rowHeight,
-        color: headerColor,
-      });
-
-      table[0].forEach((cell: string, i: number) => {
-        page.drawText(cell?.toString() || '', {
-          x: x + (i > 0 ? columnWidths.slice(0, i).reduce((a, b) => a + b, 0) : 0) + 5,
-          y: y - 18,
-          size: fontSize,
-          font: boldFont,
-          color: rgb(1, 1, 1),
+        page.drawImage(logoImage, {
+            x: logoX,
+            y: logoY,
+            width: logoDims.width,
+            height: logoDims.height,
         });
-      });
 
-      // Draw rows
-      table.slice(1).forEach((row: any, rowIndex: number) => {
-        const rowY = y - (rowIndex + 1) * rowHeight - rowHeight;
+        // Header (Company Name and Address)
+        const headerX = logoX + logoDims.width + 10;
+        const headerY = logoY + logoDims.height - 10;
 
-        row.forEach((cell: string, colIndex: number) => {
-          const cellX = x + (colIndex > 0 ? columnWidths.slice(0, colIndex).reduce((a, b) => a + b, 0) : 0);
-          //@ts-ignore
-          const cellValue = cell === 0 ? '' : cell;
-
-          page.drawRectangle({
-            x: cellX,
-            y: rowY,
-            width: columnWidths[colIndex],
-            height: rowHeight,
-            color: rgb(1, 1, 1),
-            borderColor: rgb(0.8, 0.8, 0.8),
-            borderWidth: 1,
-          });
-
-          page.drawText(cellValue?.toString() || '', {
-            x: cellX + 5,
-            y: rowY + 5,
+        page.drawText('Europass Immigration (OPC) Private Limited', {
+            x: headerX,
+            y: headerY,
+            size: 14, 
+            font: boldFont,
+            color: rgb(0.06, 0.02, 0.25),
+        });
+        page.drawText('Office No. 606, 6th Floor, Verma Centre,', {
+            x: headerX,
+            y: headerY - 15, // Reduced spacing
             size: fontSize,
             font: timesRomanFont,
             color: rgb(0.06, 0.02, 0.25),
-          });
         });
-      });
-    };
+        page.drawText('Boring Road, Patna, Bihar - 800001', {
+            x: headerX,
+            y: headerY - 30, // Reduced spacing
+            size: fontSize,
+            font: timesRomanFont,
+            color: rgb(0.06, 0.02, 0.25),
+        });
 
-    const commonWidth = 500;  // Width for all tables and net salary box
+        // Payslip Header
+        const payslipY = headerY - 65; // Reduced spacing EVEN MORE
+        const salaryMonth = new Date(salaryDate).toLocaleString('default', {
+            month: 'long',
+            year: 'numeric',
+        });
+        page.drawText(`Payslip of the Month: ${salaryMonth}`, {
+            x: width / 2 - 100,
+            y: payslipY,
+            size: 12, // Slightly smaller size
+            font: boldFont,
+            color: rgb(0.2, 0.4, 0.8),
+        });
 
-    // Employee Details Table
-    const employeeDetailsTable = [
-      ['Employee ID', employeeId],
-      ['Employee Name', employeeName],
-      ['Designation', designation],
-      ['Department', department],
-      ['Location', location],
-      ['Date of Birth', dob],
-      ['Date of Joining', doj],
-      ['Gender', gender],
-      ['Bank Account No.', bankAccountNumber],
-      ['PAN No.', pan],
+        // Top Right Corner Timestamp (Small Font)
+        const pdfDownloadedAt = new Date().toLocaleString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+        });
 
-      // ['Loss Of Pay', lop],
-    ];
-    drawTable(employeeDetailsTable, 50, payslipY - 30, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.4, 0.8));
+        page.drawText(`Downloaded At: ${pdfDownloadedAt}`, {
+            x: width - 150,
+            y: height - 10,
+            size: 8,
+            font: timesRomanFont,
+            color: rgb(0.5, 0.5, 0.5),
+        });
 
-    // Earnings Table
-    const earningsTable = [
-      ['Earning Component', 'Amount'],
-      ['Basic Salary', basicSalary],
-      ['HRA', hra],
-      ['Telephone Reimbursement', telephoneReimbursement],
-      ['Bonus', bonus],
-      ['LTA', lta],
-      ['Special Allowance', specialAllowancePetrolAllowance],
-      ['Incentive', incentive],
-    ];
-    drawTable(earningsTable, 50, payslipY - 200, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.8, 0.2));
+        // Draw Table Function
+        const drawTable = (table: any, x: number, y: number, columnWidths: number[], headerColor: any) => {
+            const rowHeight = 18; // Reduced row height
 
-    // Deductions Table
-    const deductionsTable = [
-      ['Deduction Component', 'Amount'],
-      ['Income Tax', incomeTax],
-      ['Provident Fund', providentFund],
-      ['Professional Tax', professionalTax],
-      ['Loss Of Pay', lop],
-    ];
-    drawTable(deductionsTable, 50, payslipY - 400, [commonWidth / 2, commonWidth / 2], rgb(0.8, 0.2, 0.2));
+            // Draw header row
+            page.drawRectangle({
+                x,
+                y: y - rowHeight,
+                width: columnWidths.reduce((a, b) => a + b, 0),
+                height: rowHeight,
+                color: headerColor,
+            });
 
-    // Net Payment
-    const netSalaryBoxY = payslipY - 570;
-    page.drawRectangle({
-      x: 50,
-      y: netSalaryBoxY,
-      width: commonWidth,
-      height: 40,
-      color: rgb(0.2, 0.6, 0.2),
-      borderColor: rgb(0, 0, 0),
-      borderWidth: 1,
-    });
+            table[0].forEach((cell: string, i: number) => {
+                page.drawText(cell?.toString() || '', {
+                    x: x + (i > 0 ? columnWidths.slice(0, i).reduce((a, b) => a + b, 0) : 0) + 5,
+                    y: y - 15, // Adjusted Y position
+                    size: fontSize,
+                    font: boldFont,
+                    color: rgb(1, 1, 1),
+                });
+            });
 
-    page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)} (${netSalaryInWords})`, {
-      x: 55,
-      y: netSalaryBoxY + 10,
-      size: 14,
-      font: boldFont,
-      color: rgb(1, 1, 1),
-    });
+            // Draw rows
+            table.slice(1).forEach((row: any, rowIndex: number) => {
+                const rowY = y - (rowIndex + 1) * rowHeight - rowHeight;
 
-    // Footer Text
-    const footerText = "This is a system-generated salary slip and does not require a signature.";
-    const footerY = 50;
-    page.drawText(footerText, {
-      x: width / 2 - (footerText.length * fontSize) / 4,
-      y: footerY,
-      size: fontSize,
-      font: timesRomanFont,
-      color: rgb(0.06, 0.02, 0.25),
-    });
+                row.forEach((cell: string, colIndex: number) => {
+                    const cellX = x + (colIndex > 0 ? columnWidths.slice(0, colIndex).reduce((a, b) => a + b, 0) : 0);
+                    //@ts-ignore
+                    const cellValue = cell === 0 ? '' : cell;
 
-    // Save and return PDF
-    const pdfBytes = await pdfDoc.save();
-    return new Response(pdfBytes, {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': 'attachment; filename="salary-slip.pdf"',
-      },
-    });
-  } catch (error: any) {
-    console.error('Error generating PDF:', error);
-    return new Response(JSON.stringify({ error: error.message }), { status: 400 });
-  }
+                    page.drawRectangle({
+                        x: cellX,
+                        y: rowY,
+                        width: columnWidths[colIndex],
+                        height: rowHeight,
+                        color: rgb(1, 1, 1),
+                        borderColor: rgb(0.8, 0.8, 0.8),
+                        borderWidth: 1,
+                    });
+
+                    page.drawText(cellValue?.toString() || '', {
+                        x: cellX + 5,
+                        y: rowY + 4, // Adjusted Y position
+                        size: fontSize,
+                        font: timesRomanFont,
+                        color: rgb(0.06, 0.02, 0.25),
+                    });
+                });
+            });
+        };
+
+        const commonWidth = 500;  // Width for all tables and net salary box
+
+        // Employee Details Table
+        const employeeDetailsTable = [
+            ['Employee ID', employeeId],
+            ['Employee Name', employeeName],
+            ['Designation', designation],
+            ['Department', department],
+            ['Location', location],
+            ['Date of Birth', dob],
+            ['Date of Joining', doj],
+            ['Gender', gender],
+            ['Bank Account No.', bankAccountNumber],
+            ['PAN No.', pan],
+        ];
+        // Adjust the position of the Employee Details Table
+        drawTable(employeeDetailsTable, 50, payslipY - 60, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.4, 0.8)); //Reduced y
+
+        // Earnings Table
+        const earningsTable = [
+            ['Earning Component', 'Amount'],
+            ['Basic Salary', basicSalary],
+            ['HRA', hra],
+            ['Telephone Reimbursement', telephoneReimbursement],
+            ['Bonus', bonus],
+            ['LTA', lta],
+            ['Special Allowance', specialAllowancePetrolAllowance],
+            ['Incentive', incentive],
+        ];
+        // Adjust the position of the Earnings Table
+        drawTable(earningsTable, 50, payslipY - 250, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.8, 0.2)); //Reduced y
+
+        // Deductions Table
+        const deductionsTable = [
+            ['Deduction Component', 'Amount'],
+            ['Income Tax', incomeTax],
+            ['Provident Fund', providentFund],
+            ['Professional Tax', professionalTax],
+            ['Loss Of Pay', lop],
+        ];
+        // Adjust the position of the Deductions Table
+        drawTable(deductionsTable, 50, payslipY - 450, [commonWidth / 2, commonWidth / 2], rgb(0.8, 0.2, 0.2)); //Reduced y
+
+        // Net Payment
+        const netSalaryBoxY = payslipY - 610;
+        page.drawRectangle({
+            x: 50,
+            y: netSalaryBoxY,
+            width: commonWidth,
+            height: 40,
+            color: rgb(0.2, 0.6, 0.2),
+            borderColor: rgb(0, 0, 0),
+            borderWidth: 1,
+        });
+
+        page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)}`, { // Removed brackets around netSalaryInWords
+            x: 55,
+            y: netSalaryBoxY + 25, // Adjusted Y position
+            size: 12, // Adjusted Font size
+            font: boldFont,
+            color: rgb(1, 1, 1),
+        });
+        // Display the net salary in words below the numerical value
+        page.drawText(`(${netSalaryInWords})`, {
+            x: 55,
+            y: netSalaryBoxY + 8, // Adjusted Y position
+            size: 10, // Adjusted Font size
+            font: boldFont,
+            color: rgb(1, 1, 1),
+        });
+
+        // Footer Text
+        const footerText = "This is a system-generated salary slip and does not require a signature.";
+        const footerY = 30;
+        page.drawText(footerText, {
+            x: width / 2 - (footerText.length * fontSize) / 3.5,
+            y: footerY,
+            size: 9,
+            font: timesRomanFont,
+            color: rgb(0.06, 0.02, 0.25),
+        });
+
+        // Save and return PDF
+        const pdfBytes = await pdfDoc.save();
+        return new Response(pdfBytes, {
+            headers: {
+                'Content-Type': 'application/pdf',
+                'Content-Disposition': 'attachment; filename="salary-slip.pdf"',
+            },
+        });
+    } catch (error: any) {
+        console.error('Error generating PDF:', error);
+        return new Response(JSON.stringify({ error: error.message }), { status: 400 });
+    }
 }
