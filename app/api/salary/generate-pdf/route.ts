@@ -20,6 +20,8 @@ export async function POST(req: Request) {
       dob, 
       doj, 
       gender,
+      bankAccountNumber,
+      pan
     } = salary;
 
     const basicSalary = parseNumber(salary.basicSalary);
@@ -215,6 +217,9 @@ export async function POST(req: Request) {
       ['Date of Birth', dob],
       ['Date of Joining', doj],
       ['Gender', gender],
+      ['Bank Account No.', bankAccountNumber],
+      ['PAN No.', pan],
+
       // ['Loss Of Pay', lop],
     ];
     drawTable(employeeDetailsTable, 50, payslipY - 30, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.4, 0.8));
