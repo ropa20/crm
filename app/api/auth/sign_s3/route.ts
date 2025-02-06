@@ -14,9 +14,9 @@ const s3Client = new S3Client({
 
 export async function POST(req: Request) {
   try {
-    const { fileName, fileType } = await req.json();
+    const { fileName, fileType, folderName } = await req.json();
 
-    if (!fileName || !fileType) {
+    if (!fileName || !fileType || !folderName) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
@@ -25,11 +25,13 @@ export async function POST(req: Request) {
 
     // Generate a unique file name
     const uniqueFileName = `${nanoid()}_${fileName}`;
+    // Construct the key using the folderName
+    const key = `${folderName}/${uniqueFileName}`;
 
     // Define S3 parameters
     const command = new PutObjectCommand({
       Bucket: process.env.AWS_S3_BUCKET_NAME,
-      Key: uniqueFileName,
+      Key: key,
       ContentType: fileType,
       // ACL: "public-read",
     });
@@ -38,10 +40,10 @@ export async function POST(req: Request) {
     const uploadURL = await getSignedUrl(s3Client, command, {
       expiresIn: 3600,
     });
-    
+
     return NextResponse.json({
       uploadURL,
-      fileURL: `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${uniqueFileName}`,
+       fileURL: `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`,
     });
   } catch (error) {
     console.error("Error generating signed URL:", error);
