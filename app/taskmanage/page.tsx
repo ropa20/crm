@@ -18,7 +18,8 @@ import Pagination from "../components/pagination";
 
 const statuses = [
   "DONE",
-  "PENDING"
+  "PENDING",
+  "PROGRESS"
 ];
 
 interface TaskManageItem {

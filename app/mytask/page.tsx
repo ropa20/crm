@@ -18,7 +18,8 @@ const columns = [
 ];
 const statuses = [
   "DONE",
-  "PENDING"
+  "PENDING",
+  "PROGRESS"
 ];
 const MyTaskPage = () => {
   const router = useRouter();

@@ -68,10 +68,11 @@ const SalarySlipPage = () => {
         link.download = "salary.pdf";
         link.click();
         const now = new Date();
-        const istOffset = 5.5 * 60 * 60 * 1000; 
-        const createdAt = new Date(now.getTime() + istOffset);
+        const utcTime = now.getTime() + now.getTimezoneOffset() * 60000; // Convert to UTC
+        const istOffset = 5.5 * 60 * 60 * 1000; // IST Offset in milliseconds
+        const istTime = new Date(utcTime + istOffset);
         await axios.put(`/api/salary?id=${selectedItem?._id}`, {
-          pdfDownloadedAt: createdAt, // Set current time in ISO format
+          pdfDownloadedAt: istTime, // Set current time in ISO format
         });
       } else {
         setUserError("Failed to generate PDF.");
