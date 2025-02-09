@@ -398,11 +398,13 @@ const EmployeeAddPage = () => {
       name: "bankField.ifscCode",
       type: "text",
       required: true,
+      
     },
     {
       label: "Bank Passbook",
       name: "bankField.passbook",
       type: "file",
+      folder: "Bankpassbook",
     },
   ];
   const docFields = [
@@ -411,71 +413,94 @@ const EmployeeAddPage = () => {
       name: "docField.adharDocument",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
     },
     {
       label: "PAN Document ",
       name: "docField.panDocument",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "10th Marksheet ",
       name: "docField.tenthMarksheet",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "12th Marksheet ",
       name: "docField.twelvethMarksheet",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "UG Marksheet ",
       name: "docField.ugMarksheet",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "PG Marksheet ",
       name: "docField.pgMarksheet",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "Resume ",
       name: "docField.resume",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "Last Company salary slip ",
       name: "docField.salarySlip",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "Last Company Experience letter ",
       name: "docField.expLetter",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "Last Company Internship Certificate (if applicable) ",
       name: "docField.intershipcert",
       type: "file",
+      folder:"EmployeeOnbording",
+
     },
     {
       label: "Last Company Offer letter",
       name: "docField.offerLetter",
       type: "file",
       required: true,
+      folder:"EmployeeOnbording",
+
     },
 
     {
       label: "Other Documents ",
       name: "docField.otherdoc",
       type: "file",
+      folder:"EmployeeOnbording",
+
     },
   ];
   const companyFields = [
