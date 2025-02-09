@@ -510,43 +510,58 @@ const EmployeeAddPage = () => {
       name: "companyField.contract",
       type: "file",
       required: true,
+      folder: "EmployeeEuropassDocuments",
     },
     {
       label: "Internship Certificate ",
       name: "docField.intershipcert",
       type: "file",
+      folder: "EmployeeEuropassDocuments",
+
     },
     {
       label: "Company Offer letter",
       name: "companyField.offerLetter",
       type: "file",
       required: true,
+      folder: "EmployeeEuropassDocuments",
+
     },
     {
       label: "Company ID",
       name: "companyField.idCard",
       type: "file",
+      folder: "EmployeeEuropassDocuments",
+
     },
     {
       label: "Relieving letter",
       name: "companyField.relievingLetter",
       type: "file",
+      folder: "EmployeeEuropassDocuments",
+
     },
     {
       label: "Experience letter",
       name: "companyField.expLetter",
       type: "file",
+      folder: "EmployeeEuropassDocuments",
+
     },
 
     {
       label: "Salary slip",
       name: "companyField.salarySlip",
       type: "file",
+      folder: "EmployeeEuropassDocuments",
+
     },
     {
       label: "Other Documents ",
       name: "docField.otherdoc",
       type: "file",
+      folder: "EmployeeEuropassDocuments",
+
     },
   ];
   const salaryFields = [

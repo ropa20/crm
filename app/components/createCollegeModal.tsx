@@ -7,6 +7,7 @@ interface CollegeModalProps {
   show: boolean;
   onClose: () => void;
   onSave: (values: { name: string; country: string; state?: string; city?: string; img?: string }) => void;
+  folder?: string; // Optional folder property  - NOT USED ANYMORE, REMOVED IT FOR SIMPLICITY
 }
 
 const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) => {
@@ -47,13 +48,18 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
   const handleFileUpload = async (
     file: File,
     fieldName: string,
-    setFieldValue: (field: string, value: any) => void
+    setFieldValue: (field: string, value: any) => void,
   ) => {
     setLoading(true);
     try {
+      const folderName = "collegeimages"; //  Use a constant for the folder name
+
+
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
         fileType: file.type,
+        folderName,
+
       });
       const { uploadURL, fileURL } = response.data;
 
@@ -98,7 +104,6 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                 <Field name="name" placeholder="Enter name" className="border rounded-lg px-4 py-2 mt-1" />
                 <ErrorMessage name="name" component="div" className="text-red-500 text-xs mt-1" />
               </div>
-
               {/* Country Dropdown */}
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold">Country</label>
@@ -127,7 +132,6 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                 </Field>
                 <ErrorMessage name="country" component="div" className="text-red-500 text-xs mt-1" />
               </div>
-
               {/* State Dropdown */}
               {values.country === "INDIA" && (
                 <div className="flex flex-col mb-4">
@@ -178,7 +182,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file) {
-                      handleFileUpload(file, "img", setFieldValue);
+                      handleFileUpload(file, "img", setFieldValue,);
                     }
                   }}
                   accept=".pdf, .jpg, .jpeg, .png"

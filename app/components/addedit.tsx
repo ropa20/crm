@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import axios from "axios";
@@ -67,7 +68,7 @@ const AddEdit: React.FC<AddEditProps> = ({
       folderNameFromConfig?: string, // added folder
   ) => {
       setLoading(true); // Activate loading state
-     const folderName = folderNameFromConfig ? folderNameFromConfig : fieldName.split(".").pop();  // Extract the folder name from fieldName
+     const folderName = folderNameFromConfig ? folderNameFromConfig : fieldName.split(".").pop();// Extract the folder name from fieldName
       try {
           const response = await axios.post("/api/auth/sign_s3", {
               fileName: file.name,
