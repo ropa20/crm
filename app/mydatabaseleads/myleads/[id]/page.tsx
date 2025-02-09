@@ -18,39 +18,91 @@ const ContactViewPage = () => {
       value: "name",
     },
     {
-      label: "Email",
-      value: "email",
-    },
-    {
       label: "Mobile",
       value: "phoneNumber",
     },
     {
-      label: "State",
-      value: "state",
+      label: "Email",
+      value: "email",
     },
     {
-      label: "Called At",
-      value: "calledAt",
+      label: "Date",
+      value: "date",
+      type: "date",
     },
     {
-      label: "Status Updated At",
-      value: "statusUpdatedAt",
+      label: "10th Percentage",
+      value: "tenthPercent",
+    },
+    {
+      label: "12th Percentage",
+      value: "twelfthPercent",
+    },
+    {
+      label: "UG Percentage",
+      value: "ugPercent",
+    },
+    {
+      label: "PG Percentage",
+      value: "pgPercent",
+    },
+    {
+      label: "Apply for Course",
+      value: "course",
+    },
+    {
+      label: "Apply for Country",
+      value: "country",     
+    },
+    {
+      label: "Gender",
+      value: "gender",
+    },
+    {
+      label: "Counseller name",
+      value: "counsellorName",
+    },
+    {
+      label: "Address",
+      value: "address",
+    },
+    {
+      label: "Lead Category",
+      value: "leadCategory",     
+    },
+    {
+      label: "Created at",
+      value: "createdAt",
+      type: "dateTime"
+    },
+    {
+      label: "Assigned by",
+      value: "by.employeeName",
     },
     {
       label: "Status",
       value: "status",
     },
     {
-      label: "Looking for",
-      value: "course",
+      label: "Status",
+      value: "statusUpdatedAt",
+      type: "dateTime"
     },
     {
-      label: "Remark",
-      value: "remark",
+      label: "Assigned to",
+      value: "to.name",
     },
-
-  ];
+    {
+      label: "Assigned at",
+      value: "to.assignedAt",
+      type: "dateTime"
+    },
+    {
+      label: "Profile picture",
+      value: "profilePic",
+      type: "file",
+    },
+  ]
 
   const fetchContact = async (id: any) => {
     try {
@@ -91,6 +143,7 @@ const ContactViewPage = () => {
       {selectedItem ? (
         <View
           item={selectedItem}
+          //@ts-ignore
           fields={contactFields}
           handleEdit={handleEdit}
         />

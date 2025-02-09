@@ -59,6 +59,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
         fileName: file.name,
         fileType: file.type,
         folderName,
+
       });
       const { uploadURL, fileURL } = response.data;
 
@@ -103,7 +104,6 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                 <Field name="name" placeholder="Enter name" className="border rounded-lg px-4 py-2 mt-1" />
                 <ErrorMessage name="name" component="div" className="text-red-500 text-xs mt-1" />
               </div>
-
               {/* Country Dropdown */}
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold">Country</label>
@@ -132,7 +132,6 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                 </Field>
                 <ErrorMessage name="country" component="div" className="text-red-500 text-xs mt-1" />
               </div>
-
               {/* State Dropdown */}
               {values.country === "INDIA" && (
                 <div className="flex flex-col mb-4">

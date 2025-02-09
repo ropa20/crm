@@ -12,11 +12,29 @@ import { usePermissions } from "../contexts/permissionContext";
 import CollegeModal from "../components/createCollegeModal";
 import Image from "next/image";
 import Loader from "../components/loader";
+
 const countries = [
-  "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG", 
-  "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND", 
-  "SINGAPORE", "SWITZERLAND", "SWEDEN", "GERMANY", "GEORGIA", 
-  "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY", "INDIA"
+  "AUSTRALIA",
+  "AUSTRIA",
+  "BANGLADESH",
+  "BHUTAN",
+  "CANADA",
+  "CHINA",
+  "FINLAND",
+  "GEORGIA",
+  "GERMANY",
+  "INDIA",
+  "ITALY",
+  "LUXEMBOURG",
+  "MALTA",
+  "NEPAL",
+  "NEW ZEALAND",
+  "RUSSIA",
+  "SINGAPORE",
+  "SWEDEN",
+  "SWITZERLAND",
+  "UK",
+  "USA"
 ];
 
 const options = [
@@ -105,47 +123,54 @@ const CollegePage = () => {
         )
       );
   
-      // Convert the Set back to an array
-      setCourses(Array.from(extractedCourses));
+      // Convert the Set back to an array and sort alphabetically
+      const sortedCourses = Array.from(extractedCourses).sort((a : any, b) =>
+        a.localeCompare(b)
+      );
   
+      setCourses(sortedCourses);
     } catch (error) {
       console.error("Error fetching courses:", error);
       setError("Failed to load courses.");
     }
   };
-  
-  const fetchStreams = async (selectedCourse:any) => {
+  const fetchStreams = async (selectedCourse: any) => {
     try {
       const response = await axios.get(`/api/college?courseName=${selectedCourse}`);
       const colleges = response?.data || [];
   
       // Extract subcourses for matching courses
-      const matchingSubcourses = colleges
-        .flatMap((college:any) =>
-          college.courses
-            .filter((course:any) => course.name === selectedCourse) // Filter courses matching selectedCourse
-            .flatMap((course:any) => course.subcourses || []) // Get subcourses if available
-        );
+      const matchingSubcourses = colleges.flatMap((college: any) =>
+        college.courses
+          .filter((course: any) => course.name === selectedCourse) // Filter courses matching selectedCourse
+          .flatMap((course: any) => course.subcourses || []) // Get subcourses if available
+      );
+  
       console.log("Matching Subcourses:", matchingSubcourses);
-      setStreams(matchingSubcourses); // Set the subcourses in state
+  
+      // If subcourses are objects with a "name" property, use this sort instead:
+      const sortedStreams = Array.from(matchingSubcourses).sort((a : any, b: any) =>
+        a.name.localeCompare(b.name)
+      );
+  
+      setStreams(sortedStreams); // Set the sorted subcourses in state
     } catch (error) {
       console.error("Error fetching streams:", error);
       setError("Failed to load streams.");
       setStreams([]); // Clear streams on error
     }
   };
-    // Fetch states from the API
-    const fetchStates = async () => {
+  // Fetch states from the API
+  const fetchStates = async () => {
       try {
         const response = await axios.get("/api/states"); // Replace with actual API URL
         setStates(response.data);
       } catch (error) {
         console.error("Error fetching states:", error);
       }
-    };
-  
-    // Fetch cities based on the state selected
-    const fetchCities = async (state: string) => {
+  }; 
+  // Fetch cities based on the state selected
+  const fetchCities = async (state: string) => {
       try {
         const response = await axios.get(`/api/cities?state=${state}`); // Replace with actual API URL
         setCities(response.data?.cities || []);
@@ -154,12 +179,11 @@ const CollegePage = () => {
       } catch (error) {
         console.error("Error fetching cities:", error);
       }
-    };
+  };
   
   useEffect(() => {
     fetchStates()
-  },[])
-  
+  },[]) 
   useEffect(() => {
     fetchCities(selectedState)
     fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
@@ -183,6 +207,7 @@ const CollegePage = () => {
   useEffect(() => {    
     fetchCollege(selectedCountry, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   }, [selectedCountry]);
+  
   const handleView = (item: any) => {
     router.push(`/college/${item._id}`);
   };
@@ -223,12 +248,10 @@ const CollegePage = () => {
         </button>
       )}
       <button className="relative w-[100px] h-[60px]" onClick={() => handleOverView(item)}>
-        <Image
-          src="/university.png"
+        <img
+          src={item?.img || "/university.png"}
           alt="university"
-          width={100}
-          height={100}
-          className="object-cover rounded-md"
+          className="object-cover rounded-md w-full h-[60px]"
         />
         <div className="absolute inset-0 flex items-center justify-center text-white hover:bg-opacity-50 bg-black bg-opacity-20 rounded-md">
           Overview
@@ -263,7 +286,6 @@ const CollegePage = () => {
     setFilteredCollege(filtered);
   };
   
-
   const handleFilterChange = (filter: string, value: string) => {
     setLoading(true); // Set loading only if filters change
     setError(null);
@@ -289,7 +311,6 @@ const CollegePage = () => {
     fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   }, [selectedCountry, selectedState, selectedCity, selectedCourse, selectedStream, searchQuery, activeTab]);
   
-
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
@@ -499,7 +520,7 @@ const CollegePage = () => {
       )}
     </div>
   )}
-</div>
+  </div>
 
 
     {/* College Table */}

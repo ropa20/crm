@@ -110,7 +110,8 @@ export async function POST(request: Request) {
     }
 
     const now = new Date();
-    const createdAt = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
+    const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+    const createdAt = new Date(now.getTime() + istOffset);
 
     const result = await collection.insertOne({
       name,

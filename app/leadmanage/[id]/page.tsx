@@ -36,6 +36,8 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
+const categories= [ "ASSIGNED", "UNASSIGNED"]
+
 const leadsPage = () => {
   const router = useRouter();
   const params = useParams();
@@ -55,7 +57,7 @@ const leadsPage = () => {
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalAllCount, setTotalAllCount] = useState(0);
-  const [totalCalls, setTotalCalls] = useState(0);
+  const [assigned, setAssigned] = useState("");
   const [totalStatus, setTotalStatus] = useState<boolean>(false); 
 
   const fetchStudentleadsbyleadsId = async (page = 1, status="ALL", searchTerm="") => {
@@ -65,7 +67,7 @@ const leadsPage = () => {
     {
         try {
             const response = await axios.get(
-              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}`
+              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}`
             );
             setContacts(response?.data?.students);
             setTotalPages(response?.data?.totalPages);
@@ -84,7 +86,7 @@ const leadsPage = () => {
   };
   useEffect(() => {
     fetchStudentleadsbyleadsId();
-  }, [id, pageLimit]);
+  }, [id, pageLimit, assigned]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -171,7 +173,7 @@ const leadsPage = () => {
     } else {
       setSelectedRows([]);
     }
-  };
+    };
   // Handles individual row checkbox
   //@ts-ignore
   const handleRowSelect = (isChecked, rowId) => {
@@ -271,6 +273,28 @@ const leadsPage = () => {
           placeholder="Search by name"
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
+        <div className="relative w-full md:w-1/3">
+            <select
+              className="border border-gray-300 rounded-lg px-3 py-4 w-full focus:ring focus:ring-deepblue focus:outline-none"
+              value={assigned || ""}
+              onChange={(e) => setAssigned(e.target.value)}
+            >
+              <option value="" label="Assigned/Unassigned" />
+              {categories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+            {assigned && (
+              <button
+                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+                onClick={() => setAssigned("")}
+              >
+                ✕
+              </button>
+            )}
+          </div>
       </div>
       <div className="my-5">
       <button className={`mx-4 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}

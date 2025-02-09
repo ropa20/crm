@@ -13,16 +13,25 @@ export async function GET(request: Request) {
     const id = url.searchParams.get("id");
     const employeeId = url.searchParams.get("employeeId");
 
-    // Pagination parameters
-    const page = parseInt(url.searchParams.get("page") || "1", 10);
-    const limit = parseInt(url.searchParams.get("limit") || "10", 10);
+    // Determine if pagination is enabled by checking if both page and limit are provided.
+    const hasPage = url.searchParams.has("page");
+    const hasLimit = url.searchParams.has("limit");
+    const paginate = hasPage && hasLimit;
 
-    // Ensure page and limit are valid numbers
-    if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1) {
-      return NextResponse.json(
-        { error: "Invalid page or limit parameter" },
-        { status: 400 }
-      );
+    // If pagination is enabled, parse the values.
+    let page = 1;
+    let limit = 10;
+    if (paginate) {
+      page = parseInt(url.searchParams.get("page") || "1", 10);
+      limit = parseInt(url.searchParams.get("limit") || "10", 10);
+
+      // Validate page and limit if provided.
+      if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1) {
+        return NextResponse.json(
+          { error: "Invalid page or limit parameter" },
+          { status: 400 }
+        );
+      }
     }
 
     // Fetch by document ID
@@ -35,62 +44,67 @@ export async function GET(request: Request) {
       }
 
       const student = await collection.findOne({ _id: new ObjectId(id) });
-
       if (!student) {
         return NextResponse.json(
           { error: "No document found with that ID" },
           { status: 404 }
         );
       }
-
       return NextResponse.json(student, { status: 200 });
     }
 
-    // Fetch by employeeId with pagination, sorted by latest first
+    // Build a base query (for now, we only use employeeId if provided)
+    const baseQuery: any = {};
     if (employeeId) {
-      const totalDocuments = await collection.countDocuments({ "employee.id": employeeId });
-      const database = await collection
-        .find({ "employee.id": employeeId })
-        .sort({ createdAt: -1 }) // Sort by latest first
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .toArray();
-
-      // Reverse the order after fetching
-      database.reverse();
-
-      return NextResponse.json(
-        {
-          database,
-          totalCount: totalDocuments,
-          currentPage: page,
-          totalPages: Math.ceil(totalDocuments / limit),
-        },
-        { status: 200 }
-      );
+      baseQuery["employee.id"] = employeeId;
     }
 
-    // Fetch all documents with pagination, sorted by latest first
-    const totalDocuments = await collection.countDocuments();
-    const database = await collection
-      .find({})
-      .sort({ createdAt: -1 }) // Sort by latest first
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .toArray();
+    let totalDocuments = 0;
+    let database;
 
-    // Reverse the order after fetching
+    if (employeeId) {
+      // Count documents matching employeeId
+      totalDocuments = await collection.countDocuments(baseQuery);
+
+      if (paginate) {
+        // Fetch with pagination and sorted by latest first
+        database = await collection
+          .find(baseQuery)
+          .sort({ createdAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .toArray();
+      } else {
+        // Fetch all matching documents (no pagination)
+        database = await collection.find(baseQuery).sort({ createdAt: -1 }).toArray();
+      }
+    } else {
+      // For fetching all documents
+      totalDocuments = await collection.countDocuments();
+
+      if (paginate) {
+        database = await collection
+          .find({})
+          .sort({ createdAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .toArray();
+      } else {
+        database = await collection.find({}).sort({ createdAt: -1 }).toArray();
+      }
+    }
+
+    // Reverse the order after fetching if needed (you are reversing after sorting by createdAt -1)
     database.reverse();
 
-    return NextResponse.json(
-      {
-        database,
-        totalCount: totalDocuments,
-        currentPage: page,
-        totalPages: Math.ceil(totalDocuments / limit),
-      },
-      { status: 200 }
-    );
+    const response = {
+      database,
+      totalCount: totalDocuments,
+      currentPage: paginate ? page : 1,
+      totalPages: paginate ? Math.ceil(totalDocuments / limit) : 1,
+    };
+
+    return NextResponse.json(response, { status: 200 });
   } catch (e) {
     console.error(e);
     return NextResponse.json(
@@ -99,7 +113,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 
 // Handle POST requests to CREATE a new database
 export async function POST(request: Request) {

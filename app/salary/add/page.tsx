@@ -12,7 +12,10 @@ interface SalarySlipFields {
   _id: any;
   employeeName: string;
   employeeId: string;
+  gender: string;
   designation: string;
+  dob: string;
+  doj: string;
   department: string;
   location: string;
   lop:string;
@@ -89,6 +92,9 @@ const SalarySlipPage = () => {
           setInitialData(data);
           setValue("employeeId", data?.employeeId);
           setValue("employeeName", data?.employeeName);
+          setValue("dob", data?.dob);
+          setValue("gender", data?.gender);
+          setValue("doj", data?.doj);
           setValue("salaryDate", data?.salaryDate);
           setValue("lop", data?.lop);
           setValue("designation", data?.designation);
@@ -125,6 +131,9 @@ const SalarySlipPage = () => {
       setValue("employeeId", employee.basicField?.empId);
       setValue("employeeName", employee.basicField?.name);  // Access basicField.name instead of employee.name
       setValue("designation", employee.basicField?.jobRole);
+      setValue("gender", employee.basicField?.gender);
+      setValue("dob", employee.basicField?.dob);
+      setValue("doj", employee.basicField?.doj);
       setValue("bankName", employee.bankField?.bankName);
       setValue("bankAccountNumber", employee.bankField?.bankAccountNumber);
       setValue("ifsc", employee.bankField?.ifscCode);
@@ -326,6 +335,36 @@ const SalarySlipPage = () => {
             placeholder="Employee ID"
             className="w-full border px-4 py-2 rounded-md mt-2"              
           />
+          </div>
+          <div>
+            <label htmlFor="gender" className="font-bold">Gender:</label>
+            <input
+              id="gender"
+              type="text"
+              {...register("gender")}
+              placeholder="Gender"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          <div>
+            <label htmlFor="dob" className="font-bold">D.O.B.:</label>
+            <input
+              id="dob"
+              type="text"
+              {...register("dob")}
+              placeholder="D.O.B."
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+          </div>
+          <div>
+            <label htmlFor="doj" className="font-bold">D.O.J.:</label>
+            <input
+              id="doj"
+              type="text"
+              {...register("doj")}
+              placeholder="D.O.J."
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
           </div>
           <div>
             <label htmlFor="jobRole" className="font-bold">Designation:</label>

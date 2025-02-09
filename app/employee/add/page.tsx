@@ -58,6 +58,13 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "D.O.B.",
+      name: "basicField.dob",
+      type: "date",
+      placeholder: "D.O.B",
+      required: true,
+    },
+    {
       label: "Designation",
       name: "basicField.jobRole",
       type: "text",

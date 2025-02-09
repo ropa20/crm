@@ -31,6 +31,7 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
+const categories= [ "GROUND", "WALKING"]
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -61,13 +62,15 @@ const leadsPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isImporting, setIsImporting] = useState(false);
-
+  const [selectedRows, setSelectedRows] = useState([]);
+  const [selectedLeadCategory, setSelectedLeadCategory] = useState("")
+  const [selectedDate, setSelectedDate] = useState("")
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/leads/student-leads?employeeId=${employeeId}&page=${page}&searchTerm=${searchTerm}&limit=${limit}`
+        `/api/leads/student-leads?employeeId=${employeeId}&page=${page}&searchTerm=${searchTerm}&limit=${limit}&category=${selectedLeadCategory}&date=${selectedDate}`
       );
       setContacts(response?.data?.students);
       setTotalPages(response?.data?.totalPages);
@@ -85,7 +88,7 @@ const leadsPage = () => {
   };
   useEffect(() => {
     fetchStudentleadsbyleadsId(currentPage, searchQuery);
-  }, [employeeId, limit, searchQuery]);
+  }, [employeeId, limit, searchQuery, selectedLeadCategory, selectedDate]);
   useEffect(() => {
     const ws = new WebSocket("ws://localhost:3000/api/leads/student-leads/import");
 
@@ -99,22 +102,37 @@ const leadsPage = () => {
     };
   }, []);
   const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await axios.delete(
-          `/api/leads/student-leads?id=${selectedItem._id}`
-        );
+    console.log("selected", selectedItem);
+    console.log("selected rows", selectedRows);
+  
+    if (!selectedItem && (!selectedRows || selectedRows.length === 0)) return;
+  
+    try {
+      if (selectedItem) {
+        // Deleting a single item
+        await axios.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
         setContacts((prevContacts) =>
           prevContacts.filter((contact) => contact._id !== selectedItem._id)
         );
-        setShowModal(false);
-      } catch (error) {
-        console.error("Error deleting student data:", error);
-        setError("Failed to delete student data.");
-      } finally {
-        await fetchStudentleadsbyleadsId(currentPage, searchQuery); 
-
+      } else if (selectedRows.length > 0) {
+        // Deleting multiple items (Send as JSON body)
+        await axios.delete(`/api/leads/student-leads`, {
+          data: { ids: selectedRows }, // Send IDs in the request body
+        });
+  
+        setContacts((prevContacts) =>
+          //@ts-ignore
+          prevContacts.filter((contact) => !selectedRows.includes(contact._id))
+        );
       }
+  
+      setShowModal(false);
+      setSelectedRows([])
+    } catch (error) {
+      console.error("Error deleting student data:", error);
+      setError("Failed to delete student data.");
+    } finally {
+      await fetchStudentleadsbyleadsId(currentPage, searchQuery);
     }
   };
   const openDeleteModal = (item: any) => {
@@ -218,7 +236,25 @@ const leadsPage = () => {
       reader.readAsArrayBuffer(file);
     }
   };
-  
+  const handleSelectAll = (isChecked : any) => {
+    if (isChecked) {
+      const allIds = contacts.map((item) => item._id);
+      //@ts-ignore
+      setSelectedRows(allIds);
+    } else {
+      setSelectedRows([]);
+    }
+    };
+  //@ts-ignore
+  const handleRowSelect = (isChecked, rowId) => {
+    //@ts-ignore
+    setSelectedRows((prevSelected) => {
+      if (isChecked) {
+        return [...prevSelected, rowId]; // Add row ID
+      }
+      return prevSelected.filter((_id) => _id !== rowId); // Remove row ID
+    });
+  };
   const openModal = (message: string) => {
   setModalMessage(message);
   setIsModalOpen(true);
@@ -226,7 +262,11 @@ const leadsPage = () => {
   const closeModal = () => {
     setModalMessage(null);
     setIsModalOpen(false);
+    setSelectedItem(null)
   };
+  const openEmployeeSelectModal = (item: any) => {
+    setShowModal(true);
+  }; 
   const importContacts = async (data : any) => {
     setIsImporting(true);
     setProgress(0);
@@ -238,6 +278,8 @@ const leadsPage = () => {
           employeeName,
           employeeEmail,
         },
+        leadCategory:"GROUND",
+        createdAt: new Date(),
       }));
       console.log(updatedData);
       
@@ -263,7 +305,6 @@ const leadsPage = () => {
       setIsImporting(false);
     }
   };
-  
   const handleDownload = async () => {
     const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/ExcelSheet.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label
@@ -321,15 +362,49 @@ const leadsPage = () => {
           </label>
         </div>)}
       </div>
-      <div className="my-4 flex gap-1">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)} 
-          placeholder="Search by name"
-          className="border p-2 w-full lg:w-1/3 rounded-lg"
-        />
-      </div>
+      <div className="my-4 flex flex-col md:flex-row gap-2">
+          {/* Search Input */}
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder="Search by name"
+            className="border p-2 w-full md:w-1/3 rounded-lg"
+          />
+
+          {/* Lead Category Filter */}
+          <div className="relative w-full md:w-1/3">
+            <select
+              className="border border-gray-300 rounded-lg px-3 py-4 w-full focus:ring focus:ring-deepblue focus:outline-none"
+              value={selectedLeadCategory || ""}
+              onChange={(e) => setSelectedLeadCategory(e.target.value)}
+            >
+              <option value="" label="Lead Category" />
+              {categories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+            {selectedLeadCategory && (
+              <button
+                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+                onClick={() => setSelectedLeadCategory("")}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {/* Date Filter */}
+          <input
+            type="date"
+            value={selectedDate || ""}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="border p-2 w-full md:w-1/3 rounded-lg"
+          />
+        </div>
+
           {/* Status Filter */}
            {<div className="flex space-x-4 overflow-x-auto px-4 py-2">
               {statusOptions.map((status) => {
@@ -377,38 +452,45 @@ const leadsPage = () => {
                 );
               })}
             </div>}
-      <div className="my-10">
-        <Table
-          data={contacts}
-          //@ts-ignore
-          columns={columns}
-          actions={renderActions}
-          //@ts-ignore
-          db={currentPage - 1}
-          pagination="manual"
-          itemsPerPage={limit}
-        />
-      </div>
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={handlePageChange}
-        onPageLimitChange={(limit) => {
-        setPageLimit(limit);
-        setCurrentPage(1);
-        }}
-        pageLimit={limit}
-      />
-      {isImporting && (
-        <div className="mt-4 w-full bg-gray-200 rounded">
-          <div
-            className="bg-blue-500 text-xs font-medium text-white text-center p-1 leading-none rounded"
-            style={{ width: `${progress}%` }}
-          >
-            {progress}%
-          </div>
+        <div className="my-5">
+        <button className={`mx-4 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
+          onClick={openEmployeeSelectModal}>
+          Delete Selected
+        </button>
+          <Table
+            data={contacts}
+            //@ts-ignore
+            columns={columns}
+            actions={renderActions}
+            //@ts-ignore
+            db={currentPage - 1}
+            pagination="manual"
+            itemsPerPage={limit}
+            checkboxEnabled={true}
+            //@ts-ignore
+            handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
+          />
         </div>
-      )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={(limit) => {
+          setPageLimit(limit);
+          setCurrentPage(1);
+          }}
+          pageLimit={limit}
+        />
+        {isImporting && (
+          <div className="mt-4 w-full bg-gray-200 rounded">
+            <div
+              className="bg-blue-500 text-xs font-medium text-white text-center p-1 leading-none rounded"
+              style={{ width: `${progress}%` }}
+            >
+              {progress}%
+            </div>
+          </div>
+        )}
       {/* Delete Modal */}
       <DeleteModal
         show={showModal}

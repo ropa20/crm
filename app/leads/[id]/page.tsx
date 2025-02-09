@@ -67,12 +67,26 @@ const ContactViewPage = () => {
       value: "address",
     },
     {
+      label: "Lead Category",
+      value: "leadCategory",     
+    },
+    {
+      label: "Created at",
+      value: "createdAt",
+      type: "dateTime"
+    },
+    {
       label: "Assigned by",
       value: "by.employeeName",
     },
     {
       label: "Status",
       value: "status",
+    },
+    {
+      label: "Status",
+      value: "statusUpdatedAt",
+      type: "dateTime"
     },
     {
       label: "Assigned to",

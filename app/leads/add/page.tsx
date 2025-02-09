@@ -17,7 +17,33 @@ const ContactAddPageContent = () => {
     const { employeeId, employeeName } = useEmployeeContext();
   
   const [initialData, setInitialData] = useState(null);
+  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
 
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  const fetchEmployees = async () => {
+    setLoading(true); // Set loading true when fetching employees
+    try {
+      const response = await axios.get(`/api/employees`);
+      let employeesData = response.data || [];
+
+      // Map the data into { label, value } format
+      const segmentedData = employeesData.map((employee: any) => ({
+        label: employee.basicField.name,
+        value: employee._id,
+      }));
+
+      setEmployees(segmentedData);
+    } catch (error: any) {
+      setError(error.message);
+    } finally {
+      setLoading(false); // Set loading to false after employee data is fetched
+    }
+  };
   // Define form fields
   const contactFields =  [
     {
@@ -81,26 +107,27 @@ const ContactAddPageContent = () => {
       type: "select",
       placeholder: "Country",
       options:[
-        { value: "USA", label: "USA" },
-        { value: "CANADA", label: "CANADA" },
-        { value: "UK", label: "UK" },
-        { value: "FINLAND", label: "FINLAND" },
-        { value: "MALTA", label: "MALTA" },
-        { value: "LUXEMBOURG", label: "LUXEMBOURG" },
-        { value: "CHINA", label: "CHINA" },
-        { value: "NEPAL", label: "NEPAL" },
-        { value: "BANGLADESH", label: "BANGLADESH" },
-        { value: "BHUTAN", label: "BHUTAN" },
-        { value: "NEW ZEALAND", label: "NEW ZEALAND" },
-        { value: "SINGAPORE", label: "SINGAPORE" },
-        { value: "SWITZERLAND", label: "SWITZERLAND" },
-        { value: "SWEDEN", label: "SWEDEN" },
-        { value: "GERMANY", label: "GERMANY" },
-        { value: "GEORGIA", label: "GEORGIA" },
-        { value: "AUSTRIA", label: "AUSTRIA" },
-        { value: "AUSTRALIA", label: "AUSTRALIA" },
-        { value: "RUSSIA", label: "RUSSIA" },
-        { value: "ITALY", label: "ITALY" }
+          { value: "AUSTRALIA", label: "AUSTRALIA" },
+          { value: "AUSTRIA", label: "AUSTRIA" },
+          { value: "BANGLADESH", label: "BANGLADESH" },
+          { value: "BHUTAN", label: "BHUTAN" },
+          { value: "CANADA", label: "CANADA" },
+          { value: "CHINA", label: "CHINA" },
+          { value: "FINLAND", label: "FINLAND" },
+          { value: "GEORGIA", label: "GEORGIA" },
+          { value: "GERMANY", label: "GERMANY" },
+          { value: "INDIA", label: "INDIA" },
+          { value: "ITALY", label: "ITALY" },
+          { value: "LUXEMBOURG", label: "LUXEMBOURG" },
+          { value: "MALTA", label: "MALTA" },
+          { value: "NEPAL", label: "NEPAL" },
+          { value: "NEW ZEALAND", label: "NEW ZEALAND" },
+          { value: "RUSSIA", label: "RUSSIA" },
+          { value: "SINGAPORE", label: "SINGAPORE" },
+          { value: "SWEDEN", label: "SWEDEN" },
+          { value: "SWITZERLAND", label: "SWITZERLAND" },
+          { value: "UK", label: "UK" },
+          { value: "USA", label: "USA" }      
       ],      
     },
     {
@@ -134,6 +161,12 @@ const ContactAddPageContent = () => {
         { value: "GROUND", label: "GROUND LEAD" },
         { value: "WALKING", label: "WALKING LEAD" },
       ],      
+    },
+    {
+      label: "Assign to",
+      name: "to.id",
+      type: "select",
+      options: employees, // Ensure `employees` is an array
     },
     {
       label: "Profile picture",
@@ -170,27 +203,58 @@ const ContactAddPageContent = () => {
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       console.log(id);
-      
+  
+      // If editing an existing record, remove the _id field from the payload
       if (id) {
         delete data._id;
       }
   
-      // Set default value for leadCategory if it doesn't exist
+      // Set default leadCategory to "GROUND" if not provided
       if (!data.leadCategory) {
         data.leadCategory = "GROUND";
       }
   
+      // Add employee details under the 'by' key
       data.by = {
         employeeId: employeeId,
         employeeName: employeeName,
       };
   
+      // If a transfer is requested (data.to has an id), fetch employee details
+      if (data.to?.id) {
+        try {
+          const employeeResponse = await fetch(`/api/employees?id=${data.to.id}`);
+          if (employeeResponse.ok) {
+            const employeeData = await employeeResponse.json();
+            // Update the transferTo name using the fetched employee data
+            data.to.name = employeeData?.basicField?.name;
+
+            data.by.employeeId = employeeId;
+            data.by.employeeName = employeeName;
+          } else {
+            console.error("Error fetching employee details:", await employeeResponse.json());
+            return; // Stop form submission if fetching fails
+          }
+        } catch (error) {
+          console.error("Error fetching employee details:", error);
+          return; // Stop form submission if an error occurs
+        }
+      }
+  
+      // Set assignedAt using the current time in IST
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+      const createdAt = new Date(now.getTime() + istOffset);
+      data.to.assignedAt = createdAt;
+  
+      // Prepare the payload and determine HTTP method: PUT for update, POST for new record
       const payload = data;
-      const method = id ? "PUT" : "POST"; // Use PUT for edit, POST for add
+      const method = id ? "PUT" : "POST";
       const url = id
         ? `/api/leads/student-leads?id=${id}`
         : "/api/leads/student-leads";
   
+      // Submit the form data to the API endpoint
       const response = await fetch(url, {
         method,
         headers: {
@@ -199,13 +263,14 @@ const ContactAddPageContent = () => {
         body: JSON.stringify(payload),
       });
   
+      // Also post a leads payload to a separate endpoint
       const leadsPayload = {
         employeeId: employeeId,
         employeeName: employeeName,
       };
-  
       await axios.post(`/api/leads`, leadsPayload);
   
+      // Handle the API response
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
@@ -218,6 +283,7 @@ const ContactAddPageContent = () => {
       console.error("Error submitting form:", error);
     }
   };
+  
   
 
   return (

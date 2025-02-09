@@ -193,6 +193,15 @@ const SalarySlipPage = () => {
             <div className="font-bold">Employee ID:</div>
             <div className="border px-4 py-2 rounded-md">{salary.employeeId}</div>
 
+            <div className="font-bold">Gender:</div>
+            <div className="border px-4 py-2 rounded-md">{salary.gender}</div>
+
+            <div className="font-bold">D.O.B.:</div>
+            <div className="border px-4 py-2 rounded-md">{salary.dob}</div>
+
+            <div className="font-bold">D.O.J.:</div>
+            <div className="border px-4 py-2 rounded-md">{salary.doj}</div>
+
             <div className="font-bold">Designation:</div>
             <div className="border px-4 py-2 rounded-md">{salary.designation}</div>
 
