@@ -50,6 +50,29 @@ const SalarySlipPage = () => {
       const response = await axios.get(`/api/salary?id=${selectedItem?._id}`);
       const salary = response.data;
   
+      // Check for mandatory fields
+      const mandatoryFields = [
+        "employeeId",
+        "employeeName",
+        "gender",
+        "dob",
+        "doj",
+        "designation",
+        "department",
+        "location",
+        "bankName",
+        "bankAccountNumber",
+        "ifsc",
+        "pan",
+      ];
+
+      const missingFields = mandatoryFields.filter(field => !salary[field]);
+      if (missingFields.length > 0) {
+        setUserError(`The following fields are mandatory: ${missingFields.join(', ')}`);
+        setIsGeneratingPDF(false);
+        return;
+      }
+
       // Generate PDF by sending the invoice data
       const res = await fetch("/api/salary/generate-pdf", {
         method: "POST",
@@ -154,6 +177,13 @@ console.log(istTime);
         </button>
         </div>  
       </div>
+      {/* Display User Error */}
+      {userError && (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+          <strong className="font-bold">Error:</strong>
+          <span className="block sm:inline">{userError}</span>
+        </div>
+      )}
       {/* Watermark */}
       <div className="absolute inset-0 pointer-events-none opacity-20 flex justify-center items-center">
         <img
