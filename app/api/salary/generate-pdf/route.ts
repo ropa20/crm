@@ -74,10 +74,10 @@ export async function POST(req: Request) {
         const timesRomanFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
         const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-       
+
         const page = pdfDoc.addPage([600, 900]);
         const { width, height } = page.getSize();
-        const fontSize = 10; 
+        const fontSize = 12;
 
         // Add logo image
         const logoPath = path.resolve('public', 'logo.png');
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
         page.drawText('Europass Immigration (OPC) Private Limited', {
             x: headerX,
             y: headerY,
-            size: 14, 
+            size: 14,
             font: boldFont,
             color: rgb(0.06, 0.02, 0.25),
         });
@@ -122,7 +122,7 @@ export async function POST(req: Request) {
         });
 
         // Payslip Header
-        const payslipY = headerY - 65; // Reduced spacing EVEN MORE
+        const payslipY = headerY - 55; // Further reduced spacing
         const salaryMonth = new Date(salaryDate).toLocaleString('default', {
             month: 'long',
             year: 'numeric',
@@ -155,7 +155,8 @@ export async function POST(req: Request) {
 
         // Draw Table Function
         const drawTable = (table: any, x: number, y: number, columnWidths: number[], headerColor: any) => {
-            const rowHeight = 18; // Reduced row height
+            const rowHeight = 25; // Increased row height for vertical centering
+            const headerFontSize = 12; // Smaller font size for the headings
 
             // Draw header row
             page.drawRectangle({
@@ -167,10 +168,15 @@ export async function POST(req: Request) {
             });
 
             table[0].forEach((cell: string, i: number) => {
+                const textWidth = boldFont.widthOfTextAtSize(cell, headerFontSize);
+                const cellWidth = columnWidths[i];
+                const textX = x + (i > 0 ? columnWidths.slice(0, i).reduce((a, b) => a + b, 0) : 0) + (cellWidth - textWidth) / 2;
+                const textY = y - (rowHeight / 2) - (headerFontSize / 2); // Vertical centering calculation
+
                 page.drawText(cell?.toString() || '', {
-                    x: x + (i > 0 ? columnWidths.slice(0, i).reduce((a, b) => a + b, 0) : 0) + 5,
-                    y: y - 15, // Adjusted Y position
-                    size: fontSize,
+                    x: textX,
+                    y: textY,
+                    size: headerFontSize,
                     font: boldFont,
                     color: rgb(1, 1, 1),
                 });
@@ -181,12 +187,12 @@ export async function POST(req: Request) {
                 const rowY = y - (rowIndex + 1) * rowHeight - rowHeight;
 
                 row.forEach((cell: string, colIndex: number) => {
-                    const cellX = x + (colIndex > 0 ? columnWidths.slice(0, colIndex).reduce((a, b) => a + b, 0) : 0);
+                    const cellX = x + (colIndex > 0 ? columnWidths.slice(0, colIndex).reduce((a, b) => a + b, 0) : 0) + 5;
                     //@ts-ignore
                     const cellValue = cell === 0 ? '' : cell;
 
                     page.drawRectangle({
-                        x: cellX,
+                        x: cellX - 5,
                         y: rowY,
                         width: columnWidths[colIndex],
                         height: rowHeight,
@@ -196,8 +202,8 @@ export async function POST(req: Request) {
                     });
 
                     page.drawText(cellValue?.toString() || '', {
-                        x: cellX + 5,
-                        y: rowY + 4, // Adjusted Y position
+                        x: cellX,
+                        y: rowY + (rowHeight / 2) - (fontSize/2) , // Vertically center the text in each row
                         size: fontSize,
                         font: timesRomanFont,
                         color: rgb(0.06, 0.02, 0.25),
@@ -206,7 +212,10 @@ export async function POST(req: Request) {
             });
         };
 
+        // Common X position for all tables
+        const tableX = 50;
         const commonWidth = 500;  // Width for all tables and net salary box
+        const columnWidth = commonWidth / 2;
 
         // Employee Details Table
         const employeeDetailsTable = [
@@ -221,8 +230,13 @@ export async function POST(req: Request) {
             ['Bank Account No.', bankAccountNumber],
             ['PAN No.', pan],
         ];
-        // Adjust the position of the Employee Details Table
-        drawTable(employeeDetailsTable, 50, payslipY - 60, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.4, 0.8)); //Reduced y
+
+        const employeeTableY = payslipY - 40;
+        drawTable(employeeDetailsTable, tableX, employeeTableY, [columnWidth, columnWidth], rgb(0.2, 0.4, 0.8));
+
+        // Separate gap sizes for each table
+        const employeeEarningsGap = 280; // Gap between Employee Details and Earnings
+        const earningsDeductionsGap = 230; // Gap between Earnings and Deductions
 
         // Earnings Table
         const earningsTable = [
@@ -235,8 +249,9 @@ export async function POST(req: Request) {
             ['Special Allowance', specialAllowancePetrolAllowance],
             ['Incentive', incentive],
         ];
-        // Adjust the position of the Earnings Table
-        drawTable(earningsTable, 50, payslipY - 250, [commonWidth / 2, commonWidth / 2], rgb(0.2, 0.8, 0.2)); //Reduced y
+
+        const earningsTableY = employeeTableY - employeeEarningsGap;
+        drawTable(earningsTable, tableX, earningsTableY, [columnWidth, columnWidth], rgb(0.2, 0.8, 0.2));
 
         // Deductions Table
         const deductionsTable = [
@@ -246,13 +261,14 @@ export async function POST(req: Request) {
             ['Professional Tax', professionalTax],
             ['Loss Of Pay', lop],
         ];
-        // Adjust the position of the Deductions Table
-        drawTable(deductionsTable, 50, payslipY - 450, [commonWidth / 2, commonWidth / 2], rgb(0.8, 0.2, 0.2)); //Reduced y
+
+        const deductionsTableY = earningsTableY - earningsDeductionsGap;
+        drawTable(deductionsTable, tableX, deductionsTableY, [columnWidth, columnWidth], rgb(0.8, 0.2, 0.2));
 
         // Net Payment
-        const netSalaryBoxY = payslipY - 610;
+        const netSalaryBoxY = deductionsTableY - 200;
         page.drawRectangle({
-            x: 50,
+            x: tableX,
             y: netSalaryBoxY,
             width: commonWidth,
             height: 40,
@@ -262,7 +278,7 @@ export async function POST(req: Request) {
         });
 
         page.drawText(`Net Salary: Rs ${netPayment.toFixed(2)}`, { // Removed brackets around netSalaryInWords
-            x: 55,
+            x: tableX + 5,
             y: netSalaryBoxY + 25, // Adjusted Y position
             size: 12, // Adjusted Font size
             font: boldFont,
@@ -270,18 +286,30 @@ export async function POST(req: Request) {
         });
         // Display the net salary in words below the numerical value
         page.drawText(`(${netSalaryInWords})`, {
-            x: 55,
+            x: tableX + 5,
             y: netSalaryBoxY + 8, // Adjusted Y position
             size: 10, // Adjusted Font size
             font: boldFont,
             color: rgb(1, 1, 1),
         });
+        let footerY = netSalaryBoxY - 150; // Initial calculation - Adjusted down
 
-        // Footer Text
+        // Check if footerY is too low, adjust if needed
+        if (footerY < 50) {
+            footerY = 50; // Minimum Y position for the footer
+        }
+
+      
+  
+
         const footerText = "This is a system-generated salary slip and does not require a signature.";
-        const footerY = 30;
+
+        // Center the footer text within the content area (tableX to tableX + commonWidth)
+        const textWidth = timesRomanFont.widthOfTextAtSize(footerText, 9);
+        const footerX = tableX + (commonWidth - textWidth) / 2;
+
         page.drawText(footerText, {
-            x: width / 2 - (footerText.length * fontSize) / 3.5,
+            x: footerX,
             y: footerY,
             size: 9,
             font: timesRomanFont,
