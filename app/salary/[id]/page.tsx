@@ -67,10 +67,14 @@ const SalarySlipPage = () => {
         link.href = URL.createObjectURL(blob);
         link.download = "salary.pdf";
         link.click();
-        const now = new Date();
-        const utcTime = now.getTime() + now.getTimezoneOffset() * 60000; // Convert to UTC
-        const istOffset = 5.5 * 60 * 60 * 1000; // IST Offset in milliseconds
-        const istTime = new Date(utcTime + istOffset);
+        // const now = new Date();
+        // const utcTime = now.getTime() + now.getTimezoneOffset() * 60000; // Convert to UTC
+        // const istOffset = 5.5 * 60 * 60 * 1000; // IST Offset in milliseconds
+        // const istTime = new Date(utcTime + istOffset);
+        const istTime = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+
+console.log(istTime);
+
         await axios.put(`/api/salary?id=${selectedItem?._id}`, {
           pdfDownloadedAt: istTime, // Set current time in ISO format
         });

@@ -59,6 +59,8 @@ const leadsPage = () => {
   const [totalAllCount, setTotalAllCount] = useState(0);
   const [assigned, setAssigned] = useState("");
   const [totalStatus, setTotalStatus] = useState<boolean>(false); 
+  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+  const [selectedEmployee, setSelectedEmployee] = useState("")
 
   const fetchStudentleadsbyleadsId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
@@ -67,7 +69,7 @@ const leadsPage = () => {
     {
         try {
             const response = await axios.get(
-              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}`
+              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}`
             );
             setContacts(response?.data?.students);
             setTotalPages(response?.data?.totalPages);
@@ -84,9 +86,43 @@ const leadsPage = () => {
     setSearchQuery(query);
    fetchStudentleadsbyleadsId(1,statusFilter, query)
   };
+  const fetchEmployees = async () => {
+    setLoading(true); // Start loading state
+    try {
+      // Fetch employees from the API
+      const response = await axios.get(`/api/employees`);
+  
+      // Validate the response data structure
+      if (!response.data || !Array.isArray(response.data)) {
+        throw new Error("Unexpected API response format");
+      }
+  
+      // Map employee data into label-value pairs for the dropdown
+      const employeesData = response.data.map((employee: any) => {
+        if (!employee.basicField?.email || !employee._id) {
+          console.warn("Skipping employee with missing data:", employee);
+          return null;
+        }
+        return {
+          label: employee.basicField.email,
+          value: employee._id,
+        };
+      }).filter(Boolean); // Remove null entries
+  
+      setEmployees(employeesData); // Update state with processed employees
+      console.log(employeesData);
+      
+    } catch (error: any) {
+      console.error("Error fetching employees:", error.message);
+      setError(error.message || "Failed to fetch employee list.");
+    } finally {
+      setLoading(false); // End loading state
+    }
+  };
+  useEffect(()=>{fetchEmployees()},[])
   useEffect(() => {
     fetchStudentleadsbyleadsId();
-  }, [id, pageLimit, assigned]);
+  }, [id, pageLimit, assigned, selectedEmployee]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -209,7 +245,7 @@ const leadsPage = () => {
         Back
       </button>
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="lg:text-3xl text-deepblue w-full">Ground leads</div>
+        <div className="lg:text-3xl text-deepblue w-full">Ground leadssss</div>
       </div>
             {/* Status Filter */}
             {<div className="flex space-x-4 overflow-x-auto px-4 py-2">
@@ -294,7 +330,30 @@ const leadsPage = () => {
                 ✕
               </button>
             )}
-          </div>
+        </div>
+        <div className="flex flex-col mb-4 relative w-48">
+            <select
+              className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedEmployee ? 'pr-8 appearance-none' : 'pr-4'}`}
+              value={selectedEmployee || ""}
+              onChange={(e: any) => setSelectedEmployee(e.target.value)}
+            >
+              <option value="" label="Select Employee" />
+              {employees.map((employee) => (
+                <option key={employee.value} value={employee.value}>
+                  {employee.label}
+                </option>
+              ))}
+            </select>
+            {selectedEmployee && (
+              <button
+                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+                //@ts-ignore
+                onClick={() => setSelectedEmployee("")}
+              >
+                ✕
+              </button>
+            )}
+        </div>
       </div>
       <div className="my-5">
       <button className={`mx-4 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
