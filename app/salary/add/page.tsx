@@ -128,346 +128,391 @@ const SalarySlipPage = () => {
     const employee = employees.find((emp) => emp._id === employeeId);
     if (employee) {
       setSelectedEmployee(employee);
-      setValue("employeeId", employee.basicField?.empId);
-      setValue("employeeName", employee.basicField?.name);  // Access basicField.name instead of employee.name
-      setValue("designation", employee.basicField?.jobRole);
-      setValue("gender", employee.basicField?.gender);
-      setValue("dob", employee.basicField?.dob);
-      setValue("doj", employee.basicField?.doj);
-      setValue("bankName", employee.bankField?.bankName);
-      setValue("bankAccountNumber", employee.bankField?.bankAccountNumber);
-      setValue("ifsc", employee.bankField?.ifscCode);
-      setValue("pan", employee.basicField?.pan);
-      setValue("department", employee.basicField?.department);
-      setValue("location", employee.basicField?.jobLocation);
-      setValue("basicSalary", employee.earning?.basicSalary);
-      setValue("bonus", employee.earning?.bonus);
-      setValue("hra", employee.earning?.hra);
-      setValue("telephoneReimbursement", employee.earning?.telephoneReimbursement);
-      setValue("lta", employee.earning?.lta);
-      setValue("specialAllowancePetrolAllowance", employee.earning?.specialAllowancePetrolAllowance);
-      setValue("incentive", employee.earning?.incentive);
-      setValue("incomeTax", employee.tax?.incomeTax);
-      setValue("providentFund", employee.tax?.providentFund);
-      setValue("professionalTax", employee.tax?.professionalTax);
+      setValue("employeeId", employee.basicField?.empId || ""); // Assign empty string if undefined
+            setValue("employeeName", employee.basicField?.name || "");
+            setValue("designation", employee.basicField?.jobRole || "");
+            setValue("gender", employee.basicField?.gender || "");
+            setValue("dob", employee.basicField?.dob || "");
+            setValue("doj", employee.basicField?.doj || "");
+            setValue("bankName", employee.bankField?.bankName || "");
+            setValue("bankAccountNumber", employee.bankField?.bankAccountNumber || "");
+            setValue("ifsc", employee.bankField?.ifscCode || "");
+            setValue("pan", employee.basicField?.pan || "");
+            setValue("department", employee.basicField?.department || "");
+            setValue("location", employee.basicField?.jobLocation || "");
+            setValue("basicSalary", employee.earning?.basicSalary || "");
+            setValue("bonus", employee.earning?.bonus || "");
+            setValue("hra", employee.earning?.hra || "");
+            setValue("telephoneReimbursement", employee.earning?.telephoneReimbursement || "");
+            setValue("lta", employee.earning?.lta || "");
+            setValue("specialAllowancePetrolAllowance", employee.earning?.specialAllowancePetrolAllowance || "");
+            setValue("incentive", employee.earning?.incentive || "");
+            setValue("incomeTax", employee.tax?.incomeTax || "");
+            setValue("providentFund", employee.tax?.providentFund || "");
+            setValue("professionalTax", employee.tax?.professionalTax || "");
+
+        }
+    };
+
+    if (loading) {
+        return < Loader / > ;
     }
-  };
-
-  if (loading) {
-    return <Loader />;
-  }
 
 
-  const salaryDate = watch("salaryDate"); // Watch the salaryDate field
+    const salaryDate = watch("salaryDate"); // Watch the salaryDate field
 
-  // Calculate Total Earnings, Total Deductions, and Net Salary
-  const calculateTotalEarnings = () => {
-    // Define the earnings fields explicitly
-    const earningsFields: Array<keyof SalarySlipFields> = [
-      "basicSalary",
-      "hra",
-      "telephoneReimbursement",
-      "bonus",
-      "lta",
-      "specialAllowancePetrolAllowance",
-      "incentive", 
-    ];
-  
-    return earningsFields.reduce((total, field) => {
-      const value = watch(field) || 0;
-      return total + Number(value);
-    }, 0);
-  };
-  
-  const calculateTotalDeductions = () => {
-    // Define the deductions fields explicitly
-    const deductionsFields: Array<keyof SalarySlipFields> = [
-      "incomeTax",
-      "providentFund",
-      "professionalTax",
-      "lop" //deducting lop
-    ];
-  
-    return deductionsFields.reduce((total, field) => {
-      const value = watch(field) || 0;
-      return total + Number(value);
-    }, 0);
-  };
+    // Calculate Total Earnings, Total Deductions, and Net Salary
+    const calculateTotalEarnings = () => {
+        // Define the earnings fields explicitly
+        const earningsFields: Array < keyof SalarySlipFields > = [
+            "basicSalary",
+            "hra",
+            "telephoneReimbursement",
+            "bonus",
+            "lta",
+            "specialAllowancePetrolAllowance",
+            "incentive",
+        ];
 
-  const calculateNetSalary = () => {
-    const totalEarnings = calculateTotalEarnings();
-    const totalDeductions = calculateTotalDeductions();
-    return (totalEarnings - totalDeductions);
-  };
+        return earningsFields.reduce((total, field) => {
+            const value = watch(field) || 0;
+            return total + Number(value);
+        }, 0);
+    };
 
-  // Form submit handler
-  const handleFormSubmit = async (data: SalarySlipFields) => {
-    try {
-      // Validate if all components have necessary fields filled
-      // const hasEmptyFields = data.components.some(
-      //   (item) => !item.name.trim() || !item.amount
-      // );
+    const calculateTotalDeductions = () => {
+        // Define the deductions fields explicitly
+        const deductionsFields: Array < keyof SalarySlipFields > = [
+            "incomeTax",
+            "providentFund",
+            "professionalTax",
+            "lop" //deducting lop
+        ];
 
-      // if (hasEmptyFields) {
-      //   alert("Please fill all fields in the components list before submitting.");
-      //   return;
-      // }
+        return deductionsFields.reduce((total, field) => {
+            const value = watch(field) || 0;
+            return total + Number(value);
+        }, 0);
+    };
 
-      // Remove _id if it's an update (PUT request)
-      if (id) {
-        delete data._id;
-      }
+    const calculateNetSalary = () => {
+        const totalEarnings = calculateTotalEarnings();
+        const totalDeductions = calculateTotalDeductions();
+        return (totalEarnings - totalDeductions);
+    };
 
-      const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for adding
-      const url = initialData ? `/api/salary?id=${id}` : "/api/salary";
-      const response = await fetch(url, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+    // Form submit handler
+    const handleFormSubmit = async (data: SalarySlipFields) => {
+        try {
 
-      if (response.ok) {
-        const result = await response.json();
-        console.log("Salary Slip Data Submitted Successfully:", result);
-        //@ts-ignore
-        router.push(`/salary/${result?.id}`); // Redirect after successful submission 
-      }
-    } catch (error) {
-      console.error("Error submitting form:", error);
-    }
-  };
+            const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for adding
+            const url = initialData ? `/api/salary?id=${id}` : "/api/salary";
+            const response = await fetch(url, {
+                method,
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+            });
 
-  // Employee Dropdown for selecting by email
-    const employeeEmailOptions = employees.map((employee) => (
-      <option key={employee._id} value={employee._id}>
-        {employee.basicField?.email || "No Email"}
-      </option>
-    ));
+            if (response.ok) {
+                const result = await response.json();
+                console.log("Salary Slip Data Submitted Successfully:", result);
+                //@ts-ignore
+                router.push(`/salary/${result?.id}`); // Redirect after successful submission 
+            }
+        } catch (error) {
+            console.error("Error submitting form:", error);
+        }
+    };
 
-  // Format the salary date into a readable "Month Year" format
-  const formatDate = (dateString: string) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    const month = date.toLocaleString('default', { month: 'long' });
-    const year = date.getFullYear();
-    return `${month} ${year}`;
-  };
+    // Employee Dropdown for selecting by email
+    const employeeEmailOptions = employees.map((employee) => ( <
+        option key = {
+            employee._id
+        }
+        value = {
+            employee._id
+        } > {
+            employee.basicField?.email || "No Email"
+        } </option>
+        ));
 
-  return (
-    <div className="container">
-    <button
-      className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
-      onClick={() => router.back()}
-    >
-      Back
-    </button>
+        // Format the salary date into a readable "Month Year" format
+        const formatDate = (dateString: string) => {
+            if (!dateString) return "";
+            const date = new Date(dateString);
+            const month = date.toLocaleString('default', {
+                month: 'long'
+            });
+            const year = date.getFullYear();
+            return `${month} ${year}`;
+        };
 
-    <div className="absolute inset-0 pointer-events-none opacity-20 flex justify-center items-center mt-34">
-    <img
-      src="/logo.png"
-      alt="Watermark"
-      className="w-4/6 h-auto sm:w-3/4 md:w-2/3 right-2 max-w-full max-h-full object-contain transform -translate-y-3/2 absolute top-1/2"
-    />
-  </div>
+    return (
+        <div className="container">
+        <button
+            className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
+            onClick={() => router.back()}
+        >
+            Back
+        </button>
 
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
-      {/* Salary Slip Header */}
-      <div className="border-b-2 pb-4">
-        <div className="text-center">
-          {/* Logo and Company Name */}
-          <div className="flex flex-col justify-center items-center">
-            <img src="/logo.png" alt="Logo" className="h-11 ml-1" />
-            <h1 className="text-md font-extrabold text-deepblue mt-2">
-              EUROPASS IMMIGRATION (OPC) PRIVATE LIMITED
-            </h1>
-          </div>
-          
-          {/* Address Section */}
-          <div className="text-sm text-gray-800 mt-2">
-            <p className="font-bold text-deepblue">
-              Office No.606, 6th Floor, Verma Centre, Boring Rd, Crossing, Sri Krishna Puri, Patna, Bihar 800001
-            </p>  
-          </div>
+        <div className="absolute inset-0 pointer-events-none opacity-20 flex justify-center items-center mt-34">
+        <img
+            src="/logo.png"
+            alt="Watermark"
+            className="w-4/6 h-auto sm:w-3/4 md:w-2/3 right-2 max-w-full max-h-full object-contain transform -translate-y-3/2 absolute top-1/2"
+        />
+    </div>
 
-          {/* Payslip of the Month */}
-          <div className="mt-4 text-sm font-bold text-deepblue">
-            <p>
-              PAYSLIP OF THE MONTH{" "}
-              <span className="font-normal text-deepblue font-bold">
-                {salaryDate ? `(${formatDate(salaryDate)})` : "Select a Salary Date"}
-              </span>
-            </p>
-          </div>
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+            {/* Salary Slip Header */}
+            <div className="border-b-2 pb-4">
+            <div className="text-center">
+                {/* Logo and Company Name */}
+                <div className="flex flex-col justify-center items-center">
+                <img src="/logo.png" alt="Logo" className="h-11 ml-1" />
+                <h1 className="text-md font-extrabold text-deepblue mt-2">
+                    EUROPASS IMMIGRATION (OPC) PRIVATE LIMITED
+                </h1>
+                </div>
+                
+                {/* Address Section */}
+                <div className="text-sm text-gray-800 mt-2">
+                <p className="font-bold text-deepblue">
+                    Office No.606, 6th Floor, Verma Centre, Boring Rd, Crossing, Sri Krishna Puri, Patna, Bihar 800001
+                </p>  
+                </div>
+
+                {/* Payslip of the Month */}
+                <div className="mt-4 text-sm font-bold text-deepblue">
+                <p>
+                    PAYSLIP OF THE MONTH{" "}
+                    <span className="font-normal text-deepblue font-bold">
+                    {salaryDate ? `(${formatDate(salaryDate)})` : "Select a Salary Date"}
+                    </span>
+                </p>
+                </div>
+            </div>
+
+        {/* Employee Dropdown - Employee Details */}
+        <div className="flex flex-col mt-2 border-deepblue">
+            <p className="text-md font-bold text-deepblue">Employee Details</p>
+            <div className="w-1/5">
+                <select
+                    id="employeeEmail"
+                    onChange={(e) => handleEmployeeChange(e.target.value)}
+                    className="w-full border px-3 py-2 rounded-md mt-2"
+                >
+                    <option value="">Select Employee by Email</option>
+                    {employeeEmailOptions}
+                </select>
+            </div>
+        </div>
+        
+            {/* Salary Slip Heading */}
+            <div className="flex justify-end mt-4">
+            <p className="text-md font-bold text-deepblue">Salary Slip</p>
+            </div>
         </div>
 
-      {/* Employee Dropdown - Employee Details */}
-      <div className="flex flex-col mt-2 border-deepblue">
-        <p className="text-md font-bold text-deepblue">Employee Details</p>
-          <div className="w-1/5">
-              <select
-                id="employeeEmail"
-                onChange={(e) => handleEmployeeChange(e.target.value)}
-                className="w-full border px-3 py-2 rounded-md mt-2"
-              >
-                <option value="">Select Employee by Email</option>
-                {employeeEmailOptions}
-              </select>
-          </div>
+        {/* Employee Details */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-800">
+            <div className="space-y-4">
+            <div>
+            <label htmlFor="employeeId" className="font-bold">Employee ID:</label>
+             <input
+                 id="employeeId"
+                 type="text"
+                {...register("employeeId", { required: 'Employee ID is required' })} // Automatically populated via handleEmployeeChange
+                 placeholder="Employee ID"
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                 readOnly
+                />
+               {errors.employeeId && (
+                <span className="text-red-500">{errors.employeeId.message}</span>
+               )}
+            </div>
+            <div>
+                <label htmlFor="gender" className="font-bold">Gender:</label>
+                <input
+                  id="gender"
+                  type="text"
+                  {...register("gender", { required: 'Gender is required' })}
+                  placeholder="Gender"
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                  readOnly
+                />
+                 {errors.gender && (
+                <span className="text-red-500">{errors.gender.message}</span>
+               )}
+            </div>
+            <div>
+                <label htmlFor="dob" className="font-bold">D.O.B.:</label>
+                <input
+                  id="dob"
+                  type="text"
+                  {...register("dob", { required: 'Date of birth is required' })}
+                  placeholder="D.O.B."
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                  readOnly
+                />
+                 {errors.dob && (
+                <span className="text-red-500">{errors.dob.message}</span>
+               )}
+            </div>
+            <div>
+                <label htmlFor="doj" className="font-bold">D.O.J.:</label>
+                <input
+                  id="doj"
+                  type="text"
+                  {...register("doj", { required: 'Date of joining is required' })}
+                  placeholder="D.O.J."
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                  readOnly
+                />
+               {errors.doj && (
+                <span className="text-red-500">{errors.doj.message}</span>
+               )}
+            </div>
+            <div>
+                <label htmlFor="jobRole" className="font-bold">Designation:</label>
+                <input
+                  id="jobRole"
+                  type="text"
+                  {...register("designation", { required: 'Designation is required' })}
+                  placeholder="Designation"
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                  readOnly
+                />
+                {errors.designation && (
+                <span className="text-red-500">{errors.designation.message}</span>
+               )}
+            </div>
+            <div>
+                <label htmlFor="department" className="font-bold">Department:</label>
+                <input
+                  id="department"
+                  type="text"
+                  {...register("department", { required: 'Department is required' })}
+                  placeholder="Department"
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                  readOnly
+                />
+                {errors.department && (
+                <span className="text-red-500">{errors.department.message}</span>
+               )}
+            </div>
+            <div>
+                <label htmlFor="location" className="font-bold">Location:</label>
+                <input
+                  id="location"
+                  type="text"
+                  {...register("location", { required: 'Location is required' })}
+                  placeholder="Location"
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                  readOnly
+                />
+                 {errors.location && (
+                <span className="text-red-500">{errors.location.message}</span>
+               )}
+            </div>
+            <div>
+                <label htmlFor="lop" className="font-bold">Loss of pay ( LOP ) :
+                </label>
+                <input
+                  id="lop"
+                  type="text"
+                  {...register("lop")}
+                  placeholder="lop"
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                />
+            </div>
+            <div>
+                <label htmlFor="salaryDate" className="font-bold">Salary Date:</label>
+                <input
+                  id="salaryDate"
+                  type="date"
+                  {...register("salaryDate",{ required: "salaryDate is required" })}
+                  className="w-full border px-4 py-2 rounded-md mt-2"
+                />
+                       {errors.salaryDate && (
+                <span className="text-red-500">{errors.salaryDate.message}</span>
+              )}
+            </div>
+            </div>
+            <div className="space-y-4">
+            <div>
+            <label htmlFor="employeeName" className="font-bold">Employee Name:</label>
+              <input
+                id="employeeName"
+                type="text"
+                {...register("employeeName", { required: 'Employee name is required' })}
+                placeholder="Employee Name"
+                className="w-full border px-4 py-2 rounded-md mt-2"
+                readOnly
+              />
+                 {errors.employeeName && (
+                <span className="text-red-500">{errors.employeeName.message}</span>
+               )}
+            </div>
+      <div>
+        <label htmlFor="bankName" className="font-bold">Bank Name:</label>
+        <input
+          id="bankName"
+          type="text"
+          {...register("bankName", { required: 'Bank name is required' })}
+          placeholder="Bank Name"
+          className="w-full border px-4 py-2 rounded-md mt-2"
+          readOnly
+        />
+                {errors.bankName && (
+                <span className="text-red-500">{errors.bankName.message}</span>
+               )}
       </div>
-    
-        {/* Salary Slip Heading */}
-        <div className="flex justify-end mt-4">
-          <p className="text-md font-bold text-deepblue">Salary Slip</p>
-        </div>
+      <div>
+        <label htmlFor="bankAccountNumber" className="font-bold">Bank Account Number:</label>
+        <input
+          id="bankAccountNumber"
+          type="number"
+          {...register("bankAccountNumber", { required: 'Bank account number is required' })}
+          placeholder="Bank Account Number"
+          className="w-full border px-4 py-2 rounded-md mt-2"
+          readOnly
+        />
+                      {errors.bankAccountNumber && (
+                <span className="text-red-500">{errors.bankAccountNumber.message}</span>
+               )}
       </div>
-
-      {/* Employee Details */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-800">
-        <div className="space-y-4">
-          <div>
-          <label htmlFor="employeeId" className="font-bold">Employee ID:</label>
-          <input
-            id="employeeId"
-            type="text"
-            {...register("employeeId")} // Automatically populated via handleEmployeeChange
-            placeholder="Employee ID"
-            className="w-full border px-4 py-2 rounded-md mt-2"              
-          />
-          </div>
-          <div>
-            <label htmlFor="gender" className="font-bold">Gender:</label>
-            <input
-              id="gender"
-              type="text"
-              {...register("gender")}
-              placeholder="Gender"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="dob" className="font-bold">D.O.B.:</label>
-            <input
-              id="dob"
-              type="text"
-              {...register("dob")}
-              placeholder="D.O.B."
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="doj" className="font-bold">D.O.J.:</label>
-            <input
-              id="doj"
-              type="text"
-              {...register("doj")}
-              placeholder="D.O.J."
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="jobRole" className="font-bold">Designation:</label>
-            <input
-              id="jobRole"
-              type="text"
-              {...register("designation")}
-              placeholder="Designation"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="department" className="font-bold">Department:</label>
-            <input
-              id="department"
-              type="text"
-              {...register("department")}
-              placeholder="Department"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="location" className="font-bold">Location:</label>
-            <input
-              id="location"
-              type="text"
-              {...register("location")}
-              placeholder="Location"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="lop" className="font-bold">Loss of pay ( LOP ) :
-            </label>
-            <input
-              id="lop"
-              type="text"
-              {...register("lop")}
-              placeholder="lop"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="salaryDate" className="font-bold">Salary Date:</label>
-            <input
-              id="salaryDate"
-              type="date"
-              {...register("salaryDate")}
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-        </div>
-        <div className="space-y-4">
-          <div>
-          <label htmlFor="employeeName" className="font-bold">Employee Name:</label>
-            <input
-              id="employeeName"
-              type="text"
-              {...register("employeeName")}
-              placeholder="Employee Name"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-    <div>
-      <label htmlFor="bankName" className="font-bold">Bank Name:</label>
-      <input
-        id="bankName"
-        type="text"
-        {...register("bankName")}
-        placeholder="Bank Name"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
-    <div>
-      <label htmlFor="bankAccountNumber" className="font-bold">Bank Account Number:</label>
-      <input
-        id="bankAccountNumber"
-        type="number"
-        {...register("bankAccountNumber")}
-        placeholder="Bank Account Number"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
-    <div>
-      <label htmlFor="ifsc" className="font-bold">IFSC:</label>
-      <input
-        id="ifsc"
-        type="text"
-        {...register("ifsc")}
-        placeholder="IFSC Code"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
-    <div>
-      <label htmlFor="PAN" className="font-bold">PAN:</label>
-      <input
-        id="PAN"
-        type="text"
-        {...register("pan")}
-        placeholder="PAN Number"
-        className="w-full border px-4 py-2 rounded-md mt-2"
-      />
-    </div>
+      <div>
+        <label htmlFor="ifsc" className="font-bold">IFSC:</label>
+        <input
+          id="ifsc"
+          type="text"
+          {...register("ifsc", { required: 'IFSC code is required' })}
+          placeholder="IFSC Code"
+          className="w-full border px-4 py-2 rounded-md mt-2"
+          readOnly
+        />
+                     {errors.ifsc && (
+                <span className="text-red-500">{errors.ifsc.message}</span>
+               )}
+      </div>
+      <div>
+        <label htmlFor="PAN" className="font-bold">PAN:</label>
+        <input
+          id="PAN"
+          type="text"
+          {...register("pan", { required: 'PAN number is required' })}
+          placeholder="PAN Number"
+          className="w-full border px-4 py-2 rounded-md mt-2"
+          readOnly
+        />
+                      {errors.pan && (
+                <span className="text-red-500">{errors.pan.message}</span>
+               )}
+      </div>
         </div>
       </div>
     
@@ -601,3 +646,4 @@ const SalarySlipAddPage = () => {
 };
 
 export default SalarySlipAddPage;
+ 

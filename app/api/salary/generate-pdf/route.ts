@@ -52,14 +52,15 @@ export async function POST(req: Request) {
         // Corrected Net Salary to Words Conversion
         //@ts-ignore
         const convertToWords = (num) => {
+            const crore = Math.floor(num / 10000000);  // 1 Crore = 10,000,000
             const lakhs = Math.floor(num / 100000);
             const thousands = Math.floor((num % 100000) / 1000);
             const hundreds = Math.floor((num % 1000) / 100);
             const remainder = num % 100;
 
             let words = '';
-
-            if (lakhs > 0) words += toWords(lakhs) + ' Lacs ';
+            if (crore > 0) words += toWords(crore) + ' Crore ';
+            if (lakhs > 0) words += toWords(lakhs) + ' Lakhs ';
             if (thousands > 0) words += toWords(thousands) + ' Thousand ';
             if (hundreds > 0) words += toWords(hundreds) + ' Hundred ';
             if (remainder > 0) words += toWords(remainder);
@@ -137,6 +138,7 @@ export async function POST(req: Request) {
 
         // Top Right Corner Timestamp (Small Font)
         const pdfDownloadedAt = new Date().toLocaleString('en-IN', {
+            timeZone: 'Asia/Kolkata',
             day: '2-digit',
             month: 'short',
             year: 'numeric',
@@ -259,7 +261,7 @@ export async function POST(req: Request) {
             ['Income Tax', incomeTax],
             ['Provident Fund', providentFund],
             ['Professional Tax', professionalTax],
-            ['Loss Of Pay', lop],
+            ['Loss Of Pay', lop || "Not Applicable"],
         ];
 
         const deductionsTableY = earningsTableY - earningsDeductionsGap;
@@ -288,7 +290,7 @@ export async function POST(req: Request) {
         page.drawText(`(${netSalaryInWords})`, {
             x: tableX + 5,
             y: netSalaryBoxY + 8, // Adjusted Y position
-            size: 10, // Adjusted Font size
+            size: 10, // Adjusted Font size,
             font: boldFont,
             color: rgb(1, 1, 1),
         });
@@ -310,7 +312,7 @@ export async function POST(req: Request) {
 
         page.drawText(footerText, {
             x: footerX,
-            y: footerY,
+            y: footerY - 6,
             size: 9,
             font: timesRomanFont,
             color: rgb(0.06, 0.02, 0.25),
