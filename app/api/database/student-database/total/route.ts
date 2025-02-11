@@ -8,8 +8,8 @@ export async function GET(request: Request) {
     const collection = db.collection("student-database");
 
     const url = new URL(request.url);
-    const status = url.searchParams.get("status"); // Status filter
-    const searchTerm = url.searchParams.get("searchTerm"); // Search term
+    const status = url.searchParams.get("status");
+    const searchTerm = url.searchParams.get("searchTerm");
     const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1
     const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 items per page
     const timeFrame = url.searchParams.get("timeframe"); // Time frame filter
@@ -37,17 +37,6 @@ export async function GET(request: Request) {
       }
     }
 
-    // Time frame filters
-    if (timeFrame === "today") {
-      const startOfToday = new Date(todayYear, todayMonth, todayDate);
-      const endOfToday = new Date(todayYear, todayMonth, todayDate + 1);
-      query.statusUpdatedAt = { $gte: startOfToday.toISOString(), $lt: endOfToday.toISOString() };
-    } else if (timeFrame === "weekly") {
-      query.statusUpdatedAt = { $gte: startOfLastWeek.toISOString(), $lte: today.toISOString() };
-    } else if (timeFrame === "monthly") {
-      query.statusUpdatedAt = { $gte: startOfMonth.toISOString(), $lte: today.toISOString() };
-    }
-
     // Search term filter
     if (searchTerm) {
       query.$or = [
@@ -64,6 +53,16 @@ export async function GET(request: Request) {
       ];
     }
 
+    // Time frame filters
+    if (timeFrame === "today") {
+      const startOfToday = new Date(todayYear, todayMonth, todayDate);
+      const endOfToday = new Date(todayYear, todayMonth, todayDate + 1);
+      query.statusUpdatedAt = { $gte: startOfToday.toISOString(), $lt: endOfToday.toISOString() };
+      } else if (timeFrame === "weekly") {
+      query.statusUpdatedAt = { $gte: startOfLastWeek.toISOString(), $lte: today.toISOString() };
+      } else if (timeFrame === "monthly") {
+      query.statusUpdatedAt = { $gte: startOfMonth.toISOString(), $lte: today.toISOString() };
+      }
     // Fetch the entire dataset to reverse it before pagination
     const allStudents = await collection.find(query).toArray();
     const reversedAllStudents = allStudents.reverse();
