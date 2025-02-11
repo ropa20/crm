@@ -79,9 +79,9 @@ const InvoiceAddPageInvoice = () => {
     const total = parseFloat(totalamount) || 0; // Convert total amount to a number
     const paid = parseFloat(paidamount) || 0;   // Convert paid amount to a number
     const gstValue = gst ? parseFloat(gst) || 0 : 0; // If GST is empty or invalid, treat as 0
-    const gstAmount = (paid * gstValue) / 100;  // Calculate GST amount if GST exists
+    const gstAmount = (total * gstValue) / 100;  // Calculate GST amount if GST exists
   
-    return (total - (paid + gstAmount)).toFixed(2); // Calculate and return the balance
+    return ((total + gstAmount) - (paid )).toFixed(2); // Calculate and return the balance
   };
   
 
