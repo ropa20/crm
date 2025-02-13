@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
 import { useForm, useFieldArray } from "react-hook-form";
@@ -9,465 +9,422 @@ import Loader from "@/app/components/loader";
 
 // Define the type for Invoice fields
 interface InvoiceItem {
-  description: string;
-  quantity: string;
-  paidamount: string;
-  gst: string;
-  totalamount: string;
-  balanceamount: string;
+    description: string;
+    packageamt: string;
+    gst: string;
+    totalamount: string;
+    paidamount: string;
+    balanceamount: string;
 }
 
 interface InvoiceFields {
-  _id?: any;
-  to: string;
-  date: string;
-  gstNumber: string;
-  invoiceNumber: string;
-  description: string;
-  quantity: number;
-  paidamount: number;
-  gst: string;
-  from: string;
-  address: string;
-  bank: string;
-  accNo: string;
-  ifsc: string;
-  upi: string;
-  items: InvoiceItem[];
+    _id?: any;
+    to: string;
+    date: string;
+    gstNumber: string;
+    invoiceNumber: string;
+    description: string;
+    packageamt: number;
+    gst: string;
+    totalamount: number;
+    paidamount: number;
+    from: string;
+    address: string;
+    bank: string;
+    accNo: string;
+    ifsc: string;
+    upi: string;
+    items: InvoiceItem[];
 }
 
 const InvoiceAddPageInvoice = () => {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const id = searchParams.get("id");
-  const [initialData, setInitialData] = useState<InvoiceFields | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const id = searchParams.get("id");
+    const [initialData, setInitialData] = useState<InvoiceFields | null>(null);
+    const [loading, setLoading] = useState<boolean>(false);
 
-  // Set default values for `from`, `address`, `bank`, `accNo`, `ifsc`, and `upi`
-  const defaultInvoiceFields = {
-    from: "Europass Immigration(OPC) PRIVATE LIMITED",
-    address: "Office No.606,6th Floor,Verma Centre,Boring Rd,crossing,Sri Krishna Puri,Patna,Bihar 800001",
-    bank: "HDFC",
-    accNo: "50200105319199",
-    ifsc: "HDFC0000235",
-    upi: "7488369925@hdfcbank",
-    gstNumber: "10AAHCE6130D1ZD",
-  };
-
-  // React Hook Form setup without validation
-  const { register, control, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<InvoiceFields>({
-    defaultValues: {
-      items: [{ description: "", quantity: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
-      ...defaultInvoiceFields,
-    },
-  });
-
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "items",
-  });
-
-  // Watch all items for changes
-  const watchItems = watch("items");
-
-  // Function to calculate balance amount
-  const calculateBalanceAmount = (totalamount: string, paidamount: string, gst?: string) => {
-    if (!totalamount || !paidamount) {
-      return ""; // Return an empty string if required fields are missing
-    }
-  
-    const total = parseFloat(totalamount) || 0; // Convert total amount to a number
-    const paid = parseFloat(paidamount) || 0;   // Convert paid amount to a number
-    const gstValue = gst ? parseFloat(gst) || 0 : 0; // If GST is empty or invalid, treat as 0
-    const gstAmount = (total * gstValue) / 100;  // Calculate GST amount if GST exists
-  
-    return ((total + gstAmount) - (paid )).toFixed(2); // Calculate and return the balance
-  };
-  
-
-  // Update balance amount whenever any field changes
-  useEffect(() => {
-    if (watchItems) {
-      watchItems.forEach((item, index) => {
-        const balance = calculateBalanceAmount(
-          item.totalamount,
-          item.paidamount,
-          item.gst
-        );
-        setValue(`items.${index}.balanceamount`, balance);
-      });
-    }
-  }, [watchItems, setValue]);
-
-
-  // Fetch initial data for editing an existing invoice
-  useEffect(() => {
-    const fetchInvoiceData = async () => {
-      if (id) {
-        setLoading(true);
-        try {
-          const response = await axios.get(`/api/invoice?id=${id}`);
-          const data = response.data;
-          setInitialData(data);
-          reset({
-            ...data,
-            items: data.items || [{ description: "", quantity: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
-          });
-        } catch (error) {
-          console.error("Error fetching invoice data:", error);
-        } finally {
-          setLoading(false);
-        }
-      }
+    // Set default values for `from`, `address`, `bank`, `accNo`, `ifsc`, and `upi`
+    const defaultInvoiceFields = {
+        from: "Europass Immigration(OPC) PRIVATE LIMITED",
+        address: "Office No.606,6th Floor,Verma Centre,Boring Rd,crossing,Sri Krishna Puri,Patna,Bihar 800001",
+        bank: "HDFC",
+        accNo: "50200105319199",
+        ifsc: "HDFC0000235",
+        upi: "7488369925@hdfcbank",
+        gstNumber: "10AAHCE6130D1ZD",
     };
-    fetchInvoiceData();
-  }, [id, reset]);
 
-  if (loading) {
-    return <Loader />;
-  }
-
-  // Form submit handler
-  const handleFormSubmit = async (data: InvoiceFields) => {
-    try {
-      // Validate if all items in the array have necessary fields filled
-      const hasEmptyFields = data.items.some(
-        (item) =>
-          !item.description.trim() ||
-          !item.quantity ||
-          !item.paidamount ||
-          !item.totalamount ||
-          !item.gst
-      );
-
-      // if (hasEmptyFields) {
-      //   alert("Please fill all fields in the items list before submitting.");
-      //   return;
-      // }
-
-      // Remove _id if it's an update (PUT request)
-      if (id) {
-        delete data._id;
-      }
-
-      const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for adding
-      const url = initialData ? `/api/invoice?id=${id}` : "/api/invoice";
-      const response = await fetch(url, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
+    // React Hook Form setup without validation
+    const { register, control, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<InvoiceFields>({
+        defaultValues: {
+            items: [{ description: "", packageamt: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
+            ...defaultInvoiceFields,
         },
-        body: JSON.stringify(data),
-      });
-      if (response.ok) {
-        const result = await response.json();
-        console.log("Form Data Submitted Successfully:", result);
-        //@ts-ignore
-        router.push(`/invoice/${result?.id}`); // Redirect after successful submission
-      } else {
-        const errorData = await response.json();
-        console.error("Error submitting form:", errorData.error);
-      }
-    } catch (error) {
-      console.error("Error submitting form:", error);
+    });
+
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "items",
+    });
+
+    const tableRef = useRef<HTMLTableElement>(null);
+
+    // Function to format number as currency
+    const formatCurrency = (amount: string | number) => {
+        const num = Number(amount);
+        return num.toLocaleString('en-IN', {
+            style: 'decimal',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+    };
+
+    // Function to calculate amounts
+    const calculateAmounts = (index: number) => {
+        const packageamt = watch(`items.${index}.packageamt`);
+        const gst = watch(`items.${index}.gst`);
+        const paidamount = watch(`items.${index}.paidamount`);
+
+        const packageAmount = parseFloat(packageamt || "0");
+        const gstRate = parseFloat(gst || "0");
+        const paidAmount = parseFloat(paidamount || "0");
+
+        const gstAmount = (packageAmount * gstRate) / 100;
+        const totalAmount = packageAmount + gstAmount;
+        const balanceAmount = totalAmount - paidAmount;
+
+        setValue(`items.${index}.totalamount`, formatCurrency(totalAmount.toFixed(2)), { shouldDirty: true });
+        setValue(`items.${index}.balanceamount`, formatCurrency(balanceAmount.toFixed(2)), { shouldDirty: true });
+    };
+
+    // Set up subscription for changes of Items.
+    useEffect(() => {
+        fields.forEach((item, index) => {
+            register(`items.${index}.packageamt`, { valueAsNumber: true });
+            register(`items.${index}.gst`, { valueAsNumber: true });
+            register(`items.${index}.paidamount`, { valueAsNumber: true });
+
+
+
+        });
+    }, [fields, register]);
+
+    // Run calculations on items change
+    const handleChange = (index: number) => {
+        calculateAmounts(index);
+    };
+
+    // Fetch initial data for editing an existing invoice
+    useEffect(() => {
+        const fetchInvoiceData = async () => {
+            if (id) {
+                setLoading(true);
+                try {
+                    const response = await axios.get(`/api/invoice?id=${id}`);
+                    const data = response.data;
+                    setInitialData(data);
+                    reset({
+                        ...data,
+                        items: data.items || [{ description: "", packageamt: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
+                    });
+                } catch (error) {
+                    console.error("Error fetching invoice data:", error);
+                } finally {
+                    setLoading(false);
+                }
+            }
+        };
+        fetchInvoiceData();
+    }, [id, reset]);
+
+    if (loading) {
+        return <Loader />;
     }
-  };
 
-  return (
-    <div className="container">
-      <button
-        className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
-        onClick={() => router.back()}
-      >
-        Back
-      </button>
-      <div className="absolute inset-0 pointer-events-none opacity-10 flex justify-center items-center">
-        <img
-          src="/logo.png"
-          alt="Watermark"
-          className="w-2/4 h-auto max-w-full max-h-full object-contain"
-        />
-      </div>
+    // Form submit handler
+    const handleFormSubmit = async (data: InvoiceFields) => {
+        try {
+            const method = initialData ? "PUT" : "POST";
+            const url = initialData ? `/api/invoice?id=${id}` : "/api/invoice";
+            const response = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data),
+            });
 
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
-        {/* Invoice Header */}
-        <div className="flex justify-between items-center border-b-2 pb-4">
-          <div className="flex justify-center w-full items-center">
-            <img src="/logo.png" alt="Logo" className="h-11 ml-1" />
-            <h1 className="text-3xl font-bold text-deepblue">EUROPASS IMMIGRATION(OPC) PRIVATE LIMITED</h1>
-          </div>
-          <div className="text-right">
-            <p className="text-xl font-bold text-deepblue">Invoice</p>
-          </div>
-        </div>
+            if (response.ok) {
+                const result = await response.json();
+                router.push(`/invoice/${result?.id}`);
+            } else {
+                const errorData = await response.json();
+                console.error("Error submitting form:", errorData.error);
+            }
+        } catch (error) {
+            console.error("Error submitting form:", error);
+        }
+    };
 
-        {/* Invoice Details */}
-        <div className="grid grid-cols-2 gap-4 text-sm text-gray-800">
-          <div>
-            <label htmlFor="to" className="font-bold">Bill to:</label>
-            <input
-              id="to"
-              type="text"
-              {...register("to")}
-              placeholder="To"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="date" className="font-bold">Date:</label>
-            <input
-              id="date"
-              type="date"
-              {...register("date")}
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="gstNumber" className="font-bold">GST Number:</label>
-            <input
-              id="gstNumber"
-              type="text"
-              {...register("gstNumber")}
-              placeholder="GST Number"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          <div>
-            <label htmlFor="invoiceNumber" className="font-bold">Invoice No.:</label>
-            <input
-              id="invoiceNumber"
-              type="text"
-              {...register("invoiceNumber")}
-              placeholder="Invoice Number"
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            />
-          </div>
-          {/* Disable these fields */}
-          <div>
-            <label htmlFor="from" className="font-bold">From:</label>
-            <input
-              id="from"
-              type="text"
-              {...register("from")}
-              placeholder="From"
-              className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
-              readOnly
-            />
-          </div>
-          <div>
-            <label htmlFor="address" className="font-bold">Address:</label>
-            <input
-              id="address"
-              type="text"
-              {...register("address")}
-              placeholder="Address"
-              className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
-              readOnly
-            />
-          </div>
-          <div>
-            <label htmlFor="bank" className="font-bold">Bank:</label>
-            <input
-              id="bank"
-              type="text"
-              {...register("bank")}
-              placeholder="Bank"
-              className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
-              readOnly
-            />
-          </div>
-          <div>
-            <label htmlFor="accNo" className="font-bold">Account Number:</label>
-            <input
-              id="accNo"
-              type="text"
-              {...register("accNo")}
-              placeholder="Account Number"
-              className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
-              readOnly
-            />
-          </div>
-          <div>
-            <label htmlFor="ifsc" className="font-bold">IFSC Code:</label>
-            <input
-              id="ifsc"
-              type="text"
-              {...register("ifsc")}
-              placeholder="IFSC Code"
-              className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
-              readOnly
-            />
-          </div>
-          <div>
-            <label htmlFor="upi" className="font-bold">UPI ID:</label>
-            <input
-              id="upi"
-              type="text"
-              {...register("upi")}
-              placeholder="UPI ID"
-              className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
-              readOnly
-            />
-          </div>
-        </div>
+    return (
+        <div className="container">
+            <button
+                className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
+                onClick={() => router.back()}
+            >
+                Back
+            </button>
+            <div className="absolute inset-0 pointer-events-none opacity-10 flex justify-center items-center">
+                <img
+                    src="/logo.png"
+                    alt="Watermark"
+                    className="w-2/4 h-auto max-w-full max-h-full object-contain"
+                />
+            </div>
 
-        {/* Items Table */}
-        <div className="my-6">
-          <table className="w-full text-sm text-left border-collapse border border-gray-200">
-            <thead>
-              <tr className="bg-deepblue text-white">
-                <th className="border px-4 py-2">Description</th>
-                <th className="border px-4 py-2">Qty</th>
-                <th className="border px-4 py-2">Total Amount</th>
-                <th className="border px-4 py-2">Paid Amount</th>
-                <th className="border px-4 py-2">GST %</th>
-                <th className="border px-4 py-2">Balance Amount</th>
-                <th className="border px-4 py-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {fields.map((item, index) => (
-                <tr key={item.id}>
-                  <td>
-                    <input
-                      {...register(`items.${index}.description`)}
-                      className="w-full border px-4 py-2"
-                      placeholder="Description"
-                    />
-                  </td>
-                  <td>
-                    <input
-                      {...register(`items.${index}.quantity`)}
-                      className="w-full border px-4 py-2"
-                      placeholder="Quantity"
-                      type="text"
-                      step="1"
-                    />
-                  </td>
-                  <td>
-                    <input
-                      {...register(`items.${index}.totalamount`)}
-                      className="w-full border px-4 py-2"
-                      placeholder="Total Amount"
-                      type="text"
-                      step="0.01"
-                      onChange={(e) => {
-                        const { value } = e.target;
-                        setValue(`items.${index}.totalamount`, value);
-                        const paidAmount = watch(`items.${index}.paidamount`);
-                        const gst = watch(`items.${index}.gst`);
-                        if (value && paidAmount) {
-                          const balance = calculateBalanceAmount(value, paidAmount, gst);
-                          setValue(`items.${index}.balanceamount`, balance);
-                        }
-                      }}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      {...register(`items.${index}.paidamount`)}
-                      className="w-full border px-4 py-2"
-                      placeholder="Paid Amount"
-                      type="text"
-                      step="0.01"
-                      onChange={(e) => {
-                        const { value } = e.target;
-                        setValue(`items.${index}.paidamount`, value);
-                        const totalAmount = watch(`items.${index}.totalamount`);
-                        const gst = watch(`items.${index}.gst`);
-                        if (value && totalAmount) {
-                          const balance = calculateBalanceAmount(totalAmount, value, gst);
-                          setValue(`items.${index}.balanceamount`, balance);
-                        }
-                      }}
-                    />
-                  </td>
-                  <td>
-  <input
-    {...register(`items.${index}.gst`)}
-    className="w-full border px-4 py-2"
-    placeholder="GST %"
-    type="text"
-    step="0.01"
-    onChange={(e) => {
-      const { value } = e.target;
-      setValue(`items.${index}.gst`, value);
-      const totalAmount = watch(`items.${index}.totalamount`);
-      const paidAmount = watch(`items.${index}.paidamount`);
-      const gst = value || "0";
+            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+                {/* Invoice Header */}
+                <div className="flex justify-between items-center border-b-2 pb-4">
+                    <div className="flex justify-center w-full items-center">
+                        <img src="/logo.png" alt="Logo" className="h-11 ml-1" />
+                        <h1 className="text-3xl font-bold text-deepblue">EUROPASS IMMIGRATION(OPC) PRIVATE LIMITED</h1>
+                    </div>
+                    <div className="text-right">
+                        <p className="text-xl font-bold text-deepblue">Invoice</p>
+                    </div>
+                </div>
 
-      if (totalAmount && paidAmount) {
-        const balance = calculateBalanceAmount(totalAmount, paidAmount, gst);
-        setValue(`items.${index}.balanceamount`, balance);
-      }
-    }}
-  />
-</td>
-                 
-                  <td>
-                    <input
-                      {...register(`items.${index}.balanceamount`)}
-                      className="w-full border px-4 py-2 bg-gray-100"
-                      placeholder="Balance Amount"
-                      readOnly
-                    />
-                  </td>
-                  <td>
+                {/* Invoice Details */}
+                <div className="grid grid-cols-2 gap-4 text-sm text-gray-800">
+                    <div>
+                        <label htmlFor="to" className="font-bold">Bill to:</label>
+                        <input
+                            id="to"
+                            type="text"
+                            {...register("to")}
+                            placeholder="To"
+                            className="w-full border px-4 py-2 rounded-md mt-2"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="date" className="font-bold">Date:</label>
+                        <input
+                            id="date"
+                            type="date"
+                            {...register("date")}
+                            className="w-full border px-4 py-2 rounded-md mt-2"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="gstNumber" className="font-bold">GST Number:</label>
+                        <input
+                            id="gstNumber"
+                            type="text"
+                            {...register("gstNumber")}
+                            placeholder="GST Number"
+                            className="w-full border px-4 py-2 rounded-md mt-2"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="invoiceNumber" className="font-bold">Invoice No.:</label>
+                        <input
+                            id="invoiceNumber"
+                            type="text"
+                            {...register("invoiceNumber")}
+                            placeholder="Invoice Number"
+                            className="w-full border px-4 py-2 rounded-md mt-2"
+                        />
+                    </div>
+                    {/* Disable these fields */}
+                    <div>
+                        <label htmlFor="from" className="font-bold">From:</label>
+                        <input
+                            id="from"
+                            type="text"
+                            {...register("from")}
+                            placeholder="From"
+                            className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
+                            readOnly
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="address" className="font-bold">Address:</label>
+                        <input
+                            id="address"
+                            type="text"
+                            {...register("address")}
+                            placeholder="Address"
+                            className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
+                            readOnly
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="bank" className="font-bold">Bank:</label>
+                        <input
+                            id="bank"
+                            type="text"
+                            {...register("bank")}
+                            placeholder="Bank"
+                            className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
+                            readOnly
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="accNo" className="font-bold">Account Number:</label>
+                        <input
+                            id="accNo"
+                            type="text"
+                            {...register("accNo")}
+                            placeholder="Account Number"
+                            className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
+                            readOnly
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="ifsc" className="font-bold">IFSC Code:</label>
+                        <input
+                            id="ifsc"
+                            type="text"
+                            {...register("ifsc")}
+                            placeholder="IFSC Code"
+                            className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
+                            readOnly
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="upi" className="font-bold">UPI ID:</label>
+                        <input
+                            id="upi"
+                            type="text"
+                            {...register("upi")}
+                            placeholder="UPI ID"
+                            className="w-full border px-4 py-2 rounded-md mt-2 bg-gray-100"
+                            readOnly
+                        />
+                    </div>
+                </div>
+
+                {/* Items Table */}
+                <div className="my-6">
+                    <table ref={tableRef} className="w-full text-sm text-left border-collapse border border-gray-200">
+                        <thead>
+                            <tr className="bg-deepblue text-white">
+                                <th className="border px-4 py-2">Description</th>
+                                <th className="border px-4 py-2">Package Amount</th>
+                                <th className="border px-4 py-2">GST %</th>
+                                <th className="border px-4 py-2">Total Amount</th>
+                                <th className="border px-4 py-2">Paid Amount</th>
+                                <th className="border px-4 py-2">Balance Amount</th>
+                                <th className="border px-4 py-2">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {fields.map((item, index) => (
+                                <tr key={item.id}>
+                                    <td>
+                                        <input
+                                            {...register(`items.${index}.description`)}
+                                            className="w-full border px-4 py-2"
+                                            placeholder="Description"
+                                        />
+                                    </td>
+                                    <td>
+                                        <input
+                                            {...register(`items.${index}.packageamt`)}
+                                            className="w-full border px-4 py-2"
+                                            placeholder="Package Amount"
+                                            type="number"
+                                            step="0.01"
+                                            onChange={() => {
+                                                 handleChange(index);
+                                            }}
+                                        />
+                                    </td>
+                                    <td>
+                                        <input
+                                            {...register(`items.${index}.gst`)}
+                                            className="w-full border px-4 py-2"
+                                            placeholder="GST %"
+                                            type="number"
+                                            step="0.01"
+                                            onChange={() => {
+                                                 handleChange(index);
+                                            }}
+                                        />
+                                    </td>
+                                    <td>
+                                        {/* Display the total amount. */}
+                                        <input
+                                            {...register(`items.${index}.totalamount`)}
+                                            className="w-full border px-4 py-2 bg-gray-100"
+                                            placeholder="Total Amount"
+                                            type="text"
+                                            readOnly
+                                        />
+                                    </td>
+                                    <td>
+                                        <input
+                                            {...register(`items.${index}.paidamount`)}
+                                            className="w-full border px-4 py-2"
+                                            placeholder="Paid Amount"
+                                            type="number"
+                                            step="0.01"
+                                            onChange={() => {
+                                                 handleChange(index);
+                                            }}
+                                        />
+                                    </td>
+                                    <td>
+                                        {/* Display the balance amount. */}
+                                        <input
+                                            {...register(`items.${index}.balanceamount`)}
+                                            className="w-full border px-4 py-2 bg-gray-100"
+                                            placeholder="Balance Amount"
+                                            type="text"
+                                            readOnly
+                                        />
+                                    </td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            onClick={() => remove(index)}
+                                            className="text-red-500 hover:text-red-700"
+                                        >
+                                            Remove
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
                     <button
-                      type="button"
-                      onClick={() => remove(index)}
-                      className="text-red-500 hover:text-red-700"
+                        type="button"
+                        onClick={() => append({ description: "", packageamt: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" })}
+                        className="mt-4 text-blue-500 hover:text-blue-700"
                     >
-                      Remove
+                        Add Item
                     </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              // const hasEmptyFields = fields.some(
-              //   (item) =>
-              //     !item.description.trim() || 
-              //     !item.quantity || 
-              //     !item.paidamount ||
-              //     !item.totalamount
-              // );
-
-              // if (hasEmptyFields) {
-              //   alert("Please fill all fields before adding a new item.");
-              //   return;
-              // }
-              append({ description: "", quantity: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" });
-            }}
-            className="mt-4 text-blue-500 hover:text-blue-700"
-          >
-            Add Item
-          </button>
+                <div className="mt-8 text-right">
+                    <button
+                        type="submit"
+                        className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+                    >
+                        Submit Invoice
+                    </button>
+                </div>
+            </form>
         </div>
-
-        <div className="mt-8 text-right">
-          <button 
-            type="submit"
-            className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
-          >
-            Submit Invoice
-          </button>
-        </div>
-      </form>
-          </div>
-  );
+    );
 };
 
 const InvoiceAddPage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <InvoiceAddPageInvoice />
-    </Suspense>
-  );
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <InvoiceAddPageInvoice />
+        </Suspense>
+    );
 };
 
 export default InvoiceAddPage;
