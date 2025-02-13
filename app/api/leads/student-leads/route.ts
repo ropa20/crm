@@ -40,7 +40,9 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-
+    const now = new Date();
+    const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+    const createdAt = new Date(now.getTime() + istOffset);
     // Prepare the document to insert
     const newStudent = {
       name,
@@ -60,8 +62,8 @@ export async function POST(request: Request) {
       address: address || null,
       remark: remark || null,
       profilePic: profilePic || null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: createdAt,
+      updatedAt: createdAt,
       by: by,
       to: to,
     };

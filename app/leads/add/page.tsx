@@ -228,7 +228,12 @@ const ContactAddPageContent = () => {
             const employeeData = await employeeResponse.json();
             // Update the transferTo name using the fetched employee data
             data.to.name = employeeData?.basicField?.name;
-
+          // Set assignedAt using the current time in IST
+            const now = new Date();
+            const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+            const createdAt = new Date(now.getTime() + istOffset);
+            data.to ??= {};
+            data.to.assignedAt = createdAt;
             data.by.employeeId = employeeId;
             data.by.employeeName = employeeName;
           } else {
@@ -240,13 +245,6 @@ const ContactAddPageContent = () => {
           return; // Stop form submission if an error occurs
         }
       }
-  
-      // Set assignedAt using the current time in IST
-      const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
-      const createdAt = new Date(now.getTime() + istOffset);
-      data.to ??= {};
-      data.to.assignedAt = createdAt;
   
       // Prepare the payload and determine HTTP method: PUT for update, POST for new record
       const payload = data;
