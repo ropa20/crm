@@ -92,8 +92,6 @@ export async function POST(request: Request) {
     );
   }
 }
-
-// Handle GET requests to fetch all students or a specific student by ID
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -108,26 +106,21 @@ export async function GET(request: Request) {
     const employeeId = url.searchParams.get("employeeId");
     const assignId = url.searchParams.get("assignId");
     const category = url.searchParams.get("category");
-    const date = url.searchParams.get("date"); // New: Get date filter
+    const date = url.searchParams.get("date");
     const itemsPerPage = parseInt(url.searchParams.get("limit") || "10");
     const assigned = url.searchParams.get("assigned");
 
-    // If 'id' is provided, fetch a single student by ID
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
       }
-
       const student = await collection.findOne({ _id: new ObjectId(id) });
-
       if (!student) {
         return NextResponse.json({ error: "No student found with that ID" }, { status: 404 });
       }
-
       return NextResponse.json(student);
     }
 
-    // Build the query based on the provided filters
     const query: any = {};
 
     if (status === "TOTAL CALLS") {
@@ -156,8 +149,6 @@ export async function GET(request: Request) {
       ];
     }
 
-    // **Filter by Date (createdAt)**
-    // Filter by date if provided (assuming createdAt is stored as a string)
     if (date) {
       const startOfDay = new Date(`${date}T00:00:00.000Z`);
       const endOfDay = new Date(`${date}T23:59:59.999Z`);
@@ -168,9 +159,7 @@ export async function GET(request: Request) {
         ],
       };
     }
-    
-    // **Filter by Assigned/Unassigned**
-    // If "assigned" is provided, filter documents based on the existence of the "to" key.
+
     if (assigned) {
       if (assigned === "ASSIGNED") {
         query.to = { $exists: true };
@@ -180,19 +169,19 @@ export async function GET(request: Request) {
     }
 
     // Fetch all students matching the query and reverse the results
-    const allStudents = await collection.find(query).toArray();
+    let allStudents = await collection.find(query).toArray();
+    allStudents.reverse(); // Reverse the full dataset
 
-    // Apply pagination and limit on the reversed results
-    const paginatedStudents = allStudents.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+    // Apply pagination and reverse the paginated batch
+    let paginatedStudents = allStudents.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+    paginatedStudents.reverse(); // Reverse the paginated data as well
 
     if (paginatedStudents.length === 0) {
       return NextResponse.json([], { status: 200 });
     }
 
-    // Calculate total count of students
     const totalCount = allStudents.length;
 
-    // Aggregation to get the total count per status
     const statusAggregation = await collection
       .aggregate([
         { $match: query },
@@ -210,7 +199,6 @@ export async function GET(request: Request) {
       statusTotals[statusItem._id] = statusItem.count;
     });
 
-    // Add TOTAL CALLS to the totalStatusCount with filters
     const totalCallsQuery = { ...query, calledAt: { $exists: true } };
     const totalCallsCount = await collection.countDocuments(totalCallsQuery);
     statusTotals["TOTAL CALLS"] = totalCallsCount;

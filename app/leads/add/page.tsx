@@ -245,6 +245,7 @@ const ContactAddPageContent = () => {
       const now = new Date();
       const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
       const createdAt = new Date(now.getTime() + istOffset);
+      data.to ??= {};
       data.to.assignedAt = createdAt;
   
       // Prepare the payload and determine HTTP method: PUT for update, POST for new record
