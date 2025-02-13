@@ -3,16 +3,19 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import dynamic from "next/dynamic";
 import RouteGuard from "../components/routegaurd";
-import Table from "../components/table";
-import CircularProgressBar from "../components/circularProgressBar";
-import DeleteModal from "../components/deletemodel";
-import Loader from "../components/loader";
-import ECommerce from "../components/Dashboard/E-commerce";
 import { usePermissions } from "../contexts/permissionContext";
-import Pagination from "../components/pagination";
 
-// Define the available time frames.
+// Dynamic Imports for Code Splitting (load these components only when needed)
+const Table = dynamic(() => import("../components/table"), { ssr: false });
+const Loader = dynamic(() => import("../components/loader"), { ssr: false });
+const ECommerce = dynamic(() => import("../components/Dashboard/E-commerce"), { ssr: false });
+const DeleteModal = dynamic(() => import("../components/deletemodel"), { ssr: false });
+const Pagination = dynamic(() => import("../components/pagination"), { ssr: false });
+const CircularProgressBar = dynamic(() => import("../components/circularProgressBar"), { ssr: false });
+
+// Define available time frames as a constant outside the component.
 const timeFrames: Array<"today" | "weekly" | "monthly" | "total"> = [
   "today",
   "weekly",
@@ -134,7 +137,7 @@ const Dashboard = () => {
     [pageLimit]
   );
 
-  // On initial load, fetch the summary data and initialize achievement data for both client types.
+  // On initial load, fetch summary data and initialize achievement data for both client types.
   useEffect(() => {
     const fetchInitialData = async () => {
       setLoading(true);
@@ -239,7 +242,7 @@ const Dashboard = () => {
     <RouteGuard requiredPermission="dashboard">
       <div className="container max-w-8xl mx-auto my-10">
         {/* Database Clients Summary */}
-        <h1 className="my-5">Database Clients Summary</h1>
+        <h1 className="my-5 text-lg font-bold">Database Clients Summary</h1>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {timeFrames.map((tf, index) => (
             <div
@@ -288,7 +291,7 @@ const Dashboard = () => {
         </div>
 
         {/* Ground Clients Summary */}
-        <h1 className="my-5">Ground Clients Summary</h1>
+        <h1 className="my-5 text-lg font-bold">Ground Clients Summary</h1>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {timeFrames.map((tf, index) => (
             <div
@@ -340,7 +343,7 @@ const Dashboard = () => {
         <div className="flex items-center mt-5 text-2xl text-deepblue">
           Current status
         </div>
-        <div className="flex flex-col md:flex-row w-full justify-start gap-5 my-5">
+        <div className="flex flex-col md:flex-row w-full justify-start gap-5 my-5 overflow-x-auto">
           {summary &&
             Object.entries(summary).map(([label, value], index) => (
               <div
