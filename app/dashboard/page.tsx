@@ -12,7 +12,7 @@ import ECommerce from "../components/Dashboard/E-commerce";
 import { usePermissions } from "../contexts/permissionContext";
 import Pagination from "../components/pagination";
 
-// Extract constants outside the component
+// Define the available time frames.
 const timeFrames: Array<"today" | "weekly" | "monthly" | "total"> = [
   "today",
   "weekly",
@@ -20,6 +20,7 @@ const timeFrames: Array<"today" | "weekly" | "monthly" | "total"> = [
   "total",
 ];
 
+// Table columns definition.
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -30,12 +31,21 @@ const columns = [
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
 
+// Achievement data type per timeframe.
 type AchievementData = {
   [key in "today" | "weekly" | "monthly" | "total"]: {
     interested: number;
     followUp: number;
   };
 };
+
+// We store achievement data separately for each client type.
+type ClientAchievementData = {
+  database: AchievementData;
+  ground: AchievementData;
+};
+
+type ClientType = "database" | "ground";
 
 const Dashboard = () => {
   const router = useRouter();
@@ -44,11 +54,19 @@ const Dashboard = () => {
   // States
   const [loading, setLoading] = useState(false);
   const [loadingClients, setLoadingClients] = useState(false);
-  const [achievementData, setAchievementData] = useState<AchievementData>({
-    today: { interested: 0, followUp: 0 },
-    weekly: { interested: 0, followUp: 0 },
-    monthly: { interested: 0, followUp: 0 },
-    total: { interested: 0, followUp: 0 },
+  const [achievementData, setAchievementData] = useState<ClientAchievementData>({
+    database: {
+      today: { interested: 0, followUp: 0 },
+      weekly: { interested: 0, followUp: 0 },
+      monthly: { interested: 0, followUp: 0 },
+      total: { interested: 0, followUp: 0 },
+    },
+    ground: {
+      today: { interested: 0, followUp: 0 },
+      weekly: { interested: 0, followUp: 0 },
+      monthly: { interested: 0, followUp: 0 },
+      total: { interested: 0, followUp: 0 },
+    },
   });
   const [summary, setSummary] = useState<any | null>(null);
   const [filteredClients, setFilteredClients] = useState<any[]>([]);
@@ -56,6 +74,7 @@ const Dashboard = () => {
   const [clickedButton, setClickedButton] = useState<{
     status: string;
     timeFrame: keyof AchievementData;
+    clientType: ClientType;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -65,33 +84,46 @@ const Dashboard = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
-  // Extend handleButtonClick to accept a page parameter.
+  /**
+   * Updated handleButtonClick accepts a clientType parameter.
+   * It updates achievement data and fetches the filtered clients from the appropriate endpoint.
+   */
   const handleButtonClick = useCallback(
     async (
       status: string,
       timeFrame: keyof AchievementData,
       openModal = false,
-      pageParam: number = 1
+      pageParam: number = 1,
+      clientType: ClientType = "database"
     ) => {
       setLoadingClients(true);
       setError(null);
       try {
-        // Include page and limit parameters in the API call
+        const endpoint =
+          clientType === "ground"
+            ? "/api/leads/student-leads/total"
+            : "/api/database/student-database/total";
         const response = await axios.get(
-          `/api/database/student-database/total?status=${status}&timeframe=${timeFrame}&page=${pageParam}&limit=${pageLimit}`
+          `${endpoint}?status=${status}&timeframe=${timeFrame}&page=${pageParam}&limit=${pageLimit}`
         );
         const data = response.data?.students;
         setTotalPages(response.data?.totalPages);
+        // Update achievement data for the correct client type and timeframe.
         setAchievementData((prev) => ({
           ...prev,
-          [timeFrame]: {
-            ...prev[timeFrame],
-            [status === "INTERESTED" ? "interested" : "followUp"]:
-              response?.data?.totalCount,
+          [clientType]: {
+            ...prev[clientType],
+            [timeFrame]: {
+              ...prev[clientType][timeFrame],
+              [status === "INTERESTED" ? "interested" : "followUp"]:
+                response?.data?.totalCount,
+            },
           },
         }));
         setFilteredClients(data);
-        if (openModal) setClickedButton({ status, timeFrame });
+        if (openModal) {
+          setClickedButton({ status, timeFrame, clientType });
+        }
       } catch (error) {
         console.error(error);
         setError("Failed to load data. Please try again.");
@@ -102,6 +134,7 @@ const Dashboard = () => {
     [pageLimit]
   );
 
+  // On initial load, fetch the summary data and initialize achievement data for both client types.
   useEffect(() => {
     const fetchInitialData = async () => {
       setLoading(true);
@@ -109,11 +142,19 @@ const Dashboard = () => {
         const response = await axios.get("/api/dashboard/summary");
         setSummary(response.data);
 
-        // Initialize achievements data by fetching both statuses for each timeframe in parallel.
+        // Initialize achievements for Database Clients.
         await Promise.all(
           timeFrames.flatMap((tf) => [
-            handleButtonClick("INTERESTED", tf),
-            handleButtonClick("FOLLOW UP", tf),
+            handleButtonClick("INTERESTED", tf, false, 1, "database"),
+            handleButtonClick("FOLLOW UP", tf, false, 1, "database"),
+          ])
+        );
+
+        // Initialize achievements for Ground Clients.
+        await Promise.all(
+          timeFrames.flatMap((tf) => [
+            handleButtonClick("INTERESTED", tf, false, 1, "ground"),
+            handleButtonClick("FOLLOW UP", tf, false, 1, "ground"),
           ])
         );
       } catch (err) {
@@ -150,7 +191,7 @@ const Dashboard = () => {
         setFilteredClients((prevClients) =>
           prevClients.filter((client) => client._id !== selectedItem._id)
         );
-        setShowModal(false); // Close the modal
+        setShowModal(false);
       } catch (error) {
         console.error("Error deleting client:", error);
         setError("Failed to delete client.");
@@ -159,14 +200,20 @@ const Dashboard = () => {
   };
 
   const handleView = (item: any) => {
-    // Implement view logic here
+    // Implement view logic here.
   };
 
-  // Update handlePageChange to re-fetch modal data with the new page
+  // When the page changes, re-fetch the modal data with the new page and client type.
   const handlePageChange = (page: number) => {
     if (page !== currentPage && clickedButton) {
       setCurrentPage(page);
-      handleButtonClick(clickedButton.status, clickedButton.timeFrame, true, page);
+      handleButtonClick(
+        clickedButton.status,
+        clickedButton.timeFrame,
+        true,
+        page,
+        clickedButton.clientType
+      );
     }
   };
 
@@ -191,6 +238,8 @@ const Dashboard = () => {
   return (
     <RouteGuard requiredPermission="dashboard">
       <div className="container max-w-8xl mx-auto my-10">
+        {/* Database Clients Summary */}
+        <h1 className="my-5">Database Clients Summary</h1>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {timeFrames.map((tf, index) => (
             <div
@@ -208,7 +257,7 @@ const Dashboard = () => {
                 <div className="flex justify-between">
                   <button
                     onClick={() => {
-                      handleButtonClick("INTERESTED", tf, true);
+                      handleButtonClick("INTERESTED", tf, true, 1, "database");
                       setTimeFrameState(tf);
                     }}
                     className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
@@ -216,13 +265,13 @@ const Dashboard = () => {
                     Interested Clients
                   </button>
                   <div className="text-white">
-                    {achievementData[tf].interested}
+                    {achievementData.database[tf].interested}
                   </div>
                 </div>
                 <div className="flex justify-between">
                   <button
                     onClick={() => {
-                      handleButtonClick("FOLLOW UP", tf, true);
+                      handleButtonClick("FOLLOW UP", tf, true, 1, "database");
                       setTimeFrameState(tf);
                     }}
                     className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
@@ -230,13 +279,64 @@ const Dashboard = () => {
                     Follow-up Clients
                   </button>
                   <div className="text-white">
-                    {achievementData[tf].followUp}
+                    {achievementData.database[tf].followUp}
                   </div>
                 </div>
               </div>
             </div>
           ))}
         </div>
+
+        {/* Ground Clients Summary */}
+        <h1 className="my-5">Ground Clients Summary</h1>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {timeFrames.map((tf, index) => (
+            <div
+              key={index}
+              className={`p-6 border rounded-lg shadow-lg ${
+                tf === "monthly" || tf === "today"
+                  ? "bg-gradient-to-r from-green-900 to-parrotgreen"
+                  : "bg-gradient-to-r from-blue-900 to-deepblue"
+              }`}
+            >
+              <h2 className="text-lg mb-4 border-b pb-2 text-white">
+                {`${tf.charAt(0).toUpperCase() + tf.slice(1)} Achievement`}
+              </h2>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <button
+                    onClick={() => {
+                      handleButtonClick("INTERESTED", tf, true, 1, "ground");
+                      setTimeFrameState(tf);
+                    }}
+                    className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
+                  >
+                    Interested Clients
+                  </button>
+                  <div className="text-white">
+                    {achievementData.ground[tf].interested}
+                  </div>
+                </div>
+                <div className="flex justify-between">
+                  <button
+                    onClick={() => {
+                      handleButtonClick("FOLLOW UP", tf, true, 1, "ground");
+                      setTimeFrameState(tf);
+                    }}
+                    className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
+                  >
+                    Follow-up Clients
+                  </button>
+                  <div className="text-white">
+                    {achievementData.ground[tf].followUp}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Current Status Summary */}
         <div className="flex items-center mt-5 text-2xl text-deepblue">
           Current status
         </div>
@@ -262,6 +362,7 @@ const Dashboard = () => {
             ))}
         </div>
 
+        {/* Modal for displaying the Clients Table */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
             <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">

@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import clientPromise from "@/app/lib/mongodb";
 
 // Handle GET requests to fetch all students or a specific student by ID
+
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -10,16 +11,28 @@ export async function GET(request: Request) {
     const collection = db.collection("student-leads");
 
     const url = new URL(request.url);
-    const status = url.searchParams.get("status") || "ALL"; // Default to "ALL" if no status is provided
-    const searchTerm = url.searchParams.get("searchTerm"); // Single search term
+    const status = url.searchParams.get("status");
+    const searchTerm = url.searchParams.get("searchTerm");
     const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1
-    const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 records per page
+    const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 items per page
+    const timeFrame = url.searchParams.get("timeframe"); // Time frame filter
 
-    // Initialize the query object
+    const today = new Date();
+    const todayYear = today.getFullYear();
+    const todayMonth = today.getMonth();
+    const todayDate = today.getDate();
+
+    // Calculate date ranges for weekly and monthly filters
+    const startOfLastWeek = new Date(today);
+    startOfLastWeek.setDate(todayDate - 6);
+
+    const startOfMonth = new Date(todayYear, todayMonth, 1);
+
+    // Build the query for fetching students
     let query: any = {};
 
-    // Build the query based on the provided filters (status, searchTerm)
-    if (status !== "ALL") {
+    // Status filter (applies only to the main query)
+    if (status) {
       if (status === "TRANSFER") {
         query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
       } else {
@@ -27,55 +40,101 @@ export async function GET(request: Request) {
       }
     }
 
-    // If a search term is provided, search across name, phoneNumber, and email
+    // Search term filter
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
-        { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
-        { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
+        {
+          $expr: {
+            $regexMatch: {
+              input: { $toString: "$phoneNumber" }, // Convert phoneNumber to a string
+              regex: searchTerm,
+              options: "i", // Case-insensitive
+            },
+          },
+        },
       ];
     }
 
-    // Fetch total counts for all statuses
-    const totalCountsByStatus = await collection.aggregate([
-      {
-        $group: {
-          _id: {
-            status: "$status",
+    // Time frame filters
+    if (timeFrame === "today") {
+      const startOfToday = new Date(todayYear, todayMonth, todayDate);
+      const endOfToday = new Date(todayYear, todayMonth, todayDate + 1);
+      query.statusUpdatedAt = {
+        $gte: startOfToday.toISOString(),
+        $lt: endOfToday.toISOString(),
+      };
+    } else if (timeFrame === "weekly") {
+      query.statusUpdatedAt = {
+        $gte: startOfLastWeek.toISOString(),
+        $lte: today.toISOString(),
+      };
+    } else if (timeFrame === "monthly") {
+      query.statusUpdatedAt = {
+        $gte: startOfMonth.toISOString(),
+        $lte: today.toISOString(),
+      };
+    }
+
+    // Fetch the entire dataset to reverse it before pagination
+    const allStudents = await collection.find(query).toArray();
+    const reversedAllStudents = allStudents.reverse();
+
+    // Calculate pagination parameters
+    const totalCount = reversedAllStudents.length;
+    const totalPages = Math.ceil(totalCount / limit);
+    const start = (page - 1) * limit;
+    const end = start + limit;
+
+    // Slice the reversed dataset to get the current page
+    const studentsForPage = reversedAllStudents.slice(start, end);
+
+    // Reverse the individual section fetched for this page
+    const reversedPage = studentsForPage.reverse();
+
+    // Create a copy of the query for aggregation.
+    // Remove the status filter so that statusCounts are calculated from all documents.
+    const aggregationQuery = { ...query };
+    if (aggregationQuery.status) {
+      delete aggregationQuery.status;
+    }
+
+    // Aggregation pipeline to group by status and count students
+    const statusCounts = await collection
+      .aggregate([
+        { $match: aggregationQuery },
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
           },
-          count: { $sum: 1 },
         },
-      },
-    ]).toArray();
-
-    // Ensure we have all statuses in the counts (even if some have 0)
-    const defaultStatuses = ["INTERESTED", "FOLLOW UP"];
-    const formattedCounts = defaultStatuses.map((status) => {
-      const found = totalCountsByStatus.find((item) => item._id.status === status);
-      return { status, count: found?.count || 0 };
-    });
-
-    // Total count for the filtered query
-    const filteredCount = await collection.countDocuments(query);
-
-    // Calculate pagination details
-    const totalPages = Math.ceil(filteredCount / limit);
-    const skip = (page - 1) * limit;
-
-    // Fetch filtered students with pagination
-    const students = await collection
-      .find(query)
-      .skip(skip)
-      .limit(limit)
+      ])
       .toArray();
 
-    return NextResponse.json({
-      students,
-      filteredCount,
-      totalPages,
-      currentPage: page,
-      totalCounts: formattedCounts, // Includes counts for all statuses
+    // Count the total number of students with 'transferAt' field (TRANSFER logic)
+    const transferCount = await collection.countDocuments({
+      ...query,
+      transferAt: { $exists: true },
     });
+
+    // Format the status counts (do not modify the original status keys)
+    const formattedStatusCounts = statusCounts.reduce((acc, item) => {
+      acc[item._id || "UNKNOWN"] = item.count;
+      return acc;
+    }, {});
+
+    return NextResponse.json(
+      {
+        students: reversedPage, // Final reversed section for the page
+        totalCount,
+        totalPages,
+        currentPage: page,
+        statusCounts: formattedStatusCounts,
+        transferCount,
+      },
+      { status: 200 }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(
@@ -84,3 +143,4 @@ export async function GET(request: Request) {
     );
   }
 }
+

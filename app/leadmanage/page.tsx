@@ -67,19 +67,24 @@ const leadsPage = () => {
     try {
       setLoading(true);
       const response = await axios.get(`/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}`);  
-      const { students, totalCounts, filteredCount } = response.data;
+      const { students, statusCounts, totalPages } = response.data;
       setInterestedFollowClients(students)
-      setTotalPages(filteredCount)
+      setTotalPages(totalPages)
       // Map the counts to their corresponding statuses
-      const counts = totalCounts.reduce(
-        (acc: any, item: any) => {
-          acc[item.status] = item.count || 0; // Dynamically set count for each status
-          return acc;
-        },
-        { interested: 0, followUp: 0 } // Default values
-      );
-      console.log(counts);
-      
+      const counts = Object.entries(statusCounts).reduce((acc, [status, count]) => {
+        const normalizedStatus = status.toUpperCase();
+        if (normalizedStatus === "INTERESTED") {
+          //@ts-ignore
+          acc.INTERESTED = count || 0;
+        } else if (normalizedStatus === "FOLLOW UP") {
+          //@ts-ignore
+          acc["FOLLOW UP"] = count || 0;
+        }
+        return acc;
+      }, { INTERESTED: 0, "FOLLOW UP": 0 });
+            
+      console.log(counts, totalPages);
+      //@ts-ignore
       setCounts(counts); // Update the counts state
     } catch (err) {
       console.error("Error fetching total by status:", err);
@@ -124,6 +129,7 @@ const leadsPage = () => {
   };
   const handleCloseInterestedClientsModal = () => {
     setSearchQuery("");  // Optionally reset search query if modal is closed
+    setCurrentPage(1)
     setIsEditing(false)
     setSelectedItem(null)
     setShowInterestedClients(false);
@@ -219,7 +225,7 @@ const leadsPage = () => {
           <StatusTab
             key={tab.status}
             //@ts-ignore
-            label={`${tab.label} (${counts?.[tab.status]})`}
+            label={`${tab.label} (${counts?.[tab.status] || 0})`}
             onClick={() => handleInterestedClick(tab.status)}
             bgColor={tab.bgColor}
             hoverColor={tab.hoverColor}
