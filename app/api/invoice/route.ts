@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
 
-// Handle POST requests to CREATE a new invoice
 export async function POST(request: Request) {
     try {
         const client = await clientPromise;
@@ -119,7 +118,6 @@ export async function GET(request: Request) {
     }
 }
 
-// Handle PUT requests to UPDATE an existing invoice
 export async function PUT(request: Request) {
     try {
         const client = await clientPromise;
@@ -153,7 +151,6 @@ export async function PUT(request: Request) {
     }
 }
 
-// Handle DELETE requests to delete an invoice by ID
 export async function DELETE(request: Request) {
     try {
         const client = await clientPromise;
