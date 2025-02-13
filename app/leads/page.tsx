@@ -270,7 +270,11 @@ const leadsPage = () => {
   const importContacts = async (data : any) => {
     setIsImporting(true);
     setProgress(0);
+
     try {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+      const createdAt = new Date(now.getTime() + istOffset);
       const updatedData = data.map((contact : any) => ({
         ...contact,
         by: {
@@ -279,7 +283,8 @@ const leadsPage = () => {
           employeeEmail,
         },
         leadCategory:"GROUND",
-        createdAt: new Date(),
+        
+        createdAt: createdAt,
       }));
       console.log(updatedData);
       
