@@ -18,6 +18,7 @@ import Table from "../../components/table";
 import DeleteModal from "../../components/deletemodel";
 import EmployeeListModal from "../../components/employeeModal";
 import Pagination from "@/app/components/pagination";
+
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -62,6 +63,7 @@ const leadsPage = () => {
   const [totalStatus, setTotalStatus] = useState<boolean>(false); 
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [selectedEmployee, setSelectedEmployee] = useState("")
+  const [date, setDate] = useState("");
 
   const fetchStudentleadsbyleadsId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
@@ -70,7 +72,7 @@ const leadsPage = () => {
     {
         try {
             const response = await axios.get(
-              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}`
+              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}`
             );
             setContacts(response?.data?.students);
             setTotalPages(response?.data?.totalPages);
@@ -123,7 +125,7 @@ const leadsPage = () => {
   useEffect(()=>{fetchEmployees()},[])
   useEffect(() => {
     fetchStudentleadsbyleadsId();
-  }, [id, pageLimit, assigned, selectedEmployee]);
+  }, [id, pageLimit, assigned, selectedEmployee, date]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -302,15 +304,17 @@ const leadsPage = () => {
                 );
               })}
             </div>}
+            <div className="flex space-x-4 py-2">
+      </div>
       <div className="my-4 flex gap-1">
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)} 
-          placeholder="Search by name"
-          className="border p-2 w-full lg:w-1/3 rounded-lg"
+          placeholder="Search by name or mobile"
+          className="border p-2 w-full lg:w-1/4 rounded-lg"
         />
-        <div className="relative w-full md:w-1/3">
+        <div className="relative w-full md:w-1/4">
             <select
               className="border border-gray-300 rounded-lg px-3 py-4 w-full focus:ring focus:ring-deepblue focus:outline-none"
               value={assigned || ""}
@@ -332,7 +336,28 @@ const leadsPage = () => {
               </button>
             )}
         </div>
-        <div className="flex flex-col mb-4 relative w-48">
+        <div className="relative">
+          {/* Date Input */}
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="px-4 py-2 pr-10 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+
+          {/* Clear Button */}
+          {date && (
+            <button
+              onClick={() => setDate("")}
+              className="absolute top-1/3 right-3 transform -translate-y-1/2 text-gray-500 text-2xl"
+              type="button"
+            >
+              ×
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-col mb-4 relative w-1/4">
             <select
               className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedEmployee ? 'pr-8 appearance-none' : 'pr-4'}`}
               value={selectedEmployee || ""}

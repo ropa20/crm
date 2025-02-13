@@ -94,6 +94,7 @@ export async function POST(request: Request) {
     );
   }
 }
+
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -109,6 +110,8 @@ export async function GET(request: Request) {
     const assignId = url.searchParams.get("assignId");
     const category = url.searchParams.get("category");
     const date = url.searchParams.get("date");
+    const startDate = url.searchParams.get("startDate"); // New: Start date filter
+    const endDate = url.searchParams.get("endDate"); // New: End date filter
     const itemsPerPage = parseInt(url.searchParams.get("limit") || "10");
     const assigned = url.searchParams.get("assigned");
 
@@ -144,23 +147,34 @@ export async function GET(request: Request) {
     }
 
     if (searchTerm) {
+      const searchString = searchTerm.toString();
+
       query.$or = [
-        { name: { $regex: searchTerm, $options: "i" } },
-        { phoneNumber: { $regex: searchTerm, $options: "i" } },
-        { email: { $regex: searchTerm, $options: "i" } },
+        { name: { $regex: searchString, $options: "i" } },
+        { email: { $regex: searchString, $options: "i" } },
+        { "by.employeeName": { $regex: searchString, $options: "i" } },
+        { "to.name": { $regex: searchString, $options: "i" } },
+        {
+          $expr: {
+            $regexMatch: {
+              input: { $toString: "$phoneNumber" },
+              regex: searchString,
+              options: "i",
+            },
+          },
+        },
       ];
     }
 
+    // **Filter by a single date (createdAt)**
     if (date) {
-      const startOfDay = new Date(`${date}T00:00:00.000Z`);
-      const endOfDay = new Date(`${date}T23:59:59.999Z`);
-      query.$expr = {
-        $and: [
-          { $gte: [{ $dateFromString: { dateString: "$createdAt" } }, startOfDay] },
-          { $lte: [{ $dateFromString: { dateString: "$createdAt" } }, endOfDay] },
-        ],
-      };
+      // Convert the date to a string in 'YYYY-MM-DD' format
+      const formattedDate = new Date(date).toISOString().split("T")[0]; // 'YYYY-MM-DD'
+      
+      // Use a regex to check if createdAt contains the formatted date
+      query.createdAt = { $regex: formattedDate };  // Match the formatted date part in createdAt
     }
+           
 
     if (assigned) {
       if (assigned === "ASSIGNED") {
@@ -170,13 +184,11 @@ export async function GET(request: Request) {
       }
     }
 
-    // Fetch all students matching the query and reverse the results
     let allStudents = await collection.find(query).toArray();
-    allStudents.reverse(); // Reverse the full dataset
+    allStudents.reverse();
 
-    // Apply pagination and reverse the paginated batch
     let paginatedStudents = allStudents.slice((page - 1) * itemsPerPage, page * itemsPerPage);
-    paginatedStudents.reverse(); // Reverse the paginated data as well
+    paginatedStudents.reverse();
 
     if (paginatedStudents.length === 0) {
       return NextResponse.json([], { status: 200 });
