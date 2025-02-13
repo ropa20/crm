@@ -4,16 +4,16 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
 import { useForm, useFieldArray } from "react-hook-form";
-
+import Pagination from "@/app/components/pagination";
 import Loader from "@/app/components/loader";
 
 // Define the type for Invoice fields
 interface InvoiceItem {
   description: string;
-  quantity: string;
-  paidamount: string;
+  packageamount: string; // Renamed quantity to packageamount
   gst: string;
   totalamount: string;
+  paidamount: string;
   balanceamount: string;
 }
 
@@ -24,7 +24,7 @@ interface InvoiceFields {
   gstNumber: string;
   invoiceNumber: string;
   description: string;
-  quantity: number;
+  packageamount: number; // Renamed quantity to packageamount
   paidamount: number;
   gst: string;
   from: string;
@@ -57,7 +57,7 @@ const InvoiceAddPageInvoice = () => {
   // React Hook Form setup without validation
   const { register, control, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<InvoiceFields>({
     defaultValues: {
-      items: [{ description: "", quantity: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
+      items: [{ description: "", packageamount: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
       ...defaultInvoiceFields,
     },
   });
@@ -70,30 +70,40 @@ const InvoiceAddPageInvoice = () => {
   // Watch all items for changes
   const watchItems = watch("items");
 
-  // Function to calculate balance amount
-  const calculateBalanceAmount = (totalamount: string, paidamount: string, gst?: string) => {
-    if (!totalamount || !paidamount) {
-      return ""; // Return an empty string if required fields are missing
+  // Function to calculate total amount (Package Amount + GST)
+  const calculateTotalAmount = (packageamount: string, gst?: string) => {
+    if (!packageamount) {
+      return "";
     }
-  
-    const total = parseFloat(totalamount) || 0; // Convert total amount to a number
-    const paid = parseFloat(paidamount) || 0;   // Convert paid amount to a number
-    const gstValue = gst ? parseFloat(gst) || 0 : 0; // If GST is empty or invalid, treat as 0
-    const gstAmount = (total * gstValue) / 100;  // Calculate GST amount if GST exists
-  
-    return ((total + gstAmount) - (paid )).toFixed(2); // Calculate and return the balance
-  };
-  
 
-  // Update balance amount whenever any field changes
+    const packageAmt = parseFloat(packageamount) || 0;
+    const gstValue = gst ? parseFloat(gst) || 0 : 0;
+    const gstAmount = (packageAmt * gstValue) / 100;
+
+    return (packageAmt + gstAmount).toFixed(2);
+  };
+
+  // Function to calculate balance amount (Total - Paid)
+  const calculateBalanceAmount = (totalamount: string, paidamount: string) => {
+    if (!totalamount || !paidamount) {
+      return "";
+    }
+    const total = parseFloat(totalamount) || 0;
+    const paid = parseFloat(paidamount) || 0;
+
+    return (total - paid).toFixed(2);
+  };
+
+  // Update total amount and balance amount whenever any field changes
   useEffect(() => {
     if (watchItems) {
       watchItems.forEach((item, index) => {
-        const balance = calculateBalanceAmount(
-          item.totalamount,
-          item.paidamount,
-          item.gst
-        );
+        // Calculate Total Amount first
+        const total = calculateTotalAmount(item.packageamount, item.gst);
+        setValue(`items.${index}.totalamount`, total);
+
+        // Then calculate Balance Amount based on the new Total Amount
+        const balance = calculateBalanceAmount(total, item.paidamount);
         setValue(`items.${index}.balanceamount`, balance);
       });
     }
@@ -111,7 +121,7 @@ const InvoiceAddPageInvoice = () => {
           setInitialData(data);
           reset({
             ...data,
-            items: data.items || [{ description: "", quantity: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
+            items: data.items || [{ description: "", packageamount: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
           });
         } catch (error) {
           console.error("Error fetching invoice data:", error);
@@ -134,7 +144,7 @@ const InvoiceAddPageInvoice = () => {
       const hasEmptyFields = data.items.some(
         (item) =>
           !item.description.trim() ||
-          !item.quantity ||
+          !item.packageamount ||
           !item.paidamount ||
           !item.totalamount ||
           !item.gst
@@ -317,10 +327,10 @@ const InvoiceAddPageInvoice = () => {
             <thead>
               <tr className="bg-deepblue text-white">
                 <th className="border px-4 py-2">Description</th>
-                <th className="border px-4 py-2">Qty</th>
+                <th className="border px-4 py-2">Package Amt</th>
+                <th className="border px-4 py-2">GST %</th>
                 <th className="border px-4 py-2">Total Amount</th>
                 <th className="border px-4 py-2">Paid Amount</th>
-                <th className="border px-4 py-2">GST %</th>
                 <th className="border px-4 py-2">Balance Amount</th>
                 <th className="border px-4 py-2">Actions</th>
               </tr>
@@ -337,13 +347,48 @@ const InvoiceAddPageInvoice = () => {
                   </td>
                   <td>
                     <input
-                      {...register(`items.${index}.quantity`)}
+                      {...register(`items.${index}.packageamount`)} //renamed quantity to packageamount
                       className="w-full border px-4 py-2"
-                      placeholder="Quantity"
+                      placeholder="Package Amount"
                       type="text"
                       step="1"
+                      onChange={(e) => {
+                        const { value } = e.target;
+                        setValue(`items.${index}.packageamount`, value);
+                        const gst = watch(`items.${index}.gst`);  // Get latest GST value
+                        const total = calculateTotalAmount(value, gst); // Recalculate total
+                        setValue(`items.${index}.totalamount`, total); // Set Total Amount
+
+                        const paidAmount = watch(`items.${index}.paidamount`);  // Get latest Paid amount
+                        const balance = calculateBalanceAmount(total, paidAmount); //Recalculate balance
+                        setValue(`items.${index}.balanceamount`, balance);  // Set Balance amount
+                      }}
                     />
                   </td>
+
+                  <td>
+                    <input
+                      {...register(`items.${index}.gst`)}
+                      className="w-full border px-4 py-2"
+                      placeholder="GST %"
+                      type="text"
+                      step="0.01"
+                      onChange={(e) => {
+                        const { value } = e.target;
+                        setValue(`items.${index}.gst`, value);
+
+                        const packageAmount = watch(`items.${index}.packageamount`);
+                        const total = calculateTotalAmount(packageAmount, value);
+                        setValue(`items.${index}.totalamount`, total);
+
+                        const paidAmount = watch(`items.${index}.paidamount`);
+                        const balance = calculateBalanceAmount(total, paidAmount);
+                        setValue(`items.${index}.balanceamount`, balance);
+
+                      }}
+                    />
+                  </td>
+
                   <td>
                     <input
                       {...register(`items.${index}.totalamount`)}
@@ -351,16 +396,7 @@ const InvoiceAddPageInvoice = () => {
                       placeholder="Total Amount"
                       type="text"
                       step="0.01"
-                      onChange={(e) => {
-                        const { value } = e.target;
-                        setValue(`items.${index}.totalamount`, value);
-                        const paidAmount = watch(`items.${index}.paidamount`);
-                        const gst = watch(`items.${index}.gst`);
-                        if (value && paidAmount) {
-                          const balance = calculateBalanceAmount(value, paidAmount, gst);
-                          setValue(`items.${index}.balanceamount`, balance);
-                        }
-                      }}
+                      readOnly // Make totalAmount read-only as it's calculated
                     />
                   </td>
                   <td>
@@ -373,37 +409,15 @@ const InvoiceAddPageInvoice = () => {
                       onChange={(e) => {
                         const { value } = e.target;
                         setValue(`items.${index}.paidamount`, value);
+
                         const totalAmount = watch(`items.${index}.totalamount`);
-                        const gst = watch(`items.${index}.gst`);
-                        if (value && totalAmount) {
-                          const balance = calculateBalanceAmount(totalAmount, value, gst);
-                          setValue(`items.${index}.balanceamount`, balance);
-                        }
+                        const balance = calculateBalanceAmount(totalAmount, value);
+                        setValue(`items.${index}.balanceamount`, balance);
                       }}
                     />
                   </td>
-                  <td>
-  <input
-    {...register(`items.${index}.gst`)}
-    className="w-full border px-4 py-2"
-    placeholder="GST %"
-    type="text"
-    step="0.01"
-    onChange={(e) => {
-      const { value } = e.target;
-      setValue(`items.${index}.gst`, value);
-      const totalAmount = watch(`items.${index}.totalamount`);
-      const paidAmount = watch(`items.${index}.paidamount`);
-      const gst = value || "0";
 
-      if (totalAmount && paidAmount) {
-        const balance = calculateBalanceAmount(totalAmount, paidAmount, gst);
-        setValue(`items.${index}.balanceamount`, balance);
-      }
-    }}
-  />
-</td>
-                 
+
                   <td>
                     <input
                       {...register(`items.${index}.balanceamount`)}
@@ -429,19 +443,7 @@ const InvoiceAddPageInvoice = () => {
           <button
             type="button"
             onClick={() => {
-              // const hasEmptyFields = fields.some(
-              //   (item) =>
-              //     !item.description.trim() || 
-              //     !item.quantity || 
-              //     !item.paidamount ||
-              //     !item.totalamount
-              // );
-
-              // if (hasEmptyFields) {
-              //   alert("Please fill all fields before adding a new item.");
-              //   return;
-              // }
-              append({ description: "", quantity: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" });
+              append({ description: "", packageamount: "", gst: "", totalamount: "", paidamount: "", balanceamount: "" });
             }}
             className="mt-4 text-blue-500 hover:text-blue-700"
           >
@@ -450,7 +452,7 @@ const InvoiceAddPageInvoice = () => {
         </div>
 
         <div className="mt-8 text-right">
-          <button 
+          <button
             type="submit"
             className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
           >
@@ -458,7 +460,7 @@ const InvoiceAddPageInvoice = () => {
           </button>
         </div>
       </form>
-          </div>
+    </div>
   );
 };
 
