@@ -76,7 +76,6 @@ export async function GET(request: Request) {
       .toArray();
 
     // Reverse the order for pagination to show the most recent first
-    tasks.reverse();
 
     return NextResponse.json(
       {

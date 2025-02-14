@@ -113,7 +113,7 @@ const Table: React.FC<TableProps> = ({
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
 
-  const reversedData = Array.isArray(data) ? [...data].reverse() : [];
+  const reversedData = Array.isArray(data) ? [...data] : []; //not reversing
 
   const totalPages = Math.ceil(reversedData.length / (itemsPerPage || 10));
 

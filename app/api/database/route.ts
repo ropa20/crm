@@ -85,7 +85,7 @@ export async function GET(request: Request) {
       if (paginate) {
         database = await collection
           .find({})
-          .sort({ createdAt: -1 })
+          .sort({ createdAt: 1 })
           .skip((page - 1) * limit)
           .limit(limit)
           .toArray();

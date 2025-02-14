@@ -188,7 +188,7 @@ export async function GET(request: Request) {
     allStudents.reverse();
 
     let paginatedStudents = allStudents.slice((page - 1) * itemsPerPage, page * itemsPerPage);
-    paginatedStudents.reverse();
+    // paginatedStudents.reverse();
 
     if (paginatedStudents.length === 0) {
       return NextResponse.json([], { status: 200 });

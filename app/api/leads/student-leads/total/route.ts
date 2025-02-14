@@ -89,8 +89,8 @@ export async function GET(request: Request) {
     // Slice the reversed dataset to get the current page
     const studentsForPage = reversedAllStudents.slice(start, end);
 
-    // Reverse the individual section fetched for this page
-    const reversedPage = studentsForPage.reverse();
+    // not reversing the individual section fetched for this page
+    const reversedPage = studentsForPage;
 
     // Create a copy of the query for aggregation.
     // Remove the status filter so that statusCounts are calculated from all documents.

@@ -105,7 +105,7 @@ export async function GET(request: Request) {
 
             const invoices = await collection
                 .find({})
-                .sort({ createdAt: +1 })
+                .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limitNumber)
                 .toArray();

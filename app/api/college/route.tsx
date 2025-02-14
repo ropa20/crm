@@ -74,7 +74,6 @@ export async function GET(request: Request) {
       }
     }
 
-
     // Add filter for `state` if provided
     if (state) {
       filter.state = state;
@@ -101,7 +100,6 @@ export async function GET(request: Request) {
         { "courses.totalFeeFullCourse": { $regex: search, $options: "i" } },
         { "courses.subcourses.name": { $regex: search, $options: "i" } },
         { "courses.subcourses.eligibility": { $regex: search, $options: "i" } },
-
       ];
     }
 
@@ -123,33 +121,36 @@ export async function GET(request: Request) {
       colleges = colleges.filter((college) => college.city === city);
     }
 
-   // Step 3: Further filter by `streamName` if provided
-   if (streamName) {
-    const decodedStreamName = decodeURIComponent(streamName).trim().normalize();
-    const escapedStreamName = decodedStreamName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const streamRegex = new RegExp(escapedStreamName, "i");
-  
-    colleges = colleges.filter((college) =>
-      college.courses?.some((course : any) =>
-        course.subcourses?.some((subcourse : any) => {
-          const normalizedSubcourseName = subcourse.name.trim().normalize();
-          // Matching
-          const isDirectMatch = normalizedSubcourseName === decodedStreamName;  
-          const isRegexMatch = streamRegex.test(normalizedSubcourseName);  
-          const isSubstringMatch = normalizedSubcourseName.includes(decodedStreamName);  
-          // Final result
-          return isDirectMatch || isRegexMatch || isSubstringMatch;
-        })
-      )
-    );
-  }
-  
-     // Handle no results case
+    // Step 3: Further filter by `streamName` if provided
+    if (streamName) {
+      const decodedStreamName = decodeURIComponent(streamName).trim().normalize();
+      const escapedStreamName = decodedStreamName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const streamRegex = new RegExp(escapedStreamName, "i");
+    
+      colleges = colleges.filter((college) =>
+        college.courses?.some((course: any) =>
+          course.subcourses?.some((subcourse: any) => {
+            const normalizedSubcourseName = subcourse.name.trim().normalize();
+            // Matching
+            const isDirectMatch = normalizedSubcourseName === decodedStreamName;  
+            const isRegexMatch = streamRegex.test(normalizedSubcourseName);  
+            const isSubstringMatch = normalizedSubcourseName.includes(decodedStreamName);  
+            // Final result
+            return isDirectMatch || isRegexMatch || isSubstringMatch;
+          })
+        )
+      );
+    }
+    
+    // Handle no results case
     if (colleges.length === 0) {
       return NextResponse.json([], { status: 200 }); // Return empty array if no colleges are found
     }
 
-    // Return the filtered colleges
+    // Reverse the colleges array before returning
+    colleges.reverse();
+
+    // Return the filtered (and reversed) colleges
     return NextResponse.json(colleges, { status: 200 });
   } catch (error) {
     console.error("Error fetching college:", error);
@@ -159,7 +160,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 
 // PUT API - Update College by ID
 export async function PUT(request: Request) {

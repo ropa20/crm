@@ -85,6 +85,9 @@ export async function GET(request: Request) {
 
     // Fetch clients based on the query
     const clients = await clientsCollection.find(query).toArray();
+    
+    // Reverse the array before returning
+    clients.reverse();
 
     return NextResponse.json(clients, { status: 200 });
   } catch (error) {

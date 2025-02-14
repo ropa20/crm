@@ -39,6 +39,7 @@ const statusOptions = [
   "TOTAL CALLS"
 ];
 const categories= [ "ASSIGNED", "UNASSIGNED"]
+const types= [ "GROUND", "WALKING"]
 
 const leadsPage = () => {
   const router = useRouter();
@@ -64,6 +65,7 @@ const leadsPage = () => {
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [selectedEmployee, setSelectedEmployee] = useState("")
   const [date, setDate] = useState("");
+  const [selectedLeadCategory, setSelectedLeadCategory] = useState("")
 
   const fetchStudentleadsbyleadsId = async (page = 1, status="ALL", searchTerm="") => {
     setLoading(true);
@@ -72,7 +74,7 @@ const leadsPage = () => {
     {
         try {
             const response = await axios.get(
-              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}`
+              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&category=${selectedLeadCategory}&date=${date}`
             );
             setContacts(response?.data?.students);
             setTotalPages(response?.data?.totalPages);
@@ -125,7 +127,7 @@ const leadsPage = () => {
   useEffect(()=>{fetchEmployees()},[])
   useEffect(() => {
     fetchStudentleadsbyleadsId();
-  }, [id, pageLimit, assigned, selectedEmployee, date]);
+  }, [id, pageLimit, assigned, selectedEmployee, date, selectedLeadCategory]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -306,7 +308,7 @@ const leadsPage = () => {
             </div>}
             <div className="flex space-x-4 py-2">
       </div>
-      <div className="my-4 flex gap-1">
+      <div className="my-4 flex flex-wrap gap-1">
         <input
           type="text"
           value={searchQuery}
@@ -356,7 +358,29 @@ const leadsPage = () => {
             </button>
           )}
         </div>
-
+          {/* Lead Category Filter */}
+          <div className="relative w-full md:w-1/3">
+            <select
+              className="border border-gray-300 rounded-lg px-3 py-4 w-full focus:ring focus:ring-deepblue focus:outline-none"
+              value={selectedLeadCategory || ""}
+              onChange={(e) => setSelectedLeadCategory(e.target.value)}
+            >
+              <option value="" label="Lead Category" />
+              {types.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+            {selectedLeadCategory && (
+              <button
+                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+                onClick={() => setSelectedLeadCategory("")}
+              >
+                ✕
+              </button>
+            )}
+          </div>
         <div className="flex flex-col mb-4 relative w-1/4">
             <select
               className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedEmployee ? 'pr-8 appearance-none' : 'pr-4'}`}

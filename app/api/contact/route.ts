@@ -124,7 +124,7 @@ export async function GET(request: Request) {
       .limit(limit)
       .toArray();
 
-    const reversedContacts = contacts.reverse(); // Reverse for chronological order
+    const reversedContacts = contacts; // not Reversing
 
     // Calculate individual status counts after filtering by flag
     const statusCountsAggregation = await collection

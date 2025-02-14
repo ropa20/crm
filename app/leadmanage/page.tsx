@@ -56,7 +56,8 @@ const leadsPage = () => {
       const response = await axios.get(
         `/api/leads`
       );
-      setContacts(response?.data);
+      const reversedData = Array.isArray(response?.data) ? [...response?.data].reverse() : [];
+      setContacts(reversedData);
     } catch (err) {
       setError("Failed to load student leads.");
     } finally {

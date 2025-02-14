@@ -63,6 +63,7 @@ export async function GET(request: Request) {
         } else {
       // If neither id nor email is provided, return all employees
       const salary = await salaryCollection.find().toArray();
+      salary.reverse();
       return NextResponse.json(salary, { status: 200 });
     }
   } catch (error) {

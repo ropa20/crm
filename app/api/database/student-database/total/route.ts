@@ -77,7 +77,7 @@ export async function GET(request: Request) {
     const studentsForPage = reversedAllStudents.slice(start, end);
 
     // Reverse the individual section fetched for this page
-    const reversedPage = studentsForPage.reverse();
+    // const reversedPage = studentsForPage.reverse();
 
     // Aggregation pipeline to group by status and count students
     const statusCounts = await collection.aggregate([
@@ -104,7 +104,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        students: reversedPage, // Final reversed section for the page
+        students: studentsForPage,
         totalCount,
         totalPages,
         currentPage: page,
