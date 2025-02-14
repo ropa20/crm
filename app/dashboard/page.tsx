@@ -145,17 +145,11 @@ const Dashboard = () => {
         const response = await axios.get("/api/dashboard/summary");
         setSummary(response.data);
 
-        // Initialize achievements for Database Clients.
+        // Initialize achievements for both Client types.
         await Promise.all(
           timeFrames.flatMap((tf) => [
             handleButtonClick("INTERESTED", tf, false, 1, "database"),
             handleButtonClick("FOLLOW UP", tf, false, 1, "database"),
-          ])
-        );
-
-        // Initialize achievements for Ground Clients.
-        await Promise.all(
-          timeFrames.flatMap((tf) => [
             handleButtonClick("INTERESTED", tf, false, 1, "ground"),
             handleButtonClick("FOLLOW UP", tf, false, 1, "ground"),
           ])
@@ -207,137 +201,92 @@ const Dashboard = () => {
   };
 
   // When the page changes, re-fetch the modal data with the new page and client type.
-  const handlePageChange = (page: number) => {
-    if (page !== currentPage && clickedButton) {
-      setCurrentPage(page);
-      handleButtonClick(
-        clickedButton.status,
-        clickedButton.timeFrame,
-        true,
-        page,
-        clickedButton.clientType
-      );
-    }
-  };
+      const handlePageChange = (page: number) => {
+        if (page !== currentPage && clickedButton) {
+            setCurrentPage(page);
+            handleButtonClick(
+                clickedButton.status,
+                clickedButton.timeFrame,
+                true,
+                page,
+                clickedButton.clientType
+            );
+        }
+    };
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setClickedButton(null);
-  };
+    const closeModal = () => {
+        setIsModalOpen(false);
+        setClickedButton(null);
+    };
 
-  const renderActions = (item: any) => (
-    <>
-      {/* Uncomment and implement view action if needed */}
-      {/* <button className="h-5 w-5 text-blue-500 hover:text-blue-700 transition" onClick={() => handleView(item)}>
+    const renderActions = (item: any) => (
+        <>
+            {/* Uncomment and implement view action if needed */}
+            {/* <button className="h-5 w-5 text-blue-500 hover:text-blue-700 transition" onClick={() => handleView(item)}>
             <FontAwesomeIcon icon={faEye} />
           </button> */}
-    </>
-  );
+        </>
+    );
 
-  if (loading || loadingClients) {
-    return <Loader />;
-  }
+    if (loading || loadingClients) {
+        return <Loader />;
+    }
+
+    const renderSummary = (clientType: ClientType) => (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {timeFrames.map((tf, index) => (
+                <div
+                    key={index}
+                    className={`p-5 border rounded-md shadow-md transition-all duration-200 ${tf === "today" ? "bg-emerald-100" : tf === "weekly" ? "bg-sky-100" : tf === "monthly" ? "bg-orange-100" : "bg-purple-100"}`}
+                >
+                    <h2 className="text-md mb-3 border-b pb-2 font-semibold text-gray-800 capitalize">
+                        {`${tf} Achievement`}
+                    </h2>
+                    <div className="space-y-3">
+                        <div className="flex justify-between items-center">
+                            <button
+                                onClick={() => {
+                                    handleButtonClick("INTERESTED", tf, true, 1, clientType);
+                                    setTimeFrameState(tf);
+                                }}
+                                className={`px-4 py-2 text-sm font-semibold text-white rounded-full shadow-md transition duration-200 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-deepblue hover:to-blue-900 focus:outline-none`}
+                            >
+                                Interested Clients
+                            </button>
+                            <div className="text-gray-700 text-sm font-medium">
+                                {achievementData[clientType][tf].interested}
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <button
+                                onClick={() => {
+                                    handleButtonClick("FOLLOW UP", tf, true, 1, clientType);
+                                    setTimeFrameState(tf);
+                                }}
+                                className={`px-4 py-2 text-sm font-semibold text-white rounded-full shadow-md transition duration-200 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-deepblue hover:to-blue-900 focus:outline-none`}
+                            >
+                                Follow-up Clients
+                            </button>
+                            <div className="text-gray-700 text-sm font-medium">
+                                {achievementData[clientType][tf].followUp}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
 
   return (
     <RouteGuard requiredPermission="dashboard">
       <div className="container max-w-8xl mx-auto my-10">
         {/* Database Clients Summary */}
         <h1 className="my-5 text-lg font-bold">Database Clients Summary</h1>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {timeFrames.map((tf, index) => (
-            <div
-              key={index}
-              className={`p-6 border rounded-lg shadow-lg ${
-                tf === "weekly" || tf === "total"
-                  ? "bg-gradient-to-r from-green-900 to-parrotgreen"
-                  : "bg-gradient-to-r from-blue-900 to-deepblue"
-              }`}
-            >
-              <h2 className="text-lg mb-4 border-b pb-2 text-white">
-                {`${tf.charAt(0).toUpperCase() + tf.slice(1)} Achievement`}
-              </h2>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <button
-                    onClick={() => {
-                      handleButtonClick("INTERESTED", tf, true, 1, "database");
-                      setTimeFrameState(tf);
-                    }}
-                    className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
-                  >
-                    Interested Clients
-                  </button>
-                  <div className="text-white">
-                    {achievementData.database[tf].interested}
-                  </div>
-                </div>
-                <div className="flex justify-between">
-                  <button
-                    onClick={() => {
-                      handleButtonClick("FOLLOW UP", tf, true, 1, "database");
-                      setTimeFrameState(tf);
-                    }}
-                    className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
-                  >
-                    Follow-up Clients
-                  </button>
-                  <div className="text-white">
-                    {achievementData.database[tf].followUp}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        {renderSummary("database")}
 
         {/* Ground Clients Summary */}
         <h1 className="my-5 text-lg font-bold">Ground Clients Summary</h1>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {timeFrames.map((tf, index) => (
-            <div
-              key={index}
-              className={`p-6 border rounded-lg shadow-lg ${
-                tf === "monthly" || tf === "today"
-                  ? "bg-gradient-to-r from-green-900 to-parrotgreen"
-                  : "bg-gradient-to-r from-blue-900 to-deepblue"
-              }`}
-            >
-              <h2 className="text-lg mb-4 border-b pb-2 text-white">
-                {`${tf.charAt(0).toUpperCase() + tf.slice(1)} Achievement`}
-              </h2>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <button
-                    onClick={() => {
-                      handleButtonClick("INTERESTED", tf, true, 1, "ground");
-                      setTimeFrameState(tf);
-                    }}
-                    className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-blue-700 rounded-full shadow-md hover:from-blue-600 hover:to-blue-800 focus:outline-none"
-                  >
-                    Interested Clients
-                  </button>
-                  <div className="text-white">
-                    {achievementData.ground[tf].interested}
-                  </div>
-                </div>
-                <div className="flex justify-between">
-                  <button
-                    onClick={() => {
-                      handleButtonClick("FOLLOW UP", tf, true, 1, "ground");
-                      setTimeFrameState(tf);
-                    }}
-                    className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-green-500 to-green-700 rounded-full shadow-md hover:from-green-600 hover:to-green-800 focus:outline-none"
-                  >
-                    Follow-up Clients
-                  </button>
-                  <div className="text-white">
-                    {achievementData.ground[tf].followUp}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        {renderSummary("ground")}
 
         {/* Current Status Summary */}
         <div className="flex items-center mt-5 text-2xl text-deepblue">
