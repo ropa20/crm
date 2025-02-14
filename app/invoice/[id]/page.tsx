@@ -213,7 +213,7 @@ const InvoiceViewPage = () => {
           <thead>
             <tr className="bg-deepblue text-white">
               <th className="border border-gray-300 px-4 py-2">Description</th>
-              <th className="border border-gray-300 px-4 py-2">Package Amt</th>
+              <th className="border border-gray-300 px-4 py-2">Package Amount</th>
               <th className="border border-gray-300 px-4 py-2">GST %</th>
               <th className="border border-gray-300 px-4 py-2">Total Amount</th>
               <th className="border border-gray-300 px-4 py-2">Paid Amount</th>
