@@ -220,14 +220,27 @@ export async function POST(req: Request) {
         const columnWidth = commonWidth / 2;
 
         // Employee Details Table
+        // Format dates to DD/MM/YYYY
+        const formatDate = (dateString: any) => {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        };
+
+        const formattedDob = formatDate(dob);
+        const formattedDoj = formatDate(doj);
+
         const employeeDetailsTable = [
             ['Employee ID', employeeId],
             ['Employee Name', employeeName],
             ['Designation', designation],
             ['Department', department],
             ['Location', location],
-            ['Date of Birth', dob],
-            ['Date of Joining', doj],
+            ['Date of Birth', formattedDob], // Use formatted date
+            ['Date of Joining', formattedDoj], // Use formatted date
             ['Gender', gender],
             ['Bank Account No.', bankAccountNumber],
             ['PAN No.', pan],
