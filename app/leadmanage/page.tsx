@@ -176,7 +176,10 @@ const LeadsPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/leadmanage/${item?.employeeId}`);
+    if(activeTab === "GROUND LEADS")
+      router.push(`/leadmanage/${item?.employeeId}`);
+    else if(activeTab === "WALKING LEADS")
+      router.push(`/leadmanage/${item?.by?.employeeId}/${item?._id}`);
   };
 
   const handleInterestedClick = (status: string) => {
