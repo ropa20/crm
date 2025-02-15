@@ -152,8 +152,8 @@ export async function POST(req: Request) {
         const headerTextColor = rgb(1, 1, 1);
 
         // Define column headers and positions with the correct order
-        const columnHeaders = ['Description', 'Package Amt', 'GST %', 'Total Amount', 'Paid Amount', 'Balance Amount'];
-        const columnWidths = [100, 80, 50, 100, 100, 100];  // Adjusted column widths
+        const columnHeaders = ['Description', 'Package Amount', 'GST %', 'Total Amount', 'Paid Amount', 'Balance Amount'];
+        const columnWidths = [110, 90, 50, 80, 90, 90];  // Adjusted column widths based on image
         const columnPositions: number[] = [];
 
         // Calculate column positions dynamically
@@ -168,7 +168,7 @@ export async function POST(req: Request) {
             page.drawText(header, {
                 x: columnPositions[i] + 7, // Slight padding inside the column
                 y: tableStartY + 5,
-                size: 12,
+                size: 10,
                 font: tableHeaderFont,
                 color: headerTextColor,
             });
@@ -209,10 +209,13 @@ export async function POST(req: Request) {
 
             // Wrap text for the "Description" column
             const descriptionWidth = columnWidths[0] - 10; // Column width with padding
-            const wrappedDescription = wrapText(item.description, descriptionWidth, textFont, 12);
+            const wrappedDescription = wrapText(item.description, descriptionWidth, textFont, 10);
 
             // Determine the height needed for the row
-            const requiredHeight = Math.max(wrappedDescription.length * 15, rowHeight); // 15 is approximate line height
+            // Ensure a minimum height for rows with no description
+            const descriptionLineHeight = 15;
+            const requiredHeight = Math.max(wrappedDescription.length * descriptionLineHeight, rowHeight);
+
 
             // Draw row borders
             page.drawLine({
@@ -256,11 +259,11 @@ export async function POST(req: Request) {
                         page.drawText(line, {
                             x: columnPositions[i] + 5,
                             y: textY,
-                            size: 12,
+                            size: 10,
                             font: textFont,
                             color: rgb(0, 0, 0),
                         });
-                        textY -= 15; // Move to the next line (line height 15)
+                        textY -= descriptionLineHeight; // Move to the next line (line height 15)
                     });
                 } else {
                     // Standard handling for other columns
@@ -268,7 +271,7 @@ export async function POST(req: Request) {
                     page.drawText(text, {
                         x: columnPositions[i] + 5,
                         y: yPosition - 15,
-                        size: 12,
+                        size: 10,
                         font: textFont,
                         color: rgb(0, 0, 0),
                     });
@@ -291,33 +294,40 @@ export async function POST(req: Request) {
         const totalsX = width - 160;
         const totalsY = yPosition - 20;
 
-        // Paid Amount
-        page.drawText("Total Paid Amount :", {
-            x: totalsX - 61,
-            y: totalsY,
-            size: 12,
-            font: textFont,
-            color: rgb(0.1, 0.5, 0.8),
-        });
-        page.drawText(`Rs. ${totalPaidAmount.toFixed(2)}/-`, {
-            x: totalsX + 40,
-            y: totalsY,
-            ...textOptions,
-        });
+         // Use 'Rs.' for currency
+         const currencySymbol = 'Rs.';
 
-        // Balance Amount
+         // Paid Amount
+        page.drawText("Total Paid Amount :", {
+            x: totalsX - 50,
+             y: totalsY,
+             size: 10,
+             font: textFont,
+             color: rgb(0.1, 0.5, 0.8),
+         });
+         page.drawText(`${currencySymbol} ${totalPaidAmount.toFixed(2)}/-`, { // Added 'Rs.' and '/-'
+             x: totalsX + 40,
+             y: totalsY,
+             size: 10,
+             font: textFont,
+             color: rgb(0, 0, 0),  // Corrected color
+         });
+
+         // Balance Amount
         page.drawText("Total Balance Amount :", {
-            x: totalsX - 80,
-            y: totalsY - 20,
-            size: 12,
-            font: textFont,
-            color: rgb(0.1, 0.5, 0.8),
-        });
-        page.drawText(`Rs. ${totalBalanceAmount.toFixed(2)}/-`, {
-            x: totalsX + 40,
-            y: totalsY - 20,
-            ...textOptions,
-        });
+            x: totalsX - 63,
+             y: totalsY - 20,
+             size: 10,
+             font: textFont,
+             color: rgb(0.1, 0.5, 0.8),
+         });
+         page.drawText(`${currencySymbol} ${totalBalanceAmount.toFixed(2)}/-`, { // Added 'Rs.' and '/-'
+             x: totalsX + 40,
+             y: totalsY - 20,
+             size: 10,
+             font: textFont,
+             color: rgb(0, 0, 0), // Corrected color
+         });
 
         // Payment Information
         yPosition -= 60;
@@ -447,4 +457,4 @@ export async function POST(req: Request) {
         console.error(error);
         return new Response("Error generating PDF", { status: 500 });
     }
-}
+} 
