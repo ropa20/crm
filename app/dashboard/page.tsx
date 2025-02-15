@@ -58,11 +58,21 @@ type ClientAchievementData = {
 
 type ClientType = "database" | "ground";
 
+// INTERFACE IS NOW EXPLICITLY DEFINED (VERY IMPORTANT)
+interface SummaryData {
+  employees: { value: number; maxValue: number };
+  clients: { value: number; maxValue: number };
+  enquiry: { value: number; maxValue: number };
+  blogs: { value: number; maxValue: number };
+  counselling: { value: number; maxValue: number };
+  mydatabase: { value: number; maxValue: number };
+}
+
 const Dashboard = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
 
-  // States
+  // STATE IS NOW EXPLICITLY TYPED (VERY IMPORTANT)
   const [loading, setLoading] = useState(false);
   const [loadingClients, setLoadingClients] = useState(false);
   const [achievementData, setAchievementData] = useState<ClientAchievementData>({
@@ -79,7 +89,7 @@ const Dashboard = () => {
       total: { interested: 0, followUp: 0 },
     },
   });
-  const [summary, setSummary] = useState<any | null>(null);
+  const [summary, setSummary] = useState<SummaryData | null>(null);
   const [filteredClients, setFilteredClients] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [clickedButton, setClickedButton] = useState<{
@@ -240,50 +250,50 @@ const Dashboard = () => {
         return <Loader />;
     }
 
-    const renderSummary = (clientType: ClientType) => (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {timeFrames.map((tf, index) => (
-                <div
-                    key={index}
-                    className={`p-5 border rounded-md shadow-md transition-all duration-200 ${tf === "today" ? "bg-emerald-100" : tf === "weekly" ? "bg-sky-100" : tf === "monthly" ? "bg-orange-100" : "bg-purple-100"}`}
-                >
-                    <h2 className="text-md mb-3 border-b pb-2 font-semibold text-gray-800 capitalize">
-                        {`${tf} Achievement`}
-                    </h2>
-                    <div className="space-y-3">
-                        <div className="flex justify-between items-center">
-                            <button
-                                onClick={() => {
-                                    handleButtonClick("INTERESTED", tf, true, 1, clientType);
-                                    setTimeFrameState(tf);
-                                }}
-                                className={`px-4 py-2 text-sm font-semibold text-white rounded-full shadow-md transition duration-200 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-deepblue hover:to-blue-900 focus:outline-none`}
-                            >
-                                Interested Clients
-                            </button>
-                            <div className="text-gray-700 text-sm font-medium">
-                                {achievementData[clientType][tf].interested}
-                            </div>
-                        </div>
-                        <div className="flex justify-between items-center">
-                            <button
-                                onClick={() => {
-                                    handleButtonClick("FOLLOW UP", tf, true, 1, clientType);
-                                    setTimeFrameState(tf);
-                                }}
-                                className={`px-4 py-2 text-sm font-semibold text-white rounded-full shadow-md transition duration-200 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-deepblue hover:to-blue-900 focus:outline-none`}
-                            >
-                                Follow-up Clients
-                            </button>
-                            <div className="text-gray-700 text-sm font-medium">
-                                {achievementData[clientType][tf].followUp}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            ))}
+  const renderSummary = (clientType: ClientType) => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {timeFrames.map((tf, index) => (
+        <div
+          key={index}
+          className={`p-5 border rounded-md shadow-md transition-all duration-200 ${tf === "today" ? "bg-emerald-100" : tf === "weekly" ? "bg-sky-100" : tf === "monthly" ? "bg-orange-100" : "bg-purple-100"}`}
+        >
+          <h2 className="text-md mb-3 border-b pb-2 font-semibold text-gray-800 capitalize">
+            {`${tf} Achievement`}
+          </h2>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => {
+                  handleButtonClick("INTERESTED", tf, true, 1, clientType);
+                  setTimeFrameState(tf);
+                }}
+                className={`px-4 py-2 text-sm font-semibold text-white rounded-full shadow-md transition duration-200 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-deepblue hover:to-blue-900 focus:outline-none`}
+              >
+                Interested Clients
+              </button>
+              <div className="text-gray-700 text-sm font-medium">
+                {achievementData[clientType][tf].interested}
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => {
+                  handleButtonClick("FOLLOW UP", tf, true, 1, clientType);
+                  setTimeFrameState(tf);
+                }}
+                className={`px-4 py-2 text-sm font-semibold text-white rounded-full shadow-md transition duration-200 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-deepblue hover:to-blue-900 focus:outline-none`}
+              >
+                Follow-up Clients
+              </button>
+              <div className="text-gray-700 text-sm font-medium">
+                {achievementData[clientType][tf].followUp}
+              </div>
+            </div>
+          </div>
         </div>
-    );
+      ))}
+    </div>
+  );
 
   return (
     <RouteGuard requiredPermission="dashboard">
@@ -315,8 +325,8 @@ const Dashboard = () => {
                 <CircularProgressBar
                   size={35}
                   strokeWidth={4}
-                  //@ts-ignore
-                  percentage={value?.toString()}
+                  value={value.value}
+                  maxValue={value.maxValue}
                 />
               </div>
             ))}

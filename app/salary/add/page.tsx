@@ -92,9 +92,9 @@ const SalarySlipPage = () => {
           setInitialData(data);
           setValue("employeeId", data?.employeeId);
           setValue("employeeName", data?.employeeName);
-          setValue("dob", data?.dob);
+          setValue("dob", formatDate(data?.dob));
           setValue("gender", data?.gender);
-          setValue("doj", data?.doj);
+          setValue("doj", formatDate(data?.doj));
           setValue("salaryDate", data?.salaryDate);
           setValue("lop", data?.lop);
           setValue("designation", data?.designation);
@@ -132,8 +132,8 @@ const SalarySlipPage = () => {
             setValue("employeeName", employee.basicField?.name || "");
             setValue("designation", employee.basicField?.jobRole || "");
             setValue("gender", employee.basicField?.gender || "");
-            setValue("dob", employee.basicField?.dob || "");
-            setValue("doj", employee.basicField?.doj || "");
+            setValue("dob", formatDate(employee.basicField?.dob));
+            setValue("doj", formatDate(employee.basicField?.doj));
             setValue("bankName", employee.bankField?.bankName || "");
             setValue("bankAccountNumber", employee.bankField?.bankAccountNumber || "");
             setValue("ifsc", employee.bankField?.ifscCode || "");
@@ -151,6 +151,22 @@ const SalarySlipPage = () => {
             setValue("providentFund", employee.tax?.providentFund || "");
             setValue("professionalTax", employee.tax?.professionalTax || "");
 
+        }
+    };
+
+      // Date formatting function - moved outside useEffect for reusability
+      const formatDate = (dateString: string | undefined): string => {
+        if (!dateString) return '';
+
+        try {
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        } catch (error) {
+            console.error("Invalid date format:", dateString);
+            return ''; // Or handle invalid date as needed
         }
     };
 
@@ -239,7 +255,7 @@ const SalarySlipPage = () => {
         ));
 
         // Format the salary date into a readable "Month Year" format
-        const formatDate = (dateString: string) => {
+        const formatSalaryDate = (dateString: string) => {
             if (!dateString) return "";
             const date = new Date(dateString);
             const month = date.toLocaleString('default', {
@@ -290,7 +306,7 @@ const SalarySlipPage = () => {
                 <p>
                     PAYSLIP OF THE MONTH{" "}
                     <span className="font-normal text-deepblue font-bold">
-                    {salaryDate ? `(${formatDate(salaryDate)})` : "Select a Salary Date"}
+                    {salaryDate ? `(${formatSalaryDate(salaryDate)})` : "Select a Salary Date"}
                     </span>
                 </p>
                 </div>
@@ -354,7 +370,7 @@ const SalarySlipPage = () => {
                   id="dob"
                   type="text"
                   {...register("dob", { required: 'Date of birth is required' })}
-                  placeholder="D.O.B."
+                  placeholder="DD:MM:YYYY"
                   className="w-full border px-4 py-2 rounded-md mt-2"
                   readOnly
                 />
@@ -368,7 +384,7 @@ const SalarySlipPage = () => {
                   id="doj"
                   type="text"
                   {...register("doj", { required: 'Date of joining is required' })}
-                  placeholder="D.O.J."
+                  placeholder="DD:MM:YYYY"
                   className="w-full border px-4 py-2 rounded-md mt-2"
                   readOnly
                 />
@@ -646,4 +662,3 @@ const SalarySlipAddPage = () => {
 };
 
 export default SalarySlipAddPage;
- 
