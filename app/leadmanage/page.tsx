@@ -1,147 +1,209 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faDatabase,
   faEye,
   faTrashCan,
 } from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/app/components/loader";
 import Table from "../components/table";
-import { checkButtonVisibility } from "../utils/helperFunc";
-import { usePermissions } from "../contexts/permissionContext";
 import DeleteModal from "../components/deletemodel";
 import StatusTab from "../components/statusTab";
-import { leadFields, leadsFieldEdit, statusTabs } from "../dummy/leads";
 import InterestedClientsModal from "../components/interestedClientModal";
+import Pagination from "../components/pagination";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { leadFields, leadsFieldEdit, statusTabs } from "../dummy/leads";
+import { usePermissions } from "../contexts/permissionContext";
+
+// Types for our counts (adjust if needed)
+interface Counts {
+  [key: string]: number;
+}
+
+interface Option {
+  value: string;
+  label: string;
+}
+
+const statusOptions: string[] = [
+  "ALL",
+  "INTERESTED",
+  "NOT INTERESTED",
+  "DNP",
+  "FOLLOW UP",
+  "SWITCH OFF",
+  "CALL DISCONNECTED",
+  "OTHERS",
+];
+
+const options: Option[] = [
+  { value: "GROUND LEADS", label: "GROUND LEADS" },
+  { value: "WALKING LEADS", label: "WALKING LEADS" },
+];
 
 const columns = [
   { header: "Employee Name", accessor: "employeeName", type: "text" },
 ];
+
 const columnsModal = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Email", accessor: "email", type: "text" },
   { header: "Assigned to", accessor: "to.name", type: "text" },
-  {header: "Status", accessor:"status", type:"text"}
+  { header: "Status", accessor: "status", type: "text" },
 ];
-const leadsPage = () => {
+
+const LeadsPage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
-  
+
+  // States
   const [contacts, setContacts] = useState<any[]>([]);
-  const [leads, setleads] = useState<any>([]);
+  const [leads, setleads] = useState<any>({}); // Assuming leads is an object with counts
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [counts, setCounts] = useState();
+  const [counts, setCounts] = useState<Counts | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<string>("");
-  const [showInterestedClients, setShowInterestedClients] = useState(false);
-  const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
-  const [isEditing, setIsEditing] = useState(false)
-  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
-  const [initialData, setInitialData] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageLimit, setPageLimit] = useState(10);
-  const [totalPages, setTotalPages] = useState(1);
+  const [showInterestedClients, setShowInterestedClients] =
+    useState<boolean>(false);
+  const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>(
+    []
+  );
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [debounceTimeout, setDebounceTimeout] =
+    useState<NodeJS.Timeout | null>(null);
+  const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [initialData, setInitialData] = useState<any>(null);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageLimit, setPageLimit] = useState<number>(10);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [activeTab, setActiveTab] = useState<string>("GROUND LEADS");
 
+  // Fetch leads group and reverse data
   const fetchLeadsGroup = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(
-        `/api/leads`
-      );
-      const reversedData = Array.isArray(response?.data) ? [...response?.data].reverse() : [];
+      const response = await axios.get(`/api/leads`);
+      const data = response.data;
+      const reversedData = Array.isArray(data) ? [...data].reverse() : [];
       setContacts(reversedData);
     } catch (err) {
       setError("Failed to load student leads.");
     } finally {
       setLoading(false);
     }
-  }; 
-  const fetchTotalByStatus = async (page=1,status: string,search: string ) => {
+  };
+
+  // Fetch total by status (with category based on activeTab)
+  const fetchTotalByStatus = async (
+    page = 1,
+    status: string,
+    search: string
+  ) => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}`);  
-      const { students, statusCounts, totalPages } = response.data;
-      setInterestedFollowClients(students)
-      setTotalPages(totalPages)
-      // Map the counts to their corresponding statuses
-      const counts = Object.entries(statusCounts).reduce((acc, [status, count]) => {
-        const normalizedStatus = status.toUpperCase();
-        if (normalizedStatus === "INTERESTED") {
-          //@ts-ignore
-          acc.INTERESTED = count || 0;
-        } else if (normalizedStatus === "FOLLOW UP") {
-          //@ts-ignore
-          acc["FOLLOW UP"] = count || 0;
-        }
-        return acc;
-      }, { INTERESTED: 0, "FOLLOW UP": 0 });
-            
-      console.log(counts, totalPages);
-      //@ts-ignore
-      setCounts(counts); // Update the counts state
+      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}`;
+      if (activeTab === "GROUND LEADS") {
+        url += "&category=GROUND";
+      } else if (activeTab === "WALKING LEADS") {
+        url += "&category=WALKING";
+      }
+      const response = await axios.get(url);
+      const { students, statusCounts, totalPages, totalCount } = response.data;
+      setInterestedFollowClients(students);
+      setTotalPages(totalPages);
+
+      const mappedCounts: Counts = Object.entries(statusCounts).reduce(
+        (acc: Counts, [key, count]) => {
+          const normalizedStatus = key.toUpperCase();
+          if (normalizedStatus === "INTERESTED") {
+            //@ts-ignore
+            acc.INTERESTED = count || 0;
+          } else if (normalizedStatus === "FOLLOW UP") {
+            //@ts-ignore
+            acc["FOLLOW UP"] = count || 0;
+          }
+          acc["ALL"] = totalCount
+          return acc;
+        },
+        { INTERESTED: 0, "FOLLOW UP": 0 }
+      );
+      console.log(mappedCounts, totalPages);
+      setCounts(mappedCounts);
     } catch (err) {
       console.error("Error fetching total by status:", err);
       setError("Failed to fetch total by status.");
     } finally {
       setLoading(false);
     }
-  };  
+  };
+
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(
-          `/api/leads?id=${selectedItem._id}`
-        );
+        await axios.delete(`/api/leads?id=${selectedItem._id}`);
         setContacts((prevContacts) =>
-          prevContacts.filter((contact) => contact._id !== selectedItem._id)
+          prevContacts.filter(
+            (contact) => contact._id !== selectedItem._id
+          )
         );
         setShowModal(false);
       } catch (error) {
         console.error("Error deleting student data:", error);
         setError("Failed to delete student data.");
       } finally {
-        await fetchLeadsGroup(); 
-
+        await fetchLeadsGroup();
       }
     }
   };
+
+  useEffect(() => {
+    fetchTotalByStatus(1, "", "");
+  }, [activeTab]);
+
   useEffect(() => {
     fetchLeadsGroup();
-    fetchTotalByStatus(currentPage, statusFilter, searchQuery)
+    fetchTotalByStatus(currentPage, statusFilter, searchQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   const handleView = (item: any) => {
     router.push(`/leadmanage/${item?.employeeId}`);
   };
+
   const handleInterestedClick = (status: string) => {
     setStatusFilter(status);
     setShowInterestedClients(true);
   };
+
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
   };
+
   const handleCloseInterestedClientsModal = () => {
-    setSearchQuery("");  // Optionally reset search query if modal is closed
-    setCurrentPage(1)
-    setIsEditing(false)
-    setSelectedItem(null)
+    setSearchQuery("");
+    setCurrentPage(1);
+    setIsEditing(false);
+    setSelectedItem(null);
     setShowInterestedClients(false);
   };
+
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (selectedItem?._id) {
         delete data._id;
       }
       const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const istOffset = 5.5 * 60 * 60 * 1000;
       const createdAt = new Date(now.getTime() + istOffset);
       const payload = data;
       const method = "PUT";
@@ -153,12 +215,10 @@ const leadsPage = () => {
         },
         body: JSON.stringify(payload),
       });
-  
       if (response.ok) {
         const result = await response.json();
         alert("Data has been updated");
-        setIsEditing(false)
-        // setSelectedItem(null)
+        setIsEditing(false);
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -167,84 +227,214 @@ const leadsPage = () => {
       console.error("Error submitting form:", error);
     }
   };
-  const handleSearch = (query: string) => {    
+
+  const handleSearch = (query: string) => {
     setSearchQuery(query);
     if (debounceTimeout) clearTimeout(debounceTimeout);
     const timeoutId = setTimeout(() => {
+      // No additional code here
     }, 500);
     setDebounceTimeout(timeoutId);
-    fetchTotalByStatus(currentPage, statusFilter, query)
+    fetchTotalByStatus(currentPage, statusFilter, query);
   };
+
+  const handleStatusFilter = (status: string) => {
+    if(status === "ALL")
+    {
+      setStatusFilter("");
+      fetchTotalByStatus(1, "", "")
+    }
+    else
+      setStatusFilter(status)
+      fetchTotalByStatus(1, status, "")
+  };
+
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
       {checkButtonVisibility(permissions, "leadmanage", "delete") && (
-        <button className="h-5 w-5 text-bloodred" onClick={() => openDeleteModal(item)}>
+        <button
+          className="h-5 w-5 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
-        )}
+      )}
     </>
   );
+
   const fetchLeadData = async () => {
     if (selectedItem) {
-      setLoading(true); // Set loading true when fetching contact data
+      setLoading(true);
       try {
-        const response = await axios.get(`/api/leads/student-leads?id=${selectedItem?._id}`);
+        const response = await axios.get(
+          `/api/leads/student-leads?id=${selectedItem?._id}`
+        );
         setInitialData(response.data);
       } catch (error) {
         console.error("Error fetching contact data:", error);
       } finally {
-        setLoading(false); // Set loading to false after contact data is fetched
+        setLoading(false);
       }
     }
   };
-  useEffect(() => { 
-    fetchLeadData();
-    fetchTotalByStatus(currentPage, statusFilter, searchQuery)
-  }, [!isEditing, selectedItem, pageLimit]);
+
   useEffect(() => {
-    fetchTotalByStatus(currentPage, statusFilter, searchQuery)
+    fetchLeadData();
+    fetchTotalByStatus(currentPage, statusFilter, searchQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, selectedItem, pageLimit]);
+
+  useEffect(() => {
+    fetchTotalByStatus(currentPage, statusFilter, searchQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing, showInterestedClients]);
+
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
       fetchTotalByStatus(page, statusFilter, searchQuery);
     }
-  };  
+  };
+
   if (loading && !searchQuery) {
     return <Loader />;
-  }  
+  }
+
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="lg:text-3xl text-deepblue w-full">Ground Leads Management</div>
+        <div className="lg:text-3xl text-deepblue w-full">
+          Leads Management
+        </div>
       </div>
-      <div className="flex gap-4 mt-5 mx-4 w-1/2">
-        {statusTabs.map((tab) => (
-          <StatusTab
-            key={tab.status}
-            //@ts-ignore
-            label={`${tab.label} (${counts?.[tab.status] || 0})`}
-            onClick={() => handleInterestedClick(tab.status)}
-            bgColor={tab.bgColor}
-            hoverColor={tab.hoverColor}
-          />
+      <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
+        {options.map((location) => (
+          <div
+            key={location.value}
+            onClick={() => {
+              setActiveTab(location.value);
+              setCurrentPage(1);
+              setTotalPages(0);
+              setInterestedFollowClients([]);
+            }}
+            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
+              activeTab === location.value
+                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+            }`}
+          >
+            <div className="flex items-center justify-start gap-2">
+              <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
+                <FontAwesomeIcon
+                  icon={faDatabase}
+                  className="text-green-800 h-5 w-5"
+                />
+              </div>
+              <div className="lg:text-sm text-[10px] font-semibold text-center">
+                {location.label}
+              </div>
+            </div>
+          </div>
         ))}
       </div>
-      <div className="my-5">
-        <Table
-          data={contacts}
-          //@ts-ignore
-          columns={columns}
-          actions={renderActions}
-          handleView={handleView}
-        />
-      </div>
-        {/* Interested Clients Modal */}
-        {showInterestedClients && (
-          <InterestedClientsModal
+      {activeTab === "GROUND LEADS" && (
+        <>
+          <div className="flex gap-4 mt-5 mx-4 w-1/2">
+            {statusTabs.map((tab) => (
+              <StatusTab
+                key={tab.status}
+                label={`${tab.label} (${counts ? counts[tab.status] || 0 : 0})`}
+                onClick={() => handleInterestedClick(tab.status)}
+                bgColor={tab.bgColor}
+                hoverColor={tab.hoverColor}
+              />
+            ))}
+          </div>
+          <div className="my-5">
+            <Table
+              data={contacts}
+              //@ts-ignore
+              columns={columns}
+              actions={renderActions}
+              handleView={handleView}
+            />
+          </div>
+        </>
+      )}
+      {activeTab === "WALKING LEADS" && (
+        <>
+          <div className="flex space-x-4 overflow-x-auto p-2 mt-5 mx-4">
+            {statusOptions.map((status) => {
+              let statusColor = "bg-gray-300";
+              if (status === "ALL")
+                statusColor = "text-sm bg-yellow-500";
+              if (status === "INTERESTED")
+                statusColor =
+                  "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+              if (status === "NOT INTERESTED")
+                statusColor =
+                  "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+              if (status === "DNP")
+                statusColor =
+                  "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+              if (status === "FOLLOW UP")
+                statusColor =
+                  "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+              if (status === "SWITCH OFF")
+                statusColor =
+                  "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+              if (status === "CALL DISCONNECTED")
+                statusColor =
+                  "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+              if (status === "OTHERS")
+                statusColor =
+                  "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+              if (status === "TOTAL CALLS")
+                statusColor =
+                  "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+
+              const countToShow = counts?.[status] || 0;
+              return (
+                <button
+                  key={status}
+                  className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                    statusFilter === status
+                      ? "ring-2 ring-offset-1 ring-deepblue"
+                      : ""
+                  }`}
+                  onClick={() => handleStatusFilter(status)}
+                >
+                  {status} ({countToShow})
+                </button>
+              );
+            })}
+          </div>
+          <div className="my-5">
+            <Table
+              data={interestedFollowClients}
+              //@ts-ignore
+              columns={columnsModal}
+              actions={renderActions}
+              handleView={handleView}
+            />
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              onPageLimitChange={(limit: number) => {
+                setPageLimit(limit);
+                setCurrentPage(1);
+              }}
+              pageLimit={pageLimit}
+            />
+          </div>
+        </>
+      )}
+      {showInterestedClients && (
+        <InterestedClientsModal
           isVisible={showInterestedClients}
           onClose={handleCloseInterestedClientsModal}
           searchQuery={searchQuery}
@@ -267,9 +457,8 @@ const leadsPage = () => {
           pageLimit={pageLimit}
           columns={columnsModal}
         />
-        )}
-       {/* Delete Modal */}
-       <DeleteModal
+      )}
+      <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
@@ -278,4 +467,4 @@ const leadsPage = () => {
   );
 };
 
-export default leadsPage;
+export default LeadsPage;

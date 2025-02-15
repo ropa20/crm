@@ -33,7 +33,15 @@ const columns = [
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
-
+const columnsGround = [
+  { header: "Name", accessor: "name", type: "text" },
+  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  { header: "Employee", accessor: "to.name", type: "text" },
+  { header: "Called at", accessor: "calledAt", type: "dateTime" },
+  { header: "Status", accessor: "status", type: "status" },
+  { header: "Looking for", accessor: "course", type: "course" },
+  { header: "Remark", accessor: "remark", type: "remark" },
+];
 // Achievement data type per timeframe.
 type AchievementData = {
   [key in "today" | "weekly" | "monthly" | "total"]: {
@@ -341,9 +349,9 @@ const Dashboard = () => {
               ) : (
                 <div className="h-[400px] overflow-y-auto">
                   <Table
-                    data={filteredClients}
+                    data={ filteredClients}
                     //@ts-ignore
-                    columns={columns}
+                    columns={clickedButton?.clientType === "database" ? columns :columnsGround}
                     actions={renderActions}
                   />
                   <Pagination

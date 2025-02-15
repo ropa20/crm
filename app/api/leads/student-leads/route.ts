@@ -174,8 +174,7 @@ export async function GET(request: Request) {
       // Use a regex to check if createdAt contains the formatted date
       query.createdAt = { $regex: formattedDate };  // Match the formatted date part in createdAt
     }
-           
-
+        
     if (assigned) {
       if (assigned === "ASSIGNED") {
         query.to = { $exists: true };

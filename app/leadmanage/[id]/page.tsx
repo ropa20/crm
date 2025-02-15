@@ -308,103 +308,108 @@ const leadsPage = () => {
             </div>}
             <div className="flex space-x-4 py-2">
       </div>
-      <div className="my-4 flex flex-wrap gap-1">
+      <div className="my-4 flex flex-nowrap items-center gap-2">
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)} 
+          onChange={(e) => handleSearch(e.target.value)}
           placeholder="Search by name or mobile"
-          className="border p-2 w-full lg:w-1/4 rounded-lg"
+          className="border p-1 w-1/6 rounded-lg text-sm"
         />
-        <div className="relative w-full md:w-1/4">
-            <select
-              className="border border-gray-300 rounded-lg px-3 py-4 w-full focus:ring focus:ring-deepblue focus:outline-none"
-              value={assigned || ""}
-              onChange={(e) => setAssigned(e.target.value)}
+
+        <div className="relative w-1/6">
+          <select
+            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
+            value={assigned || ""}
+            onChange={(e) => setAssigned(e.target.value)}
+          >
+            <option value="" label="Assigned/Unassigned" />
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          {assigned && (
+            <button
+              onClick={() => setAssigned("")}
+              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
+              type="button"
             >
-              <option value="" label="Assigned/Unassigned" />
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            {assigned && (
-              <button
-                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
-                onClick={() => setAssigned("")}
-              >
-                ✕
-              </button>
-            )}
+              ✕
+            </button>
+          )}
         </div>
-        <div className="relative">
-          {/* Date Input */}
+
+        <div className="relative w-1/6">
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="px-4 py-2 pr-10 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
           />
-
-          {/* Clear Button */}
           {date && (
             <button
               onClick={() => setDate("")}
-              className="absolute top-1/3 right-3 transform -translate-y-1/2 text-gray-500 text-2xl"
+              className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
               type="button"
             >
               ×
             </button>
           )}
         </div>
-          {/* Lead Category Filter */}
-          <div className="relative w-full md:w-1/3">
-            <select
-              className="border border-gray-300 rounded-lg px-3 py-4 w-full focus:ring focus:ring-deepblue focus:outline-none"
-              value={selectedLeadCategory || ""}
-              onChange={(e) => setSelectedLeadCategory(e.target.value)}
+
+        <div className="relative w-1/6">
+          <select
+            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
+            value={selectedLeadCategory || ""}
+            onChange={(e) => setSelectedLeadCategory(e.target.value)}
+          >
+            <option value="" label="Lead Category" />
+            {types.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          {selectedLeadCategory && (
+            <button
+              onClick={() => setSelectedLeadCategory("")}
+              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
+              type="button"
             >
-              <option value="" label="Lead Category" />
-              {types.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            {selectedLeadCategory && (
-              <button
-                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
-                onClick={() => setSelectedLeadCategory("")}
-              >
-                ✕
-              </button>
-            )}
-          </div>
-        <div className="flex flex-col mb-4 relative w-1/4">
-            <select
-              className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedEmployee ? 'pr-8 appearance-none' : 'pr-4'}`}
-              value={selectedEmployee || ""}
-              onChange={(e: any) => setSelectedEmployee(e.target.value)}
+              ✕
+            </button>
+          )}
+        </div>
+
+        <div className="relative w-1/6">
+          <select
+            className={`border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none ${
+              selectedEmployee ? "pr-8 appearance-none" : "pr-4"
+            } text-sm`}
+            value={selectedEmployee || ""}
+            onChange={(e) => setSelectedEmployee(e.target.value)}
+          >
+            <option value="" label="Select Employee" />
+            {employees.map((employee) => (
+              <option key={employee.value} value={employee.value}>
+                {employee.label}
+              </option>
+            ))}
+          </select>
+          {selectedEmployee && (
+            <button
+              onClick={() => setSelectedEmployee("")}
+              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
+              type="button"
             >
-              <option value="" label="Select Employee" />
-              {employees.map((employee) => (
-                <option key={employee.value} value={employee.value}>
-                  {employee.label}
-                </option>
-              ))}
-            </select>
-            {selectedEmployee && (
-              <button
-                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
-                //@ts-ignore
-                onClick={() => setSelectedEmployee("")}
-              >
-                ✕
-              </button>
-            )}
+              ✕
+            </button>
+          )}
         </div>
       </div>
+
       <div className="my-5">
       <button className={`mx-4 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
         onClick={openEmployeeSelectModal}>

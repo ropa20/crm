@@ -16,6 +16,7 @@ export async function GET(request: Request) {
     const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1
     const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 items per page
     const timeFrame = url.searchParams.get("timeframe"); // Time frame filter
+    const category = url.searchParams.get("category");
 
     const today = new Date();
     const todayYear = today.getFullYear();
@@ -35,11 +36,16 @@ export async function GET(request: Request) {
     if (status) {
       if (status === "TRANSFER") {
         query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
-      } else {
+      }else if (status !== "ALL") {
+        query.status = status;
+      }
+       else {
         query.status = status;
       }
     }
-
+    if (category) {
+      query.leadCategory = category;
+    }
     // Search term filter
     if (searchTerm) {
       query.$or = [

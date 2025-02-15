@@ -27,7 +27,8 @@ interface DatabaseItem {
 }
 
 const options = [
-  { value: "GROUND LEADS", label: "LEADS" },
+  { value: "GROUND LEADS", label: "GROUND LEADS" },
+  { value: "WALKING LEADS", label: "WALKING LEADS" },
   { value: "DATABASE LEADS", label: "DATABASE" },
 ];
 const statusOptions = [
@@ -186,7 +187,13 @@ const DatabasePage = () => {
     setLoading(true);
     try {
       if (employeeId) {
-        let url =`/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${pagelimitLd}`;
+        let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${pagelimitLd}`;
+
+        if (activeTab === "GROUND LEADS") {
+          url += "&category=GROUND";
+        } else if (activeTab === "WALKING LEADS") {
+          url += "&category=WALKING";
+        }
         await axios.get(`/api/leads/student-leads?status=${status}`)
         const response = await axios.get(url);
         setLeads({
@@ -570,7 +577,8 @@ const DatabasePage = () => {
             </div>
           ))}
         </div>}
-        {activeTab ==="GROUND LEADS" && <div className="flex space-x-4 overflow-x-auto p-2 mt-2 mx-4">
+        {activeTab ==="GROUND LEADS" && 
+        <div className="flex space-x-4 overflow-x-auto p-2 mt-2 mx-4">
             {statusOptions.map((status) => {
               // Determine the color for each status
               let statusColor = "bg-gray-300"; // Default color
