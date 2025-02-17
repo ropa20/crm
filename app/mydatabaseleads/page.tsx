@@ -491,7 +491,7 @@ const DatabasePage = () => {
       fetchDatabase(currentPageDb);
       fetchLeads(statusFilter, currentPageLd)
     }
-  }, [employeeId, activeTab, statusFilter, currentPageLd, pagelimitDb, pagelimitLd]);
+  }, [employeeId, activeTab, statusFilter, currentPageLd, pagelimitDb, pagelimitLd,showCourseModal]);
 
   useEffect(() => {
     fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
