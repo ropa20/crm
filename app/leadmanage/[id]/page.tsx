@@ -104,10 +104,16 @@ const leadsPage = () => {
       if (!id) return;
       setLoading(true);
       setError(null);
+  
       try {
-        const response = await axios.get(
-          `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&category=${selectedLeadCategory}&date=${date}`
-        );
+        let url = `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&category=${selectedLeadCategory}&date=${date}`;
+  
+        // Append sort parameter if detailedView is enabled
+        if (detailedView) {
+          url += "&sort=sort";
+        }
+  
+        const response = await axios.get(url);
         setContacts(response.data.students);
         setTotalPages(response.data.totalPages);
         setTotalStatus(response.data.totalStatusCount);
@@ -118,8 +124,8 @@ const leadsPage = () => {
         setLoading(false);
       }
     },
-    [id, pageLimit, assigned, selectedEmployee, selectedLeadCategory, date]
-  );
+    [id, pageLimit, assigned, selectedEmployee, selectedLeadCategory, date, detailedView] // Added `detailedView` as a dependency
+  );  
 
   // Fetch employee list for assignment dropdown
   const fetchEmployees = async () => {
