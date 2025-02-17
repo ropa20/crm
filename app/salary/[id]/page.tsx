@@ -125,6 +125,15 @@ const SalarySlipPage = () => {
     }
   };
 
+  // Function to format date to DD/MM/YYYY
+  const formatDate = (dateString: any) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
+    const year = date.getFullYear();
+    return `${day}-${month}-${year}`;
+};
 
   if (loading || !salary || isGeneratingPDF) {
     return <Loader />;
@@ -233,10 +242,10 @@ const SalarySlipPage = () => {
             <div className="border px-4 py-2 rounded-md">{salary.gender}</div>
 
             <div className="font-bold">D.O.B.:</div>
-            <div className="border px-4 py-2 rounded-md">{(salary.dob)}</div>
+            <div className="border px-4 py-2 rounded-md">{formatDate(salary.dob)}</div>
 
             <div className="font-bold">D.O.J.:</div>
-            <div className="border px-4 py-2 rounded-md">{(salary.doj)}</div>
+            <div className="border px-4 py-2 rounded-md">{formatDate(salary.doj)}</div>
 
             <div className="font-bold">Designation:</div>
             <div className="border px-4 py-2 rounded-md">{salary.designation}</div>

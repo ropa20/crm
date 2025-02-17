@@ -92,9 +92,9 @@ const SalarySlipPage = () => {
           setInitialData(data);
           setValue("employeeId", data?.employeeId);
           setValue("employeeName", data?.employeeName);
-          setValue("dob", (data?.dob));
+          setValue("dob", formatDate(data?.dob));
           setValue("gender", data?.gender);
-          setValue("doj", (data?.doj));
+          setValue("doj", formatDate(data?.doj));
           setValue("salaryDate", data?.salaryDate);
           setValue("lop", data?.lop);
           setValue("designation", data?.designation);
@@ -132,8 +132,8 @@ const SalarySlipPage = () => {
             setValue("employeeName", employee.basicField?.name || "");
             setValue("designation", employee.basicField?.jobRole || "");
             setValue("gender", employee.basicField?.gender || "");
-            setValue("dob", (employee.basicField?.dob));
-            setValue("doj", (employee.basicField?.doj));
+            setValue("dob", formatDate(employee.basicField?.dob));
+            setValue("doj", formatDate(employee.basicField?.doj));
             setValue("bankName", employee.bankField?.bankName || "");
             setValue("bankAccountNumber", employee.bankField?.bankAccountNumber || "");
             setValue("ifsc", employee.bankField?.ifscCode || "");
@@ -152,6 +152,16 @@ const SalarySlipPage = () => {
             setValue("professionalTax", employee.tax?.professionalTax || "");
 
         }
+    };
+
+      // Date formatting function - moved outside useEffect for reusability
+      const formatDate = (dateString: any) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
+        const year = date.getFullYear();
+        return `${day}/${month}/${year}`;
     };
 
     if (loading) {
