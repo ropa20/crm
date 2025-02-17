@@ -9,10 +9,7 @@ const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
 async function getEmployeeByEmail(email: string) {
   const client = await clientPromise;
   const db = client.db("mydatabase");
-  const employee = await db
-    .collection("employees")
-    .findOne({ "basicField.email": email });
-  return employee;
+  return db.collection("employees").findOne({ "basicField.email": email });
 }
 
 export async function POST(req: Request) {
@@ -21,10 +18,23 @@ export async function POST(req: Request) {
 
     // Retrieve employee by email
     const employee = await getEmployeeByEmail(email);
-    console.log(employee, password);
 
-    // Check if the employee exists and the password matches
-    if (!employee || employee.basicField.password !== password) {
+    // Validate employee existence, status, and password
+    if (!employee) {
+      return NextResponse.json(
+        { error: "Invalid email or password." },
+        { status: 401 }
+      );
+    }
+
+    if (employee.basicField.status !== "ACTIVE") {
+      return NextResponse.json(
+        { error: "Account is inactive. Please contact support." },
+        { status: 403 } // 403 Forbidden
+      );
+    }
+
+    if (employee.basicField.password !== password) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
