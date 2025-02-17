@@ -98,6 +98,10 @@ const ContactViewPage = () => {
       type: "dateTime"
     },
     {
+      label: "Remark",
+      value: "remark",
+    },
+    {
       label: "Profile picture",
       value: "profilePic",
       type: "file",
