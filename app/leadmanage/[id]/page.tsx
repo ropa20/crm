@@ -1,15 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import axios from "axios";
-import Papa from "papaparse";
-import * as XLSX from "xlsx";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faEye,
-  faTrashCan,
-} from "@fortawesome/free-solid-svg-icons";
-import { useEmployeeContext } from "@/app/contexts/employeeContext";
+import { faEye, faTrashCan, faDatabase } from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/app/components/loader";
 import Link from "next/link";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
@@ -25,8 +19,25 @@ const columns = [
   { header: "Created at", accessor: "createdAt", type: "dateTime" },
   { header: "Assigned to", accessor: "to.name", type: "text" },
   { header: "Assigned at", accessor: "to.assignedAt", type: "dateTime" },
-  {header: "Status", accessor:"status", type:"text"}
+  { header: "Status", accessor: "status", type: "text" },
 ];
+
+// Extra/detailed columns with one extra field (Email)
+const detailedColumns = [
+  { header: "Name", accessor: "name", type: "text" },
+  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  // { header: "Email", accessor: "email", type: "text" },
+  { header: "State", accessor: "state", type: "text", hideOnMobile: true },
+  {
+    header: "Called at",
+    accessor: "calledAt",
+    type: "dateTime",
+  },
+  { header: "Status", accessor: "status", type: "text" },
+  { header: "Looking for", accessor: "course", type: "text" },
+  { header: "Remark", accessor: "remark", type: "text" },
+];
+
 const statusOptions = [
   "ALL",
   "INTERESTED",
@@ -38,15 +49,17 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
-const categories= [ "ASSIGNED", "UNASSIGNED"]
-const types= [ "GROUND", "WALKING"]
+const categories = ["ASSIGNED", "UNASSIGNED"];
+const types = ["GROUND", "WALKING"];
 
 const leadsPage = () => {
   const router = useRouter();
   const params = useParams();
   const { permissions } = usePermissions();
-  
-  const { id } = params;
+  const { id } = params; // employee id passed as route param
+
+  // States
+  const [employee, setEmployee] = useState<any>(null);
   const [contacts, setContacts] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -54,106 +67,157 @@ const leadsPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [selectedRows, setSelectedRows] = useState([]);
-  const [showEmployeeModal, setShowEmployeeModal] = useState(false);
-  const [pageLimit, setPageLimit] = useState(10);
-  const [totalAllCount, setTotalAllCount] = useState(0);
-  const [assigned, setAssigned] = useState("");
-  const [totalStatus, setTotalStatus] = useState<boolean>(false); 
-  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
-  const [selectedEmployee, setSelectedEmployee] = useState("")
-  const [date, setDate] = useState("");
-  const [selectedLeadCategory, setSelectedLeadCategory] = useState("")
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
+  const [pageLimit, setPageLimit] = useState<number>(10);
+  const [totalAllCount, setTotalAllCount] = useState<number>(0);
+  const [assigned, setAssigned] = useState<string>("");
+  const [totalStatus, setTotalStatus] = useState<any>(false);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [selectedEmployee, setSelectedEmployee] = useState<string>("");
+  const [date, setDate] = useState<string>("");
+  const [selectedLeadCategory, setSelectedLeadCategory] = useState<string>("");
+  // State to toggle detailed view columns
+  const [detailedView, setDetailedView] = useState<boolean>(false);
 
-  const fetchStudentleadsbyleadsId = async (page = 1, status="ALL", searchTerm="") => {
-    setLoading(true);
-    setError(null);
-    if(id)
-    {
-        try {
-            const response = await axios.get(
-              `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&category=${selectedLeadCategory}&date=${date}`
-            );
-            setContacts(response?.data?.students);
-            setTotalPages(response?.data?.totalPages);
-            setTotalStatus(response?.data?.totalStatusCount)
-            setTotalAllCount(response?.data?.totalCount)
-          } catch (err) {
-            setError("Failed to load student leads.");
-          } finally {
-            setLoading(false);
-          }
-    }
-  }; 
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-   fetchStudentleadsbyleadsId(1,statusFilter, query)
-  };
-  const fetchEmployees = async () => {
-    setLoading(true); // Start loading state
+  // Ref to store debounce timeout
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+
+  // --- API Calls ---
+
+  // Fetch employee data by employeeId for heading
+  const fetchEmployeeData = useCallback(async (employeeId: string) => {
     try {
-      // Fetch employees from the API
+      const response = await axios.get(`/api/employees?id=${employeeId}`);
+      // Assuming the employee name is stored in basicField.name
+      setEmployee(response.data?.basicField?.name);
+    } catch (error) {
+      console.error("Error fetching employee data:", error);
+    }
+  }, []);
+
+  // Fetch student leads with current filters
+  const fetchStudentLeadsByLeadsId = useCallback(
+    async (page = 1, status = "ALL", searchTerm = "") => {
+      if (!id) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await axios.get(
+          `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&category=${selectedLeadCategory}&date=${date}`
+        );
+        setContacts(response.data.students);
+        setTotalPages(response.data.totalPages);
+        setTotalStatus(response.data.totalStatusCount);
+        setTotalAllCount(response.data.totalCount);
+      } catch (err) {
+        setError("Failed to load student leads.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [id, pageLimit, assigned, selectedEmployee, selectedLeadCategory, date]
+  );
+
+  // Fetch employee list for assignment dropdown
+  const fetchEmployees = async () => {
+    try {
       const response = await axios.get(`/api/employees`);
-  
-      // Validate the response data structure
       if (!response.data || !Array.isArray(response.data)) {
         throw new Error("Unexpected API response format");
       }
-  
-      // Map employee data into label-value pairs for the dropdown
-      const employeesData = response.data.map((employee: any) => {
-        if (!employee.basicField?.email || !employee._id) {
-          console.warn("Skipping employee with missing data:", employee);
-          return null;
-        }
-        return {
-          label: employee.basicField.email,
-          value: employee._id,
-        };
-      }).filter(Boolean); // Remove null entries
-  
-      setEmployees(employeesData); // Update state with processed employees
-      console.log(employeesData);
-      
+      const employeesData = response.data
+        .map((employee: any) => {
+          if (!employee.basicField?.email || !employee._id) return null;
+          return {
+            label: employee.basicField.email,
+            value: employee._id,
+          };
+        })
+        .filter(Boolean);
+      setEmployees(employeesData);
     } catch (error: any) {
       console.error("Error fetching employees:", error.message);
       setError(error.message || "Failed to fetch employee list.");
-    } finally {
-      setLoading(false); // End loading state
     }
   };
-  useEffect(()=>{fetchEmployees()},[])
-  useEffect(() => {
-    fetchStudentleadsbyleadsId();
-  }, [id, pageLimit, assigned, selectedEmployee, date, selectedLeadCategory]);
-  const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await axios.delete(
-          `/api/leads/student-leads?id=${selectedItem._id}`
-        );
-        setContacts((prevContacts) =>
-          prevContacts.filter((contact) => contact._id !== selectedItem._id)
-        );
-        setShowModal(false);
-      } catch (error) {
-        console.error("Error deleting student data:", error);
-        setError("Failed to delete student data.");
-      } finally {
-        await fetchStudentleadsbyleadsId(currentPage, searchQuery); 
 
+  useEffect(() => {
+    //@ts-ignore
+    if (id) fetchEmployeeData(id);
+  }, [id, fetchEmployeeData]);
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  // Combined filter effect with debounce
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      fetchStudentLeadsByLeadsId(1, statusFilter, searchQuery);
+      setCurrentPage(1);
+    }, 500);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [
+    searchQuery,
+    statusFilter,
+    assigned,
+    selectedEmployee,
+    date,
+    selectedLeadCategory,
+    fetchStudentLeadsByLeadsId,
+  ]);
+
+  // --- Handlers ---
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    // The useEffect above handles the API call debouncing.
+  };
+
+  const handleStatusFilter = (status: string) => {
+    setStatusFilter(status);
+    setCurrentPage(1);
+    // The debounced useEffect will re-fetch data.
+  };
+
+  // Assign employee to a lead
+  const handleEmployee = async (empId: string, empName: string) => {
+    console.log("Employee Details:", empId, empName);
+    if (!selectedRows || selectedRows.length === 0) {
+      console.warn("No selected rows to assign.");
+      return;
+    }
+    const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const payload = { to: { id: empId, name: empName, assignedAt: istDate }, ids: selectedRows };
+    try {
+      const response = await axios.post(`/api/leads/student-leads/assign`, payload);
+      if (response.status === 200) {
+        fetchStudentLeadsByLeadsId(currentPage, searchQuery);
+        setShowEmployeeModal(false);
+        setSelectedRows([]);
+      } else {
+        console.error("Failed to assign employee:", response.statusText);
       }
+    } catch (error) {
+      console.error("Error updating status:", error);
     }
   };
+
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
   };
+
   const handleView = (item: any) => {
     router.push(`/leadmanage/${id}/${item._id}`);
   };
+
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -166,148 +230,111 @@ const leadsPage = () => {
       )}
     </>
   );
-    // Assign employee to a lead
-    const handleEmployee = async (id: string, name: string) => {
-      console.log("Employee Details:", id, name);
-      setLoading(true)
-      if (!selectedRows || selectedRows.length === 0) {
-        console.warn("No selected rows to assign.");
-        return;
-      }
-    
-      const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
-    
-      const payload = {
-        to: { id, name, assignedAt: istDate },
-        ids: selectedRows,
-      };
-    
-      console.log("Payload:", payload);
-    
-      try {
-        const response = await axios.post(`/api/leads/student-leads/assign`, payload);
-    
-        if (response.status === 200) {
-          console.log("API Response:", response.data);
-          fetchStudentleadsbyleadsId(currentPage, searchQuery); // Refresh data
-          setShowEmployeeModal(false); // Close modal
-          setSelectedRows([])
-          setLoading(false)
-        } else {
-          console.error("Failed to assign employee:", response.statusText);
-          setLoading(false)
-        }
-      } catch (error) {
-        console.error("Error updating status:", error);
-      }
-    };
-    const handleStatusFilter = (status: string) => {
-      setStatusFilter(status);
-      setCurrentPage(1)
-      fetchStudentleadsbyleadsId(1, status, searchQuery)
-    };
-  const handleSelectAll = (isChecked : any) => {
+
+  const handleSelectAll = (isChecked: boolean) => {
     if (isChecked) {
       const allIds = contacts.map((item) => item._id);
-      //@ts-ignore
       setSelectedRows(allIds);
     } else {
       setSelectedRows([]);
     }
-    };
-  // Handles individual row checkbox
-  //@ts-ignore
-  const handleRowSelect = (isChecked, rowId) => {
-    //@ts-ignore
-    setSelectedRows((prevSelected) => {
-      if (isChecked) {
-        return [...prevSelected, rowId]; // Add row ID
-      }
-      return prevSelected.filter((_id) => _id !== rowId); // Remove row ID
-    });
   };
+
+  const handleRowSelect = (isChecked: boolean, rowId: string) => {
+    setSelectedRows((prevSelected) =>
+      isChecked ? [...prevSelected, rowId] : prevSelected.filter((id) => id !== rowId)
+    );
+  };
+
   const openEmployeeSelectModal = (item: any) => {
     setSelectedItem(item);
     setShowEmployeeModal(true);
-  };  
+  };
+
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
-      fetchStudentleadsbyleadsId(page, searchQuery);
+      fetchStudentLeadsByLeadsId(page, statusFilter, searchQuery);
     }
-  };   
+  };
+
+  const handleDeleteItem = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
+        setContacts((prev) =>
+          prev.filter((contact) => contact._id !== selectedItem._id)
+        );
+        setShowModal(false);
+      } catch (error) {
+        console.error("Error deleting student data:", error);
+        setError("Failed to delete student data.");
+      } finally {
+        await fetchStudentLeadsByLeadsId(currentPage, searchQuery);
+      }
+    }
+  };
+
+  // --- Render ---
+
   if (loading && !searchQuery) {
     return <Loader />;
   }
+
   return (
     <div className="container">
-        <button
-        className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-        onClick={() => {
-          router.back();
-        }}
-      >
-        Back
-      </button>
+      {/* Heading with Employee Information */}
       <div className="flex items-center justify-between px-4 mt-10">
-        <div className="lg:text-3xl text-deepblue w-full">Ground leadssss</div>
+        <div className="lg:text-3xl text-deepblue w-full mb-5">
+          {employee ? `${employee}'s Leads` : "Leads Management"}
+        </div>
       </div>
-            {/* Status Filter */}
-            {<div className="flex space-x-4 overflow-x-auto px-4 py-2">
-              {statusOptions.map((status) => {
-                // Determine the color for each status
-                let statusColor = "bg-gray-300"; // Default color
-                if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-                if (status === "INTERESTED")
-                  statusColor =
-                    "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-                if (status === "NOT INTERESTED")
-                  statusColor =
-                    "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-                if (status === "DNP")
-                  statusColor =
-                    "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-                if (status === "FOLLOW UP")
-                  statusColor =
-                    "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-                if (status === "SWITCH OFF")
-                  statusColor =
-                    "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-                if (status === "CALL DISCONNECTED")
-                  statusColor =
-                    "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-                if (status === "OTHERS")
-                  statusColor =
-                    "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-                if (status === "TOTAL CALLS")
-                  statusColor =
-                    "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
-      
-                //@ts-ignore
-                const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
-                let countToShow = 0;
-      
-                // Determine which count to display based on the status
-                if (status === "ALL") {
-                  countToShow = totalAllCount;
-                } else {
-                  countToShow = statusCount;
-                }
-                return (
-                  <button
-                    key={status}
-                    className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-                      statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-                    }`}
-                    onClick={() => handleStatusFilter(status)}
-                  >
-                    {status} ({countToShow})
-                  </button>
-                );
-              })}
-            </div>}
-            <div className="flex space-x-4 py-2">
+
+      {/* Status Filter */}
+      <div className="flex space-x-4 overflow-x-auto px-4 py-2">
+        {statusOptions.map((status) => {
+          let statusColor = "bg-gray-300";
+          if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+          if (status === "INTERESTED")
+            statusColor =
+              "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+          if (status === "NOT INTERESTED")
+            statusColor =
+              "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+          if (status === "DNP")
+            statusColor =
+              "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+          if (status === "FOLLOW UP")
+            statusColor =
+              "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+          if (status === "SWITCH OFF")
+            statusColor =
+              "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+          if (status === "CALL DISCONNECTED")
+            statusColor =
+              "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+          if (status === "OTHERS")
+            statusColor =
+              "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+          if (status === "TOTAL CALLS")
+            statusColor =
+              "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+          const statusCount = totalStatus?.[status] || 0;
+          const countToShow = status === "ALL" ? totalAllCount : statusCount;
+          return (
+            <button
+              key={status}
+              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+              }`}
+              onClick={() => handleStatusFilter(status)}
+            >
+              {status} ({countToShow})
+            </button>
+          );
+        })}
       </div>
+
       <div className="my-4 flex flex-nowrap items-center gap-2">
         <input
           type="text"
@@ -410,48 +437,58 @@ const leadsPage = () => {
         </div>
       </div>
 
-      <div className="my-5">
-      <button className={`mx-4 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
-        onClick={openEmployeeSelectModal}>
-        Assign to Employee
-      </button>
+      {/* Button Group for Actions */}
+      <div className="flex space-x-4 items-center mb-5">
+        <button
+          className={`mx-4 py-2 px-4 rounded-lg ${
+            selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
+          }`}
+          onClick={openEmployeeSelectModal}
+        >
+          Assign to Employee
+        </button>
+        <button
+          className="mx-4 py-2 px-4 rounded-lg bg-purple-500 text-white hover:bg-purple-800"
+          onClick={() => setDetailedView((prev) => !prev)}
+        >
+          {detailedView ? "Leads view" : "Employee detailed view"}
+        </button>
+      </div>
 
+      <div className="my-5">
         <Table
           data={contacts}
           //@ts-ignore
-          columns={columns}
+          columns={detailedView ? detailedColumns : columns}
           actions={renderActions}
-          //@ts-ignore
           db={currentPage - 1}
           pagination="manual"
-          // handleView={handleView}
           checkboxEnabled={true}
           //@ts-ignore
           handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
           itemsPerPage={pageLimit}
         />
       </div>
+
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={handlePageChange}
-        onPageLimitChange={(limit) => {
-        setPageLimit(limit);
-        setCurrentPage(1); // Reset to first page when limit changes
+        onPageLimitChange={(limit: number) => {
+          setPageLimit(limit);
+          setCurrentPage(1);
         }}
         pageLimit={pageLimit}
       />
 
-      {/* Delete Modal */}
       <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
-        onDelete={handleDelete}
+        onDelete={handleDeleteItem}
       />
       <EmployeeListModal
         show={showEmployeeModal}
         onClose={() => setShowEmployeeModal(false)}
-        //@ts-ignore
         handleEmployee={handleEmployee}
       />
     </div>

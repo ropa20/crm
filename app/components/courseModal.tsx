@@ -32,6 +32,12 @@ const CourseModal: React.FC<CourseModalProps> = ({
           >
             PG
           </button>
+          <button
+            className="w-full py-2 px-4 rounded-lg bg-red-400 text-white text-lg font-medium hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-yellow-300 transition-all duration-200"
+            onClick={() => onCourseChange("PG")}
+          >
+            SPOKEN ENGLISH
+          </button>
         </div>
         <div className="flex justify-between">
           <button

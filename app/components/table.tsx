@@ -169,6 +169,8 @@ const Table: React.FC<TableProps> = ({
         return "bg-green-300 text-green-900 hover:bg-green-500";
       case "PG":
         return "bg-yellow-300 text-red-900 hover:bg-yellow-500";
+      case "PG":
+        return "bg-red-300 text-red-900 hover:bg-red-500";
       default:
         return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }

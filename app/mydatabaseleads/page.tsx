@@ -187,7 +187,7 @@ const DatabasePage = () => {
     setLoading(true);
     try {
       if (employeeId) {
-        let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${pagelimitLd}`;
+        let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${pagelimitLd}&sort=sort`;
 
         if (activeTab === "GROUND LEADS") {
           url += "&category=GROUND";

@@ -110,10 +110,9 @@ export async function GET(request: Request) {
     const assignId = url.searchParams.get("assignId");
     const category = url.searchParams.get("category");
     const date = url.searchParams.get("date");
-    const startDate = url.searchParams.get("startDate"); // New: Start date filter
-    const endDate = url.searchParams.get("endDate"); // New: End date filter
     const itemsPerPage = parseInt(url.searchParams.get("limit") || "10");
     const assigned = url.searchParams.get("assigned");
+    const sort = url.searchParams.get("sort"); // Check if sort is present
 
     if (id) {
       if (!ObjectId.isValid(id)) {
@@ -148,7 +147,6 @@ export async function GET(request: Request) {
 
     if (searchTerm) {
       const searchString = searchTerm.toString();
-
       query.$or = [
         { name: { $regex: searchString, $options: "i" } },
         { email: { $regex: searchString, $options: "i" } },
@@ -166,35 +164,35 @@ export async function GET(request: Request) {
       ];
     }
 
-    // **Filter by a single date (createdAt)**
     if (date) {
-      // Convert the date to a string in 'YYYY-MM-DD' format
-      const formattedDate = new Date(date).toISOString().split("T")[0]; // 'YYYY-MM-DD'
-      
-      // Use a regex to check if createdAt contains the formatted date
-      query.createdAt = { $regex: formattedDate };  // Match the formatted date part in createdAt
+      const formattedDate = new Date(date).toISOString().split("T")[0];
+      query.createdAt = { $regex: formattedDate };
     }
-        
+
     if (assigned) {
-      if (assigned === "ASSIGNED") {
-        query.to = { $exists: true };
-      } else if (assigned === "UNASSIGNED") {
-        query.to = { $exists: false };
-      }
+      query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };
     }
 
-    let allStudents = await collection.find(query).toArray();
-    allStudents.reverse();
-
-    let paginatedStudents = allStudents.slice((page - 1) * itemsPerPage, page * itemsPerPage);
-    // paginatedStudents.reverse();
-
-    if (paginatedStudents.length === 0) {
-      return NextResponse.json([], { status: 200 });
+    const sortQuery: any = {};
+    if (sort) {
+      sortQuery["to.assignedAt"] = -1; // Sort by to.assignedAt (descending)
+    } else {
+      sortQuery.createdAt = -1; // Default sorting by createdAt (descending)
     }
+    
 
-    const totalCount = allStudents.length;
+    // Get total count **without fetching all records**
+    const totalCount = await collection.countDocuments(query);
 
+    // Use MongoDB pagination
+    const students = await collection
+      .find(query)
+      .sort(sortQuery)
+      .skip((page - 1) * itemsPerPage)
+      .limit(itemsPerPage)
+      .toArray();
+
+    // Status Aggregation
     const statusAggregation = await collection
       .aggregate([
         { $match: query },
@@ -212,12 +210,12 @@ export async function GET(request: Request) {
       statusTotals[statusItem._id] = statusItem.count;
     });
 
-    const totalCallsQuery = { ...query, calledAt: { $exists: true } };
-    const totalCallsCount = await collection.countDocuments(totalCallsQuery);
+    // Count total calls
+    const totalCallsCount = await collection.countDocuments({ ...query, calledAt: { $exists: true } });
     statusTotals["TOTAL CALLS"] = totalCallsCount;
 
     return NextResponse.json({
-      students: paginatedStudents,
+      students,
       totalCount,
       totalStatusCount: statusTotals,
       page,
@@ -228,6 +226,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
 
 //individual PUT
 export async function PUT(request: Request) {
