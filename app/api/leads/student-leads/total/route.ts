@@ -3,7 +3,6 @@ import { ObjectId } from "mongodb";
 import clientPromise from "@/app/lib/mongodb";
 
 // Handle GET requests to fetch all students or a specific student by ID
-
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -17,6 +16,7 @@ export async function GET(request: Request) {
     const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 items per page
     const timeFrame = url.searchParams.get("timeframe"); // Time frame filter
     const category = url.searchParams.get("category");
+    const sortParam = url.searchParams.get("sort"); // If present, sort by statusUpdatedAt
 
     const today = new Date();
     const todayYear = today.getFullYear();
@@ -26,36 +26,35 @@ export async function GET(request: Request) {
     // Calculate date ranges for weekly and monthly filters
     const startOfLastWeek = new Date(today);
     startOfLastWeek.setDate(todayDate - 6);
-
     const startOfMonth = new Date(todayYear, todayMonth, 1);
 
-    // Build the query for fetching students
-    let query: any = {};
+    // Build query for fetching students
+    const query: any = {};
 
-    // Status filter (applies only to the main query)
+    // Status filter: if status is TRANSFER or not ALL, otherwise ignore
     if (status) {
       if (status === "TRANSFER") {
-        query.transferAt = { $exists: true }; // Only fetch records with the 'transferAt' field
-      }else if (status !== "ALL") {
-        query.status = status;
-      }
-       else {
+        query.transferAt = { $exists: true };
+      } else if (status !== "ALL") {
         query.status = status;
       }
     }
+
+    // Category filter
     if (category) {
       query.leadCategory = category;
     }
+
     // Search term filter
     if (searchTerm) {
       query.$or = [
-        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
+        { name: { $regex: searchTerm, $options: "i" } },
         {
           $expr: {
             $regexMatch: {
-              input: { $toString: "$phoneNumber" }, // Convert phoneNumber to a string
+              input: { $toString: "$phoneNumber" },
               regex: searchTerm,
-              options: "i", // Case-insensitive
+              options: "i",
             },
           },
         },
@@ -82,31 +81,31 @@ export async function GET(request: Request) {
       };
     }
 
-    // Fetch the entire dataset to reverse it before pagination
-    const allStudents = await collection.find(query).toArray();
-    const reversedAllStudents = allStudents.reverse();
+    // Build sorting query. If sortParam is present, sort by statusUpdatedAt; otherwise sort by createdAt.
+    const sortQuery: any = {};
+    if (sortParam) {
+      sortQuery.statusUpdatedAt = -1;
+    } else {
+      sortQuery.createdAt = -1;
+    }
 
-    // Calculate pagination parameters
-    const totalCount = reversedAllStudents.length;
+    // Use MongoDB's pagination: countDocuments, then find with sort, skip and limit
+    const totalCount = await collection.countDocuments(query);
     const totalPages = Math.ceil(totalCount / limit);
-    const start = (page - 1) * limit;
-    const end = start + limit;
+    const studentsForPage = await collection
+      .find(query)
+      .sort(sortQuery)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray();
 
-    // Slice the reversed dataset to get the current page
-    const studentsForPage = reversedAllStudents.slice(start, end);
-
-    // not reversing the individual section fetched for this page
-    const reversedPage = studentsForPage;
-
-    // Create a copy of the query for aggregation.
-    // Remove the status filter so that statusCounts are calculated from all documents.
+    // Aggregation: clone the query and remove the status filter so that we count all statuses
     const aggregationQuery = { ...query };
     if (aggregationQuery.status) {
       delete aggregationQuery.status;
     }
 
-    // Aggregation pipeline to group by status and count students
-    const statusCounts = await collection
+    const statusAggregation = await collection
       .aggregate([
         { $match: aggregationQuery },
         {
@@ -118,21 +117,20 @@ export async function GET(request: Request) {
       ])
       .toArray();
 
-    // Count the total number of students with 'transferAt' field (TRANSFER logic)
+    const formattedStatusCounts = statusAggregation.reduce((acc, item) => {
+      acc[item._id || "UNKNOWN"] = item.count;
+      return acc;
+    }, {});
+
+    // Count transfer leads (where transferAt exists)
     const transferCount = await collection.countDocuments({
       ...query,
       transferAt: { $exists: true },
     });
 
-    // Format the status counts (do not modify the original status keys)
-    const formattedStatusCounts = statusCounts.reduce((acc, item) => {
-      acc[item._id || "UNKNOWN"] = item.count;
-      return acc;
-    }, {});
-
     return NextResponse.json(
       {
-        students: reversedPage, // Final reversed section for the page
+        students: studentsForPage,
         totalCount,
         totalPages,
         currentPage: page,
@@ -143,10 +141,7 @@ export async function GET(request: Request) {
     );
   } catch (e) {
     console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
