@@ -34,6 +34,17 @@ const employeeFields = [
     type: "text",
   },
   {
+    label: " Parant's Contact Number",
+    value: "basicField.parantNumber",
+    type: "text",
+   
+  },
+  {
+    label: " Emergency Contact Number",
+    value: "basicField.emengencyNumber",
+    type:"text",
+  },
+  {
     label: "D.O.B.",
     value: "basicField.dob",
     type: "dateTime"

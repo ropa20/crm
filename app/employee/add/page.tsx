@@ -58,6 +58,20 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: " Parant's Contact Number",
+      name: "basicField.parantNumber",
+      type: "phoneNumber",
+      placeholder: "Parant's Contact Number",
+      required: true,
+    },
+    {
+      label: " Emergency Contact Number",
+      name: "basicField.emengencyNumber",
+      type: "phoneNumber",
+      placeholder: "Emergency Contact Number",
+      required: true,
+    },
+    {
       label: "D.O.B.",
       name: "basicField.dob",
       type: "date",

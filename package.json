@@ -24,6 +24,8 @@
     "bcryptjs": "^2.4.3",
     "ckeditor5": "^43.2.0",
     "ckeditor5-premium-features": "^43.2.0",
+    "date-fns": "^4.1.0",
+    "date-fns-tz": "^3.2.0",
     "formik": "^2.4.6",
     "jsonwebtoken": "^9.0.2",
     "jsvectormap": "^1.6.0",

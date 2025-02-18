@@ -10,6 +10,7 @@ export async function POST(request: Request) {
 
         const {
             to,
+            mobile,
             date,
             gstNumber,
             from,
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
             invoiceNumber,
         } = await request.json();
 
-        if (!to || !date || !invoiceNumber || !items || !Array.isArray(items)) {
+        if (!to || !mobile || !date || !invoiceNumber || !items || !Array.isArray(items)) {
             return NextResponse.json(
                 { error: "All required fields must be provided." },
                 { status: 400 }
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
 
         const newInvoice = {
             to,
+            mobile,
             date,
             gstNumber,
             from,
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
             upi,
             items,
             invoiceNumber,
-            createdAt: new Date(), // Ensure createdAt is generated on the server
+            createdAt: new Date().toISOString(), // Ensure createdAt is generated on the server and in ISO format
         };
 
         const result = await collection.insertOne(newInvoice);
