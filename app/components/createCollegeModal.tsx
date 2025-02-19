@@ -3,17 +3,29 @@ import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 import axios from "axios";
 
+// Define a type for College data
+export interface College {
+  name: string;
+  country: string;
+  state?: string;
+  city?: string;
+  img?: string;
+  desc?: string;
+  publish?: boolean;
+  _id?: string;
+}
+
 interface CollegeModalProps {
   show: boolean;
   onClose: () => void;
-  onSave: (values: { name: string; country: string; state?: string; city?: string; img?: string }) => void;
-  folder?: string; // Optional folder property  - NOT USED ANYMORE, REMOVED IT FOR SIMPLICITY
+  onSave: (values: College) => void;
+  college?: College; // Optional prop for edit mode
 }
 
-const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) => {
+const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave, college }) => {
   const [states, setStates] = useState<{ label: string; value: string }[]>([]);
   const [cities, setCities] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false); // Added loading state
+  const [loading, setLoading] = useState(false);
 
   if (!show) return null;
 
@@ -48,18 +60,16 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
   const handleFileUpload = async (
     file: File,
     fieldName: string,
-    setFieldValue: (field: string, value: any) => void,
+    setFieldValue: (field: string, value: any) => void
   ) => {
     setLoading(true);
     try {
-      const folderName = "collegeimages"; //  Use a constant for the folder name
-
+      const folderName = "collegeimages"; // Use a constant for the folder name
 
       const response = await axios.post("/api/auth/sign_s3", {
         fileName: file.name,
         fileType: file.type,
         folderName,
-
       });
       const { uploadURL, fileURL } = response.data;
 
@@ -79,14 +89,19 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 w-96">
-        <h2 className="text-lg font-semibold text-center mb-4">Enter Location Details</h2>
+        <h2 className="text-lg font-semibold text-center mb-4">
+          {college ? "Edit College Details" : "Enter Location Details"}
+        </h2>
         <Formik
           initialValues={{
-            name: "",
-            country: "",
-            state: "",
-            city: "",
-            img: "",
+            name: college?.name || "",
+            country: college?.country || "",
+            state: college?.state || "",
+            city: college?.city || "",
+            img: college?.img || "",
+            desc: college?.desc || "",
+            publish: college?.publish || false,
+            _id: college?._id
           }}
           validationSchema={Yup.object().shape({
             name: Yup.string().required("Name is required"),
@@ -101,7 +116,11 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
               {/* Name Field */}
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold">Name</label>
-                <Field name="name" placeholder="Enter name" className="border rounded-lg px-4 py-2 mt-1" />
+                <Field
+                  name="name"
+                  placeholder="Enter name"
+                  className="border rounded-lg px-4 py-2 mt-1"
+                />
                 <ErrorMessage name="name" component="div" className="text-red-500 text-xs mt-1" />
               </div>
               {/* Country Dropdown */}
@@ -155,7 +174,6 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                   </Field>
                 </div>
               )}
-
               {/* City Dropdown */}
               {values.country === "INDIA" && values.state && (
                 <div className="flex flex-col mb-4">
@@ -170,19 +188,22 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                   </Field>
                 </div>
               )}
-
               {/* File Upload */}
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold">College Image</label>
                 {values.img && (
-                  <img src={values.img} alt="College" className="w-auto h-[100px] mb-2" />
+                  <img
+                    src={values.img}
+                    alt="College"
+                    className="w-auto h-[100px] mb-2"
+                  />
                 )}
                 <input
                   type="file"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file) {
-                      handleFileUpload(file, "img", setFieldValue,);
+                      handleFileUpload(file, "img", setFieldValue);
                     }
                   }}
                   accept=".pdf, .jpg, .jpeg, .png"
@@ -190,13 +211,44 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave }) =>
                 />
                 <ErrorMessage name="img" component="div" className="text-red-500 text-xs mt-1" />
               </div>
-
+              {/* Description as Textarea */}
+              <div className="flex flex-col mb-4">
+                <label className="text-sm font-semibold">Description</label>
+                <Field
+                  as="textarea"
+                  name="desc"
+                  placeholder="Enter Description"
+                  className="border rounded-lg px-4 py-2 mt-1 resize-none"
+                />
+              </div>
+              {/* Sliding Toggle for Publish on Website */}
+              <div className="flex items-center mb-4">
+                <label htmlFor="publish" className="flex items-center cursor-pointer">
+                  <div className="relative">
+                    <Field
+                      id="publish"
+                      type="checkbox"
+                      name="publish"
+                      className="sr-only peer"
+                    />
+                    <div className="w-14 h-8 bg-gray-300 rounded-full peer peer-checked:bg-deepblue transition-colors duration-200"></div>
+                    <div className="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform duration-200 peer-checked:translate-x-6"></div>
+                  </div>
+                  <span className="ml-3 text-sm font-medium text-gray-700">
+                    Publish on Website
+                  </span>
+                </label>
+              </div>
               {/* Buttons */}
               <div className="flex justify-between">
-                <button type="submit" className="bg-blue-500 text-white px-4 py-2 rounded-lg">
-                  Create
+                <button type="submit" className="bg-deepblue text-white px-4 py-2 rounded-lg">
+                  {college ? "Update" : "Create"}
                 </button>
-                <button type="button" className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg" onClick={onClose}>
+                <button
+                  type="button"
+                  className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg"
+                  onClick={onClose}
+                >
                   Cancel
                 </button>
               </div>

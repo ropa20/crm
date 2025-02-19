@@ -4,7 +4,7 @@ import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBuilding, faEye, faHome, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faBuilding, faEdit, faEye, faHome, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
@@ -45,12 +45,14 @@ const options = [
 const columns = [
   { header: "College Name", accessor: "name", type: "text" },
   { header: "Country", accessor: "country", type: "text" },
+  { header: "Published", accessor: "publish", type: "boolean" },
 ];
 const columnsInd = [
   { header: "College Name", accessor: "name", type: "text" },
   { header: "Country", accessor: "country", type: "text" },
   { header: "State", accessor: "state", type: "text" },
   { header: "City", accessor: "city", type: "text" },
+  { header: "Published", accessor: "publish", type: "boolean" },
 ];
 const CollegePage = () => {
   const router = useRouter();
@@ -211,6 +213,10 @@ const CollegePage = () => {
   const handleView = (item: any) => {
     router.push(`/college/${item._id}`);
   };
+  const handleEdit = (item: any) => {    
+    setSelectedItem(item)
+    setShowCollegeModal(true)
+  };
   const handleOverView = (item: any) => {
     router.push(`/college/${item._id}/view`);
   };
@@ -247,6 +253,14 @@ const CollegePage = () => {
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
+      {checkButtonVisibility(permissions, "college", "edit") && (
+        <button
+          className="h-5 w-5 text-deepblue"
+          onClick={() => handleEdit(item)}
+        >
+          <FontAwesomeIcon icon={faEdit} />
+        </button>
+      )}
       <button className="relative w-[100px] h-[60px]" onClick={() => handleOverView(item)}>
         <img
           src={item?.img || "/university.png"}
@@ -261,14 +275,21 @@ const CollegePage = () => {
   );
   const handleAddCollege = async (data: any) => {
     try {
-      await axios.post("/api/college", data);
-      await fetchCollege(activeTab === "ABROAD" ? "ABROAD" : "INDIA");
+      if (data._id) {
+        const id = data._id
+        delete data._id
+        await axios.put(`/api/college?id=${id}`, data);
+      } else {
+        await axios.post("/api/college", data);
+      }
+      await fetchCollege("ALL");
       setShowCollegeModal(false);
     } catch (error) {
       console.error("Error adding college:", error);
       setError("Failed to add college.");
     }
   };
+  
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     // Filter the colleges based on multiple criteria
@@ -547,6 +568,7 @@ const CollegePage = () => {
       onClose={() => setShowCollegeModal(false)}
       //@ts-ignore
       onSave={handleAddCollege}
+      college={selectedItem}
     />
   </div>
 </RouteGuard>

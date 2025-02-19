@@ -22,6 +22,7 @@ interface Column {
     | "link"
     | "priority"
     | "employee"
+    | "boolean"
     | "file";
   hideOnMobile?: boolean;
 }
@@ -326,6 +327,17 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
+                    if (col.type === "boolean") {
+                      return (
+                        <div className="flex items-center">
+                          {value === true ? (
+                            <div className="w-3 h-3 rounded-full bg-green-500" title="True" />
+                          ) : (
+                            <div className="w-3 h-3 rounded-full bg-red-500" title="False" />
+                          )}
+                        </div>
+                      );
+                    }                                     
                     if (col.type === "link") {
                       return (
                         <a
