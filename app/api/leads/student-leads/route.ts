@@ -104,17 +104,18 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
     const status = url.searchParams.get("status") || "ALL";
-    const page = parseInt(url.searchParams.get("page") || "1");
+    const page = parseInt(url.searchParams.get("page") || "1", 10);
     const searchTerm = url.searchParams.get("searchTerm");
     const employeeId = url.searchParams.get("employeeId");
     const assignId = url.searchParams.get("assignId");
     const category = url.searchParams.get("category");
     const date = url.searchParams.get("date");
     const calledAtDate = url.searchParams.get("calledAtDate");
-    const itemsPerPage = parseInt(url.searchParams.get("limit") || "10");
+    const itemsPerPage = parseInt(url.searchParams.get("limit") || "10", 10);
     const assigned = url.searchParams.get("assigned");
     const sort = url.searchParams.get("sort"); // Check if sort is present
 
+    // If an ID is provided, return that document only.
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
@@ -126,6 +127,7 @@ export async function GET(request: Request) {
       return NextResponse.json(student);
     }
 
+    // Build the main query.
     const query: any = {};
 
     if (status === "TOTAL CALLS") {
@@ -133,19 +135,17 @@ export async function GET(request: Request) {
     } else if (status !== "ALL") {
       query.status = status;
     }
+    // If status is ALL, don't add a status filter.
 
     if (employeeId) {
       query["by.employeeId"] = employeeId;
     }
-
     if (assignId) {
       query["to.id"] = assignId;
     }
-
     if (category) {
       query.leadCategory = category;
     }
-
     if (searchTerm) {
       const searchString = searchTerm.toString();
       query.$or = [
@@ -164,37 +164,30 @@ export async function GET(request: Request) {
         },
       ];
     }
-
     if (date) {
-      // Assumes date is provided in "YYYY-MM-DD" format.
-      query.$expr = {
-        $eq: [{ $substr: ["$createdAt", 0, 10] }, date]
-      };
-    }    
-
+      // Compare only the first 10 characters of createdAt with the provided date (YYYY-MM-DD)
+      query.$expr = { $eq: [{ $substr: ["$createdAt", 0, 10] }, date] };
+    }
     if (calledAtDate) {
-      // Assumes date is provided in "YYYY-MM-DD" format.
-      query.$expr = {
-        $eq: [{ $substr: ["$calledAt", 0, 10] }, calledAtDate]
-      };
-    } 
-
+      // Compare only the first 10 characters of calledAt with the provided date (YYYY-MM-DD)
+      query.$expr = { $eq: [{ $substr: ["$calledAt", 0, 10] }, calledAtDate] };
+    }
     if (assigned) {
       query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };
     }
 
+    // Build sort query.
     const sortQuery: any = {};
     if (sort) {
-      sortQuery["to.assignedAt"] = -1; // Sort by to.assignedAt (descending)
+      sortQuery["to.assignedAt"] = -1;
     } else {
-      sortQuery.createdAt = -1; // Default sorting by createdAt (descending)
+      sortQuery.createdAt = -1;
     }
-    
 
-    // Get total count **without fetching all records**
+    // Get total count based on the main query.
     const totalCount = await collection.countDocuments(query);
 
-    // Use MongoDB pagination
+    // Apply sorting and pagination.
     const students = await collection
       .find(query)
       .sort(sortQuery)
@@ -202,10 +195,14 @@ export async function GET(request: Request) {
       .limit(itemsPerPage)
       .toArray();
 
-    // Status Aggregation
+    // --- Aggregation for totalStatusCount ---
+    // Create an aggregation query that uses all filters except the status filter.
+    const aggregationQuery = { ...query };
+    delete aggregationQuery.status;
+
     const statusAggregation = await collection
       .aggregate([
-        { $match: query },
+        { $match: aggregationQuery },
         {
           $group: {
             _id: "$status",
@@ -216,26 +213,33 @@ export async function GET(request: Request) {
       .toArray();
 
     const statusTotals: { [key: string]: number } = {};
-    statusAggregation.forEach((statusItem: any) => {
-      statusTotals[statusItem._id] = statusItem.count;
+    statusAggregation.forEach((item: any) => {
+      statusTotals[item._id] = item.count;
     });
 
-    // Count total calls
-    const totalCallsCount = await collection.countDocuments({ ...query, calledAt: { $exists: true } });
+    // Count total calls (documents with calledAt field) and add it to totals.
+    const totalCallsCount = await collection.countDocuments({
+      ...query,
+      calledAt: { $exists: true },
+    });
     statusTotals["TOTAL CALLS"] = totalCallsCount;
 
-    return NextResponse.json({
-      students,
-      totalCount,
-      totalStatusCount: statusTotals,
-      page,
-      totalPages: Math.ceil(totalCount / itemsPerPage),
-    });
+    return NextResponse.json(
+      {
+        students,
+        totalCount,
+        totalStatusCount: statusTotals,
+        page,
+        totalPages: Math.ceil(totalCount / itemsPerPage),
+      },
+      { status: 200 }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
 
 //individual PUT
 export async function PUT(request: Request) {

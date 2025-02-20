@@ -65,12 +65,13 @@ const leadsPage = () => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedLeadCategory, setSelectedLeadCategory] = useState("")
   const [selectedDate, setSelectedDate] = useState("")
+  const [statusFilter, setStatusFilter] = useState("ALL")
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/leads/student-leads?employeeId=${employeeId}&page=${page}&searchTerm=${searchTerm}&limit=${limit}&category=${selectedLeadCategory}&date=${selectedDate}`
+        `/api/leads/student-leads?employeeId=${employeeId}&page=${page}&searchTerm=${searchTerm}&limit=${limit}&category=${selectedLeadCategory}&date=${selectedDate}&status=${statusFilter}`
       );
       setContacts(response?.data?.students);
       setTotalPages(response?.data?.totalPages);
@@ -88,7 +89,7 @@ const leadsPage = () => {
   };
   useEffect(() => {
     fetchStudentleadsbyleadsId(currentPage, searchQuery);
-  }, [employeeId, limit, searchQuery, selectedLeadCategory, selectedDate]);
+  }, [employeeId, limit, searchQuery, selectedLeadCategory, selectedDate, statusFilter]);
   useEffect(() => {
     const ws = new WebSocket("ws://localhost:3000/api/leads/student-leads/import");
 
@@ -373,7 +374,7 @@ const leadsPage = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search by name"
+            placeholder="Search by name or mobile"
             className="border p-2 w-full md:w-1/3 rounded-lg"
           />
 
@@ -450,7 +451,8 @@ const leadsPage = () => {
                 return (
                   <button
                     key={status}
-                    className={`px-1 py-1 rounded-lg text-white ${statusColor}`}
+                    className={`px-1 py-1 rounded-lg ${statusColor} ${statusFilter === status? `text-deepblue font-semibold` : `text-white`}`}
+                    onClick={()=>{setStatusFilter(status); setCurrentPage(1)}}
                   >
                     {status} ({countToShow})
                   </button>

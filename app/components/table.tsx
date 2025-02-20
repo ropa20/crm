@@ -166,16 +166,30 @@ const Table: React.FC<TableProps> = ({
 
   const getCourseClass = (course: string) => {
     switch (course) {
-      case "UG":
+      case "BACHELORS":
         return "bg-green-300 text-green-900 hover:bg-green-500";
-      case "PG":
-        return "bg-yellow-300 text-red-900 hover:bg-yellow-500";
-      case "SPOKEN ENGLISH":
+      case "MASTERS":
+        return "bg-yellow-300 text-yellow-900 hover:bg-yellow-500";
+      case "MBA":
         return "bg-red-300 text-red-900 hover:bg-red-500";
+      case "MBBS":
+        return "bg-blue-300 text-blue-900 hover:bg-blue-500";
+      case "MEDICAL":
+        return "bg-purple-300 text-purple-900 hover:bg-purple-500";
+      case "SPOKEN ENGLISH":
+        return "bg-indigo-300 text-indigo-900 hover:bg-indigo-500";
+      case "IELTS COURSE":
+        return "bg-pink-300 text-pink-900 hover:bg-pink-500";
+      case "TESTAS COURSE":
+        return "bg-teal-300 text-teal-900 hover:bg-teal-500";
+      case "GERMAN LANGUAGE COURSE":
+        return "bg-orange-300 text-orange-900 hover:bg-orange-500";
+      case "WORKING VISA":
+        return "bg-red-200 text-red-800 hover:bg-red-400";
       default:
         return "bg-gray-300 text-gray-700 hover:bg-gray-500";
     }
-  };
+  };  
 
   const handleDownload = async (url: string, label: string) => {
     try {

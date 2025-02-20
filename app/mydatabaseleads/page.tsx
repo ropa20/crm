@@ -70,12 +70,10 @@ const DatabasePage = () => {
   const [clientsByStatus, setClientsByStatus] = useState({
     INTERESTED: { clients: [], total: 0 },
     "FOLLOW UP": { clients: [], total: 0 },
-    // "TRANSFER": { clients: [], total: 0 },
   });
   const [counts, setCounts] = useState({
     interested: 0,
     followUp: 0,
-    transfer: 0,
   });
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -90,12 +88,6 @@ const DatabasePage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
-  const [currentPageDb, setCurrentPageDb] = useState(1);
-  const [totalPagesDb, setTotalPagesDb] = useState(1);
-  const [pagelimitDb, setPageLimitDb] = useState(10);
-  const [currentPageLd, setCurrentPageLd] = useState(1);
-  const [totalPagesLd, setTotalPagesLd] = useState(1);
-  const [pagelimitLd, setPageLimitLd] = useState(10);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
@@ -170,11 +162,10 @@ const DatabasePage = () => {
     setLoading(true);
     try {
       if (employeeId) {
-        let url = `/api/database?employeeId=${employeeId}&page=${page}&limit=${pagelimitDb}`;
+        let url = `/api/database?employeeId=${employeeId}&page=${page}&limit=${limit}`;
         const response = await axios.get(url);
         setDatabase(response?.data?.database);
-        //@ts-ignore
-        setTotalPagesDb(response?.data?.totalPages)
+        setTotalPages(response?.data?.totalPages);
       }
     } catch (err) {
       console.error("Error fetching database:", err);
@@ -183,80 +174,71 @@ const DatabasePage = () => {
       setLoading(false);
     }
   };
-  const fetchLeads = async (status : any, currentPage : any) => {
-    setLoading(true);
-    try {
-      if (employeeId) {
-        let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${pagelimitLd}&searchTerm=${searchQuery}&sort=sort`;
-
-        if (activeTab === "GROUND LEADS") {
-          url += "&category=GROUND";
-        } else if (activeTab === "WALKING LEADS") {
-          url += "&category=WALKING";
-        }
-        await axios.get(`/api/leads/student-leads?status=${status}`)
-        const response = await axios.get(url);
-        setLeads({
-          //@ts-ignore
-          data: response?.data?.students || [],
-          totalStatusCount: response?.data?.totalStatusCount || 0,
-          totalCount: response?.data?.totalCount || 0
-        });
-        setTotalPagesLd(response?.data?.totalPages)
-        }
-    } catch (err) {
-      console.error("Error fetching database:", err);
-      setError("Failed to fetch database.");
-    } finally {
-      setLoading(false);
+// Fetch leads for a given status and page
+const fetchLeads = async (status: string, currentPage: number) => {
+  setLoading(true);
+  try {
+    if (!employeeId) return;
+    // Build the base URL with common query parameters
+    let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${limit}&searchTerm=${searchQuery}&sort=sort`;
+    // Append category based on the activeTab
+    if (activeTab === "GROUND LEADS") {
+      url += "&category=GROUND";
+    } else if (activeTab === "WALKING LEADS") {
+      url += "&category=WALKING";
     }
-  };
-  // Fetch clients by status
-  const fetchClientsByStatus = async (status: string, searchTerm = "", page: number) => {
-    try {
-      if (!employeeId) return;
-      const databaseUrl = `/api/database?employeeId=${employeeId}`;
+    console.log("Fetching leads from URL:", url); // Debug log
+    const response = await axios.get(url);
+    setLeads({
+      //@ts-ignore
+      data: response.data.students || [],
+      totalStatusCount: response.data.totalStatusCount || 0,
+      totalCount: response.data.totalCount || 0,
+    });
+    setTotalPages(response.data.totalPages);
+  } catch (err) {
+    console.error("Error fetching leads:", err);
+    setError("Failed to fetch leads.");
+  } finally {
+    setLoading(false);
+  }
+};
 
-      // Fetch database IDs
-      const response = await axios.get(databaseUrl);
-      const databaseIds = response?.data?.database?.map((db: DatabaseItem) => db._id);
-
-      if (!databaseIds.length) {
-        setClientsByStatus((prev) => ({
-          ...prev,
-          [status]: { clients: [], total: 0 },
-        }));
-        return;
-      }
-
-      const clientUrl = `/api/database/student-database`;
-
-      // Ensure payload is properly structured
-      const payload = {
-        databaseIds,
-        status,
-        searchTerm,
-        page,
-        limit,
-      };
-
-      const clientResponse = await axios.post(clientUrl, payload);
-
-      // Parse and set the clients
-      const clients = clientResponse?.data?.students || [];
+// Fetch clients by status for detailed view modal
+const fetchClientsByStatus = async (status: string, searchTerm = "", page: number) => {
+  try {
+    if (!employeeId) return;
+    // Fetch the databases for the given employeeId
+    const databaseUrl = `/api/database?employeeId=${employeeId}`;
+    const response = await axios.get(databaseUrl);
+    // Map database IDs (fallback to an empty array if none found)
+    const databaseIds: string[] = response.data?.database?.map((db: DatabaseItem) => db._id) || [];
+    if (databaseIds.length === 0) {
       setClientsByStatus((prev) => ({
         ...prev,
-        [status]: {
-          clients,
-          total: clientResponse?.data?.totalCount,
-          totalPages: clientResponse?.data?.totalPages,
-        },
+        [status]: { clients: [], total: 0 },
       }));
-    } catch (err) {
-      console.error(`Error fetching ${status} clients:`, err);
-      setError(`Failed to fetch ${status} clients.`);
+      return;
     }
-  };
+    // Construct the payload and call the client endpoint
+    const clientUrl = `/api/database/student-database`;
+    const payload = { databaseIds, status, searchTerm, page, limit: limit };
+    const clientResponse = await axios.post(clientUrl, payload);
+    const clients = clientResponse.data.students || [];
+    setClientsByStatus((prev) => ({
+      ...prev,
+      [status]: {
+        clients,
+        total: clientResponse.data.totalCount,
+        totalPages: clientResponse.data.totalPages,
+      },
+    }));
+  } catch (err) {
+    console.error(`Error fetching ${status} clients:`, err);
+    setError(`Failed to fetch ${status} clients.`);
+  }
+};
+
   useEffect(() => {
     fetchEmployees();
   }, []);
@@ -287,11 +269,14 @@ const DatabasePage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    setCurrentPageLd(1)
-   fetchLeads(statusFilter, currentPageLd)
+    setCurrentPage(1)
+    fetchLeads(statusFilter, currentPage)
   };
   const handleCloseModal = () => {
     setShowClientsModal(false);
+    setTotalPages(1);
+    setCurrentPage(1);
+    setPageLimit(10);
     setSearchQuery("");
   };
   const handleSearch = (query: string) => {
@@ -307,7 +292,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchLeads(statusFilter, currentPageLd)
+          fetchLeads(statusFilter, currentPage)
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -331,7 +316,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchLeads(statusFilter, currentPageLd)
+          fetchLeads(statusFilter, currentPage)
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -348,7 +333,7 @@ const DatabasePage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchDatabase(currentPageDb);
+          fetchDatabase(currentPage);
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -373,7 +358,7 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchLeads(statusFilter, currentPageLd)
+          fetchLeads(statusFilter, currentPage)
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -395,10 +380,10 @@ const DatabasePage = () => {
     }
   };
   const handleView = (item: any) => {
-    if (activeTab === "GROUND LEADS") {
-      router.push(`/mydatabaseleads/myleads/${item._id}`);
-    } else {
+    if (activeTab === "DATABASE LEADS") {
       router.push(`/mydatabaseleads/mydatabase/${item._id}`);
+    } else {
+      router.push(`/mydatabaseleads/myleads/${item._id}`);
     }
   };
   const handleFormSubmit = async (data: { [key: string]: any }) => {
@@ -488,16 +473,16 @@ const DatabasePage = () => {
   }, [!isEditing, selectedItem, limit]);
   useEffect(() => {
     if (employeeId) {
-      fetchDatabase(currentPageDb);
-      fetchLeads(statusFilter, currentPageLd)
+      fetchDatabase(currentPage);
+      fetchLeads(statusFilter, currentPage)
     }
-  }, [employeeId, activeTab, statusFilter, currentPageLd, pagelimitDb, pagelimitLd,showCourseModal, searchQuery]);
+  }, [employeeId, activeTab, statusFilter, currentPage, limit,showCourseModal, searchQuery]);
 
   useEffect(() => {
     fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
     fetchClientsByStatus("FOLLOW UP", searchQuery, currentPage);
-    fetchClientsByStatus("TRANSFER", searchQuery, currentPage);
-  }, [activeTab]);
+  }, [activeTab === "DATABASE LEADS"]);
+
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
@@ -505,20 +490,20 @@ const DatabasePage = () => {
     }
   }; 
   const handlePageChangeDb = (page: number) => {
-    if (page !== currentPageDb) {
-      setCurrentPageDb(page);
+    if (page !== currentPage) {
+      setCurrentPage(page);
       fetchDatabase(page)
     }
   }; 
   const handlePageChangeLd = (page: number) => {
-    if (page !== currentPageLd) {
-      setCurrentPageLd(page);
+    if (page !== currentPage) {
+      setCurrentPage(page);
       fetchClientsByStatus(statusFilter, searchQuery, page);
     }
   }; 
   const renderActions = (item: any) => (
     <>
-      {activeTab==="GROUND LEADS" && <button className="h-5 w-5" onClick={() => openCallModal(item)}>
+      {activeTab !=="DATABASE LEADS" && <button className="h-5 w-5" onClick={() => openCallModal(item)}>
         <FontAwesomeIcon icon={faPhone} />
       </button>}
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -529,7 +514,6 @@ const DatabasePage = () => {
   if (loading && !searchQuery) {
     return <Loader />;
   }
-
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
@@ -542,6 +526,9 @@ const DatabasePage = () => {
             key={location.value}
             onClick={() => {
               setActiveTab(location.value);
+              setCurrentPage(1);
+              setPageLimit(10);
+              setTotalPages(1)
             }}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
@@ -581,7 +568,7 @@ const DatabasePage = () => {
         </div>}
         {activeTab !=="DATABASE LEADS" && 
         <>
-        <div className="flex space-x-4 overflow-x-auto p-2 mt-2 mx-4">
+        <div className="flex space-x-4 overflow-x-auto p-2 mt-4 mx-4">
           {statusOptions.map((status) => {
             // Determine the color for each status
             let statusColor = "bg-gray-300"; // Default color
@@ -642,7 +629,7 @@ const DatabasePage = () => {
             className="mx-5 border p-2 w-full md:w-1/2 rounded-lg" />
         </>}
       <div className="my-2 px-2">
-      {/* @ts-ignore */}
+        {/* @ts-ignore */}
         <Table data={activeTab === "DATABASE LEADS"? database : leads?.data}
          //@ts-ignore 
          columns={activeTab==="DATABASE LEADS" ? columns : leadsColumns } 
@@ -652,22 +639,17 @@ const DatabasePage = () => {
          onRemarkChangeClick={openRemarkModal}
          actions={renderActions}
          pagination="manual"
-         itemsPerPage={activeTab==="DATABASE LEADS" ? pagelimitDb : pagelimitLd}
+         itemsPerPage={limit}
          />
        <Pagination
-        currentPage={activeTab === "DATABASE LEADS" ? currentPageDb : currentPageLd}
-        totalPages={activeTab === "DATABASE LEADS" ? totalPagesDb : totalPagesLd}
+        currentPage={currentPage}
+        totalPages={totalPages}
         onPageChange={activeTab === "DATABASE LEADS" ? handlePageChangeDb : handlePageChangeLd}
         onPageLimitChange={(limit) => {
-          if (activeTab === "DATABASE LEADS") {
-            setPageLimitDb(limit);  // Set the limit for DATABASE LEADS tab
-            setCurrentPageDb(1);     // Reset to first page for DATABASE LEADS
-          } else {
-            setPageLimitLd(limit);  // Set the limit for LEADS tab
-            setCurrentPageLd(1);     // Reset to first page for LEADS
-          }
+            setPageLimit(limit);  // Set the limit for DATABASE LEADS tab
+            setCurrentPage(1);     // Reset to first page for DATABASE LEADS
         }}
-        pageLimit={activeTab === "DATABASE LEADS" ? pagelimitDb : pagelimitLd}
+        pageLimit={limit}
       />
 
       </div>
