@@ -110,6 +110,7 @@ export async function GET(request: Request) {
     const assignId = url.searchParams.get("assignId");
     const category = url.searchParams.get("category");
     const date = url.searchParams.get("date");
+    const calledAtDate = url.searchParams.get("calledAtDate");
     const itemsPerPage = parseInt(url.searchParams.get("limit") || "10");
     const assigned = url.searchParams.get("assigned");
     const sort = url.searchParams.get("sort"); // Check if sort is present
@@ -165,9 +166,18 @@ export async function GET(request: Request) {
     }
 
     if (date) {
-      const formattedDate = new Date(date).toISOString().split("T")[0];
-      query.createdAt = { $regex: formattedDate };
-    }
+      // Assumes date is provided in "YYYY-MM-DD" format.
+      query.$expr = {
+        $eq: [{ $substr: ["$createdAt", 0, 10] }, date]
+      };
+    }    
+
+    if (calledAtDate) {
+      // Assumes date is provided in "YYYY-MM-DD" format.
+      query.$expr = {
+        $eq: [{ $substr: ["$calledAt", 0, 10] }, calledAtDate]
+      };
+    } 
 
     if (assigned) {
       query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };

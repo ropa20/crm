@@ -84,9 +84,14 @@ const ContactViewPage = () => {
       value: "status",
     },
     {
-      label: "Status",
+      label: "Status Updated At",
       value: "statusUpdatedAt",
       type: "dateTime"
+    },
+    {
+      label: "Remark",
+      value: "remark",
+      type: "text"
     },
     {
       label: "Assigned to",

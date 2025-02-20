@@ -78,6 +78,7 @@ const leadsPage = () => {
   const [employees, setEmployees] = useState<any[]>([]);
   const [selectedEmployee, setSelectedEmployee] = useState<string>("");
   const [date, setDate] = useState<string>("");
+  const [calledAtDate, setCalledAtDate] = useState<string>("");
   const [selectedLeadCategory, setSelectedLeadCategory] = useState<string>("");
   // State to toggle detailed view columns
   const [detailedView, setDetailedView] = useState<boolean>(false);
@@ -106,7 +107,7 @@ const leadsPage = () => {
       setError(null);
   
       try {
-        let url = `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&category=${selectedLeadCategory}&date=${date}`;
+        let url = `/api/leads/student-leads?employeeId=${id}&page=${page}&searchTerm=${searchTerm}&limit=${pageLimit}&status=${status}&assigned=${assigned}&assignId=${selectedEmployee}&category=${selectedLeadCategory}&date=${date}&calledAtDate=${calledAtDate}`;
   
         // Append sort parameter if detailedView is enabled
         if (detailedView) {
@@ -124,7 +125,7 @@ const leadsPage = () => {
         setLoading(false);
       }
     },
-    [id, pageLimit, assigned, selectedEmployee, selectedLeadCategory, date, detailedView] // Added `detailedView` as a dependency
+    [id, pageLimit, assigned, selectedEmployee, selectedLeadCategory, date, detailedView, calledAtDate] // Added `detailedView` as a dependency
   );  
 
   // Fetch employee list for assignment dropdown
@@ -289,6 +290,12 @@ const leadsPage = () => {
 
   return (
     <div className="container">
+      <button
+        className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
+        onClick={() => router.back()}
+      >
+        Back
+      </button>
       {/* Heading with Employee Information */}
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="lg:text-3xl text-deepblue w-full mb-5">
@@ -459,6 +466,27 @@ const leadsPage = () => {
         >
           {detailedView ? "Leads view" : "Employee detailed view"}
         </button>
+
+        {detailedView && (
+          <div className="relative w-1/6">
+            <span className="text-sm">Called At Date</span>
+            <input
+              type="date"
+              value={calledAtDate}
+              onChange={(e) => setCalledAtDate(e.target.value)}
+              className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            />
+            {calledAtDate && (
+              <button
+                onClick={() => setCalledAtDate("")}
+                className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
+                type="button"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="my-5">

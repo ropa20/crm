@@ -70,12 +70,6 @@ const ContactAddPageContent = () => {
       placeholder: "Percentage",
     },
     {
-      label: "Apply for Course",
-      name: "course",
-      type: "text",
-      placeholder: "Apply for",
-    },
-    {
       label: "Apply for Country",
       name: "country",
       type: "select",
@@ -135,6 +129,36 @@ const ContactAddPageContent = () => {
         { value: "GROUND", label: "GROUND LEAD" },
         { value: "WALKING", label: "WALKING LEAD" },
       ],      
+    },
+    {
+      label: "Status",
+      name: "status",
+      type: "select",
+      options: [
+        { label: "INTERESTED", value: "INTERESTED" },
+        { label: "NOT INTERESTED", value: "NOT INTERESTED" },
+        { label: "DNP", value: "DNP" },
+        { label: "FOLLOW UP", value: "FOLLOW UP" },
+        { label: "SWITCH OFF", value: "SWITCH OFF" },
+        { label: "CALL DISCONNECTED", value: "CALL DISCONNECTED" },
+        { label: "OTHERS", value: "OTHERS" },
+      ],
+    },
+    {
+      label: "Looking for",
+      name: "course",
+      type: "select",
+      options: [
+        { label: "UG", value: "UG" },
+        { label: "PG", value: "PG" },
+        { label: "SPOKEN ENGLISH", value: "SPOKEN ENGLISH" },
+      ],
+    },
+    {
+      label: "Remark",
+      name: "remark",
+      type: "textarea",
+      placeholder: "Remark",
     },
     {
       label: "Profile picture",
