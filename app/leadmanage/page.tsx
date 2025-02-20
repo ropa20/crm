@@ -44,7 +44,7 @@ const options: Option[] = [
   { value: "GROUND LEADS", label: "GROUND LEADS" },
   { value: "WALKING LEADS", label: "WALKING LEADS" },
 ];
-
+const categories = ["ASSIGNED", "UNASSIGNED"];
 const columns = [
   { header: "Employee Name", accessor: "employeeName", type: "text" },
 ];
@@ -55,6 +55,8 @@ const columnsModal = [
   { header: "Email", accessor: "email", type: "text" },
   { header: "Assigned to", accessor: "to.name", type: "text" },
   { header: "Status", accessor: "status", type: "text" },
+  { header: "Looking for", accessor: "course", type: "text" },
+  { header: "Remark", accessor: "remark", type: "text" },
 ];
 
 const LeadsPage = () => {
@@ -110,26 +112,30 @@ const LeadsPage = () => {
   const fetchTotalByStatus = async (page = 1, status: string, search: string) => {
     try {
       setLoading(true);
-      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}`;
+      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}`;
+      let response: any;
       if (activeTab === "GROUND LEADS") {
         url += "&category=GROUND";
+        response = await axios.get(url);
       } else if (activeTab === "WALKING LEADS") {
         url += "&category=WALKING";
+        response = await axios.get(url);
       }
-      const response = await axios.get(url);
+      console.log("Fetching URL:", url); // Debug: Check the URL in console
       const { students, statusCounts, totalPages, totalCount } = response.data;
       setInterestedFollowClients(students);
       setTotalPages(totalPages);
-
-      const mappedCounts: Counts = Object.entries(statusCounts).reduce((acc: Counts, [key, count]) => {
-        //@ts-ignore
-        acc[key] = count;
-        return acc;
-      }, {} as Counts);
-      
+  
+      const mappedCounts: Counts = Object.entries(statusCounts).reduce(
+        (acc: Counts, [key, count]) => {
+          //@ts-ignore
+          acc[key] = count;
+          return acc;
+        },
+        {} as Counts
+      );
       mappedCounts["ALL"] = totalCount;
-      
-      console.log(mappedCounts, totalPages);
+      console.log("Mapped Counts:", mappedCounts, totalPages);
       setCounts(mappedCounts);
     } catch (err) {
       console.error("Error fetching total by status:", err);
@@ -138,6 +144,7 @@ const LeadsPage = () => {
       setLoading(false);
     }
   };
+  
 
   // Fetch employee list for assignment dropdown
   const fetchEmployees = async () => {
@@ -201,7 +208,9 @@ const LeadsPage = () => {
   useEffect(() => {
     fetchTotalByStatus(1, "", "");
   }, [activeTab]);
-
+  useEffect(() => {
+    fetchEmployees()
+  }, [])
   useEffect(() => {
     fetchLeadsGroup();
     fetchTotalByStatus(currentPage, statusFilter, searchQuery);
@@ -390,7 +399,10 @@ const LeadsPage = () => {
               setActiveTab(location.value);
               setCurrentPage(1);
               setTotalPages(0);
+              setAssigned("")
               setInterestedFollowClients([]);
+              setSearchQuery("");
+              setSelectedEmployee("")
             }}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
@@ -479,6 +491,83 @@ const LeadsPage = () => {
                 </button>
               );
             })}
+          </div>
+          <div className="my-4 flex flex-nowrap items-center gap-2">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => handleSearch(e.target.value)}
+              placeholder="Search by name or mobile"
+              className="border p-1 w-1/6 rounded-lg text-sm"
+            />
+
+            <div className="relative w-1/6">
+              <select
+                className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
+                value={assigned || ""}
+                onChange={(e) => setAssigned(e.target.value)}
+              >
+                <option value="" label="Assigned/Unassigned" />
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+              {assigned && (
+                <button
+                  onClick={() => setAssigned("")}
+                  className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
+                  type="button"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <div className="relative w-1/6">
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              />
+              {date && (
+                <button
+                  onClick={() => setDate("")}
+                  className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
+                  type="button"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            <div className="relative w-1/6">
+              <select
+                className={`border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none ${
+                  selectedEmployee ? "pr-8 appearance-none" : "pr-4"
+                } text-sm`}
+                value={selectedEmployee || ""}
+                onChange={(e) => setSelectedEmployee(e.target.value)}
+              >
+                <option value="" label="Select Employee" />
+                {employees?.map((employee) => (
+                  <option key={employee.value} value={employee.value}>
+                    {employee.label}
+                  </option>
+                ))}
+              </select>
+              {selectedEmployee && (
+                <button
+                  onClick={() => setSelectedEmployee("")}
+                  className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
+                  type="button"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
           <div className="my-5">
             <Table

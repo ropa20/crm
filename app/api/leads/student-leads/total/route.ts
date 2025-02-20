@@ -17,6 +17,9 @@ export async function GET(request: Request) {
     const timeFrame = url.searchParams.get("timeframe"); // Time frame filter
     const category = url.searchParams.get("category");
     const sortParam = url.searchParams.get("sort"); // If present, sort by statusUpdatedAt
+    const assignId = url.searchParams.get("assignId");
+    const assigned = url.searchParams.get("assigned");
+    const date = url.searchParams.get("date");
 
     const today = new Date();
     const todayYear = today.getFullYear();
@@ -39,12 +42,22 @@ export async function GET(request: Request) {
         query.status = status;
       }
     }
-
+    if (date) {
+      // Assumes date is provided in "YYYY-MM-DD" format.
+      query.$expr = {
+        $eq: [{ $substr: ["$createdAt", 0, 10] }, date]
+      };
+    } 
+    if (assigned) {
+      query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };
+    }
     // Category filter
     if (category) {
       query.leadCategory = category;
     }
-
+    if (assignId) {
+      query["to.id"] = assignId;
+    }
     // Search term filter
     if (searchTerm) {
       query.$or = [
