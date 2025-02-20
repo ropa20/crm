@@ -94,7 +94,7 @@ const LeadsPage = () => {
 
   // Fetch leads group and reverse data
   const fetchLeadsGroup = async () => {
-    setLoading(true);
+    // setLoading(true);
     setError(null);
     try {
       const response = await axios.get(`/api/leads`);
@@ -104,7 +104,7 @@ const LeadsPage = () => {
     } catch (err) {
       setError("Failed to load student leads.");
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   };
 
@@ -143,8 +143,7 @@ const LeadsPage = () => {
     } finally {
       setLoading(false);
     }
-  };
-  
+  }; 
 
   // Fetch employee list for assignment dropdown
   const fetchEmployees = async () => {
@@ -206,8 +205,12 @@ const LeadsPage = () => {
 
   // --- useEffect Hooks ---
   useEffect(() => {
-    fetchTotalByStatus(1, "", "");
+    const timer = setTimeout(() => {
+      fetchTotalByStatus(1, "", "");
+    }, 1000); // 500ms delay; adjust as needed
+    return () => clearTimeout(timer);
   }, [activeTab]);
+  
   useEffect(() => {
     fetchEmployees()
   }, [])
