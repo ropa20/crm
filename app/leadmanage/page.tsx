@@ -500,7 +500,7 @@ const LeadsPage = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
-              placeholder="Search by name or mobile"
+              placeholder="Name or Mobile or Employee"
               className="border p-1 w-1/6 rounded-lg text-sm"
             />
 

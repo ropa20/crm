@@ -62,6 +62,7 @@ export async function GET(request: Request) {
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: "i" } },
+        { "to.name": { $regex: searchTerm, $options: "i" } },
         {
           $expr: {
             $regexMatch: {

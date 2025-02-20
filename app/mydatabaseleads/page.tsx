@@ -187,7 +187,7 @@ const DatabasePage = () => {
     setLoading(true);
     try {
       if (employeeId) {
-        let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${pagelimitLd}&sort=sort`;
+        let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${pagelimitLd}&searchTerm=${searchQuery}&sort=sort`;
 
         if (activeTab === "GROUND LEADS") {
           url += "&category=GROUND";
@@ -491,7 +491,7 @@ const DatabasePage = () => {
       fetchDatabase(currentPageDb);
       fetchLeads(statusFilter, currentPageLd)
     }
-  }, [employeeId, activeTab, statusFilter, currentPageLd, pagelimitDb, pagelimitLd,showCourseModal]);
+  }, [employeeId, activeTab, statusFilter, currentPageLd, pagelimitDb, pagelimitLd,showCourseModal, searchQuery]);
 
   useEffect(() => {
     fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
@@ -526,7 +526,7 @@ const DatabasePage = () => {
       </button>
     </>
   );
-  if (loading) {
+  if (loading && !searchQuery) {
     return <Loader />;
   }
 
@@ -535,6 +535,7 @@ const DatabasePage = () => {
       <div className="flex items-center justify-between px-4 mt-10">
         <h1 className="md:text-3xl text-lg text-deepblue w-full">My Database</h1>
       </div>
+      
       <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
         {options.map((location) => (
           <div
@@ -576,63 +577,70 @@ const DatabasePage = () => {
               Total {status} ({clientsByStatus[status]?.total || 0})
             </div>
           ))}
+          
         </div>}
-        {activeTab ==="GROUND LEADS" && 
+        {activeTab !=="DATABASE LEADS" && 
+        <>
         <div className="flex space-x-4 overflow-x-auto p-2 mt-2 mx-4">
-            {statusOptions.map((status) => {
-              // Determine the color for each status
-              let statusColor = "bg-gray-300"; // Default color
-              if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-              if (status === "INTERESTED")
-                statusColor =
-                  "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-              if (status === "NOT INTERESTED")
-                statusColor =
-                  "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-              if (status === "DNP")
-                statusColor =
-                  "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-              if (status === "FOLLOW UP")
-                statusColor =
-                  "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-              if (status === "SWITCH OFF")
-                statusColor =
-                  "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-              if (status === "CALL DISCONNECTED")
-                statusColor =
-                  "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-              if (status === "OTHERS")
-                statusColor =
-                  "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-              if (status === "TOTAL CALLS")
-                statusColor =
-                  "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
-                  //@ts-ignore
-                  const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
-                  let countToShow = 0;
-                  // Determine which count to display based on the status
-                  if (status === "ALL") {
-                    //@ts-ignore
-                    countToShow = leads?.totalCount || 0;
-                  }  // Assuming totalCalls is a variable holding the total call count
-                  else {
-                    {/* @ts-ignore */}
-                    countToShow = leads?.totalStatusCount?.[status || 0]
-                  }
-                  return (
-                    <button
-                      key={status}
-                      className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-                        statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-                      }`}
-                      onClick={() => handleStatusFilter(status)}
-                    >
-                      
-                      {status} ({countToShow})
-                    </button>
-              );
-            })}
-        </div>}
+          {statusOptions.map((status) => {
+            // Determine the color for each status
+            let statusColor = "bg-gray-300"; // Default color
+            if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+            if (status === "INTERESTED")
+              statusColor =
+                "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
+            if (status === "NOT INTERESTED")
+              statusColor =
+                "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
+            if (status === "DNP")
+              statusColor =
+                "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
+            if (status === "FOLLOW UP")
+              statusColor =
+                "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
+            if (status === "SWITCH OFF")
+              statusColor =
+                "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
+            if (status === "CALL DISCONNECTED")
+              statusColor =
+                "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
+            if (status === "OTHERS")
+              statusColor =
+                "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+            if (status === "TOTAL CALLS")
+              statusColor =
+                "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+            //@ts-ignore
+            const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+            let countToShow = 0;
+            // Determine which count to display based on the status
+            if (status === "ALL") {
+              //@ts-ignore
+              countToShow = leads?.totalCount || 0;
+            } // Assuming totalCalls is a variable holding the total call count
+            else {
+              { /* @ts-ignore */ }
+              countToShow = leads?.totalStatusCount?.[status || 0];
+            }
+            return (
+              <button
+                key={status}
+                className={`px-1 py-1 rounded-lg text-white ${statusColor} ${statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""}`}
+                onClick={() => handleStatusFilter(status)}
+              >
+
+                {status} ({countToShow})
+              </button>
+            );
+          })}
+        </div>
+        <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder="Search by name or mobile"
+            className="mx-5 border p-2 w-full md:w-1/2 rounded-lg" />
+        </>}
       <div className="my-2 px-2">
       {/* @ts-ignore */}
         <Table data={activeTab === "DATABASE LEADS"? database : leads?.data}
