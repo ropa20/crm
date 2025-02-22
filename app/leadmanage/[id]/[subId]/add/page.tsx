@@ -135,6 +135,7 @@ const ContactAddPageContent = () => {
       name: "status",
       type: "select",
       options: [
+        { label: "PAYMENT MODE", value: "PAYMENT MODE"},
         { label: "INTERESTED", value: "INTERESTED" },
         { label: "NOT INTERESTED", value: "NOT INTERESTED" },
         { label: "DNP", value: "DNP" },

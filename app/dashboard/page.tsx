@@ -47,6 +47,7 @@ type AchievementData = {
   [key in "today" | "weekly" | "monthly" | "total"]: {
     interested: number;
     followUp: number;
+    payment : number;
   };
 };
 
@@ -77,16 +78,16 @@ const Dashboard = () => {
   const [loadingClients, setLoadingClients] = useState(false);
   const [achievementData, setAchievementData] = useState<ClientAchievementData>({
     database: {
-      today: { interested: 0, followUp: 0 },
-      weekly: { interested: 0, followUp: 0 },
-      monthly: { interested: 0, followUp: 0 },
-      total: { interested: 0, followUp: 0 },
+      today: { interested: 0, followUp: 0, payment: 0 },
+      weekly: { interested: 0, followUp: 0, payment: 0 },
+      monthly: { interested: 0, followUp: 0, payment: 0 },
+      total: { interested: 0, followUp: 0, payment: 0 },
     },
     ground: {
-      today: { interested: 0, followUp: 0 },
-      weekly: { interested: 0, followUp: 0 },
-      monthly: { interested: 0, followUp: 0 },
-      total: { interested: 0, followUp: 0 },
+      today: { interested: 0, followUp: 0, payment: 0 },
+      weekly: { interested: 0, followUp: 0, payment: 0 },
+      monthly: { interested: 0, followUp: 0, payment: 0 },
+      total: { interested: 0, followUp: 0, payment: 0 },
     },
   });
   const [summary, setSummary] = useState<SummaryData | null>(null);
@@ -104,11 +105,30 @@ const Dashboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
 
   /**
    * Updated handleButtonClick accepts a clientType parameter.
    * It updates achievement data and fetches the filtered clients from the appropriate endpoint.
    */
+  const fetchCombined = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get(`/api/dashboard/total-leads?search=${searchQuery}&page=${currentPage}&limit=${pageLimit}`);
+      setFilteredClients(response.data?.documents);
+      setTotalPages(response?.data?.totalPages)
+    } catch (err) {
+      setError("Failed to load contacts.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // useEffect(() => {
+  //   fetchCombined();
+  // }, [currentPage, pageLimit]);
+
   const handleButtonClick = useCallback(
     async (
       status: string,
@@ -136,7 +156,7 @@ const Dashboard = () => {
             ...prev[clientType],
             [timeFrame]: {
               ...prev[clientType][timeFrame],
-              [status === "INTERESTED" ? "interested" : "followUp"]:
+              [status === "INTERESTED" ? "interested" : status === "FOLLOW UP" ? "followUp" : "payment"]:
                 response?.data?.totalCount,
             },
           },
@@ -166,8 +186,10 @@ const Dashboard = () => {
         // Initialize achievements for both Client types.
         await Promise.all(
           timeFrames.flatMap((tf) => [
+            handleButtonClick("PAYMENT MODE", tf, false, 1, "database"),
             handleButtonClick("INTERESTED", tf, false, 1, "database"),
             handleButtonClick("FOLLOW UP", tf, false, 1, "database"),
+            handleButtonClick("PAYMENT MODE", tf, false, 1, "ground"),
             handleButtonClick("INTERESTED", tf, false, 1, "ground"),
             handleButtonClick("FOLLOW UP", tf, false, 1, "ground"),
           ])
@@ -217,6 +239,10 @@ const Dashboard = () => {
   const handleView = (item: any) => {
     // Implement view logic here.
   };
+  const handleSearchClick = () => {
+    setIsModalOpen(true)
+    fetchCombined()
+  };
 
   // When the page changes, re-fetch the modal data with the new page and client type.
       const handlePageChange = (page: number) => {
@@ -264,6 +290,20 @@ const Dashboard = () => {
             <div className="flex items-center justify-between">
               <button
                 onClick={() => {
+                  handleButtonClick("PAYMENT MODE", tf, true, 1, clientType);
+                  setTimeFrameState(tf);
+                }}
+                className={`px-4 py-2 text-sm font-semibold text-white rounded-full shadow-md transition duration-200 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-deepblue hover:to-blue-900 focus:outline-none`}
+              >
+                Payment Mode Clients
+              </button>
+              <div className="text-gray-700 text-sm font-medium">
+                {achievementData[clientType][tf].payment}
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => {
                   handleButtonClick("INTERESTED", tf, true, 1, clientType);
                   setTimeFrameState(tf);
                 }}
@@ -298,6 +338,21 @@ const Dashboard = () => {
   return (
     <RouteGuard requiredPermission="dashboard">
       <div className="container max-w-8xl mx-auto my-10">
+        <div className="my-6 flex items-center">
+          <input
+            type="text"
+            placeholder="Search all clients by name or mobile or email ..."
+            className="border rounded-md px-4 py-2 flex-grow"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <button
+            className="ml-4 bg-deepblue text-white px-4 py-2 rounded-md"
+            onClick={handleSearchClick}
+          >
+            Search
+          </button>
+        </div>
         {/* Database Clients Summary */}
         <h1 className="my-5 text-lg font-bold">Database Clients Summary</h1>
         {renderSummary("database")}
@@ -363,6 +418,8 @@ const Dashboard = () => {
                     //@ts-ignore
                     columns={clickedButton?.clientType === "database" ? columns :columnsGround}
                     actions={renderActions}
+                    pagination="manual"
+                    itemsPerPage={pageLimit}
                   />
                   <Pagination
                     currentPage={currentPage}

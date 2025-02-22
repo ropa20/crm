@@ -24,6 +24,12 @@ const DbStatusModal: React.FC<StatusModalProps> = ({
           Change Status
         </h2>
         <div className="grid grid-cols-1 gap-2 mb-4 flex-1">
+        <button
+            className="w-full py-2 rounded-md bg-green-800 text-white text-sm font-medium hover:bg-green-400"
+            onClick={() => onStatusChange("PAYMENT MODE")}
+          >
+            PAYMENT MODE
+          </button>
           <button
             className="w-full py-2 rounded-md bg-green-500 text-white text-sm font-medium hover:bg-green-600"
             onClick={() => onStatusChange("INTERESTED")}

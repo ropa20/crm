@@ -39,6 +39,7 @@ const columns = [
 ];
 const statusOptions = [
   "ALL",
+  "PAYMENT MODE",
   "INTERESTED",
   "NOT INTERESTED",
   "DNP",
@@ -406,6 +407,9 @@ const DatabasePage = () => {
           // Determine the color for each status
           let statusColor = "bg-gray-300"; // Default color
           if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+          if (status === "PAYMENT MODE")
+            statusColor =
+              "rounded-lg bg-green-800 text-green-900 text-sm font-medium hover:bg-green-400 hover:text-white";
           if (status === "INTERESTED")
             statusColor =
               "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";

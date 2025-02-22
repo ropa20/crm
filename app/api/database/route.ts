@@ -85,7 +85,7 @@ export async function GET(request: Request) {
       if (paginate) {
         database = await collection
           .find({})
-          .sort({ createdAt: 1 })
+          .sort({ createdAt: -1 })
           .skip((page - 1) * limit)
           .limit(limit)
           .toArray();
@@ -94,8 +94,8 @@ export async function GET(request: Request) {
       }
     }
 
-    // Reverse the order after fetching if needed (you are reversing after sorting by createdAt -1)
-    database.reverse();
+    //Not Reverse the order after fetching if needed (you are reversing after sorting by createdAt -1)
+    // database.reverse();
 
     const response = {
       database,

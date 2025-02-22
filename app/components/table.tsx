@@ -141,6 +141,8 @@ const Table: React.FC<TableProps> = ({
     switch (status) {
       case "PENDING":
         return "bg-red-500 text-white hover:bg-red-700";
+      case "PAYMENT MODE":
+        return "bg-green-800 text-white hover:bg-green-400";
       case "DONE":
         return "bg-green-500 text-white hover:bg-green-700";
       case "PROGRESS":

@@ -18,6 +18,7 @@ import Pagination from "../components/pagination";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { leadFields, leadsFieldEdit, statusTabs } from "../dummy/leads";
 import { usePermissions } from "../contexts/permissionContext";
+import EmployeeListModal from "../components/employeeModal";
 
 // Types for our counts (adjust if needed)
 interface Counts {
@@ -31,6 +32,7 @@ interface Option {
 
 const statusOptions: string[] = [
   "ALL",
+  "PAYMENT MODE",
   "INTERESTED",
   "NOT INTERESTED",
   "DNP",
@@ -41,7 +43,8 @@ const statusOptions: string[] = [
 ];
 
 const options: Option[] = [
-  { value: "GROUND LEADS", label: "GROUND LEADS" },
+  { value: "ALL LEADS", label: "ALL LEADS" },
+  { value: "EMPLOYEE LEADS", label: "EMPLOYEE LEADS" },
   { value: "WALKING LEADS", label: "WALKING LEADS" },
 ];
 const categories = ["ASSIGNED", "UNASSIGNED"];
@@ -52,13 +55,25 @@ const columns = [
 const columnsModal = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  { header: "Email", accessor: "email", type: "text" },
+  { header: "Created at", accessor: "createdAt", type: "dateTime" },
   { header: "Assigned to", accessor: "to.name", type: "text" },
+  { header: "Assigned at", accessor: "to.assignedAt", type: "dateTime" },
+  { header: "Status", accessor: "status", type: "text" },
+];
+const detailedColumns = [
+  { header: "Name", accessor: "name", type: "text" },
+  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  // { header: "Email", accessor: "email", type: "text" },
+  { header: "State", accessor: "state", type: "text", hideOnMobile: true },
+  {
+    header: "Called at",
+    accessor: "calledAt",
+    type: "dateTime",
+  },
   { header: "Status", accessor: "status", type: "text" },
   { header: "Looking for", accessor: "course", type: "text" },
   { header: "Remark", accessor: "remark", type: "text" },
 ];
-
 const LeadsPage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
@@ -82,14 +97,18 @@ const LeadsPage = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageLimit, setPageLimit] = useState<number>(10);
   const [totalPages, setTotalPages] = useState<number>(1);
-  const [activeTab, setActiveTab] = useState<string>("GROUND LEADS");
+  const [activeTab, setActiveTab] = useState<string>("ALL LEADS");
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
 
   // Filter States
   const [assigned, setAssigned] = useState<string>("");
   const [selectedEmployee, setSelectedEmployee] = useState<string>("");
   const [date, setDate] = useState<string>("");
+  const [calledAtDate, setCalledAtDate] = useState<string>("");
   const [selectedLeadCategory, setSelectedLeadCategory] = useState<string>("");
-
+  // State to toggle detailed view columns
+  const [detailedView, setDetailedView] = useState<boolean>(false);
   // --- API Calls ---
 
   // Fetch leads group and reverse data
@@ -114,11 +133,13 @@ const LeadsPage = () => {
       setLoading(true);
       let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}`;
       let response: any;
-      if (activeTab === "GROUND LEADS") {
+      if (activeTab === "EMPLOYEE LEADS") {
         url += "&category=GROUND";
         response = await axios.get(url);
       } else if (activeTab === "WALKING LEADS") {
         url += "&category=WALKING";
+        response = await axios.get(url);
+      }else if (activeTab === "ALL LEADS") {
         response = await axios.get(url);
       }
       console.log("Fetching URL:", url); // Debug: Check the URL in console
@@ -251,11 +272,10 @@ const LeadsPage = () => {
     if (selectedItem) {
       try {
         let url;
-        if(activeTab === "GROUND LEADS")
+        if(activeTab === "EMPLOYEE LEADS")
           url = `/api/leads?id=${selectedItem._id}`;
         else
           url = `/api/leads/student-leads?id=${selectedItem._id}`
-
         await axios.delete(url);
         setContacts((prevContacts) =>
           prevContacts.filter(
@@ -280,7 +300,20 @@ const LeadsPage = () => {
       fetchTotalByStatus(1, status, "");
     }
   };
+  const handleSelectAll = (isChecked: boolean) => {
+    if (isChecked) {
+      const allIds = contacts.map((item) => item._id);
+      setSelectedRows(allIds);
+    } else {
+      setSelectedRows([]);
+    }
+  };
 
+  const handleRowSelect = (isChecked: boolean, rowId: string) => {
+    setSelectedRows((prevSelected) =>
+      isChecked ? [...prevSelected, rowId] : prevSelected.filter((id) => id !== rowId)
+    );
+  };
   const handleInterestedClick = (status: string) => {
     setStatusFilter(status);
     // <-- Fix: also fetch data so the modal gets updated properly
@@ -296,7 +329,28 @@ const LeadsPage = () => {
     setPageLimit(10);
     setShowInterestedClients(false);
   };
-
+  // Assign employee to a lead
+  const handleEmployee = async (empId: string, empName: string) => {
+    console.log("Employee Details:", empId, empName);
+    if (!selectedRows || selectedRows.length === 0) {
+      console.warn("No selected rows to assign.");
+      return;
+    }
+    const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const payload = { to: { id: empId, name: empName, assignedAt: istDate }, ids: selectedRows };
+    try {
+      const response = await axios.post(`/api/leads/student-leads/assign`, payload);
+      if (response.status === 200) {
+        fetchTotalByStatus(currentPage,statusFilter, searchQuery);
+        setShowEmployeeModal(false);
+        setSelectedRows([]);
+      } else {
+        console.error("Failed to assign employee:", response.statusText);
+      }
+    } catch (error) {
+      console.error("Error updating status:", error);
+    }
+  };
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
       if (selectedItem?._id) {
@@ -329,12 +383,15 @@ const LeadsPage = () => {
   };
 
   const handleView = (item: any) => {
-    if (activeTab === "GROUND LEADS")
+    if (activeTab === "EMPLOYEE LEADS")
       router.push(`/leadmanage/${item?.employeeId}`);
     else if (activeTab === "WALKING LEADS")
       router.push(`/leadmanage/${item?.by?.employeeId}/${item?._id}`);
   };
-
+  const openEmployeeSelectModal = (item: any) => {
+    setSelectedItem(item);
+    setShowEmployeeModal(true);
+  };
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -427,7 +484,7 @@ const LeadsPage = () => {
           </div>
         ))}
       </div>
-      {activeTab === "GROUND LEADS" && (
+      {activeTab === "EMPLOYEE LEADS" && (
         <>
           <div className="flex gap-4 mt-5 mx-4 w-1/2">
             {statusTabs.map((tab) => (
@@ -453,13 +510,16 @@ const LeadsPage = () => {
           </div>
         </>
       )}
-      {activeTab === "WALKING LEADS" && (
+      {(activeTab === "WALKING LEADS" || activeTab === "ALL LEADS") && (
         <>
           <div className="flex space-x-4 overflow-x-auto p-2 mt-5 mx-4">
             {statusOptions.map((status) => {
               let statusColor = "bg-gray-300";
               if (status === "ALL")
                 statusColor = "text-sm bg-yellow-500";
+              if (status === "PAYMENT MODE")
+                statusColor =
+                  "rounded-lg bg-green-800 text-green-900 text-sm font-medium hover:bg-green-400 hover:text-white";
               if (status === "INTERESTED")
                 statusColor =
                   "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
@@ -572,15 +632,56 @@ const LeadsPage = () => {
               )}
             </div>
           </div>
+                   {/* Button Group for Actions */}
+      <div className="flex space-x-4 items-center mb-5">
+        <button
+          className={`mx-4 py-2 px-4 rounded-lg ${
+            selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
+          }`}
+          onClick={openEmployeeSelectModal}
+        >
+          Assign to Employee
+        </button>
+        <button
+          className="mx-4 py-2 px-4 rounded-lg bg-purple-500 text-white hover:bg-purple-800"
+          onClick={() => setDetailedView((prev) => !prev)}
+        >
+          {detailedView ? "Leads view" : "Employee detailed view"}
+        </button>
+
+        {detailedView && (
+          <div className="relative w-1/6">
+            <span className="text-sm">Called At Date</span>
+            <input
+              type="date"
+              value={calledAtDate}
+              onChange={(e) => setCalledAtDate(e.target.value)}
+              className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            />
+            {calledAtDate && (
+              <button
+                onClick={() => setCalledAtDate("")}
+                className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
+                type="button"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
+      </div>
           <div className="my-5">
             <Table
               data={interestedFollowClients}
               //@ts-ignore
-              columns={columnsModal}
+              columns={detailedView ? detailedColumns : columnsModal}
               actions={renderActions}
               handleView={handleView}
               pagination="manual"
               itemsPerPage={pageLimit}
+              checkboxEnabled={true}
+              //@ts-ignore
+              handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
             />
             <Pagination
               currentPage={currentPage}
@@ -625,6 +726,11 @@ const LeadsPage = () => {
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
+      />
+      <EmployeeListModal
+        show={showEmployeeModal}
+        onClose={() => setShowEmployeeModal(false)}
+        handleEmployee={handleEmployee}
       />
     </div>
   );
