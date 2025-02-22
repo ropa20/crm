@@ -1,6 +1,8 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
+import { format, parse, toDate } from 'date-fns'; // Import toDate
+import { toZonedTime } from 'date-fns-tz';
 
 // Function to safely parse numbers, returning 0 if parsing fails
 const safeParseNumber = (value: any): number => {
@@ -45,12 +47,29 @@ function wrapText(text: string, maxWidth: number, font: any, fontSize: number): 
     return lines;
 }
 
+// Function to format date as DD/MM/YYYY and time in 12-hour AM/PM format
+const formatDate = (dateString: string): string => {
+    try {
+        if (!dateString) return 'N/A';
 
+        const date = toDate(new Date(dateString));
+
+        // Use 'hh' for 12-hour format and 'a' for AM/PM
+        const formattedDate = format(date, 'dd/MM/yyyy hh:mm a');
+
+        return formattedDate;
+    } catch (error) {
+        console.error("Error formatting date:", error);
+        return 'Invalid Date';
+    }
+};
 
 export async function POST(req: Request) {
     try {
         const { content } = await req.json();
         const invoiceData = JSON.parse(content);
+        // Timezone to use (Indian Standard Time)
+        // const timeZone = 'Asia/Kolkata'; // No longer used
 
         // Create a new PDF document
         const pdfDoc = await PDFDocument.create();
@@ -87,7 +106,6 @@ export async function POST(req: Request) {
             font: headerFont,
         });
 
-
         page.drawText('Invoice', {
             x: width - 120,
             y: height - 160,
@@ -108,11 +126,15 @@ export async function POST(req: Request) {
         const textOptions = { size: 12, color: rgb(0, 0, 0), font: textFont };
         const marginX = 50;
         const infoYStart = height - 200;
-        page.drawText(`Bill to : ${invoiceData.to}`, { x: marginX, y: infoYStart, ...textOptions });
-        page.drawText(`Date: ${invoiceData.date}`, { x: marginX, y: infoYStart - 20, ...textOptions });
-        page.drawText(`Invoice No.: ${invoiceData.invoiceNumber}`, { x: marginX, y: infoYStart - 40, ...textOptions });
-        page.drawText(`GST No.: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 60, ...textOptions });
 
+        // Format the createdAt date
+        const formattedCreatedAt = invoiceData.createdAt ? formatDate(invoiceData.createdAt) : 'N/A';
+
+        page.drawText(`Bill to : ${invoiceData.to}`, { x: marginX, y: infoYStart, ...textOptions });
+        page.drawText(`Mobile No: ${invoiceData.mobile}`, { x: marginX, y: infoYStart - 20, ...textOptions });
+        page.drawText(`Date: ${formattedCreatedAt}`, { x: marginX, y: infoYStart - 40, ...textOptions });
+        page.drawText(`Invoice No.: ${invoiceData.invoiceNumber}`, { x: marginX, y: infoYStart - 60, ...textOptions });
+        page.drawText(`GST No.: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 80, ...textOptions });
         const fromX = width - 300;
         page.drawText(`From, ${invoiceData.from}`, { x: fromX, y: infoYStart, ...textOptions });
 
@@ -216,7 +238,6 @@ export async function POST(req: Request) {
             const descriptionLineHeight = 15;
             const requiredHeight = Math.max(wrappedDescription.length * descriptionLineHeight, rowHeight);
 
-
             // Draw row borders
             page.drawLine({
                 start: { x: 50, y: yPosition },
@@ -294,40 +315,40 @@ export async function POST(req: Request) {
         const totalsX = width - 160;
         const totalsY = yPosition - 20;
 
-         // Use 'Rs.' for currency
-         const currencySymbol = 'Rs.';
+        // Use 'Rs.' for currency
+        const currencySymbol = 'Rs.';
 
-         // Paid Amount
+        // Paid Amount
         page.drawText("Total Paid Amount :", {
             x: totalsX - 50,
-             y: totalsY,
-             size: 10,
-             font: textFont,
-             color: rgb(0.1, 0.5, 0.8),
-         });
-         page.drawText(`${currencySymbol} ${totalPaidAmount.toFixed(2)}/-`, { // Added 'Rs.' and '/-'
-             x: totalsX + 40,
-             y: totalsY,
-             size: 10,
-             font: textFont,
-             color: rgb(0, 0, 0),  // Corrected color
-         });
+            y: totalsY,
+            size: 10,
+            font: textFont,
+            color: rgb(0.1, 0.5, 0.8),
+        });
+        page.drawText(`${currencySymbol} ${totalPaidAmount.toFixed(2)}/-`, { // Added 'Rs.' and '/-'
+            x: totalsX + 40,
+            y: totalsY,
+            size: 10,
+            font: textFont,
+            color: rgb(0, 0, 0),  // Corrected color
+        });
 
-         // Balance Amount
+        // Balance Amount
         page.drawText("Total Balance Amount :", {
             x: totalsX - 63,
-             y: totalsY - 20,
-             size: 10,
-             font: textFont,
-             color: rgb(0.1, 0.5, 0.8),
-         });
-         page.drawText(`${currencySymbol} ${totalBalanceAmount.toFixed(2)}/-`, { // Added 'Rs.' and '/-'
-             x: totalsX + 40,
-             y: totalsY - 20,
-             size: 10,
-             font: textFont,
-             color: rgb(0, 0, 0), // Corrected color
-         });
+            y: totalsY - 20,
+            size: 10,
+            font: textFont,
+            color: rgb(0.1, 0.5, 0.8),
+        });
+        page.drawText(`${currencySymbol} ${totalBalanceAmount.toFixed(2)}/-`, { // Added 'Rs.' and '/-'
+            x: totalsX + 40,
+            y: totalsY - 20,
+            size: 10,
+            font: textFont,
+            color: rgb(0, 0, 0), // Corrected color
+        });
 
         // Payment Information
         yPosition -= 60;
@@ -350,7 +371,6 @@ export async function POST(req: Request) {
         // Footer
         const footerHeight = 50;
         const footerYStart = 50; // Space above the footer line
-
 
         const footerYAdjustment = 10; // Decrease this value to move the footer upwards
         // Draw a light gray background for the footer
@@ -379,7 +399,7 @@ export async function POST(req: Request) {
         const websiteIconBytes = fs.readFileSync(websiteIconPath);
 
         const phoneIconImage = await pdfDoc.embedPng(phoneIconBytes);
-        const emailIconImage = await pdfDoc.embedPng(emailIconBytes);
+        const emailIconImage = await pdfDoc.embedPng(phoneIconBytes);
         const websiteIconImage = await pdfDoc.embedPng(websiteIconBytes);
         const iconSize = 12;
         const textYAdjustment = 20; // Decrease this value to move the text upwards
@@ -393,7 +413,6 @@ export async function POST(req: Request) {
 
         const websiteIconX = 50; // Left-aligned
         const websiteIconY = 20 + textYAdjustment;
-
 
         page.drawImage(websiteIconImage, {
             x: websiteIconX,
@@ -457,4 +476,4 @@ export async function POST(req: Request) {
         console.error(error);
         return new Response("Error generating PDF", { status: 500 });
     }
-} 
+}

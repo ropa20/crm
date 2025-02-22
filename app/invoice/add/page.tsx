@@ -20,7 +20,7 @@ interface InvoiceItem {
 interface InvoiceFields {
     _id?: any;
     to: string;
-    mobile: string,
+    mobile: string;
     date: string;
     gstNumber: string;
     invoiceNumber: string;
@@ -56,13 +56,14 @@ const InvoiceAddPageInvoice = () => {
         gstNumber: "10AAHCE6130D1ZD",
     };
 
-    // React Hook Form setup without validation
+    // React Hook Form setup WITH validation
     const { register, control, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<InvoiceFields>({
         defaultValues: {
             items: [{ description: "", packageamount: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
             ...defaultInvoiceFields,
             createdAt: new Date().toISOString(), // Set initial createdAt value
         },
+        mode: "onBlur", // Validate on blur
     });
 
     const { fields, append, remove } = useFieldArray({
@@ -211,29 +212,38 @@ const InvoiceAddPageInvoice = () => {
                         <input
                             id="to"
                             type="text"
-                            {...register("to")}
+                            {...register("to", { required: "Bill to is required" })}
                             placeholder="To"
                             className="w-full border px-4 py-2 rounded-md mt-2"
                         />
+                         {errors.to && (
+                            <p className="text-red-500 text-xs mt-1">{errors.to.message}</p>
+                        )}
                     </div>
                       <div>
                         <label htmlFor="to" className="font-bold">Mobile Number:</label>
                         <input
                             id="to"
                             type="text"
-                            {...register("mobile")}
+                            {...register("mobile", { required: "Mobile Number is required" })}
                             placeholder="Mobile Number"
                             className="w-full border px-4 py-2 rounded-md mt-2"
                         />
+                         {errors.mobile && (
+                            <p className="text-red-500 text-xs mt-1">{errors.mobile.message}</p>
+                        )}
                     </div>
                     <div>
                         <label htmlFor="date" className="font-bold">Date:</label>
                         <input
                             id="date"
                             type="date"
-                            {...register("date")}
+                            {...register("date", { required: "Date is required" })}
                             className="w-full border px-4 py-2 rounded-md mt-2"
                         />
+                         {errors.date && (
+                            <p className="text-red-500 text-xs mt-1">{errors.date.message}</p>
+                        )}
                     </div>
                     <div>
                         <label htmlFor="gstNumber" className="font-bold">GST Number:</label>
@@ -250,10 +260,13 @@ const InvoiceAddPageInvoice = () => {
                         <input
                             id="invoiceNumber"
                             type="text"
-                            {...register("invoiceNumber")}
+                            {...register("invoiceNumber", { required: "Invoice Number is required" })}
                             placeholder="Invoice Number"
                             className="w-full border px-4 py-2 rounded-md mt-2"
                         />
+                         {errors.invoiceNumber && (
+                            <p className="text-red-500 text-xs mt-1">{errors.invoiceNumber.message}</p>
+                        )}
                     </div>
                     {/* Disable these fields */}
                     <div>
