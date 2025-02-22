@@ -51,6 +51,7 @@ const categories = ["ASSIGNED", "UNASSIGNED"];
 const columns = [
   { header: "Employee Name", accessor: "employeeName", type: "text" },
 ];
+const types = ["GROUND", "WALKING"];
 
 const columnsModal = [
   { header: "Name", accessor: "name", type: "text" },
@@ -131,7 +132,7 @@ const LeadsPage = () => {
   const fetchTotalByStatus = async (page = 1, status: string, search: string) => {
     try {
       setLoading(true);
-      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}`;
+      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}&category=${selectedLeadCategory}`;
       let response: any;
       if (activeTab === "EMPLOYEE LEADS") {
         url += "&category=GROUND";
@@ -254,7 +255,7 @@ const LeadsPage = () => {
     }, 500);
     setDebounceTimeout(timeoutId);
     return () => clearTimeout(timeoutId);
-  }, [searchQuery, statusFilter, assigned, selectedEmployee, date, selectedLeadCategory]);
+  }, [searchQuery, statusFilter, assigned, selectedEmployee, date, selectedLeadCategory, calledAtDate]);
 
   // --- Handlers ---
   const handleSearch = (query: string) => {
@@ -385,7 +386,7 @@ const LeadsPage = () => {
   const handleView = (item: any) => {
     if (activeTab === "EMPLOYEE LEADS")
       router.push(`/leadmanage/${item?.employeeId}`);
-    else if (activeTab === "WALKING LEADS")
+    else if (activeTab === "WALKING LEADS" || activeTab === "ALL LEADS")
       router.push(`/leadmanage/${item?.by?.employeeId}/${item?._id}`);
   };
   const openEmployeeSelectModal = (item: any) => {
@@ -631,45 +632,68 @@ const LeadsPage = () => {
                 </button>
               )}
             </div>
+            <div className="relative w-1/6">
+          <select
+            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
+            value={selectedLeadCategory || ""}
+            onChange={(e) => setSelectedLeadCategory(e.target.value)}
+          >
+            <option value="" label="Lead Category" />
+            {types.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          {selectedLeadCategory && (
+            <button
+              onClick={() => setSelectedLeadCategory("")}
+              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
+              type="button"
+            >
+              ✕
+            </button>
+          )}
+        </div>
           </div>
-                   {/* Button Group for Actions */}
-      <div className="flex space-x-4 items-center mb-5">
-        <button
-          className={`mx-4 py-2 px-4 rounded-lg ${
-            selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
-          }`}
-          onClick={openEmployeeSelectModal}
-        >
-          Assign to Employee
-        </button>
-        <button
-          className="mx-4 py-2 px-4 rounded-lg bg-purple-500 text-white hover:bg-purple-800"
-          onClick={() => setDetailedView((prev) => !prev)}
-        >
-          {detailedView ? "Leads view" : "Employee detailed view"}
-        </button>
+        {/* Button Group for Actions */}
+          <div className="flex space-x-4 items-center mb-5">
+            <button
+              className={`mx-4 py-2 px-4 rounded-lg ${
+                selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
+              }`}
+              onClick={openEmployeeSelectModal}
+            >
+              Assign to Employee
+            </button>
+            <button
+              className="mx-4 py-2 px-4 rounded-lg bg-purple-500 text-white hover:bg-purple-800"
+              onClick={() => setDetailedView((prev) => !prev)}
+            >
+              {detailedView ? "Leads view" : "Employee detailed view"}
+            </button>
 
-        {detailedView && (
-          <div className="relative w-1/6">
-            <span className="text-sm">Called At Date</span>
-            <input
-              type="date"
-              value={calledAtDate}
-              onChange={(e) => setCalledAtDate(e.target.value)}
-              className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-            />
-            {calledAtDate && (
-              <button
-                onClick={() => setCalledAtDate("")}
-                className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
-                type="button"
-              >
-                ×
-              </button>
+            {detailedView && (
+              <div className="relative w-1/6">
+                <span className="text-sm">Called At Date</span>
+                <input
+                  type="date"
+                  value={calledAtDate}
+                  onChange={(e) => setCalledAtDate(e.target.value)}
+                  className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                />
+                {calledAtDate && (
+                  <button
+                    onClick={() => setCalledAtDate("")}
+                    className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
+                    type="button"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
           <div className="my-5">
             <Table
               data={interestedFollowClients}

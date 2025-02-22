@@ -21,8 +21,16 @@ export async function GET(request: Request) {
       const searchRegex = new RegExp(search, "i");
       query.$or = [
         { name: { $regex: searchRegex } },
-        { phoneNumber: { $regex: searchRegex } },
-        { email: { $regex: searchRegex } }
+        { email: { $regex: searchRegex } },
+        {
+            $expr: {
+              $regexMatch: {
+                input: { $toString: "$phoneNumber" },
+                regex: search,
+                options: "i",
+              },
+            },
+          },
       ];
     }
 

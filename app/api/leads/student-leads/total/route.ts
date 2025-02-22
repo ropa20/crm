@@ -20,6 +20,7 @@ export async function GET(request: Request) {
     const assignId = url.searchParams.get("assignId");
     const assigned = url.searchParams.get("assigned");
     const date = url.searchParams.get("date");
+    const calledAtDate = url.searchParams.get("calledAtDate");
 
     const today = new Date();
     const todayYear = today.getFullYear();
@@ -48,6 +49,10 @@ export async function GET(request: Request) {
         $eq: [{ $substr: ["$createdAt", 0, 10] }, date]
       };
     } 
+    if (calledAtDate) {
+      // Compare only the first 10 characters of calledAt with the provided date (YYYY-MM-DD)
+      query.$expr = { $eq: [{ $substr: ["$calledAt", 0, 10] }, calledAtDate] };
+    }
     if (assigned) {
       query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };
     }
