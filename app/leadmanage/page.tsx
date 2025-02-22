@@ -40,6 +40,7 @@ const statusOptions: string[] = [
   "SWITCH OFF",
   "CALL DISCONNECTED",
   "OTHERS",
+  "TOTAL CALLS"
 ];
 
 const options: Option[] = [
@@ -132,7 +133,7 @@ const LeadsPage = () => {
   const fetchTotalByStatus = async (page = 1, status: string, search: string) => {
     try {
       setLoading(true);
-      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}&category=${selectedLeadCategory}`;
+      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}`;
       let response: any;
       if (activeTab === "EMPLOYEE LEADS") {
         url += "&category=GROUND";
@@ -141,6 +142,7 @@ const LeadsPage = () => {
         url += "&category=WALKING";
         response = await axios.get(url);
       }else if (activeTab === "ALL LEADS") {
+        url += `&category=${selectedLeadCategory}`;
         response = await axios.get(url);
       }
       console.log("Fetching URL:", url); // Debug: Check the URL in console
@@ -542,6 +544,9 @@ const LeadsPage = () => {
               if (status === "OTHERS")
                 statusColor =
                   "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
+              if (status === "TOTAL CALLS")
+                statusColor =
+                  "rounded-lg bg-green-800 text-green-200 text-sm font-medium hover:bg-green-700 hover:text-white";
               const countToShow = counts?.[status] || 0;
               return (
                 <button
@@ -632,7 +637,7 @@ const LeadsPage = () => {
                 </button>
               )}
             </div>
-            <div className="relative w-1/6">
+            {activeTab === "ALL LEADS" && <div className="relative w-1/6">
           <select
             className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
             value={selectedLeadCategory || ""}
@@ -654,7 +659,7 @@ const LeadsPage = () => {
               ✕
             </button>
           )}
-        </div>
+            </div>}
           </div>
         {/* Button Group for Actions */}
           <div className="flex space-x-4 items-center mb-5">

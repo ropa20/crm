@@ -140,7 +140,14 @@ export async function GET(request: Request) {
       acc[item._id || "UNKNOWN"] = item.count;
       return acc;
     }, {});
-
+   // Count total calls using a query that ignores the status filter
+   const totalCallsQuery = { ...query };
+   if (totalCallsQuery.status) {
+     delete totalCallsQuery.status;
+   }
+   totalCallsQuery.calledAt = { $exists: true };
+   const totalCallsCount = await collection.countDocuments(totalCallsQuery);
+   formattedStatusCounts["TOTAL CALLS"] = totalCallsCount;
     // Count transfer leads (where transferAt exists)
     const transferCount = await collection.countDocuments({
       ...query,
