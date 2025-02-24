@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
+import * as moment from "moment";
 
 export async function POST(request: Request) {
     try {
@@ -78,6 +79,8 @@ export async function GET(request: Request) {
         const id = searchParams.get("id");
         const page = searchParams.get("page");
         const limit = searchParams.get("limit");
+        const search = searchParams.get("search"); // Get the search term
+        const date = searchParams.get("date"); // Get the date from the frontend
 
         if (id) {
             // Handle single invoice retrieval
@@ -92,7 +95,7 @@ export async function GET(request: Request) {
 
             return NextResponse.json(invoice);
         } else {
-            // Handle paginated invoice retrieval
+            // Handle paginated invoice retrieval with search and date
             const pageNumber = parseInt(page || "1", 10);
             const limitNumber = parseInt(limit || "10", 10);
 
@@ -102,12 +105,37 @@ export async function GET(request: Request) {
 
             const skip = (pageNumber - 1) * limitNumber;
 
-            const totalInvoices = await collection.countDocuments({});
+            let filter: any = {}; // Explicitly define filter as 'any'
+
+            // Add search conditions if a search term is provided
+            if (search) {
+                filter.$or = [
+                    { to: { $regex: search, $options: "i" } }, // Search by name (to field)
+                    { mobile: { $regex: search, $options: "i" } }, // Search by mobile
+                    { invoiceNumber: { $regex: search, $options: "i" } }, // Search by invoice number
+                ];
+            }
+
+            //If date is a string
+            if (date) {
+                const parsedDate = moment.utc(date, "YYYY-MM-DD", true);  //YYYY-MM-DD is default value, you can also use another such as "DD/MM/YYYY" but remember to adjust other parts
+                if (parsedDate.isValid()) {
+                    const startOfDayUTC = parsedDate.clone().startOf('day').toDate();
+                    const endOfDayUTC = parsedDate.clone().endOf('day').toDate();
+
+                    filter.date = { $gte: startOfDayUTC, $lte: endOfDayUTC };
+                } else {
+                    console.warn("Invalid date format received:", date);
+                    return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
+                }
+            }
+
+            const totalInvoices = await collection.countDocuments(filter);
             const totalPages = Math.ceil(totalInvoices / limitNumber);
 
             const invoices = await collection
-                .find({})
-                .sort({ createdAt: -1 })
+                .find(filter) // Apply the filter to the find operation
+                .sort({ createdAt: -1 }) // Ensure sorting by createdAt in descending order
                 .skip(skip)
                 .limit(limitNumber)
                 .toArray();
