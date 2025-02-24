@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import Loader from "@/app/components/loader";
 import Link from "next/link";
-import { format, toDate } from 'date-fns';
+import { toDate, format } from "date-fns";
 
 const InvoiceViewPage = () => {
     const router = useRouter();
@@ -20,7 +20,9 @@ const InvoiceViewPage = () => {
     const [userError, setUserError] = useState<string | null>(null);
 
     // Function to format date as DD/MM/YYYY and time in 12-hour AM/PM format
-    const formatDate = (dateString: string): string => {
+    const formatDate = (timeString: string, dateString:string): string => {
+        console.log(timeString, dateString);
+        
         try {
             if (!dateString) return 'N/A';
 
@@ -33,11 +35,10 @@ const InvoiceViewPage = () => {
 
             return formattedDate;
         } catch (error) {
-            console.error("Error formatting date:", error);
-            return 'Invalid Date';
+          console.error("Error formatting date:", error);
+          return "Invalid Date";
         }
-    };
-
+      };
     // Fetch the invoice data from the server
     const fetchInvoice = async (id: string) => {
         setLoading(true);
@@ -217,7 +218,7 @@ const InvoiceViewPage = () => {
                             <span className="font-bold">Mobile Number:</span> {selectedItem.mobile}
                         </p>
                         <p>
-                            <span className="font-bold">Date:</span> {selectedItem.date ? formatDate(selectedItem.createdAt) : 'N/A'}
+                            <span className="font-bold">Date:</span> {selectedItem.date ? formatDate(selectedItem.createdAt, selectedItem.date) : 'N/A'}
                         </p>
                         <p>
                             <span className="font-bold">Invoice No.:</span>{" "}
