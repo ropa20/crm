@@ -30,7 +30,9 @@ export async function POST(request: Request) {
                 { status: 400 }
             );
         }
-
+        const now = new Date();
+        const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+        const createdAt = new Date(now.getTime() + istOffset);
         const newInvoice = {
             to,
             mobile,
@@ -44,7 +46,7 @@ export async function POST(request: Request) {
             upi,
             items,
             invoiceNumber,
-            createdAt: new Date().toISOString(), // Ensure createdAt is generated on the server and in ISO format
+            createdAt: createdAt, // Ensure createdAt is generated on the server and in ISO format
         };
 
         const result = await collection.insertOne(newInvoice);
@@ -146,7 +148,12 @@ export async function GET(request: Request) {
         console.error("Error retrieving invoices:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }
+  } catch (error) {
+    console.error("Error retrieving invoices:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }
+
 
 export async function PUT(request: Request) {
     try {

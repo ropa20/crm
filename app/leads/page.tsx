@@ -22,6 +22,7 @@ import Modal from "../components/genericModal";
 import RouteGuard from "../components/routegaurd";
 const statusOptions = [
   "ALL",
+  "CONVERTED",
   "PAYMENT MODE",
   "INTERESTED",
   "NOT INTERESTED",
@@ -417,6 +418,9 @@ const leadsPage = () => {
               {statusOptions.map((status) => {
                 let statusColor = "bg-gray-300";
                 if (status === "ALL") statusColor = "text-sm bg-yellow-500";
+                if (status === "CONVERTED")
+                  statusColor =
+                    "rounded-lg bg-parrotgreen text-deepblue text-sm font-medium hover:bg-green-100 hover:text-white";
                 if (status === "PAYMENT MODE")
                   statusColor =
                     "rounded-lg bg-green-800 text-green-900 text-sm font-medium hover:bg-green-400 hover:text-white";
