@@ -148,10 +148,7 @@ export async function GET(request: Request) {
         console.error("Error retrieving invoices:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }
-  } catch (error) {
-    console.error("Error retrieving invoices:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
+  
 }
 
 
