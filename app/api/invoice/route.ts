@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
+import * as moment from "moment";
 
 export async function POST(request: Request) {
     try {
@@ -71,57 +72,81 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  try {
-    const client = await clientPromise;
-    const db = client.db("mydatabase");
-    const collection = db.collection("invoices");
+    try {
+        const client = await clientPromise;
+        const db = client.db("mydatabase");
+        const collection = db.collection("invoices");
 
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
-    const page = searchParams.get("page");
-    const limit = searchParams.get("limit");
-    const date = searchParams.get("date");
+        const { searchParams } = new URL(request.url);
+        const id = searchParams.get("id");
+        const page = searchParams.get("page");
+        const limit = searchParams.get("limit");
+        const search = searchParams.get("search"); // Get the search term
+        const date = searchParams.get("date"); // Get the date from the frontend
 
-    if (id) {
-      // Handle single invoice retrieval
-      if (!ObjectId.isValid(id)) {
-        return NextResponse.json({ error: "Invalid invoice ID" }, { status: 400 });
-      }
+        if (id) {
+            // Handle single invoice retrieval
+            if (!ObjectId.isValid(id)) {
+                return NextResponse.json({ error: "Invalid invoice ID" }, { status: 400 });
+            }
 
-      const invoice = await collection.findOne({ _id: new ObjectId(id) });
-      if (!invoice) {
-        return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
-      }
+            const invoice = await collection.findOne({ _id: new ObjectId(id) });
+            if (!invoice) {
+                return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+            }
 
-      return NextResponse.json(invoice);
-    } else {
-      // Build the query for paginated invoice retrieval
-      const query: any = {};
-      if (date) {
-        // Filter invoices where the first 10 characters of createdAt equal the provided date (YYYY-MM-DD)
-        query.$expr = { $eq: [{ $substr: ["$createdAt", 0, 10] }, date] };
-      }
+            return NextResponse.json(invoice);
+        } else {
+            // Handle paginated invoice retrieval with search and date
+            const pageNumber = parseInt(page || "1", 10);
+            const limitNumber = parseInt(limit || "10", 10);
 
-      const pageNumber = parseInt(page || "1", 10);
-      const limitNumber = parseInt(limit || "10", 10);
+            if (isNaN(pageNumber) || isNaN(limitNumber)) {
+                return NextResponse.json({ error: "Invalid page or limit value" }, { status: 400 });
+            }
 
-      if (isNaN(pageNumber) || isNaN(limitNumber)) {
-        return NextResponse.json({ error: "Invalid page or limit value" }, { status: 400 });
-      }
+            const skip = (pageNumber - 1) * limitNumber;
 
-      const skip = (pageNumber - 1) * limitNumber;
+            let filter: any = {}; // Explicitly define filter as 'any'
 
-      const totalInvoices = await collection.countDocuments(query);
-      const totalPages = Math.ceil(totalInvoices / limitNumber);
+            // Add search conditions if a search term is provided
+            if (search) {
+                filter.$or = [
+                    { to: { $regex: search, $options: "i" } }, // Search by name (to field)
+                    { mobile: { $regex: search, $options: "i" } }, // Search by mobile
+                    { invoiceNumber: { $regex: search, $options: "i" } }, // Search by invoice number
+                ];
+            }
 
-      const invoices = await collection
-        .find(query)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limitNumber)
-        .toArray();
+            //If date is a string
+            if (date) {
+                const parsedDate = moment.utc(date, "YYYY-MM-DD", true);  //YYYY-MM-DD is default value, you can also use another such as "DD/MM/YYYY" but remember to adjust other parts
+                if (parsedDate.isValid()) {
+                    const startOfDayUTC = parsedDate.clone().startOf('day').toDate();
+                    const endOfDayUTC = parsedDate.clone().endOf('day').toDate();
 
-      return NextResponse.json({ invoices, totalPages });
+                    filter.date = { $gte: startOfDayUTC, $lte: endOfDayUTC };
+                } else {
+                    console.warn("Invalid date format received:", date);
+                    return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
+                }
+            }
+
+            const totalInvoices = await collection.countDocuments(filter);
+            const totalPages = Math.ceil(totalInvoices / limitNumber);
+
+            const invoices = await collection
+                .find(filter) // Apply the filter to the find operation
+                .sort({ createdAt: -1 }) // Ensure sorting by createdAt in descending order
+                .skip(skip)
+                .limit(limitNumber)
+                .toArray();
+
+            return NextResponse.json({ invoices, totalPages });
+        }
+    } catch (error) {
+        console.error("Error retrieving invoices:", error);
+        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }
   } catch (error) {
     console.error("Error retrieving invoices:", error);
