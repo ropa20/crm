@@ -35,12 +35,13 @@ const InvoicePage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageLimit, setPageLimit] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
+    const [date, setDate] = useState<string>("");
 
-    const fetchInvoices = useCallback(async () => {
+    const fetchInvoices = useCallback(async (date? : string) => {
         setLoading(true);
         setError(null);
         try {
-            const response = await axios.get(`/api/invoice?page=${currentPage}&limit=${pageLimit}`);
+            const response = await axios.get(`/api/invoice?page=${currentPage}&limit=${pageLimit}&date=${date}`);
             if (response.data && Array.isArray(response.data.invoices)) {
                 setInvoices(response.data.invoices);
             } else {
@@ -57,8 +58,10 @@ const InvoicePage = () => {
     }, [currentPage, pageLimit]);
 
     useEffect(() => {
-        fetchInvoices();
-    }, [fetchInvoices]);
+        console.log(date);
+        
+        fetchInvoices(date);
+    }, [fetchInvoices, date]);
 
     const handleDelete = async () => {
         if (selectedItem) {
@@ -105,17 +108,7 @@ const InvoicePage = () => {
             await fetchInvoices(); // Refresh invoices after PDF generation
         }
     };
-    const addInvoice = async (newInvoiceData: any) => {
-        try {
-            setLoading(true);
-            await axios.post("/api/invoice", newInvoiceData);
-            await fetchInvoices(); // Re-fetch to ensure correct ordering
-        } catch (err) {
-            setError("Failed to add invoice.");
-        } finally {
-            setLoading(false);
-        }
-    };
+
     const openDeleteModal = (item: any) => {
         setSelectedItem(item);
         setShowModal(true);
@@ -163,8 +156,25 @@ const InvoicePage = () => {
                 </div>
 
                 {userError && <div className="text-red-500 my-4">{userError}</div>}
+                <div className="relative w-full max-w-xs">
+                    <input
+                        type="date"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                        className="w-full px-3 py-2 pr-12 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    />
+                    {date && (
+                        <button
+                        onClick={() => setDate("")}
+                        className="absolute top-1/2 right-5 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                        type="button"
+                        >
+                        &times;
+                        </button>
+                    )}
+                    </div>
 
-                <div className="my-10 px-2">
+                <div className="my-5 px-2">
                     <Table
                         data={invoices}
                         //@ts-ignore

@@ -29,7 +29,9 @@ export async function POST(request: Request) {
                 { status: 400 }
             );
         }
-
+        const now = new Date();
+        const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+        const createdAt = new Date(now.getTime() + istOffset);
         const newInvoice = {
             to,
             mobile,
@@ -43,7 +45,7 @@ export async function POST(request: Request) {
             upi,
             items,
             invoiceNumber,
-            createdAt: new Date().toISOString(), // Ensure createdAt is generated on the server and in ISO format
+            createdAt: createdAt, // Ensure createdAt is generated on the server and in ISO format
         };
 
         const result = await collection.insertOne(newInvoice);
@@ -69,56 +71,64 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-    try {
-        const client = await clientPromise;
-        const db = client.db("mydatabase");
-        const collection = db.collection("invoices");
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("invoices");
 
-        const { searchParams } = new URL(request.url);
-        const id = searchParams.get("id");
-        const page = searchParams.get("page");
-        const limit = searchParams.get("limit");
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+    const page = searchParams.get("page");
+    const limit = searchParams.get("limit");
+    const date = searchParams.get("date");
 
-        if (id) {
-            // Handle single invoice retrieval
-            if (!ObjectId.isValid(id)) {
-                return NextResponse.json({ error: "Invalid invoice ID" }, { status: 400 });
-            }
+    if (id) {
+      // Handle single invoice retrieval
+      if (!ObjectId.isValid(id)) {
+        return NextResponse.json({ error: "Invalid invoice ID" }, { status: 400 });
+      }
 
-            const invoice = await collection.findOne({ _id: new ObjectId(id) });
-            if (!invoice) {
-                return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
-            }
+      const invoice = await collection.findOne({ _id: new ObjectId(id) });
+      if (!invoice) {
+        return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+      }
 
-            return NextResponse.json(invoice);
-        } else {
-            // Handle paginated invoice retrieval
-            const pageNumber = parseInt(page || "1", 10);
-            const limitNumber = parseInt(limit || "10", 10);
+      return NextResponse.json(invoice);
+    } else {
+      // Build the query for paginated invoice retrieval
+      const query: any = {};
+      if (date) {
+        // Filter invoices where the first 10 characters of createdAt equal the provided date (YYYY-MM-DD)
+        query.$expr = { $eq: [{ $substr: ["$createdAt", 0, 10] }, date] };
+      }
 
-            if (isNaN(pageNumber) || isNaN(limitNumber)) {
-                return NextResponse.json({ error: "Invalid page or limit value" }, { status: 400 });
-            }
+      const pageNumber = parseInt(page || "1", 10);
+      const limitNumber = parseInt(limit || "10", 10);
 
-            const skip = (pageNumber - 1) * limitNumber;
+      if (isNaN(pageNumber) || isNaN(limitNumber)) {
+        return NextResponse.json({ error: "Invalid page or limit value" }, { status: 400 });
+      }
 
-            const totalInvoices = await collection.countDocuments({});
-            const totalPages = Math.ceil(totalInvoices / limitNumber);
+      const skip = (pageNumber - 1) * limitNumber;
 
-            const invoices = await collection
-                .find({})
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(limitNumber)
-                .toArray();
+      const totalInvoices = await collection.countDocuments(query);
+      const totalPages = Math.ceil(totalInvoices / limitNumber);
 
-            return NextResponse.json({ invoices, totalPages });
-        }
-    } catch (error) {
-        console.error("Error retrieving invoices:", error);
-        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+      const invoices = await collection
+        .find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNumber)
+        .toArray();
+
+      return NextResponse.json({ invoices, totalPages });
     }
+  } catch (error) {
+    console.error("Error retrieving invoices:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }
+
 
 export async function PUT(request: Request) {
     try {

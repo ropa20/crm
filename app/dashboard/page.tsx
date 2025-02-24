@@ -6,6 +6,7 @@ import axios from "axios";
 import dynamic from "next/dynamic";
 import RouteGuard from "../components/routegaurd";
 import { usePermissions } from "../contexts/permissionContext";
+import View from "../components/view";
 
 // Dynamic Imports for Code Splitting (load these components only when needed)
 const Table = dynamic(() => import("../components/table"), { ssr: false });
@@ -42,6 +43,101 @@ const columnsGround = [
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
+const contactFields = [
+  {
+    label: "Name",
+    value: "name",
+  },
+  {
+    label: "Mobile",
+    value: "phoneNumber",
+  },
+  {
+    label: "Email",
+    value: "email",
+  },
+  {
+    label: "Date",
+    value: "date",
+    type: "date",
+  },
+  {
+    label: "10th Percentage",
+    value: "tenthPercent",
+  },
+  {
+    label: "12th Percentage",
+    value: "twelfthPercent",
+  },
+  {
+    label: "UG Percentage",
+    value: "ugPercent",
+  },
+  {
+    label: "PG Percentage",
+    value: "pgPercent",
+  },
+  {
+    label: "Apply for Course",
+    value: "course",
+  },
+  {
+    label: "Apply for Country",
+    value: "country",     
+  },
+  {
+    label: "Gender",
+    value: "gender",
+  },
+  {
+    label: "Counseller name",
+    value: "counsellorName",
+  },
+  {
+    label: "Address",
+    value: "address",
+  },
+  {
+    label: "Lead Category",
+    value: "leadCategory",     
+  },
+  {
+    label: "Created at",
+    value: "createdAt",
+    type: "dateTime"
+  },
+  {
+    label: "Assigned by",
+    value: "by.employeeName",
+  },
+  {
+    label: "Status",
+    value: "status",
+  },
+  {
+    label: "Status",
+    value: "statusUpdatedAt",
+    type: "dateTime"
+  },
+  {
+    label: "Assigned to",
+    value: "to.name",
+  },
+  {
+    label: "Assigned at",
+    value: "to.assignedAt",
+    type: "dateTime"
+  },
+  {
+    label: "Remark",
+    value: "remark",
+  },
+  {
+    label: "Profile picture",
+    value: "profilePic",
+    type: "file",
+  },
+]
 // Achievement data type per timeframe.
 type AchievementData = {
   [key in "today" | "weekly" | "monthly" | "total"]: {
@@ -237,7 +333,7 @@ const Dashboard = () => {
   };
 
   const handleView = (item: any) => {
-    // Implement view logic here.
+    setSelectedItem(item)
   };
   const handleSearchClick = () => {
     setIsModalOpen(true)
@@ -259,9 +355,15 @@ const Dashboard = () => {
     };
 
     const closeModal = () => {
-        setIsModalOpen(false);
-        setClickedButton(null);
+      setIsModalOpen(false);
+      setClickedButton(null);
+      setSelectedItem(null)
+      setPageLimit(10)
     };
+
+    const backModal = () => {
+      setSelectedItem(null)
+  };
 
     const renderActions = (item: any) => (
         <>
@@ -396,10 +498,10 @@ const Dashboard = () => {
                   Clients Table
                 </h2>
                 <button
-                  onClick={closeModal}
+                  onClick={selectedItem ? backModal : closeModal}
                   className="text-bloodred hover:text-red-700 transition"
                 >
-                  Close
+                  {selectedItem ? "Back" : "Close"}
                 </button>
               </div>
               {loadingClients ? (
@@ -413,24 +515,30 @@ const Dashboard = () => {
                 </div>
               ) : (
                 <div className="h-[400px] overflow-y-auto">
-                  <Table
-                    data={ filteredClients}
+                  {selectedItem ? <View item={selectedItem}
                     //@ts-ignore
-                    columns={clickedButton?.clientType === "database" ? columns :columnsGround}
-                    actions={renderActions}
-                    pagination="manual"
-                    itemsPerPage={pageLimit}
-                  />
-                  <Pagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={handlePageChange}
-                    onPageLimitChange={(limit) => {
-                      setPageLimit(limit);
-                      setCurrentPage(1); // Reset to first page when limit changes
-                    }}
-                    pageLimit={pageLimit}
-                  />
+                    fields={contactFields}/> :
+                    <>
+                    <Table
+                      data={ filteredClients}
+                      //@ts-ignore
+                      columns={clickedButton?.clientType === "database" ? columns :columnsGround}
+                      actions={renderActions}
+                      pagination="manual"
+                      itemsPerPage={pageLimit}
+                      handleView={handleView}
+                    />
+                    <Pagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={handlePageChange}
+                      onPageLimitChange={(limit) => {
+                        setPageLimit(limit);
+                        setCurrentPage(1); // Reset to first page when limit changes
+                      }}
+                      pageLimit={pageLimit}
+                    />
+                    </>}
                 </div>
               )}
               <DeleteModal
