@@ -25,7 +25,6 @@ const InvoiceViewPage = () => {
             if (!dateString) return 'N/A';
 
             console.log("Date string to format:", dateString);
-
             const date = toDate(new Date(dateString));
 
             // Use 'hh' for 12-hour format and 'a' for AM/PM
