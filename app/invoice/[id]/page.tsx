@@ -7,7 +7,9 @@ import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import Loader from "@/app/components/loader";
 import Link from "next/link";
-import { toDate, format } from "date-fns";
+import { toDate, format, isToday, isPast, isValid } from "date-fns";
+import { formatInTimeZone } from 'date-fns-tz';
+import { isToday as isTodayDateFns } from 'date-fns';  // Import isToday from date-fns
 
 const InvoiceViewPage = () => {
     const router = useRouter();
@@ -19,35 +21,54 @@ const InvoiceViewPage = () => {
     const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
     const [userError, setUserError] = useState<string | null>(null);
 
-    // Function to format date as DD/MM/YYYY and time in 12-hour AM/PM format
-    const formatDate = (timeString: string, dateString:string): string => {
-        console.log(timeString, dateString);
-        
-        try {
-            if (!dateString) return 'N/A';
-
-            console.log("Date string to format:", dateString);
-            const date = toDate(new Date(dateString));
-
-            // Use 'hh' for 12-hour format and 'a' for AM/PM
-            const formattedDate = format(date, 'dd/MM/yyyy hh:mm a');
-            console.log("Formatted date:", formattedDate);
-
-            return formattedDate;
-        } catch (error) {
-          console.error("Error formatting date:", error);
-          return "Invalid Date";
+    // Function to format date based on whether it's the date from 'date' or not
+    const formatDate = (selectedDateString: string, createdAtString: string): string => {
+    try {
+        if (!selectedDateString) {
+            console.log("dateString is empty or null");
+            return 'N/A';
         }
-      };
+
+        if (!createdAtString) {
+            console.log("createdAtString is empty or null");
+            return 'N/A';
+        }
+
+        const selectedDate = new Date(selectedDateString);
+        const createdAt = new Date(createdAtString);
+
+        if (!isValid(selectedDate)) {
+            console.warn("Invalid date:", selectedDateString);
+            return "Invalid Date";
+        }
+
+        if (!isValid(createdAt)) {
+            console.warn("Invalid createdAt date:", createdAtString);
+            return "Invalid Date";
+        }
+
+        const timezone = 'Asia/Kolkata';
+
+        // Check if the selected date is today
+        const isSelectedDateToday = isTodayDateFns(selectedDate);
+
+        // Conditionally format with or without time
+        const dateFormat = isSelectedDateToday ? 'dd/MM/yyyy hh:mm a' : 'dd/MM/yyyy';
+
+        return formatInTimeZone(isSelectedDateToday ? createdAt : selectedDate, timezone, dateFormat, { timeZone: timezone });
+
+    } catch (error) {
+        console.error("Error formatting date:", error);
+        return "Invalid Date";
+    }
+};
+
     // Fetch the invoice data from the server
     const fetchInvoice = async (id: string) => {
         setLoading(true);
         try {
             const response = await axios.get(`/api/invoice?id=${id}`);
             setSelectedItem(response.data);
-            console.log("Raw date string from database:", response.data.createdAt); // Log the raw string
-            const dateObject = new Date(response.data.createdAt);
-            console.log("Date object created:", dateObject); // Log the Date object
         } catch (error) {
             console.error("Error fetching invoice:", error);
         } finally {
@@ -87,12 +108,6 @@ const InvoiceViewPage = () => {
                 link.href = URL.createObjectURL(blob);
                 link.download = "invoice.pdf";
                 link.click();
-                const now = new Date();
-                const istOffset = 5.5 * 60 * 60 * 1000;
-                const createdAt = new Date(now.getTime() + istOffset);
-                await axios.put(`/api/invoice?id=${selectedItem?._id}`, {
-                    pdfDownloadedAt: createdAt, // Set current time in ISO format
-                });
             } else {
                 setUserError("Failed to generate PDF.");
             }
@@ -112,7 +127,7 @@ const InvoiceViewPage = () => {
             document.body.innerHTML = printContents;
             window.print();
             document.body.innerHTML = originalContents; // Restore the original content
-            window.location.reload(); // Reload to reset the page state
+           // window.location.reload(); // Removed reload to prevent flickering. State already updated.
         } else {
             console.error("Printable section not found.");
         }
@@ -217,8 +232,8 @@ const InvoiceViewPage = () => {
                         <p>
                             <span className="font-bold">Mobile Number:</span> {selectedItem.mobile}
                         </p>
-                        <p>
-                            <span className="font-bold">Date:</span> {selectedItem.date ? formatDate(selectedItem.createdAt, selectedItem.date) : 'N/A'}
+                         <p>
+                            <span className="font-bold">Date:</span> {selectedItem.date ? formatDate(selectedItem.date, selectedItem.createdAt) : 'N/A'}
                         </p>
                         <p>
                             <span className="font-bold">Invoice No.:</span>{" "}
@@ -250,7 +265,7 @@ const InvoiceViewPage = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {selectedItem.items.map((item: any, index: number) => {
+                        {selectedItem.items && Array.isArray(selectedItem.items) ? selectedItem.items.map((item: any, index: number) => {
                             const packageAmount = safeParseNumber(item.packageamount);
                             const gstPercentage = safeParseNumber(item.gst);
                             const gstAmount = (packageAmount * gstPercentage) / 100;
@@ -280,7 +295,7 @@ const InvoiceViewPage = () => {
                                     </td>
                                 </tr>
                             );
-                        })}
+                        }) : <tr><td colSpan={6}>No items found</td></tr>}
                     </tbody>
                 </table>
 

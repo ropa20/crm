@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
-import * as moment from "moment";
+import * as moment from "moment-timezone"; // Import moment-timezone
+
 
 export async function POST(request: Request) {
     try {
@@ -30,9 +31,11 @@ export async function POST(request: Request) {
                 { status: 400 }
             );
         }
-        const now = new Date();
-        const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
-        const createdAt = new Date(now.getTime() + istOffset);
+
+        const now = moment.tz('Asia/Kolkata'); // Get current time in Kolkata
+        const createdAtKolkata = now.toDate();
+
+
         const newInvoice = {
             to,
             mobile,
@@ -46,7 +49,8 @@ export async function POST(request: Request) {
             upi,
             items,
             invoiceNumber,
-            createdAt: createdAt, // Ensure createdAt is generated on the server and in ISO format
+            createdAt: createdAtKolkata, // Store in Kolkata time
+
         };
 
         const result = await collection.insertOne(newInvoice);
@@ -120,16 +124,23 @@ export async function GET(request: Request) {
 
             //If date is a string
             if (date) {
-                const parsedDate = moment.utc(date, "YYYY-MM-DD", true);  //YYYY-MM-DD is default value, you can also use another such as "DD/MM/YYYY" but remember to adjust other parts
-                if (parsedDate.isValid()) {
-                    const startOfDayUTC = parsedDate.clone().startOf('day').toDate();
-                    const endOfDayUTC = parsedDate.clone().endOf('day').toDate();
+              try {
+                  // Parse the date string as local time, then convert to Kolkata time
+                  const parsedDate = moment.tz(date, "YYYY-MM-DD", true, 'Asia/Kolkata');  // Use moment-timezone
 
-                    filter.date = { $gte: startOfDayUTC, $lte: endOfDayUTC };
-                } else {
-                    console.warn("Invalid date format received:", date);
-                    return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
-                }
+                  if (parsedDate.isValid()) {
+                      const startOfDayKolkata = parsedDate.clone().startOf('day').toDate();
+                      const endOfDayKolkata = parsedDate.clone().endOf('day').toDate();
+
+                      filter.date = { $gte: startOfDayKolkata, $lte: endOfDayKolkata };
+                  } else {
+                      console.warn("Invalid date format received:", date);
+                      return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
+                  }
+              } catch (error) {
+                  console.error("Error parsing date:", error);
+                  return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
+              }
             }
 
             const totalInvoices = await collection.countDocuments(filter);
@@ -148,7 +159,7 @@ export async function GET(request: Request) {
         console.error("Error retrieving invoices:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }
-  
+
 }
 
 

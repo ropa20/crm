@@ -1,8 +1,9 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
-import { format, parse, toDate } from 'date-fns';
-import { toZonedTime } from 'date-fns-tz';
+import { format, isToday, isValid } from 'date-fns';
+import { formatInTimeZone, toZonedTime } from 'date-fns-tz';
+import { isToday as isTodayDateFns } from 'date-fns';  // Import isToday from date-fns
 
 // Function to safely parse numbers, returning 0 if parsing fails
 const safeParseNumber = (value: any): number => {
@@ -49,20 +50,44 @@ function wrapText(text: string, maxWidth: number, font: any, fontSize: number): 
 // Use a fixed timezone for formatting to ensure consistency across deployments
 const TIMEZONE = 'Asia/Kolkata'; // Indian Standard Time
 
-const formatDate = (dateString: string): string => {
+const formatDate = (selectedDateString: string, createdAtString: string): string => {
     try {
-        if (!dateString) return 'N/A';
+        if (!selectedDateString) {
+            console.log("dateString is empty or null");
+            return 'N/A';
+        }
 
-        const date = new Date(dateString);
+        if (!createdAtString) {
+            console.log("createdAtString is empty or null");
+            return 'N/A';
+        }
 
-        // Convert the UTC date to the specified timezone
-        const zonedDate = toZonedTime(date, TIMEZONE);
+        const selectedDate = new Date(selectedDateString);
+        const createdAt = new Date(createdAtString);
 
-        // Format the date using the specified timezone
-        return format(zonedDate, 'dd/MM/yyyy hh:mm a');
+        if (!isValid(selectedDate)) {
+            console.warn("Invalid date:", selectedDateString);
+            return "Invalid Date";
+        }
+
+        if (!isValid(createdAt)) {
+            console.warn("Invalid createdAt date:", createdAtString);
+            return "Invalid Date";
+        }
+
+        const timezone = 'Asia/Kolkata';
+
+        // Check if the selected date is today
+        const isSelectedDateToday = isTodayDateFns(selectedDate);
+
+        // Conditionally format with or without time
+        const dateFormat = isSelectedDateToday ? 'dd/MM/yyyy hh:mm a' : 'dd/MM/yyyy';
+
+        return formatInTimeZone(isSelectedDateToday ? createdAt : selectedDate, timezone, dateFormat, { timeZone: timezone });
+
     } catch (error) {
         console.error("Error formatting date:", error);
-        return 'Invalid Date';
+        return "Invalid Date";
     }
 };
 
@@ -127,13 +152,13 @@ export async function POST(req: Request) {
         const infoYStart = height - 200;
 
         // Format the createdAt date
-        const formattedCreatedAt = invoiceData.createdAt ? formatDate(invoiceData.createdAt) : 'N/A';
+        const formattedCreatedAt = invoiceData.date ? formatDate(invoiceData.date, invoiceData.createdAt) : 'N/A';
 
         page.drawText(`Bill to : ${invoiceData.to}`, { x: marginX, y: infoYStart, ...textOptions });
-        page.drawText(`Mobile No: ${invoiceData.mobile}`, { x: marginX, y: infoYStart - 20, ...textOptions });
-        page.drawText(`Date: ${formattedCreatedAt}`, { x: marginX, y: infoYStart - 40, ...textOptions });
-        page.drawText(`Invoice No.: ${invoiceData.invoiceNumber}`, { x: marginX, y: infoYStart - 60, ...textOptions });
-        page.drawText(`GST No.: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 80, ...textOptions });
+        page.drawText(`Mobile Number: ${invoiceData.mobile}`, { x: marginX, y: infoYStart - 20, ...textOptions });
+        //page.drawText(`Date: ${formattedCreatedAt}`, { x: marginX, y: infoYStart - 40, ...textOptions }); // Original Line
+        page.drawText(`Invoice Number: ${invoiceData.invoiceNumber}`, { x: marginX, y: infoYStart - 60, ...textOptions });
+        page.drawText(`GST Number: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 80, ...textOptions });
         const fromX = width - 300;
         page.drawText(`From, ${invoiceData.from}`, { x: fromX, y: infoYStart, ...textOptions });
 
@@ -143,6 +168,10 @@ export async function POST(req: Request) {
             page.drawText(line, { x: fromX, y: addressY, ...textOptions });
             addressY -= 15;
         }
+                // Format the date
+         const formattedDate = invoiceData.date ? formatDate(invoiceData.date, invoiceData.createdAt) : 'N/A';
+
+        page.drawText(`Date: ${formattedDate}`, { x: marginX, y: infoYStart - 40, ...textOptions });
 
         const watermarkX = (width - logoDims2.width) / 2;
         const watermarkY = (height - logoDims2.height) / 2;
@@ -412,7 +441,7 @@ export async function POST(req: Request) {
             x: websiteIconX + iconSize + 5,
             y: websiteIconY + 2,
             font: footerFont,
-            size: 8,
+            size: footerFontSize,
             color: rgb(0, 0, 0)
         });
 
@@ -445,6 +474,7 @@ export async function POST(req: Request) {
             font: footerFont,
             color: rgb(0, 0, 0),
         });
+
 
         const pdfBytes = await pdfDoc.save();
         return new Response(pdfBytes, {

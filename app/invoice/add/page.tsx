@@ -6,6 +6,8 @@ import axios from "axios";
 import { useForm, useFieldArray } from "react-hook-form";
 import Pagination from "@/app/components/pagination";
 import Loader from "@/app/components/loader";
+import moment from 'moment-timezone';
+import { isToday, isPast, isValid, format } from "date-fns";
 
 // Define the type for Invoice fields
 interface InvoiceItem {
@@ -61,7 +63,7 @@ const InvoiceAddPageInvoice = () => {
         defaultValues: {
             items: [{ description: "", packageamount: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
             ...defaultInvoiceFields,
-            createdAt: new Date().toISOString(), // Set initial createdAt value
+            //createdAt: new Date().toISOString(), // Set initial createdAt value // Remove it from here
         },
         mode: "onBlur", // Validate on blur
     });
@@ -73,6 +75,8 @@ const InvoiceAddPageInvoice = () => {
 
     // Watch all items for changes
     const watchItems = watch("items");
+    const watchDate = watch("date");  // Watch the date field
+    const watchCreatedAt = watch("createdAt");
 
     // Function to calculate total amount (Package Amount + GST)
     const calculateTotalAmount = (packageamount: string, gst?: string) => {
@@ -126,7 +130,7 @@ const InvoiceAddPageInvoice = () => {
                     reset({
                         ...data,
                         items: data.items || [{ description: "", packageamount: "", paidamount: "", gst: "", totalamount: "", balanceamount: "" }],
-                        createdAt: data.createdAt // Preserve existing createdAt
+                       // createdAt: data.createdAt // Preserve existing createdAt
                     });
                 } catch (error) {
                     console.error("Error fetching invoice data:", error);
@@ -145,9 +149,11 @@ const InvoiceAddPageInvoice = () => {
     // Form submit handler
     const handleFormSubmit = async (data: InvoiceFields) => {
         try {
-            //const utcDate = new Date(data.date).toISOString(); // Convert to UTC ISO string
-            const formData = { ...data };//, date: utcDate }; // Use this for submission
-
+             // Add createdAt to the form data before submitting
+            const formData = {
+                ...data,
+                createdAt: new Date().toISOString(), // Add createdAt here
+            };
             // Remove _id if it's an update (PUT request)
             if (id) {
                 delete formData._id;
@@ -160,7 +166,7 @@ const InvoiceAddPageInvoice = () => {
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify(formData), // Send formData with the UTC date
+                body: JSON.stringify(formData), // Send data with the  date
             });
 
             if (response.ok) {
@@ -216,11 +222,11 @@ const InvoiceAddPageInvoice = () => {
                             placeholder="To"
                             className="w-full border px-4 py-2 rounded-md mt-2"
                         />
-                         {errors.to && (
+                        {errors.to && (
                             <p className="text-red-500 text-xs mt-1">{errors.to.message}</p>
                         )}
                     </div>
-                      <div>
+                    <div>
                         <label htmlFor="to" className="font-bold">Mobile Number:</label>
                         <input
                             id="to"
@@ -229,7 +235,7 @@ const InvoiceAddPageInvoice = () => {
                             placeholder="Mobile Number"
                             className="w-full border px-4 py-2 rounded-md mt-2"
                         />
-                         {errors.mobile && (
+                        {errors.mobile && (
                             <p className="text-red-500 text-xs mt-1">{errors.mobile.message}</p>
                         )}
                     </div>
@@ -241,7 +247,7 @@ const InvoiceAddPageInvoice = () => {
                             {...register("date", { required: "Date is required" })}
                             className="w-full border px-4 py-2 rounded-md mt-2"
                         />
-                         {errors.date && (
+                        {errors.date && (
                             <p className="text-red-500 text-xs mt-1">{errors.date.message}</p>
                         )}
                     </div>
@@ -264,7 +270,7 @@ const InvoiceAddPageInvoice = () => {
                             placeholder="Invoice Number"
                             className="w-full border px-4 py-2 rounded-md mt-2"
                         />
-                         {errors.invoiceNumber && (
+                        {errors.invoiceNumber && (
                             <p className="text-red-500 text-xs mt-1">{errors.invoiceNumber.message}</p>
                         )}
                     </div>
