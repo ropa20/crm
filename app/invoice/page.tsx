@@ -1,237 +1,238 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { usePermissions } from "@/app/contexts/permissionContext";
+import { faDownload, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import axios from "axios";
+import { useParams, useRouter } from "next/navigation";
+import React, { useEffect, useState, useCallback } from "react";
 import Table from "../components/table";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDownload, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
-import { usePermissions } from "../contexts/permissionContext";
 import Pagination from "../components/pagination";
 
 const columns = [
-  { header: "Bill to", accessor: "to", type: "text" },
-  { header: "Date", accessor: "date", type: "date" },
-  { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
-  { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
+    { header: "Bill to", accessor: "to", type: "text" },
+    { header: "Date", accessor: "date", type: "date" },
+    { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
+    { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
 ];
 
 const InvoicePage = () => {
-  const router = useRouter();
-  const { permissions } = usePermissions();
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedDate, setSelectedDate] = useState<string>(""); // Separate date filter state
-  const [invoices, setInvoices] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [userError, setUserError] = useState<string | null>(null);
-  const [showModal, setShowModal] = useState<boolean>(false);
-  const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
+    const router = useRouter();
+    const { permissions } = usePermissions();
+    const [searchQuery, setSearchQuery] = useState<string>("");
+    const [selectedDate, setSelectedDate] = useState<string>("");
+    const [invoices, setInvoices] = useState<any[]>([]);
+    const [loading, setLoading] = useState<boolean>(true);
+    const [error, setError] = useState<string | null>(null);
+    const [userError, setUserError] = useState<string | null>(null);
+    const [showModal, setShowModal] = useState<boolean>(false);
+    const [selectedItem, setSelectedItem] = useState<any>(null);
+    const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageLimit, setPageLimit] = useState(10);
-  const [totalPages, setTotalPages] = useState(1);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageLimit, setPageLimit] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
 
-  const fetchInvoices = useCallback(async () => {
-    try {
-      setLoading(true);
-      let apiUrl = `/api/invoice?page=${currentPage}&limit=${pageLimit}`;
-      if (searchQuery) {
-        apiUrl += `&search=${searchQuery}`;
-      }
-      if (selectedDate) {
-        apiUrl += `&date=${selectedDate}`; // Add date to API URL
-      }
-      const response = await axios.get(apiUrl);
-      if (response.data && Array.isArray(response.data.invoices)) {
-        setInvoices(response.data.invoices);
-      } else {
-        console.warn("Unexpected data format from API:", response.data);
-        setInvoices([]); // Ensure invoices is an empty array
-      }
-      setTotalPages(response.data.totalPages);
-    } catch (err) {
-      setError("Failed to load invoices.");
-      console.error("Error fetching invoices:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, pageLimit, searchQuery, selectedDate]);
+    const fetchInvoices = useCallback(async () => {
+        try {
+            setLoading(true);
+            let apiUrl = `/api/invoice?page=${currentPage}&limit=${pageLimit}`;
+            if (searchQuery) {
+                apiUrl += `&search=${searchQuery}`;
+            }
+            if (selectedDate) {
+                apiUrl += `&date=${selectedDate}`;
+            }
+            const response = await axios.get(apiUrl);
+            if (response.data && Array.isArray(response.data.invoices)) {
+                setInvoices(response.data.invoices);
+            } else {
+                console.warn("Unexpected data format from API:", response.data);
+                setInvoices([]);
+            }
+            setTotalPages(response.data.totalPages);
+        } catch (err) {
+            setError("Failed to load invoices.");
+            console.error("Error fetching invoices:", err);
+        } finally {
+            setLoading(false);
+        }
+    }, [currentPage, pageLimit, searchQuery, selectedDate]);
 
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      fetchInvoices();
-    }, 300);
+    useEffect(() => {
+        const timeoutId = setTimeout(() => {
+            fetchInvoices();
+        }, 300);
 
-    return () => clearTimeout(timeoutId);
-  }, [fetchInvoices, searchQuery, selectedDate]);
+        return () => clearTimeout(timeoutId);
+    }, [fetchInvoices, searchQuery, selectedDate]);
 
-  const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await axios.delete(`/api/invoice?id=${selectedItem._id}`);
-        setInvoices((prevInvoices) =>
-          prevInvoices.filter((invoice) => invoice._id !== selectedItem._id)
-        );
-        setShowModal(false);
-        await fetchInvoices(); // Refresh invoices after deletion
-      } catch (err) {
-        setError("Failed to delete invoice.");
-      }
-    }
-  };
+    const handleDelete = async () => {
+        if (selectedItem) {
+            try {
+                await axios.delete(`/api/invoice?id=${selectedItem._id}`);
+                setInvoices((prevInvoices) =>
+                    prevInvoices.filter((invoice) => invoice._id !== selectedItem._id)
+                );
+                setShowModal(false);
+                // No need to fetchInvoices immediately - already updated state
+            } catch (err) {
+                setError("Failed to delete invoice.");
+            }
+        }
+    };
 
-  const handlePdf = async (item: any) => {
-    setIsGeneratingPDF(true);
-    setUserError(null);
-    setSelectedItem(item);
+    const handlePdf = async (item: any) => {
+        setIsGeneratingPDF(true);
+        setUserError(null);
+        setSelectedItem(item);
 
-    try {
-      const response = await axios.get(`/api/invoice?id=${item?._id}`);
-      const invoice = response.data;
+        try {
+            const response = await axios.get(`/api/invoice?id=${item?._id}`);
+            const invoice = response.data;
 
-      const res = await fetch("/api/invoice/generate-pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: JSON.stringify(invoice) }),
-      });
+            const res = await fetch("/api/invoice/generate-pdf", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: JSON.stringify(invoice) }),
+            });
 
-      if (res.ok) {
-        const blob = await res.blob();
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = "invoice.pdf";
-        link.click();
-        await axios.put(`/api/invoice?id=${item?._id}`, {
-          pdfDownloadedAt: new Date().toISOString(),
-        });
-      } else {
-        setUserError("Failed to generate PDF.");
-      }
-    } catch (err) {
-      setUserError("An error occurred while generating the PDF.");
-    } finally {
-      setIsGeneratingPDF(false);
-      await fetchInvoices(); // Refresh invoices after PDF generation
-    }
-  };
+            if (res.ok) {
+                const blob = await res.blob();
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = "invoice.pdf";
+                link.click();
+                await axios.put(`/api/invoice?id=${item?._id}`, {
+                    pdfDownloadedAt: new Date().toISOString(),
+                });
+            } else {
+                setUserError("Failed to generate PDF.");
+            }
+        } catch (err) {
+            setUserError("An error occurred while generating the PDF.");
+        } finally {
+            setIsGeneratingPDF(false);
+              await fetchInvoices()
+           
+        }
+    };
 
-  const handleSearch = (searchString: string) => {
-    setSearchQuery(searchString);
-    setCurrentPage(1);
-  };
+    const handleSearch = (searchString: string) => {
+        setSearchQuery(searchString);
+        setCurrentPage(1);
+    };
 
-  const handleDateChange = (dateString: string) => {
-    setSelectedDate(dateString);
-    setCurrentPage(1);  // Reset page when the date changes
-  };
+    const handleDateChange = (dateString: string) => {
+        setSelectedDate(dateString);
+        setCurrentPage(1);  // Reset page when the date changes
+    };
 
 
-  const addInvoice = async (newInvoiceData: any) => {
-    try {
-      setLoading(true);
-      await axios.post("/api/invoice", newInvoiceData);
-      await fetchInvoices(); // Re-fetch to ensure correct ordering
-    } catch (err) {
-      setError("Failed to add invoice.");
-    } finally {
-      setLoading(false);
-    }
-  };
-  const openDeleteModal = (item: any) => {
-    setSelectedItem(item);
-    setShowModal(true);
-  };
+    const addInvoice = async (newInvoiceData: any) => {
+        try {
+            setLoading(true);
+            await axios.post("/api/invoice", newInvoiceData);
+        } catch (err) {
+            setError("Failed to add invoice.");
+        } finally {
+            setLoading(false);
+              await fetchInvoices()
+        }
+    };
+    const openDeleteModal = (item: any) => {
+        setSelectedItem(item);
+        setShowModal(true);
+    };
 
-  const renderActions = (item: any) => (
-    <>
-      <button className="h-5 w-5 text-deepblue" onClick={() => handlePdf(item)}>
-        <FontAwesomeIcon icon={faDownload} />
-      </button>
-      {checkButtonVisibility(permissions, "invoice", "delete") && (
-        <button
-          className="h-5 w-5 text-bloodred"
-          onClick={() => openDeleteModal(item)}
-        >
-          <FontAwesomeIcon icon={faTrashCan} />
-        </button>
-      )}
-    </>
-  );
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
-
-  const handlePageLimitChange = (limit: number) => {
-    setPageLimit(limit);
-    setCurrentPage(1);
-  };
-
-  return (
-    <RouteGuard requiredPermission="invoice">
-      <div className="container">
-        <div className="flex items-center justify-between px-4 mt-10">
-          <div className="text-3xl text-deepblue">Invoices</div>
-          <div className="flex items-center w-full justify-end pr-4">
-            {checkButtonVisibility(permissions, "invoice", "add") && (
-              <Link
-                href={`/invoice/add`}
-                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
-              >
-                + Add Invoice
-              </Link>
+    const renderActions = (item: any) => (
+        <>
+            <button className="h-5 w-5 text-deepblue" onClick={() => handlePdf(item)}>
+                <FontAwesomeIcon icon={faDownload} />
+            </button>
+            {checkButtonVisibility(permissions, "invoice", "delete") && (
+                <button
+                    className="h-5 w-5 text-bloodred"
+                    onClick={() => openDeleteModal(item)}
+                >
+                    <FontAwesomeIcon icon={faTrashCan} />
+                </button>
             )}
-          </div>
-        </div>
-        <div className="my-4 flex gap-1">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search by name or email"
-            className="border p-2 w-full lg:w-1/4 rounded-lg"
-          />
-           <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => handleDateChange(e.target.value)}
-            className="border p-2 w-full lg:w-1/4 rounded-lg"
-          />
-        </div>
+        </>
+    );
 
-        {userError && <div className="text-red-500 my-4">{userError}</div>}
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page);
+    };
 
-        <div className="my-10 px-2">
-          <Table
-            data={invoices}
-            //@ts-ignore
-            columns={columns}
-            actions={renderActions}
-            handleView={(item) => router.push(`/invoice/${item._id}`)}
-          />
-        </div>
+    const handlePageLimitChange = (limit: number) => {
+        setPageLimit(limit);
+        setCurrentPage(1);
+    };
 
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-          onPageLimitChange={handlePageLimitChange}
-          pageLimit={pageLimit}
-        />
+    return (
+        <RouteGuard requiredPermission="invoice">
+            <div className="container">
+                <div className="flex items-center justify-between px-4 mt-10">
+                    <div className="text-3xl text-deepblue">Invoices</div>
+                    <div className="flex items-center w-full justify-end pr-4">
+                        {checkButtonVisibility(permissions, "invoice", "add") && (
+                            <Link
+                                href={`/invoice/add`}
+                                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+                            >
+                                + Add Invoice
+                            </Link>
+                        )}
+                    </div>
+                </div>
+                <div className="my-4 flex gap-1">
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => handleSearch(e.target.value)}
+                        placeholder="Search by name or email"
+                        className="border p-2 w-full lg:w-1/4 rounded-lg"
+                    />
+                    <input
+                        type="date"
+                        value={selectedDate}
+                        onChange={(e) => handleDateChange(e.target.value)}
+                        className="border p-1 w-full lg:w-1/6 rounded-lg"
+                    />
+                </div>
 
-        <DeleteModal
-          show={showModal}
-          onClose={() => setShowModal(false)}
-          onDelete={handleDelete}
-        />
-      </div>
-    </RouteGuard>
-  );
+                {userError && <div className="text-red-500 my-4">{userError}</div>}
+
+                <div className="my-10 px-2">
+                    <Table
+                        data={invoices}
+                        //@ts-ignore
+                        columns={columns}
+                        actions={renderActions}
+                        handleView={(item) => router.push(`/invoice/${item._id}`)}
+                    />
+                </div>
+
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                    onPageLimitChange={handlePageLimitChange}
+                    pageLimit={pageLimit}
+                />
+
+                <DeleteModal
+                    show={showModal}
+                    onClose={() => setShowModal(false)}
+                    onDelete={handleDelete}
+                />
+            </div>
+        </RouteGuard>
+    );
 };
 
 export default InvoicePage;
