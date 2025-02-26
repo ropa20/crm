@@ -513,7 +513,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(`admissionInfo.lorFile${index}`)}
+                                    //@ts-ignore
+                                      onClick={() => openPDF(existingLor)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
@@ -602,7 +603,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(`admissionInfo.lomFile${index}`)}
+                                      //@ts-ignore
+                                      onClick={() => openPDF(existingLom)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
@@ -691,7 +693,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(`admissionInfo.sopFile${index}`)}
+                                    //@ts-ignore
+                                      onClick={() => openPDF(existingSop)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
