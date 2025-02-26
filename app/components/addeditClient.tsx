@@ -422,7 +422,8 @@ const AddEditClient: React.FC<AddEditProps> = ({
                                   />
                                   <div className="flex space-x-4 mt-2">
                                     <button
-                                      onClick={() => openPDF(`invoiceInfo.invoiceFile${index}`)}
+                                      //@ts-ignore
+                                      onClick={() => openPDF(existingInvoice)}
                                       className="text-blue-500 hover:text-blue-700 flex items-center"
                                     >
                                       <FontAwesomeIcon icon={faEye} className="mr-2" />
