@@ -306,7 +306,7 @@ const LeadsPage = () => {
   };
   const handleSelectAll = (isChecked: boolean) => {
     if (isChecked) {
-      const allIds = contacts.map((item) => item._id);
+      const allIds = interestedFollowClients.map((item) => item._id);
       setSelectedRows(allIds);
     } else {
       setSelectedRows([]);
@@ -466,7 +466,8 @@ const LeadsPage = () => {
               setAssigned("")
               setInterestedFollowClients([]);
               setSearchQuery("");
-              setSelectedEmployee("")
+              setSelectedEmployee("");
+              setSelectedRows([]);
             }}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
