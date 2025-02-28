@@ -36,8 +36,11 @@ export async function POST(request: Request) {
 // GET API - Fetch Employee by ID or Get All Employees
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+
   const id = url.searchParams.get("id");
   const email = url.searchParams.get("email");
+  const search = searchParams.get("search"); // Get the search term
 
   try {
     const salaryCollection = await getSalaryCollection();
@@ -53,16 +56,32 @@ export async function GET(request: Request) {
       const salary = await salaryCollection.findOne({
         _id: new ObjectId(id),
       });
+
       if (!salary) {
         return NextResponse.json(
           { error: "Employee not found" },
           { status: 404 }
         );
       }
+
       return NextResponse.json(salary, { status: 200 });
-        } else {
+    } else {
       // If neither id nor email is provided, return all employees
-      const salary = await salaryCollection.find().toArray();
+      let filter: any = {};
+
+      if (search) {
+        const searchRegex = new RegExp(search, "i"); // 'i' for case-insensitive
+        filter = {
+          $or: [
+            { employeeName: { $regex: searchRegex } },
+            { designation: { $regex: searchRegex } },
+            { employeeId: { $regex: searchRegex } },
+           
+          ],
+        };
+      }
+
+      const salary = await salaryCollection.find(filter).toArray();
       salary.reverse();
       return NextResponse.json(salary, { status: 200 });
     }
