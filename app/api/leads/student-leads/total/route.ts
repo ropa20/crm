@@ -21,6 +21,7 @@ export async function GET(request: Request) {
     const assigned = url.searchParams.get("assigned");
     const date = url.searchParams.get("date");
     const calledAtDate = url.searchParams.get("calledAtDate");
+    const course = url.searchParams.get("course");
 
     const today = new Date();
     const todayYear = today.getFullYear();
@@ -59,6 +60,9 @@ export async function GET(request: Request) {
     // Category filter
     if (category) {
       query.leadCategory = category;
+    }
+    if (course) {
+      query.course = course;
     }
     if (assignId) {
       query["to.id"] = assignId;

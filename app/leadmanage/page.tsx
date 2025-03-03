@@ -43,7 +43,19 @@ const statusOptions: string[] = [
   "OTHERS",
   "TOTAL CALLS"
 ];
-
+const courses = [
+  { label: "BACHELORS", value: "BACHELORS" },
+  { label: "MASTERS", value: "MASTERS" },
+  { label: "MBA", value: "MBA" },
+  { label: "MBBS", value: "MBBS" },
+  { label: "MEDICAL", value: "MEDICAL" },
+  { label: "SPOKEN ENGLISH", value: "SPOKEN ENGLISH" },
+  { label: "IELTS COURSE", value: "IELTS COURSE" },
+  { label: "TESTAS COURSE", value: "TESTAS COURSE" },
+  { label: "GERMAN LANGUAGE COURSE", value: "GERMAN LANGUAGE COURSE" },
+  { label: "WORKING VISA", value: "WORKING VISA" },
+  { label: "OTHERS", value: "OTHERS" },
+]
 const options: Option[] = [
   { value: "ALL LEADS", label: "ALL LEADS" },
   { value: "EMPLOYEE LEADS", label: "EMPLOYEE LEADS" },
@@ -106,6 +118,7 @@ const LeadsPage = () => {
 
   // Filter States
   const [assigned, setAssigned] = useState<string>("");
+  const [course, setCourse] = useState<string>("");
   const [selectedEmployee, setSelectedEmployee] = useState<string>("");
   const [date, setDate] = useState<string>("");
   const [calledAtDate, setCalledAtDate] = useState<string>("");
@@ -134,7 +147,7 @@ const LeadsPage = () => {
   const fetchTotalByStatus = async (page = 1, status: string, search: string) => {
     try {
       setLoading(true);
-      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}`;
+      let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}&course=${course}`;
       let response: any;
       if (activeTab === "EMPLOYEE LEADS") {
         url += "&category=GROUND";
@@ -258,7 +271,7 @@ const LeadsPage = () => {
     }, 500);
     setDebounceTimeout(timeoutId);
     return () => clearTimeout(timeoutId);
-  }, [searchQuery, statusFilter, assigned, selectedEmployee, date, selectedLeadCategory, calledAtDate]);
+  }, [searchQuery, statusFilter, assigned, selectedEmployee, date, selectedLeadCategory, calledAtDate, course]);
 
   // --- Handlers ---
   const handleSearch = (query: string) => {
@@ -468,6 +481,7 @@ const LeadsPage = () => {
               setSearchQuery("");
               setSelectedEmployee("");
               setSelectedRows([]);
+              setCourse("")
             }}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
               activeTab === location.value
@@ -635,6 +649,30 @@ const LeadsPage = () => {
               {selectedEmployee && (
                 <button
                   onClick={() => setSelectedEmployee("")}
+                  className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
+                  type="button"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <div className="relative w-1/6">
+              <select
+                className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
+                value={course || ""}
+                onChange={(e) => setCourse(e.target.value)}
+              >
+                <option value="" label="Looking For" />
+                {courses.map((course) => (
+                  <option key={course.value} value={course.value}>
+                    {course.value}
+                  </option>
+                ))}
+              </select>
+              {course && (
+                <button
+                  onClick={() => setCourse("")}
                   className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
                   type="button"
                 >
