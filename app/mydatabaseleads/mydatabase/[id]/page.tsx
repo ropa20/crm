@@ -301,7 +301,7 @@ const DatabasePage = () => {
       )}
     </>
   );
-  if (loading) {
+  if (loading && !searchQuery) {
     return <Loader />;
   }
   const handlePageChange = (page: number) => {
