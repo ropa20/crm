@@ -16,6 +16,7 @@ import DbStatusModal from "../components/dbStatusModal";
 import RemarkModal from "../components/remarkModal";
 import CallModal from "../components/callModal";
 import Pagination from "../components/pagination";
+import TransferModal from "../components/transferModal";
 
 interface DatabaseItem {
   _id: string;
@@ -60,6 +61,7 @@ const leadsColumns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
+  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
 
@@ -370,6 +372,35 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
       }
     }
   };
+  const handleTransfer = async (transferTo: any) => {
+    if (selectedItem && employeeId) {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const transferAt = new Date(now.getTime() + istOffset);
+      const payload = {
+        ...selectedItem,
+        transferAt,
+        transferTo,
+        transferFrom:{
+          id : employeeId,
+          //@ts-ignore
+          name : employeeName
+        }
+      };
+      try {
+        const response = await axios.put(
+          `/api/leads/student-leads?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchLeads(statusFilter, currentPage)
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating transfer:", error);
+      }
+    }
+  };
   const fetchContactData = async () => {
     if (selectedItem) {
       setLoading(true); // Set loading true when fetching contact data
@@ -470,7 +501,10 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
     setSelectedItem(item);
     setShowCallModal(true);
   };
-
+  const openTransferModal = (item: any) => {
+    setSelectedItem(item);
+    setShowTransferModal(true);
+  };
   useEffect(() => { 
     fetchContactData();
     fetchClientsByStatus(statusFilter, searchQuery, currentPage)
@@ -521,7 +555,7 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
   return (
     <div className="container">
       <div className="flex items-center justify-between px-4 mt-10">
-        <h1 className="md:text-3xl text-lg text-deepblue w-full">My Database</h1>
+        <h1 className="md:text-3xl text-lg text-deepblue w-full">My Database & Ground Leads</h1>
       </div>
       
       <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
@@ -650,6 +684,8 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
          actions={renderActions}
          pagination="manual"
          itemsPerPage={limit}
+         onEmployeeSelect={openTransferModal}
+
          />
        <Pagination
         currentPage={currentPage}
@@ -711,6 +747,11 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
         onClose={() => setShowCallModal(false)}
         onCall={handleCalling}
         contact={selectedItem}
+      />
+      <TransferModal
+        show={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        onTransferClient={handleTransfer}
       />
     </div>
   );

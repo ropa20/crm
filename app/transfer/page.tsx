@@ -21,6 +21,7 @@ import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
+import Pagination from "../components/pagination";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -76,9 +77,8 @@ const DatabasePage = () => {
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
-  const [totalCalls, setTotalCalls] = useState(1);
   const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS"); 
-  const [showFilter, setShowFilter] = useState<boolean>(false); 
+  const [pageLimit, setPageLimit] = useState(10);
 
   const fetchStudentDatabasebyEmployeeId = async (page = 1, status = "ALL", searchTerm = "") => {
     setLoading(true);
@@ -86,22 +86,15 @@ const DatabasePage = () => {
   
     try {
       if (employeeId) {
-        let baseUrl = "/api/database/student-database";
+        let baseUrl = `/api/database/student-database?employeeId=${employeeId}`;
         if (activeTab === "GROUND LEADS") {
-          baseUrl = "/api/leads/student-leads"; // Change the base URL for the "GROUND LEADS" tab
+          baseUrl = `/api/leads/student-leads?transferId=${employeeId}`; 
         }
-  
         // Fetch data for the specified status
         const response = await axios.get(
-          `${baseUrl}?employeeId=${employeeId}&page=${page}&status=${status}&searchTerm=${searchTerm}`
+          `${baseUrl}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
         );
-        // Fetch total calls
-        const res = await axios.get(
-          `${baseUrl}?employeeId=${employeeId}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
-        );
-  
-        // Set total calls and other data
-        setTotalCalls(res?.data?.totalCount);
+
   
         if (status === "ALL") {
           setTotalStatus(response?.data?.totalStatusCount);
@@ -133,7 +126,7 @@ const DatabasePage = () => {
 
   useEffect(() => {
     fetchStudentDatabasebyEmployeeId();
-  }, [activeTab]);
+  }, [activeTab, pageLimit]);
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   // }, []);
@@ -145,7 +138,7 @@ const DatabasePage = () => {
       try {
         let baseUrl = "/api/database/student-database";
         if (activeTab === "GROUND LEADS") {
-          baseUrl = "/api/ground-leads/student-database";
+          baseUrl = "/api/leads/student-leads";
         }
   
         await axios.delete(`${baseUrl}?id=${selectedItem._id}`);
@@ -174,9 +167,8 @@ const DatabasePage = () => {
       try {
         let baseUrl = "/api/database/student-database";
         if (activeTab === "GROUND LEADS") {
-          baseUrl = "/api/ground-leads/student-database";
+          baseUrl = "/api/leads/student-leads";
         }
-  
         const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
         const phoneNumber = selectedItem.phoneNumber;
         console.log("Dialing:", phoneNumber);
@@ -206,7 +198,7 @@ const DatabasePage = () => {
       try {
         let baseUrl = "/api/database/student-database";
         if (activeTab === "GROUND LEADS") {
-          baseUrl = "/api/ground-leads/student-database";
+          baseUrl = "/api/leads/student-leads";
         }
   
         const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
@@ -217,36 +209,6 @@ const DatabasePage = () => {
         }
       } catch (error) {
         console.error("Error updating status:", error);
-      }
-    }
-  };
-  
-  const handleTransfer = async (employee: any) => {
-    if (selectedItem) {
-      const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000;
-      const createdAt = new Date(now.getTime() + istOffset);
-      employee.transferredAt = createdAt;
-  
-      const payload = {
-        ...selectedItem,
-        employee,
-      };
-  
-      try {
-        let baseUrl = "/api/database/student-database";
-        if (activeTab === "GROUND LEADS") {
-          baseUrl = "/api/ground-leads/student-database";
-        }
-  
-        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
-  
-        if (response.status === 200) {
-          fetchStudentDatabasebyEmployeeId(currentPage, statusFilter);
-          setShowStatusModal(false);
-        }
-      } catch (error) {
-        console.error("Error updating transfer:", error);
       }
     }
   };
@@ -345,19 +307,7 @@ const DatabasePage = () => {
       fetchStudentDatabasebyEmployeeId(page, statusFilter, searchQuery);
     }
   }; 
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-      fetchStudentDatabasebyEmployeeId(currentPage - 1, statusFilter, searchQuery);
-    }
-  }; 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-      fetchStudentDatabasebyEmployeeId(currentPage + 1, statusFilter, searchQuery);
-    }
-  };  
-  if (loading) {
+  if (loading && !searchQuery) {
     return <Loader />;
   }
   return (
@@ -378,7 +328,7 @@ const DatabasePage = () => {
         {options.map((location) => (
           <div
             key={location.value}
-            onClick={() => {setActiveTab(location.value);setShowFilter(false)}}
+            onClick={() => {setActiveTab(location.value)}}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
             activeTab === location.value
             ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
@@ -398,12 +348,8 @@ const DatabasePage = () => {
           </div>
          ))}
       </div>
-      <div className="flex gap-1 mx-4 mt-5 cursor-pointer" onClick={()=>setShowFilter(!showFilter)}>
-        <FontAwesomeIcon icon={faFilter} className="text-green-800 h-5 w-5" />
-        <div className="underline">{showFilter? "Hide Filters" : "Show Filters"}</div>
-      </div>
       {/* Status Filter */}
-      {showFilter && <div className="flex space-x-4 overflow-x-auto px-4 py-2">
+      <div className="flex space-x-4 overflow-x-auto px-4 py-2">
         {statusOptions.map((status) => {
           // Determine the color for each status
           let statusColor = "bg-gray-300"; // Default color
@@ -446,8 +392,6 @@ const DatabasePage = () => {
           // Determine which count to display based on the status
           if (status === "ALL") {
             countToShow = totalAllCount;
-          } else if (status === "TOTAL CALLS") {
-            countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
           } else {
             countToShow = statusCount;
           }
@@ -463,7 +407,7 @@ const DatabasePage = () => {
             </button>
           );
         })}
-      </div>}
+      </div>
 
       <div className="my-5">
         <Table
@@ -476,37 +420,21 @@ const DatabasePage = () => {
           onRemarkChangeClick={openRemarkModal}
           //@ts-ignore
           db={currentPage - 1}
+          pagination="manual"
+          itemsPerPage={pageLimit}
           // handleView={handleView}
         />
-      </div>
-      <div className="flex items-center justify-center py-4">
-        <button
-          onClick={handlePreviousPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          disabled={currentPage === 1} // Disable when on the first page
-        >
-          Previous
-        </button>
-        {/* Page number buttons */}
-        <div className="flex space-x-2 mx-4 overflow-x-auto">
-          {Array.from({ length: totalPages }, (_, index) => (
-            <button
-              key={index}
-              onClick={() => handlePageChange(index + 1)}
-              className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
-            >
-              {index + 1}
-            </button>
-          ))}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={(limit) => {
+          setPageLimit(limit);
+          setCurrentPage(1); // Reset to first page when limit changes
+          }}
+          pageLimit={pageLimit}
+        />
         </div>
-        <button
-          onClick={handleNextPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          disabled={currentPage === totalPages} // Disable when on the last page
-        >
-          Next
-        </button>
-      </div>
 
       {/* Delete Modal */}
       <DeleteModal

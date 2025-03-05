@@ -114,6 +114,7 @@ export async function GET(request: Request) {
     const itemsPerPage = parseInt(url.searchParams.get("limit") || "10", 10);
     const assigned = url.searchParams.get("assigned");
     const sort = url.searchParams.get("sort"); // Check if sort is present
+    const transferId = url.searchParams.get("transferId");
 
     // If an ID is provided, return that document only.
     if (id) {
@@ -139,6 +140,9 @@ export async function GET(request: Request) {
 
     if (employeeId) {
       query["by.employeeId"] = employeeId;
+    }
+    if (transferId) {
+      query["transferTo.id"] = transferId; // Match employeeId inside the employee object
     }
     if (assignId) {
       query["to.id"] = assignId;
@@ -277,6 +281,9 @@ export async function PUT(request: Request) {
       address,
       profilePic,
       leadCategory,
+      transferTo,
+      transferFrom,
+      transferAt,
       to,
     } = await request.json();
 
@@ -302,6 +309,9 @@ export async function PUT(request: Request) {
       profilePic: string;
       leadCategory: string;
       to: any;
+      transferTo: any;
+      transferFrom: any;
+      transferAt: any;
     }> = {};
 
     if (name) updates.name = name;
@@ -324,6 +334,9 @@ export async function PUT(request: Request) {
     if (profilePic) updates.profilePic = profilePic;
     if (leadCategory) updates.leadCategory = leadCategory;
     if (to) updates.to = to;
+    if (transferTo) updates.transferTo = transferTo;
+    if (transferFrom) updates.transferFrom = transferFrom;
+    if (transferAt) updates.transferAt = transferAt;
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(

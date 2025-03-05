@@ -118,12 +118,21 @@ export async function GET(request: Request) {
         },
       },
     ]).toArray();
-
+    // Then, run a separate query to count documents where "calledAt" exists:
+    const totalCallsCount = await collection.countDocuments({
+      ...query,
+      calledAt: { $exists: true },
+    });
+    
     // Prepare the status totals in a convenient format
     const statusTotals: { [key: string]: number } = {};
     statusAggregation.forEach((statusItem: any) => {
       statusTotals[statusItem._id] = statusItem.count;
     });
+    
+    // Add the TOTAL CALLS entry to the object
+    statusTotals["TOTAL CALLS"] = totalCallsCount;
+    
 
     return NextResponse.json(
       {
@@ -143,7 +152,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 
 // Handle PUT requests to UPDATE an existing student record
 export async function PUT(request: Request) {
