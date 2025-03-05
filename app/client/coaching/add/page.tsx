@@ -31,9 +31,9 @@ const ClientAddPage = () => {
 
   const studentInfo = [
     { label: "Name", name: "studentInfo.name", type: "text", required: true },
-    { label: "Email", name: "studentInfo.email", type: "email", required: true },
+    { label: "Email", name: "studentInfo.email", type: "email" },
     { label: "Contact Number", name: "studentInfo.contact", type: "phoneNumber", required: true },
-    { label: "Parent's Number", name: "studentInfo.parentContact", type: "phoneNumber", required: true },
+    { label: "Parent's Number", name: "studentInfo.parentContact", type: "phoneNumber" },
     {
       label: "D.O.B",
       name: "studentInfo.dob",
@@ -57,12 +57,17 @@ const ClientAddPage = () => {
       ]
     },
     { label: "Test Exam", name: "studentInfo.testExam", type: "exam", required: true, options: [
-        { value: "IELTS", label: "IELTS" },
-        { value: "GRE", label: "GRE" },
-        { value: "GMAT", label: "GMAT" },
-        { value: "PTE", label: "PTE" },
-        { value: "TOEFL", label: "TOEFL" },
-        { value: "TESTAS", label: "TESTAS" },
+      { label: "BACHELORS", value: "BACHELORS" },
+      { label: "MASTERS", value: "MASTERS" },
+      { label: "MBA", value: "MBA" },
+      { label: "MBBS", value: "MBBS" },
+      { label: "MEDICAL", value: "MEDICAL" },
+      { label: "SPOKEN ENGLISH", value: "SPOKEN ENGLISH" },
+      { label: "IELTS COURSE", value: "IELTS COURSE" },
+      { label: "TESTAS COURSE", value: "TESTAS COURSE" },
+      { label: "GERMAN LANGUAGE COURSE", value: "GERMAN LANGUAGE COURSE" },
+      { label: "WORKING VISA", value: "WORKING VISA" },
+      { label: "OTHERS", value: "OTHERS" },
       ]
     },
     { label: "Classes", name: "studentInfo.class", type: "select", required: true, options: [
@@ -78,16 +83,10 @@ const ClientAddPage = () => {
       required: true,
     },
     {
-      label: "Passport Size Photo (Photo size must be < 30KB",
+      label: "Passport Size Photo (Photo size must be < 30KB)",
       name: "studentInfo.passportSizePhoto",
       type: "file",
       required: true
-      },
-      {
-        label: "Student Agreement",
-        name: "studentInfo.studentAgreement",
-        type: "file",
-        required: true,
       },
   ];
   const personalDetails = [

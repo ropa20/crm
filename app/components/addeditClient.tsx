@@ -90,15 +90,15 @@ const AddEditClient: React.FC<AddEditProps> = ({
   ) => {
     setLoading(true); // Activate loading state  
     if (file) {
-      if (
-        fieldName === "studentInfo.passportSizePhoto" &&
-        file.size > 30 * 1024
-      ) {
-        // 30KB in bytes
-        alert("File size exceeds 30KB. Please select a smaller image.");
-        setLoading(false); // Ensure loading state is deactivated
-        return;
-      }
+      // if (
+      //   fieldName === "studentInfo.passportSizePhoto" &&
+      //   file.size > 30 * 1024
+      // ) {
+      //   // 30KB in bytes
+      //   alert("File size exceeds 30KB. Please select a smaller image.");
+      //   setLoading(false); // Ensure loading state is deactivated
+      //   return;
+      // }
       const folderName = folderNameFromConfig ? folderNameFromConfig : fieldName.split(".").pop();  // Extract the folder name from fieldName
   
       try {

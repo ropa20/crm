@@ -63,10 +63,19 @@ export async function GET(request: Request) {
 
     // If a search term is provided, search across name, phoneNumber, and email
     if (searchTerm) {
+      const searchString = searchTerm.toString();
       query.$or = [
-        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
-        { phoneNumber: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for phoneNumber
-        { email: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for email
+        { name: { $regex: searchString, $options: "i" } },
+        { email: { $regex: searchString, $options: "i" } },
+        {
+          $expr: {
+            $regexMatch: {
+              input: { $toString: "$phoneNumber" },
+              regex: searchString,
+              options: "i",
+            },
+          },
+        },
       ];
     }
 
