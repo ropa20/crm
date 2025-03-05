@@ -706,14 +706,15 @@ const LeadsPage = () => {
           </div>
         {/* Button Group for Actions */}
           <div className="flex space-x-4 items-center mb-5">
-            <button
-              className={`mx-4 py-2 px-4 rounded-lg ${
-                selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
-              }`}
-              onClick={openEmployeeSelectModal}
-            >
-              Assign to Employee
-            </button>
+          <button
+            disabled={selectedRows.length <= 0}
+            className={`mx-4 py-2 px-4 rounded-lg ${
+              selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
+            }`}
+            onClick={openEmployeeSelectModal}
+          >
+            Assign to Employee
+          </button>
             <button
               className="mx-4 py-2 px-4 rounded-lg bg-purple-500 text-white hover:bg-purple-800"
               onClick={() => setDetailedView((prev) => !prev)}

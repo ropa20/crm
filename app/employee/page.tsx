@@ -13,6 +13,7 @@ import { usePermissions } from "../contexts/permissionContext";
 import { access } from "fs";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
+import Pagination from "../components/pagination";
 
 const columns = [
   { header: "Name", accessor: "basicField.name" },
@@ -41,22 +42,25 @@ const EmployeePage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>("BIHAR"); 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageLimit, setPageLimit] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchEmployees = async (search="") => {
+  const fetchEmployees = async (search="", page= currentPage) => {
     setLoading(true);
     try {
-      const response = await axios.get(`api/employees?searchTerm=${search}`);
+      const response = await axios.get(`api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}`);
       console.log(employeeId);
       
       if(employeeId)
       {
-        const filtered = response.data.filter(
+        const filtered = response.data?.employees?.filter(
           (employee: any) => employee?._id !== employeeId
         );
         setEmployees(filtered);
       }
-      else setEmployees(response?.data);
-
+      else setEmployees(response?.data?.employees);
+      setTotalPages(response.data?.totalPages)
       setLoading(false);
     } catch (error: any) {
       setError(error.message);
@@ -66,15 +70,15 @@ const EmployeePage = () => {
     }
 };
   useEffect(() => {
-    fetchEmployees();
-  }, [employeeId, activeTab]); 
+    fetchEmployees(searchQuery, currentPage);
+  }, [employeeId, activeTab, pageLimit]); 
 
   useEffect(() => {
     filterEmployeesByTab(employees, activeTab); // Filter on tab change
   }, [activeTab, employees]);
 
   const filterEmployeesByTab = (allEmployees: any[], location: string) => {
-    const filtered = allEmployees.filter(
+    const filtered = allEmployees?.filter(
       (employee) => employee?.basicField?.jobLocation === location
     );
     setFilteredEmployees(filtered);
@@ -82,7 +86,7 @@ const EmployeePage = () => {
 
   const handleSearch = (query: string) => {
       setSearchQuery(query);
-      fetchEmployees( query)
+      fetchEmployees( query, currentPage)
   };
 
   const handleView = (item: any) => {
@@ -101,7 +105,13 @@ const EmployeePage = () => {
       }
     }
   };
-
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      //@ts-ignore
+      fetchEmployees(searchQuery, page);
+    }
+  }; 
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -187,7 +197,19 @@ const EmployeePage = () => {
             columns={columns}
             actions={renderActions}
             handleView={handleView}
+            pagination="manual"
+            itemsPerPage={pageLimit}
           />
+          <Pagination
+            currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              onPageLimitChange={(limit) => {
+                setPageLimit(limit);
+                setCurrentPage(1); // Reset to first page when limit changes
+              }}
+              pageLimit={pageLimit}
+            />
         </div>
 
         {/* Delete Modal */}

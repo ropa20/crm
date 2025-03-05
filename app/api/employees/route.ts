@@ -40,11 +40,17 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
   const email = url.searchParams.get("email");
-  const searchTerm = url.searchParams.get("searchTerm"); // Added searchTerm for search functionality
+  const searchTerm = url.searchParams.get("searchTerm");
+
+  // Check if both page and limit are present
+  const hasPagination = url.searchParams.has("page") && url.searchParams.has("limit");
+  const page = hasPagination ? parseInt(url.searchParams.get("page") || "1", 10) : 1;
+  const limit = hasPagination ? parseInt(url.searchParams.get("limit") || "10", 10) : 0;
 
   try {
     const employeesCollection = await getEmployeesCollection();
 
+    // If an id is provided, return the single employee
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
@@ -52,10 +58,19 @@ export async function GET(request: Request) {
           { status: 400 }
         );
       }
+      const employee = await employeesCollection.findOne({ _id: new ObjectId(id) });
+      if (!employee) {
+        return NextResponse.json(
+          { error: "Employee not found" },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json(employee, { status: 200 });
+    }
 
-      const employee = await employeesCollection.findOne({
-        _id: new ObjectId(id),
-      });
+    // If an email is provided, return the single employee
+    if (email) {
+      const employee = await employeesCollection.findOne({ "basicField.email": email });
       if (!employee) {
         return NextResponse.json(
           { error: "Employee not found" },
@@ -63,57 +78,57 @@ export async function GET(request: Request) {
         );
       }
       return NextResponse.json(employee, { status: 200 });
-    } else if (email) {
-      const employee = await employeesCollection.findOne({
-        "basicField.email": email,
-      });
-      if (!employee) {
-        return NextResponse.json(
-          { error: "Employee not found" },
-          { status: 404 }
-        );
-      }
-      return NextResponse.json(employee, { status: 200 });
-    } else if (searchTerm) {
-      // Debugging: Log the search term
+    }
+
+    // Build the query (for search or get all)
+    let query: any = {};
+    if (searchTerm) {
       console.log("Search Term:", searchTerm);
-
-      // Add search functionality for name and email
-      const query = {
+      query = {
         $or: [
-          { 'basicField.name': { $regex: searchTerm, $options: 'i' } },
-          { 'basicField.email': { $regex: searchTerm, $options: 'i' } },
+          { "basicField.name": { $regex: searchTerm, $options: "i" } },
+          { "basicField.email": { $regex: searchTerm, $options: "i" } },
         ],
       };
-      const employees = await employeesCollection.find(query).toArray();
-      
-
-      // Debugging: Log the query
       console.log("Search Query:", query);
+    }
 
-      // Debugging: Log the results
-      console.log("Search Results:", employees);
+    if (hasPagination) {
+      // Apply pagination if both page and limit are provided
+      const totalEmployees = await employeesCollection.countDocuments(query);
+      const totalPages = Math.ceil(totalEmployees / limit);
+
+      const employees = await employeesCollection
+        .find(query)
+        .sort({ _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray();
 
       if (!employees || employees.length === 0) {
-        return NextResponse.json(
-          { error: "No employees found" },
-          { status: 404 }
-        );
+        return NextResponse.json({ error: "No employees found" }, { status: 404 });
       }
-      return NextResponse.json(employees, { status: 200 });
+
+      return NextResponse.json(
+        { employees, totalEmployees, totalPages, page, limit },
+        { status: 200 }
+      );
     } else {
-      // If neither id nor email nor searchTerm is provided, return all employees
-      const employees = await employeesCollection.find().toArray();
+      // If no pagination parameters, return the employees array directly
+      const employees = await employeesCollection.find(query).sort({ _id: -1 }).toArray();
+
+      if (!employees || employees.length === 0) {
+        return NextResponse.json({ error: "No employees found" }, { status: 404 });
+      }
+
       return NextResponse.json(employees, { status: 200 });
     }
   } catch (error) {
     console.error("Error fetching employee:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch employee" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to fetch employee" }, { status: 500 });
   }
 }
+
 
 
 // PUT API - Update Employee by ID

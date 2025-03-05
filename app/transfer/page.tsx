@@ -86,7 +86,7 @@ const DatabasePage = () => {
   
     try {
       if (employeeId) {
-        let baseUrl = `/api/database/student-database?employeeId=${employeeId}`;
+        let baseUrl = `/api/database/student-database?employeeId=${employeeId}&sort=descending`;
         if (activeTab === "GROUND LEADS") {
           baseUrl = `/api/leads/student-leads?transferId=${employeeId}`; 
         }

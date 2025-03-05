@@ -80,7 +80,7 @@ const Pagination: React.FC<PaginationProps> = ({
             onChange={handleLimitChange}
             className="py-1 px-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            {[10, 20, 50, 100, 200, 500].map((limit) => (
+            {[10, 20, 50, 75, 100, 125, 200, 500].map((limit) => (
               <option key={limit} value={limit}>
                 {limit}
               </option>

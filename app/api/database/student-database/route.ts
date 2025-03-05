@@ -17,6 +17,7 @@ export async function GET(request: Request) {
     const employeeId = url.searchParams.get("employeeId"); // Get 'employeeId' from query parameters
     const itemsPerPageDefault = 10; // Default number of items per page
     const assigned = url.searchParams.get("assigned"); // (Not used here, but could be implemented similarly)
+    const sortParam = url.searchParams.get("sort"); // "ascending" or "descending"
 
     // If 'id' is provided, fetch a single student by ID
     if (id) {
@@ -69,6 +70,12 @@ export async function GET(request: Request) {
       ];
     }
 
+    const sortQuery: any = {};
+    if (sortParam && sortParam.toLowerCase() === "descending") {
+      sortQuery._id = -1;
+    } else if (sortParam && sortParam.toLowerCase() === "ascending") {
+      sortQuery._id = 1;
+    }
     // Determine if pagination parameters are provided
     const hasPagination =
       url.searchParams.has("page") && url.searchParams.has("limit");
@@ -93,7 +100,7 @@ export async function GET(request: Request) {
 
       // Calculate skip value and fetch paginated documents
       const skip = (page - 1) * limit;
-      students = await collection.find(query).skip(skip).limit(limit).toArray();
+      students = await collection.find(query).sort(sortQuery).skip(skip).limit(limit).toArray();
       totalCount = await collection.countDocuments(query);
       currentPage = page;
       totalPages = Math.ceil(totalCount / limit);
