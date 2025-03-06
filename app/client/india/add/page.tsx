@@ -153,7 +153,7 @@ const ClientAddPage = () => {
       required: true
     },
     {
-      label: "Passport Size Photo (Photo size must be < 30KB)",
+      label: "Passport Size Photo",
       name: "studentInfo.passportSizePhoto",
       type: "file",
       required: true
