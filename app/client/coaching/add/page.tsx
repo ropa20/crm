@@ -56,7 +56,7 @@ const ClientAddPage = () => {
         { value: "FEMALE", label: "Female" }
       ]
     },
-    { label: "Test Exam", name: "studentInfo.testExam", type: "exam", required: true, options: [
+    { label: "Test Exam", name: "studentInfo.testExam", type: "select", required: true, options: [
       { label: "BACHELORS", value: "BACHELORS" },
       { label: "MASTERS", value: "MASTERS" },
       { label: "MBA", value: "MBA" },

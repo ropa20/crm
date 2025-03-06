@@ -78,9 +78,7 @@ const studentInfo = [
       type: "file",
       
     },
-];
 //personalInfo
-const personalDetails = [
   { label: "Country", value: "personalInfo.country" },
   { label: "State", value: "personalInfo.state" },
   { label: "District", value: "personalInfo.district" },
@@ -108,9 +106,7 @@ const personalDetails = [
     value: "personalInfo.passport",
     type: "text",
   },
-];
 //tenthInfo
-const tenthDetailsDocuments = [
   { label: "10th Percentage", value: "tenthInfo.tenthPercent" },
   { label: "10th Marksheet", value: "tenthInfo.tenthMarksheet", type: "file" },
   { label: "10th Admit Card", value: "tenthInfo.tenthAdmitCard", type: "file" },
@@ -118,9 +114,7 @@ const tenthDetailsDocuments = [
   { label: "10th Passing Certificate", value: "tenthInfo.tenthPassingCertificate", type: "file" },
   { label: "10th Character Certificate", value: "tenthInfo.tenthCharacterCertificate", type: "file" },
   { label: "10th Transfer Certificate", value: "tenthInfo.tenthTransferCertificate", type: "file" },
-];
 //twelfthInfo
-const twelfthDetailsDocuments = [
   { label: "12th Percentage", value: "twelfthInfo.twelfthPercent", type: "text"},
   { label: "12th Marksheet", value: "twelfthInfo.twelfthMarksheet", type: "file"},
   { label: "12th Admit Card", value: "twelfthInfo.twelfthAdmitCard", type: "file",  },
@@ -128,9 +122,7 @@ const twelfthDetailsDocuments = [
   { label: "12th Passing Certificate", value: "twelfthInfo.twelfthPassingCertificate", type: "file",  },
   { label: "12th Character Certificate", value: "twelfthInfo.twelfthCharacterCertificate", type: "file",  },
   { label: "12th Transfer Certificate", value: "twelfthInfo.twelfthTransferCertificate", type: "file",  },
-];
 //ugpgInfo
-const ugPgDetailsDocuments = [
   { label: "UG Percentage", value: "ugpgInfo.ugPercent", type: "text" },
   { label: "UG Duration", value: "ugpgInfo.ugDuration", type: "text" },
   { label: "UG Complete Degree", value: "ugpgInfo.ug_completeDegree", type: "file" },
@@ -155,22 +147,13 @@ const ugPgDetailsDocuments = [
   { label: "PG Sem 4", value: "ugpgInfo.pgFile4", type: "file" },
   { label: "PG Sem 5", value: "ugpgInfo.pgFile5", type: "file" },
   { label: "PG Sem 6", value: "ugpgInfo.pgFile6", type: "file" },
-
-];
 //testasInfo
-const testasDetailsDocuments = [
   { label: "TestAS", value: "testasInfo.testas", type: "testas" },
-];
 //apsInfo
-const apsDetailsDocuments = [
   { label: "APS", value: "apsInfo.aps", type: "aps"},
-];
 //ieltsInfo
-const ieltsDetailsDocuments = [
   { label: "IELTS", value: "ieltsInfo.ielts", type: "ielts"},
-];
 //admissionInfo
-const docFields = [
   {
     label: "Passport",
     value: "admissionInfo.passport",
@@ -254,9 +237,7 @@ const docFields = [
   { label: "LOM", value: "admissionInfo.lom", type: "lom",  },
   { label: "SOP", value: "admissionInfo.sop", type: "sop",  },
   { label: "Block Account", value: "admissionInfo.blockAccount" },
-];
 //invoiceInfo
-const invoices=[
  {
     label: "Invoice",
     value: "invoice",
@@ -288,36 +269,15 @@ const invoices=[
     label: "Third Installment",
     value: "invoiceInfo.thirdInstallment",
   },
-];
 //otherInfo
-const otherDocuments = [
   { label: "Other Docs", value: "otherInfo.otherDoc", type: "file" },
-];
 //expInfo
-const expDocuments = [
   { label: "Experience letter", value: "expInfo.expLetter", type: "file" },
 ];
 
-const sections = [
-    { title: "Student Info", fields: studentInfo },
-    { title: "Personal Details", fields: personalDetails },
-    { title: "10th Documents", fields: tenthDetailsDocuments },
-    { title: "12th Documents", fields: twelfthDetailsDocuments },
-    { title: "UG & PG Documents", fields: ugPgDetailsDocuments },
-    { title: "Testas Details", fields: testasDetailsDocuments },
-    { title: "APS Details", fields: apsDetailsDocuments },
-    { title: "IELTS Details", fields: ieltsDetailsDocuments },
-    { title: "Invoices", fields: invoices },
-    { title: "Admission Process Details", fields: docFields },
-    { title: "Experience Details", fields: expDocuments },
-    { title: "Other Documents", fields: otherDocuments },
-];
   
 const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-const toggleAccordion = (index: number) => {
-    setActiveIndex((prev) => (prev === index ? null : index));
-};
 
 const checkEditPermission = (key: string) =>
     checkButtonVisibility(permissions, key, "edit") ? handleEdit : undefined;
@@ -392,36 +352,14 @@ if (loading) {
           </div>
         </div>
       </div>
-      {selectedItem ? (
       <div className="my-4">
-      {sections.map((section, index) => (
-      <div key={index} className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(index)}
-        >
-          <span>
-            {index + 1}. {section.title}
-          </span>
-          <span>{activeIndex === index ? "▲" : "▼"}</span> {/* Correct arrow logic */}
-        </button>
-        {activeIndex === index && (
-          <div className="accordion-content p-4 bg-deepblue rounded-lg">
-            <ViewClient
-              item={selectedItem}
-              //@ts-ignore
-              fields={section.fields}
-              handleEdit={checkEditPermission("client")}
-              multiple={section?.title}
-            />
-          </div>
-        )}
+        <ViewClient
+          item={selectedItem}
+          //@ts-ignore
+          fields={studentInfo}
+          handleEdit={checkEditPermission("client")}
+        />
       </div>
-    ))}
-  </div>
-      ) : (
-        <p>No client found</p>
-      )}
     </div>
   );
 };

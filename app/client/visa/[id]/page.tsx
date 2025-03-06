@@ -65,8 +65,6 @@ const ClientViewPage = () => {
       value: "studentInfo.visaAgreement",
       type: "file",
     },
-  ];
-  const personalDetails = [
     { label: "Country", value: "personalInfo.country" },
     { label: "State", value: "personalInfo.state", type: "state" },
     { label: "District", value: "personalInfo.district", type: "text" },
@@ -96,8 +94,6 @@ const ClientViewPage = () => {
       value: "personalInfo.passport",
       type: "text",
       },
-  ];
-  const tenthDetailsDocuments = [
     { label: "10th Percentage", value: "tenthInfo.tenthPercent", type: "text" },
     { label: "10th Marksheet", value: "tenthInfo.tenthMarksheet", type: "file" },
     { label: "10th Admit Card", value: "tenthInfo.tenthAdmitCard", type: "file" },
@@ -105,8 +101,6 @@ const ClientViewPage = () => {
     { label: "10th Passing Certificate", value: "tenthInfo.tenthPassingCertificate", type: "file" },
     { label: "10th Character Certificate", value: "tenthInfo.tenthCharacterCertificate", type: "file" },
     { label: "10th Transfer Certificate", value: "tenthInfo.tenthTransferCertificate", type: "file" },
-  ];
-  const twelfthDetailsDocuments = [
     { label: "12th Percentage", value: "twelfthInfo.twelfthPercent", type: "text"},
     { label: "12th Marksheet", value: "twelfthInfo.twelfthMarksheet", type: "file" },
     { label: "12th Admit Card", value: "twelfthInfo.twelfthAdmitCard", type: "file" },
@@ -114,8 +108,6 @@ const ClientViewPage = () => {
     { label: "12th Passing Certificate", value: "twelfthInfo.twelfthPassingCertificate", type: "file" },
     { label: "12th Character Certificate", value: "twelfthInfo.twelfthCharacterCertificate", type: "file" },
     { label: "12th Transfer Certificate", value: "twelfthInfo.twelfthTransferCertificate", type: "file" },
-  ];
-  const ugPgDetailsDocuments = [
     { label: "UG Percentage", value: "ugpgInfo.ugPercent", type: "text" },
     { label: "UG Duration", value: "ugpgInfo.ugDuration", type: "text" },
     { label: "UG Complete Degree", value: "ugpgInfo.ug_completeDegree", type: "file" },
@@ -140,9 +132,6 @@ const ClientViewPage = () => {
     { label: "PG Sem 4", value: "ugpgInfo.pgFile4", type: "file" },
     { label: "PG Sem 5", value: "ugpgInfo.pgFile5", type: "file" },
     { label: "PG Sem 6", value: "ugpgInfo.pgFile6", type: "file" },
-
-  ];
-  const invoices=[
    {
       label: "Invoice",
       value: "invoice",
@@ -174,8 +163,6 @@ const ClientViewPage = () => {
       label: "Third Installment",
       value: "invoiceInfo.thirdInstallment",
     },
-  ];
-  const docFields = [
     {
       label: "Passport",
       value: "admissionInfo.passport",
@@ -259,22 +246,8 @@ const ClientViewPage = () => {
     { label: "LOM", value: "admissionInfo.lom" },
     { label: "SOP", value: "admissionInfo.sop" },
     { label: "Block Account", value: "admissionInfo.blockAccount"},
-  ];
-  const otherDocuments = [
     { label: "Other Docs", value: "otherInfo.otherDoc", type: "file" },
-  ];
-  const expDocuments = [
     { label: "Experience letter", value: "expInfo.expLetter", type: "file" },
-  ];
-  const sections = [
-    { title: "Student Info", fields: studentInfo },
-    { title: "Personal Details", fields: personalDetails },
-    { title: "10th Documents", fields: tenthDetailsDocuments },
-    { title: "12th Documents", fields: twelfthDetailsDocuments },
-    { title: "UG & PG Documents", fields: ugPgDetailsDocuments },
-    { title: "Invoices", fields: invoices },
-    { title: "Experience Details", fields: expDocuments },
-    { title: "Other Documents", fields: otherDocuments },
   ];
   
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -346,35 +319,15 @@ const ClientViewPage = () => {
           </p>
         </div>
       </div>
-      {selectedItem ? (
+      {selectedItem && (
       <div className="my-4">
-      {sections.map((section, index) => (
-      <div key={index} className="border-b mb-4">
-        <button
-          className="w-full text-left p-4 bg-gray-100 rounded-full flex items-center justify-between"
-          onClick={() => toggleAccordion(index)}
-        >
-          <span>
-            {index + 1}. {section.title}
-          </span>
-          <span>{activeIndex === index ? "▲" : "▼"}</span> {/* Correct arrow logic */}
-        </button>
-        {activeIndex === index && (
-          <div className="accordion-content p-4 bg-deepblue rounded-lg">
-            <ViewClient
-              item={selectedItem}
-              //@ts-ignore
-              fields={section.fields}
-              handleEdit={checkEditPermission("client")}
-              multiple={section?.title}
-            />
-          </div>
-        )}
-      </div>
-    ))}
-  </div>
-      ) : (
-        <p>No client found</p>
+        <ViewClient
+          item={selectedItem}
+          //@ts-ignore
+          fields={studentInfo}
+          handleEdit={checkEditPermission("client")}
+          />
+        </div>
       )}
     </div>
   );
