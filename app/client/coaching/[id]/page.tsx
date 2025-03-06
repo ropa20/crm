@@ -36,6 +36,7 @@ const ClientViewPage = () => {
     },
     { label: "Gender", value: "studentInfo.gender"},
     { label: "Test Exam", value: "studentInfo.testExam"},
+    { label: "Remarks", value: "studentInfo.remark"},
     { label: "Classes", value: "studentInfo.class"},
     {
       label: "Relationship Manager",

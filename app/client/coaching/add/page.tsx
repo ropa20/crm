@@ -70,6 +70,7 @@ const ClientAddPage = () => {
       { label: "OTHERS", value: "OTHERS" },
       ]
     },
+    { label: "Remarks", name: "studentInfo.remark", type: "text"},
     { label: "Classes", name: "studentInfo.class", type: "select", required: true, options: [
         { value: "ONLINE", label: "ONLINE" },
         { value: "OFFLINE", label: "OFFLINE" },
