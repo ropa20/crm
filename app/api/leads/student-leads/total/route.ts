@@ -35,7 +35,6 @@ export async function GET(request: Request) {
     // Build query for fetching students
     const query: any = {};
 
-    // Status filter
     if (status) {
       if (status === "TRANSFER") {
         query.transferAt = { $exists: true };
@@ -44,6 +43,7 @@ export async function GET(request: Request) {
       }
     }
     if (date) {
+      // Compare only the date part (first 10 characters)
       query.$expr = { $eq: [{ $substr: ["$createdAt", 0, 10] }, date] };
     }
     if (calledAtDate) {
@@ -97,13 +97,13 @@ export async function GET(request: Request) {
       };
     }
 
-    // Build sorting query: by default, sort by createdAt descending (latest first)
-    const sortQuery: any = {};
-    if (sortParam && sortParam.toLowerCase() === "ascending") {
-      sortQuery.createdAt = 1;
-    } else {
-      sortQuery.createdAt = -1;
-    }
+    // Prepare the aggregation pipeline.
+    // Use $addFields to convert createdAt to a Date (works if it's a string or already a Date)
+    const pipeline = [
+      { $match: query },
+      { $addFields: { createdAtDate: { $toDate: "$createdAt" } } },
+      { $sort: { createdAtDate: -1 } }, // Latest first
+    ];
 
     let students;
     let totalCount;
@@ -111,28 +111,25 @@ export async function GET(request: Request) {
     let totalPages = 1;
 
     if (url.searchParams.has("page") && url.searchParams.has("limit")) {
-      // Apply pagination
       const skip = (page - 1) * limit;
-      students = await collection.find(query).sort(sortQuery).skip(skip).limit(limit).toArray();
+      //@ts-ignore
+      pipeline.push({ $skip: skip });
+      //@ts-ignore
+      pipeline.push({ $limit: limit });
       totalCount = await collection.countDocuments(query);
       currentPage = page;
       totalPages = Math.ceil(totalCount / limit);
+      students = await collection.aggregate(pipeline).toArray();
     } else {
-      // No pagination, fetch all matching documents
-      students = await collection.find(query).sort(sortQuery).toArray();
+      students = await collection.aggregate(pipeline).toArray();
       totalCount = students.length;
-    }
-
-    // If sortParam equals "descending", reverse the array (this reverses the default descending order to ascending)
-    if (sortParam && sortParam.toLowerCase() === "descending") {
-      students = students.reverse();
     }
 
     if (students.length === 0) {
       return NextResponse.json([], { status: 200 });
     }
 
-    // Aggregation for status counts
+    // Aggregation for status counts (ignoring status filter)
     const aggregationQuery = { ...query };
     if (aggregationQuery.status) {
       delete aggregationQuery.status;
@@ -153,11 +150,10 @@ export async function GET(request: Request) {
     }, {});
 
     // Count total calls (documents with a 'calledAt' field)
-    const totalCallsQuery = { ...query };
+    const totalCallsQuery = { ...query, calledAt: { $exists: true } };
     if (totalCallsQuery.status) {
       delete totalCallsQuery.status;
     }
-    totalCallsQuery.calledAt = { $exists: true };
     const totalCallsCount = await collection.countDocuments(totalCallsQuery);
     formattedStatusCounts["TOTAL CALLS"] = totalCallsCount;
 
