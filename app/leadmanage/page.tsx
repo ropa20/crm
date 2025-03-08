@@ -754,6 +754,8 @@ const LeadsPage = () => {
               itemsPerPage={pageLimit}
               checkboxEnabled={true}
               //@ts-ignore
+              db={currentPage - 1}
+              //@ts-ignore
               handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
             />
             <Pagination
