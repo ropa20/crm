@@ -9,6 +9,7 @@ import Loader from "../components/loader";
 import StatusModal from "../components/statusModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import RemarkModal from "../components/remarkModal";
+import Pagination from "../components/pagination";
 const columns = [
   { header: "Task Name", accessor: "name", type: "text" },
   { header: "Assigned At", accessor: "employee.assignedAt", type: "dateTime" },
@@ -33,15 +34,19 @@ const MyTaskPage = () => {
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
   const [selectedStatus, setSelectedStatus] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageLimit, setPageLimit] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchTasks = async () => {
+  const fetchTasks = async (page= 1) => {
     if(employeeId)
     {
         setLoading(true);
         setError(null);
         try {
-          const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=${selectedStatus}`);
+          const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=${selectedStatus}&page=${page}&limit=${pageLimit}`);
           setTasks(response.data?.tasks);
+          setTotalPages(response.data?.totalPages)
         } catch (err) {
           setError("Failed to load tasks.");
         } finally {
@@ -51,8 +56,8 @@ const MyTaskPage = () => {
   };
 
   useEffect(() => {
-    fetchTasks();
-  }, [employeeId, selectedStatus]);
+    fetchTasks(currentPage);
+  }, [employeeId, selectedStatus, currentPage, pageLimit]);
 
   const handleView = (item: any) => {
     router.push(`/mytask/${item._id}`);
@@ -73,7 +78,7 @@ const MyTaskPage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchTasks()
+          fetchTasks(currentPage)
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -91,7 +96,7 @@ const MyTaskPage = () => {
           payload
         );
         if (response.status === 200) {
-            fetchTasks();
+            fetchTasks(currentPage);
             setShowRemarkModal(false);
             setLoading(false)
         }
@@ -116,7 +121,13 @@ const MyTaskPage = () => {
       </button>
     </>
   );
-
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      setCurrentPage(page);
+      //@ts-ignore
+      fetchTasks(page);
+    }
+  }; 
   if (loading) {
     return <Loader />;
   }
@@ -159,6 +170,18 @@ const MyTaskPage = () => {
             handleView={handleView}
             onStatusChangeClick={openStatusModal}
             onRemarkChangeClick={openRemarkModal}
+            pagination="manual"
+            itemsPerPage={pageLimit}
+          />
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onPageLimitChange={(limit) => {
+            setPageLimit(limit);
+            setCurrentPage(1); // Reset to first page when limit changes
+            }}
+            pageLimit={pageLimit}
           />
         </div>
         <RemarkModal
