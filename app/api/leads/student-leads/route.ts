@@ -183,8 +183,8 @@ export async function GET(request: Request) {
 
     // Build sorting query.
     const sortQuery: any = {};
-    if (sort && sort.toLowerCase() === "ascending") {
-      sortQuery.createdAt = 1;
+    if (sort) {
+      sortQuery["to.assignedAt"] = -1;
     } else {
       sortQuery.createdAt = -1;
     }
