@@ -685,7 +685,7 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
          pagination="manual"
          itemsPerPage={limit}
          onEmployeeSelect={openTransferModal}
-
+         db={currentPage - 1}
          />
        <Pagination
         currentPage={currentPage}

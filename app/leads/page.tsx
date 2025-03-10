@@ -68,6 +68,8 @@ const leadsPage = () => {
   const [selectedLeadCategory, setSelectedLeadCategory] = useState("")
   const [selectedDate, setSelectedDate] = useState("")
   const [statusFilter, setStatusFilter] = useState("ALL")
+  const [skipCount, setSkipCount] = useState(0);
+
   const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
     setLoading(true);
     setError(null);
@@ -219,7 +221,6 @@ const leadsPage = () => {
             console.warn(`⚠️ Skipping empty row at index ${rowIndex + 1}:`, row);
             return null; // Mark empty rows
           }
-  
           const rowWithEmptyValues: Record<string, any> = {};
           headers.forEach((header, index) => {
             rowWithEmptyValues[header] = row[index] || "";
@@ -293,7 +294,8 @@ const leadsPage = () => {
       
       const response = await axios.post(`/api/leads/student-leads/import`, updatedData);
       console.log(response.data?.duplicateEntries);
-  
+      setSkipCount(response.data?.skippedDuplicates)
+
       const duplicateEntries = response.data?.duplicateEntries;
   
       // Convert duplicate entries array to a formatted string
@@ -514,7 +516,7 @@ const leadsPage = () => {
       />
       {isModalOpen && modalMessage && (
         <Modal
-          title="Success importing!"
+          title={`Success importing! Skipped(${skipCount})`}
           description={modalMessage}
           onClose={closeModal}
         />
