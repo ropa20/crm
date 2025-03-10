@@ -126,10 +126,12 @@ const CollegePage = () => {
       );
   
       // Convert the Set back to an array and sort alphabetically
-      const sortedCourses = Array.from(extractedCourses).sort((a : any, b) =>
-        a.localeCompare(b)
+      const sortedCourses = Array.from(extractedCourses)
+      .map((item) => String(item).trim()) // Ensure items are trimmed strings
+      .sort((a: string, b: string) =>
+        a.localeCompare(b, 'en', { sensitivity: 'base' })
       );
-  
+
       setCourses(sortedCourses);
     } catch (error) {
       console.error("Error fetching courses:", error);
