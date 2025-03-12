@@ -42,15 +42,21 @@ export async function GET(request: Request) {
   const streamName = url.searchParams.get("streamName");
   const state = url.searchParams.get("state");
   const city = url.searchParams.get("city");
+  const ids = url.searchParams.get("ids");
 
   try {
     const collegesCollection = await getCollegesCollection();
 
     // Build the initial filter object
     const filter: any = {};
-
-    // Add filter for `id` if provided
-    if (id) {
+    // Filter by an array of IDs if provided in "ids" query parameter
+    if (ids) {
+      const idArray = ids.split(",").map((s) => s.trim()).filter(Boolean);
+      if (idArray.length > 0) {
+      filter._id = { $in: idArray.map((s) => new ObjectId(s)) };
+      }
+    } else if (id) {
+      // Filter for a single ID
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid college ID" },
@@ -59,7 +65,6 @@ export async function GET(request: Request) {
       }
       filter._id = new ObjectId(id);
     }
-
     // Add filter for `country` if provided
     if (country) {
       if (country.toUpperCase() === "ALL") {
