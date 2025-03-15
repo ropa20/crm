@@ -96,6 +96,17 @@ export async function POST(req: Request) {
         const { content } = await req.json();
         const invoiceData = JSON.parse(content);
 
+        // Determine if GST column should be included
+        let includeGstColumn = false;
+        if (invoiceData.items && Array.isArray(invoiceData.items)) {
+            for (const item of invoiceData.items) {
+                if (item.gst && safeParseNumber(item.gst) > 0) {
+                    includeGstColumn = true;
+                    break;
+                }
+            }
+        }
+
         // Create a new PDF document
         const pdfDoc = await PDFDocument.create();
         const page = pdfDoc.addPage([600, 800]);
@@ -156,7 +167,6 @@ export async function POST(req: Request) {
 
         page.drawText(`Bill to : ${invoiceData.to}`, { x: marginX, y: infoYStart, ...textOptions });
         page.drawText(`Mobile Number: ${invoiceData.mobile}`, { x: marginX, y: infoYStart - 20, ...textOptions });
-        //page.drawText(`Date: ${formattedCreatedAt}`, { x: marginX, y: infoYStart - 40, ...textOptions }); // Original Line
         page.drawText(`Invoice Number: ${invoiceData.invoiceNumber}`, { x: marginX, y: infoYStart - 60, ...textOptions });
         page.drawText(`GST Number: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 80, ...textOptions });
         const fromX = width - 300;
@@ -168,8 +178,8 @@ export async function POST(req: Request) {
             page.drawText(line, { x: fromX, y: addressY, ...textOptions });
             addressY -= 15;
         }
-                // Format the date
-         const formattedDate = invoiceData.date ? formatDate(invoiceData.date, invoiceData.createdAt) : 'N/A';
+        // Format the date
+        const formattedDate = invoiceData.date ? formatDate(invoiceData.date, invoiceData.createdAt) : 'N/A';
 
         page.drawText(`Date: ${formattedDate}`, { x: marginX, y: infoYStart - 40, ...textOptions });
 
@@ -201,8 +211,18 @@ export async function POST(req: Request) {
         const headerTextColor = rgb(1, 1, 1);
 
         // Define column headers and positions with the correct order
-        const columnHeaders = ['Description', 'Package Amount', 'GST %', 'Total Amount', 'Paid Amount', 'Balance Amount'];
-        const columnWidths = [110, 90, 50, 80, 90, 90];
+        const columnHeaders = ['Description', 'Package Amount'];
+        const columnWidths = [110, 90];
+
+        if (includeGstColumn) {
+            columnHeaders.push('GST %');
+            columnWidths.push(50);
+        }
+
+        columnHeaders.push('Total Amount', 'Paid Amount', 'Balance Amount');
+        columnWidths.push(80, 90, 90);
+
+
         const columnPositions: number[] = [];
 
         let currentX = 50;
@@ -291,11 +311,16 @@ export async function POST(req: Request) {
             const columnValues = [
                 safeWrappedDescription, // Wrapped description
                 packageAmount.toFixed(2), // Package Amount
-                formattedGst,        // Gst,
+            ];
+
+            if (includeGstColumn) {
+                columnValues.push(formattedGst); // Gst
+            }
+            columnValues.push(
                 totalAmount.toFixed(2),  // Total Amount,
                 paidAmount.toFixed(2),        // Paid Amount,
                 balanceAmount.toFixed(2)       //Balance Amount
-            ];
+            )
 
             columnValues.forEach((value, i) => {
                 if (i === 0) {
