@@ -53,6 +53,7 @@ const columnsInd = [
   { header: "State", accessor: "state", type: "text" },
   { header: "City", accessor: "city", type: "text" },
   { header: "Published", accessor: "publish", type: "boolean" },
+  { header: "Top University", accessor: "top", type: "boolean" },
 ];
 const CollegePage = () => {
   const router = useRouter();
@@ -567,7 +568,7 @@ const CollegePage = () => {
     {/* College Modal */}
     <CollegeModal
       show={showCollegeModal}
-      onClose={() => setShowCollegeModal(false)}
+      onClose={() => {setShowCollegeModal(false); setSelectedItem(null)}}
       //@ts-ignore
       onSave={handleAddCollege}
       college={selectedItem}

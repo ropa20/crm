@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+/* eslint-disable @next/next/no-img-element */
+import React, { useState, useEffect, useCallback } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 import axios from "axios";
 
-// Define a type for College data
 export interface College {
   name: string;
   country: string;
@@ -13,6 +13,7 @@ export interface College {
   desc?: string;
   publish?: boolean;
   _id?: string;
+  top?: boolean;
 }
 
 interface CollegeModalProps {
@@ -22,7 +23,12 @@ interface CollegeModalProps {
   college?: College; // Optional prop for edit mode
 }
 
-const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave, college }) => {
+const CollegeModal: React.FC<CollegeModalProps> = ({
+  show,
+  onClose,
+  onSave,
+  college,
+}) => {
   const [states, setStates] = useState<{ label: string; value: string }[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -30,10 +36,27 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave, coll
   if (!show) return null;
 
   const countries = [
-    "INDIA", "USA", "CANADA", "UK", "FINLAND", "MALTA", "LUXEMBOURG",
-    "CHINA", "NEPAL", "BANGLADESH", "BHUTAN", "NEW ZEALAND",
-    "SINGAPORE", "SWITZERLAND", "SWEDEN", "GERMANY", "GEORGIA",
-    "AUSTRIA", "AUSTRALIA", "RUSSIA", "ITALY"
+    "INDIA",
+    "USA",
+    "CANADA",
+    "UK",
+    "FINLAND",
+    "MALTA",
+    "LUXEMBOURG",
+    "CHINA",
+    "NEPAL",
+    "BANGLADESH",
+    "BHUTAN",
+    "NEW ZEALAND",
+    "SINGAPORE",
+    "SWITZERLAND",
+    "SWEDEN",
+    "GERMANY",
+    "GEORGIA",
+    "AUSTRIA",
+    "AUSTRALIA",
+    "RUSSIA",
+    "ITALY",
   ];
 
   // Fetch states from the API
@@ -86,23 +109,28 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave, coll
     }
   };
 
+  // Initial values: if in edit mode, use college prop; otherwise empty.
+  const initialValues: College = {
+    name: college?.name || "",
+    country: college?.country || "",
+    state: college?.state || "",
+    city: college?.city || "",
+    img: college?.img || "",
+    desc: college?.desc || "",
+    publish: college?.publish || false,
+    _id: college?._id,
+    top: college?.top || false,
+  };
+
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-96">
+      <div className="bg-white rounded-lg p-6 w-full max-w-3xl">
         <h2 className="text-lg font-semibold text-center mb-4">
           {college ? "Edit College Details" : "Enter Location Details"}
         </h2>
         <Formik
-          initialValues={{
-            name: college?.name || "",
-            country: college?.country || "",
-            state: college?.state || "",
-            city: college?.city || "",
-            img: college?.img || "",
-            desc: college?.desc || "",
-            publish: college?.publish || false,
-            _id: college?._id
-          }}
+          enableReinitialize
+          initialValues={initialValues}
           validationSchema={Yup.object().shape({
             name: Yup.string().required("Name is required"),
             country: Yup.string().required("Country is required"),
@@ -111,149 +139,222 @@ const CollegeModal: React.FC<CollegeModalProps> = ({ show, onClose, onSave, coll
             onSave(values);
           }}
         >
-          {({ values, setFieldValue }) => (
-            <Form>
-              {/* Name Field */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold">Name</label>
-                <Field
-                  name="name"
-                  placeholder="Enter name"
-                  className="border rounded-lg px-4 py-2 mt-1"
-                />
-                <ErrorMessage name="name" component="div" className="text-red-500 text-xs mt-1" />
-              </div>
-              {/* Country Dropdown */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold">Country</label>
-                <Field
-                  as="select"
-                  name="country"
-                  className="border rounded-lg px-4 py-2 mt-1"
-                  onChange={async (e: React.ChangeEvent<HTMLSelectElement>) => {
-                    setFieldValue("country", e.target.value);
-                    if (e.target.value === "INDIA") {
-                      await fetchStates();
-                    } else {
-                      setStates([]);
-                      setCities([]);
-                      setFieldValue("state", "");
-                      setFieldValue("city", "");
-                    }
-                  }}
-                >
-                  <option value="" label="Select country" />
-                  {countries.map((country) => (
-                    <option key={country} value={country}>
-                      {country}
-                    </option>
-                  ))}
-                </Field>
-                <ErrorMessage name="country" component="div" className="text-red-500 text-xs mt-1" />
-              </div>
-              {/* State Dropdown */}
-              {values.country === "INDIA" && (
+          {({ values, setFieldValue, resetForm }) => {
+            // Auto-fetch states/cities based on initial values (if editing)
+            useEffect(() => {
+              if (values.country === "INDIA" && states.length === 0) {
+                fetchStates();
+              }
+              if (values.country === "INDIA" && values.state && cities.length === 0) {
+                fetchCities(values.state);
+              }
+            }, [values.country, values.state]);
+
+            return (
+              <Form>
+                {/* Name Field */}
                 <div className="flex flex-col mb-4">
-                  <label className="text-sm font-semibold">State</label>
+                  <label className="text-sm font-semibold">Name</label>
+                  <Field
+                    name="name"
+                    placeholder="Enter name"
+                    className="border rounded-lg px-4 py-2 mt-1"
+                  />
+                  <ErrorMessage
+                    name="name"
+                    component="div"
+                    className="text-red-500 text-xs mt-1"
+                  />
+                </div>
+                {/* Country Dropdown */}
+                <div className="flex flex-col mb-4">
+                  <label className="text-sm font-semibold">Country</label>
                   <Field
                     as="select"
-                    name="state"
+                    name="country"
                     className="border rounded-lg px-4 py-2 mt-1"
                     onChange={async (e: React.ChangeEvent<HTMLSelectElement>) => {
-                      setFieldValue("state", e.target.value);
-                      await fetchCities(e.target.value);
-                      setFieldValue("city", "");
+                      setFieldValue("country", e.target.value);
+                      if (e.target.value === "INDIA") {
+                        await fetchStates();
+                      } else {
+                        setStates([]);
+                        setCities([]);
+                        setFieldValue("state", "");
+                        setFieldValue("city", "");
+                      }
                     }}
                   >
-                    <option value="" label="Select state" />
-                    {states.map((state) => (
-                      <option key={state.value} value={state.value}>
-                        {state.label}
+                    <option value="" label="Select country" />
+                    {countries.map((country) => (
+                      <option key={country} value={country}>
+                        {country}
                       </option>
                     ))}
                   </Field>
-                </div>
-              )}
-              {/* City Dropdown */}
-              {values.country === "INDIA" && values.state && (
-                <div className="flex flex-col mb-4">
-                  <label className="text-sm font-semibold">City</label>
-                  <Field as="select" name="city" className="border rounded-lg px-4 py-2 mt-1">
-                    <option value="" label="Select city" />
-                    {cities.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </Field>
-                </div>
-              )}
-              {/* File Upload */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold">College Image</label>
-                {values.img && (
-                  <img
-                    src={values.img}
-                    alt="College"
-                    className="w-auto h-[100px] mb-2"
+                  <ErrorMessage
+                    name="country"
+                    component="div"
+                    className="text-red-500 text-xs mt-1"
                   />
-                )}
-                <input
-                  type="file"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) {
-                      handleFileUpload(file, "img", setFieldValue);
-                    }
-                  }}
-                  accept=".pdf, .jpg, .jpeg, .png"
-                  className="border rounded-lg px-4 py-2"
-                />
-                <ErrorMessage name="img" component="div" className="text-red-500 text-xs mt-1" />
-              </div>
-              {/* Description as Textarea */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold">Description</label>
-                <Field
-                  as="textarea"
-                  name="desc"
-                  placeholder="Enter Description"
-                  className="border rounded-lg px-4 py-2 mt-1 resize-none"
-                />
-              </div>
-              {/* Sliding Toggle for Publish on Website */}
-              <div className="flex items-center mb-4">
-                <label htmlFor="publish" className="flex items-center cursor-pointer">
-                  <div className="relative">
+                </div>
+                {/* State Dropdown */}
+                {values.country === "INDIA" && (
+                  <div className="flex flex-col mb-4">
+                    <label className="text-sm font-semibold">State</label>
                     <Field
-                      id="publish"
-                      type="checkbox"
-                      name="publish"
-                      className="sr-only peer"
-                    />
-                    <div className="w-14 h-8 bg-gray-300 rounded-full peer peer-checked:bg-deepblue transition-colors duration-200"></div>
-                    <div className="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform duration-200 peer-checked:translate-x-6"></div>
+                      as="select"
+                      name="state"
+                      className="border rounded-lg px-4 py-2 mt-1"
+                      onChange={async (e: React.ChangeEvent<HTMLSelectElement>) => {
+                        setFieldValue("state", e.target.value);
+                        await fetchCities(e.target.value);
+                        setFieldValue("city", "");
+                      }}
+                    >
+                      <option value="" label="Select state" />
+                      {states.map((state) => (
+                        <option key={state.value} value={state.value}>
+                          {state.label}
+                        </option>
+                      ))}
+                    </Field>
                   </div>
-                  <span className="ml-3 text-sm font-medium text-gray-700">
-                    Publish on Website
-                  </span>
-                </label>
-              </div>
-              {/* Buttons */}
-              <div className="flex justify-between">
-                <button type="submit" className="bg-deepblue text-white px-4 py-2 rounded-lg">
-                  {college ? "Update" : "Create"}
-                </button>
-                <button
-                  type="button"
-                  className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg"
-                  onClick={onClose}
-                >
-                  Cancel
-                </button>
-              </div>
-            </Form>
-          )}
+                )}
+                {/* City Dropdown */}
+                {values.country === "INDIA" && values.state && (
+                  <div className="flex flex-col mb-4">
+                    <label className="text-sm font-semibold">City</label>
+                    <Field
+                      as="select"
+                      name="city"
+                      className="border rounded-lg px-4 py-2 mt-1"
+                    >
+                      <option value="" label="Select city" />
+                      {cities.map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </Field>
+                  </div>
+                )}
+                {/* File Upload */}
+                <div className="flex flex-col mb-4">
+                  <label className="text-sm font-semibold">College Image</label>
+                  {values.img && (
+                    <img
+                      src={values.img}
+                      alt="College"
+                      className="w-auto h-[200px] mb-2"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) {
+                        handleFileUpload(file, "img", setFieldValue);
+                      }
+                    }}
+                    accept=".pdf, .jpg, .jpeg, .png"
+                    className="border rounded-lg px-4 py-2"
+                  />
+                  <ErrorMessage
+                    name="img"
+                    component="div"
+                    className="text-red-500 text-xs mt-1"
+                  />
+                </div>
+                {/* Description as Textarea */}
+                <div className="flex flex-col mb-4">
+                  <label className="text-sm font-semibold">Description</label>
+                  <Field
+                    as="textarea"
+                    name="desc"
+                    placeholder="Enter Description"
+                    className="border rounded-lg px-4 py-2 mt-1 resize-none"
+                  />
+                </div>
+                {/* Sliding Toggle for Publish on Website */}
+                <div className="flex items-center mb-4">
+                  <label
+                    htmlFor="publish"
+                    className="flex items-center cursor-pointer"
+                  >
+                    <div className="relative">
+                      <Field
+                        id="publish"
+                        type="checkbox"
+                        name="publish"
+                        className="sr-only peer"
+                      />
+                      <div className="w-14 h-8 bg-gray-300 rounded-full peer peer-checked:bg-deepblue transition-colors duration-200"></div>
+                      <div className="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform duration-200 peer-checked:translate-x-6"></div>
+                    </div>
+                    <span className="ml-3 text-sm font-medium text-gray-700">
+                      Publish on Website
+                    </span>
+                  </label>
+                </div>
+                {/* Sliding Toggle for Top University on Website */}
+                <div className="flex items-center mb-4">
+                  <label
+                    htmlFor="top"
+                    className="flex items-center cursor-pointer"
+                  >
+                    <div className="relative">
+                      <Field
+                        id="top"
+                        type="checkbox"
+                        name="top"
+                        className="sr-only peer"
+                      />
+                      <div className="w-14 h-8 bg-gray-300 rounded-full peer peer-checked:bg-deepblue transition-colors duration-200"></div>
+                      <div className="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform duration-200 peer-checked:translate-x-6"></div>
+                    </div>
+                    <span className="ml-3 text-sm font-medium text-gray-700">
+                      Mark as top university
+                    </span>
+                  </label>
+                </div>
+                {/* Buttons */}
+                <div className="flex justify-between">
+                  <button
+                    type="submit"
+                    className="bg-deepblue text-white px-4 py-2 rounded-lg"
+                  >
+                    {college ? "Update" : "Create"}
+                  </button>
+                  <button
+                    type="button"
+                    className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg"
+                    onClick={() => {
+                      resetForm({
+                        values: {
+                          name: "",
+                          country: "",
+                          state: "",
+                          city: "",
+                          img: "",
+                          desc: "",
+                          publish: false,
+                          _id: "",
+                          top: false,
+                        },
+                      });
+                      onClose();
+                      setStates([]);
+                      setCities([])
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+                {/* Exit Edit button appears in edit mode on every step */}
+              </Form>
+            );
+          }}
         </Formik>
       </div>
     </div>

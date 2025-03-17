@@ -12,7 +12,7 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
 import Loader from "../components/loader";
-import { columns, contactFields, statusTabs } from "../dummy/database";
+import { columns, contactFields, statusTabs, studentFields } from "../dummy/database";
 import StatusTab from "../components/statusTab";
 import InterestedClientsModal from "../components/interestedClientModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
@@ -48,7 +48,7 @@ const DatabasePage = () => {
   const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
   const [showInterestedClients, setShowInterestedClients] = useState(false);
 
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [counts, setCounts] = useState({
     interested: 0,
@@ -377,7 +377,15 @@ const fetchTotalByStatus = async () => {
     if (debounceTimeout) clearTimeout(debounceTimeout);
     const timeoutId = setTimeout(() => {
     }, 500);
-    fetchInterestedFollowClients(currentPage, statusFilter, query)
+    fetchInterestedFollowClients(1, statusFilter, query)
+    setDebounceTimeout(timeoutId);
+  };
+  const handleSearchGlobal = (query: string) => {    
+    setSearchQuery(query);
+    if (debounceTimeout) clearTimeout(debounceTimeout);
+    const timeoutId = setTimeout(() => {
+    }, 500);
+    fetchInterestedFollowClients(1, "", query)
     setDebounceTimeout(timeoutId);
   };
   // Modal and button helpers
@@ -435,14 +443,22 @@ const fetchTotalByStatus = async () => {
             </button>
           )}
         </div>
-
+        <div className="my-5 px-4">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => handleSearchGlobal(e.target.value)}
+            placeholder="Search by name or mobile"
+            className="border p-2 w-full lg:w-1/3 rounded-lg"
+          />
+        </div>
         {/* Status Tabs */}
         <div className="flex gap-4 mt-5 mx-5 w-1/2">
           {statusTabs.map((tab) => (
             <StatusTab
               key={tab.status}
               label={`${tab.label} (${counts[tab.countKey as keyof typeof counts] || 0})`}
-              onClick={() => handleInterestedClick(tab.status)}
+              onClick={() => {handleInterestedClick(tab.status)}}
               bgColor={tab.bgColor}
               hoverColor={tab.hoverColor}
             />
@@ -450,11 +466,11 @@ const fetchTotalByStatus = async () => {
         </div>
 
         {/* Main Data Table */}
-        <div className="my-5 px-2">
+        {searchQuery?.length <= 0 ? <div className="my-5 px-2">
           <Table
             data={filteredDatabase}
             //@ts-ignore
-            columns={columns}
+            columns={searchQuery.length > 0 ? studentFields : columns}
             onEmployeeSelect={openEmployeeSelectModal}
             actions={(item) => (
               <div className="flex gap-2">
@@ -495,7 +511,53 @@ const fetchTotalByStatus = async () => {
            }}
           pageLimit={pageLimitDb} 
          />
-        </div>
+        </div> :
+        <div className="my-5 px-2">
+        <Table
+          data={interestedFollowClients}
+          //@ts-ignore
+          columns={studentFields}
+          onEmployeeSelect={openEmployeeSelectModal}
+          actions={(item) => (
+            <div className="flex gap-2">
+              <button className="h-5 w-5" onClick={() => handleView(item)}>
+                <FontAwesomeIcon icon={faEye} />
+              </button>
+              {checkButtonVisibility(permissions, "database", "edit") && (
+                <button
+                  className="h-5 w-5 text-purple-400"
+                  onClick={() => {
+                    setShowDatabaseModal(true);
+                    handleEdit(item);
+                  }}
+                >
+                  <FontAwesomeIcon icon={faEdit} />
+                </button>
+              )}
+              {checkButtonVisibility(permissions, "database", "delete") && (
+                <button
+                  className="h-5 w-5 text-bloodred"
+                  onClick={() => openDeleteModal(item)}
+                >
+                  <FontAwesomeIcon icon={faTrashCan} />
+                </button>
+              )}
+            </div>
+          )}
+          pagination="manual"
+          itemsPerPage={pageLimit}
+        />
+       <Pagination
+          currentPage={currentPage} 
+          totalPages={totalPages} 
+          onPageChange={handlePageChange}
+          onPageLimitChange={(pageLimit) => { 
+          setPageLimit(pageLimit); 
+          setCurrentPage(1); // Reset to first page when limit changes 
+          }}
+          pageLimit={pageLimit} 
+        />
+      </div>}
         {/* Interested Clients Modal */}
         {showInterestedClients && (
           <InterestedClientsModal
