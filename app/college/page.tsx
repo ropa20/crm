@@ -83,6 +83,7 @@ const CollegePage = () => {
 
   const [states, setStates] = useState<{ label: string; value: string }[]>([]);
   const [cities, setCities] = useState<string[]>([]);
+
    const fetchCollege = async (filterCountry: string | null = null, course?: string, stream?: string,state?: string,city?: string, searchTerm?: string) => {
      setLoading(true);
     setError(null);
@@ -147,10 +148,8 @@ const CollegePage = () => {
       const colleges = response?.data || [];
   
       // Extract subcourses for matching courses
-      const matchingSubcourses = colleges.flatMap((college: any) =>
-        college.courses
-          .filter((course: any) => course.name === selectedCourse) // Filter courses matching selectedCourse
-          .flatMap((course: any) => course.subcourses || []) // Get subcourses if available
+      const matchingSubcourses = colleges?.flatMap((college: any) =>
+        college.courses?.filter((course: any) => course?.name === selectedCourse)?.flatMap((course: any) => course.subcourses || []) // Get subcourses if available
       );
   
       console.log("Matching Subcourses:", matchingSubcourses);
@@ -199,10 +198,9 @@ const CollegePage = () => {
     fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
   },[selectedCity])
   useEffect(() => {
-    const countryFilter = activeTab === "ABROAD" ? "ABROAD" : "INDIA";
-    fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
-    fetchCourses()
-    fetchStreams(selectedCourse)
+      fetchCollege(activeTab, selectedCourse, selectedStream, selectedState, selectedCity, searchQuery);
+      fetchCourses()
+      fetchStreams(selectedCourse)
   }, [activeTab]);
   useEffect(() => {    
     fetchStreams(selectedCourse)
@@ -347,11 +345,11 @@ const CollegePage = () => {
     fetchData();
   }, [activeTab]);
   useEffect(() => {
-    if (searchQuery.trim() === "") {
-      setFilteredCollege(college); // If search is cleared, reset the filter
-    } else {
+    // if (searchQuery.trim() === "") {
+    //   setFilteredCollege(college); // If search is cleared, reset the filter
+    // } else {
       handleSearch(searchQuery);
-    }
+    // }
   }, [searchQuery, college]); // Only call this when searchQuery or college changes
 
   if (loading && !searchQuery) {
@@ -547,7 +545,6 @@ const CollegePage = () => {
     </div>
   )}
   </div>
-
 
     {/* College Table */}
     <div className="my-5 px-2">

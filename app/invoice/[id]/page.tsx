@@ -102,6 +102,9 @@ const InvoiceViewPage = () => {
     try {
       // Fetch the invoice data
       const response = await axios.get(`/api/invoice?id=${selectedItem?._id}`);
+      await axios.put(`/api/invoice?id=${selectedItem?._id}`, {
+        pdfDownloadedAt: new Date().toISOString(),
+       });
       const invoice = response.data;
 
       // Generate PDF by sending the invoice data

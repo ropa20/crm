@@ -14,6 +14,7 @@ import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import Pagination from "../components/pagination";
 import { usePersistentTab } from "../hooks/usePersistentTab";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const columns = [
   { header: "Name", accessor: "basicField.name" },
@@ -34,54 +35,49 @@ const EmployeePage = () => {
   const { permissions } = usePermissions();
   const { employeeId } = useEmployeeContext();
 
-  // Use our custom hook to persist tab state
+  // Use our custom hook to persist tab state and page state
   const { activeTab, changeTab } = usePersistentTab("BIHAR");
+  const { currentPage, changePage } = usePersistentPage(1);
 
   const [employees, setEmployees] = useState<any[]>([]);
-  const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [currentPage, setCurrentPage] = useState(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
   const fetchEmployees = async (search = "", page = currentPage) => {
     setLoading(true);
     try {
-      const response = await axios.get(`api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}`);
+      const response = await axios.get(
+        `api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}`
+      );
+  
+      let updatedEmployees = response.data?.employees || [];
       if (employeeId) {
-        const filtered = response.data?.employees?.filter(
+        updatedEmployees = updatedEmployees.filter(
           (employee: any) => employee?._id !== employeeId
         );
-        setEmployees(filtered);
-      } else {
-        setEmployees(response?.data?.employees);
       }
+  
+      setEmployees(updatedEmployees);
       setTotalPages(response.data?.totalPages);
     } catch (error: any) {
       setError(error.message);
     } finally {
       setLoading(false);
     }
-  };
+  };  
 
   useEffect(() => {
-    fetchEmployees(searchQuery, currentPage);
-  }, [employeeId, activeTab, pageLimit, currentPage]);
-
-  useEffect(() => {
-    filterEmployeesByTab(employees, activeTab);
-  }, [activeTab, employees]);
-
-  const filterEmployeesByTab = (allEmployees: any[], location: string) => {
-    const filtered = allEmployees?.filter(
-      (employee) => employee?.basicField?.jobLocation === location
-    );
-    setFilteredEmployees(filtered);
-  };
+    const timer = setTimeout(() => {
+      fetchEmployees(searchQuery, currentPage);
+    }, 500); // Adjust the delay time as needed (e.g., 500ms)
+  
+    return () => clearTimeout(timer); // Cleanup function to prevent multiple API calls
+  }, [employeeId, activeTab, pageLimit, currentPage]);  
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -107,10 +103,10 @@ const EmployeePage = () => {
 
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
+      changePage(page);
       fetchEmployees(searchQuery, page);
     }
-  };
+  };  
 
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -165,7 +161,7 @@ const EmployeePage = () => {
           {options.map((location) => (
             <div
               key={location.value}
-              onClick={() => changeTab(location.value)}
+              onClick={() => {changeTab(location.value); changePage(1)}}
               className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
                 activeTab === location.value
                   ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
@@ -185,12 +181,13 @@ const EmployeePage = () => {
         </div>
         <div className="my-8 px-2">
           <Table
-            data={filteredEmployees}
+            data={employees}
             columns={columns}
             actions={renderActions}
             handleView={handleView}
             pagination="manual"
             itemsPerPage={pageLimit}
+            db={currentPage - 1}
           />
           <Pagination
             currentPage={currentPage}
@@ -198,7 +195,7 @@ const EmployeePage = () => {
             onPageChange={handlePageChange}
             onPageLimitChange={(limit) => {
               setPageLimit(limit);
-              setCurrentPage(1);
+              changePage(1);
             }}
             pageLimit={pageLimit}
           />

@@ -15,6 +15,7 @@ import TaskModal from "../components/createTaskModal";
 import RemarkModal from "../components/remarkModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Pagination from "../components/pagination";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const statuses = [
   "DONE",
@@ -58,19 +59,22 @@ const TaskManagePage = () => {
   
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedStatus, setSelectedStatus] = useState("");
 
-  useEffect(() => {
-    fetchTaskManage()
-    // fetchEmployeeId()
-    fetchEmployees();
-  }, []);
-  useEffect(() => {
-    fetchTaskManage()
-  }, [selectedStatus]);
+  // useEffect(() => {
+  //   const timer = setTimeout(() => {
+  //     fetchTaskManage()
+  //     // fetchEmployeeId()
+  //     fetchEmployees();
+  //   }, 500); 
+  //   return () => clearTimeout(timer);
+  // }, []);
+  // useEffect(() => {
+  //   fetchTaskManage()
+  // }, [selectedStatus]);
   useEffect(() => {
     fetchTaskManage(1, "", selectedEmployee)
   }, [selectedEmployee]);
@@ -122,7 +126,7 @@ const TaskManagePage = () => {
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
   // Fetch taskManage
-  const fetchTaskManage = async (page=1, search = "", empId="") => {
+  const fetchTaskManage = async (page=currentPage, search = "", empId="") => {
     setLoading(true);
     setError(null);
     try {
@@ -238,7 +242,7 @@ const TaskManagePage = () => {
   };
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
+      changePage(page);
       //@ts-ignore
       fetchTaskManage(page, searchQuery, selectedEmployee);
     }
@@ -352,6 +356,7 @@ const TaskManagePage = () => {
             onRemarkChangeClick={openRemarkModal}
             itemsPerPage={pageLimit}
             pagination="manual"
+            db={currentPage - 1}
             actions={(item) => (
               <div className="flex gap-2">
                 <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -385,7 +390,7 @@ const TaskManagePage = () => {
               onPageChange={handlePageChange}
               onPageLimitChange={(limit) => {
                 setPageLimit(limit);
-                setCurrentPage(1); // Reset to first page when limit changes
+                changePage(1); // Reset to first page when limit changes
               }}
               pageLimit={pageLimit}
             />

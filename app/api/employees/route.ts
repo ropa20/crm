@@ -41,6 +41,7 @@ export async function GET(request: Request) {
   const id = url.searchParams.get("id");
   const email = url.searchParams.get("email");
   const searchTerm = url.searchParams.get("searchTerm");
+  const location = url.searchParams.get("location");
 
   // Check if both page and limit are present
   const hasPagination = url.searchParams.has("page") && url.searchParams.has("limit");
@@ -92,7 +93,9 @@ export async function GET(request: Request) {
       };
       console.log("Search Query:", query);
     }
-
+    if (location) {
+      query["basicField.jobLocation"] = location;
+    }
     if (hasPagination) {
       // Apply pagination if both page and limit are provided
       const totalEmployees = await employeesCollection.countDocuments(query);

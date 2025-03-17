@@ -214,6 +214,8 @@ const InvoicePage = () => {
                         columns={columns}
                         actions={renderActions}
                         handleView={(item) => router.push(`/invoice/${item._id}`)}
+                        pagination="manual"
+                        itemsPerPage={pageLimit}
                     />
                 </div>
 

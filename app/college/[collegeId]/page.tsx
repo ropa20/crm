@@ -141,12 +141,12 @@ const CollegePage = () => {
 
   return (
     <div className="container mx-auto p-4">
-      <Link
+      <button
         className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-        href={'/college'}
+        onClick={() => router.back()}
       >
         Back
-      </Link>
+      </button>
       <div className="flex items-center justify-between mt-6">
         <h1 className="lg:text-lg font-bold text-deepblue">{college}</h1>
         {checkButtonVisibility(permissions, "college", "add") && (

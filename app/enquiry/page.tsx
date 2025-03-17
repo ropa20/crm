@@ -68,8 +68,6 @@ const EnquiryPage = () => {
 
   const { activeTab, changeTab } = usePersistentTab("FREE COUNSELLING");
   
-  const [activeTabLocal, setActiveTabLocal] = useState<any>(options[0]);
-
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -78,14 +76,19 @@ const EnquiryPage = () => {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [totalStatus, setTotalStatus] = useState<any>([]); 
 
+  function getUrlByValue(value: string): string | undefined {
+    const option = options.find(opt => opt.value === value);
+    return option?.url;
+  }
   const fetchEnquiries = async (tab: any, page: any) => {
     setLoading(true);
-    setError(null);
+    setError(null);    
+    const activeurl = getUrlByValue(activeTab)
     try {
       // Build the API URL based on the tab
-      let url = `/api/${tab.url}?page=${page}`;
-      if (tab.url === "contact") {
-        url += `&flag=${tab.value}`;
+      let url = `/api/${activeurl}?page=${page}`;
+      if (activeurl === "contact") {
+        url += `&flag=${activeTab}`;
       }
   
       // Fetch data from the API
@@ -94,14 +97,13 @@ const EnquiryPage = () => {
       const totalPages = response?.data?.totalPages || 0;
   
       // Filter data for "contact" tab
-      if (tab.url === "contact") {
-        data = data.filter((enquiry: any) => enquiry.flag === tab.value);
+      if (activeurl === "contact") {
+        data = data.filter((enquiry: any) => enquiry.flag === activeTab);
       }
   
       // Update state variables
       setEnquiries(data);
       setTotalPages(totalPages);
-      setFilteredEnquiries(data);
       setTotalStatus(response?.data?.statusCounts)      
       setTotalAllCount(response?.data?.totalStatusCount)
     } catch (err) {
@@ -112,8 +114,14 @@ const EnquiryPage = () => {
     }
   }; 
   useEffect(() => {
-    fetchEnquiries(activeTabLocal, 1);
-  }, [activeTabLocal]);
+    const timer = setTimeout(() => {
+      fetchEnquiries(activeTab, 1);
+    }, 500); // Delay of 500 milliseconds
+  
+    // Clear the timeout if the effect is re-run or the component unmounts
+    return () => clearTimeout(timer);
+  }, [activeTab]);
+  
   useEffect(() => {
     if (filterDate) {      
       const filtered = enquiries?.filter((enquiry) => {
@@ -129,12 +137,14 @@ const EnquiryPage = () => {
     }
   }, [filterDate, enquiries]);
   const handleView = (item: any) => {
-    router.push(`/${activeTabLocal.url}/${item._id}`);
+    const url = getUrlByValue(activeTab)
+    router.push(`/${url}/${item._id}`);
   };
   const handleDelete = async () => {
     if (selectedItem) {
+      const url = getUrlByValue(activeTab)
       try {
-        await axios.delete(`/api/${activeTabLocal.url}?id=${selectedItem._id}`);
+        await axios.delete(`/api/${url}?id=${selectedItem._id}`);
         setEnquiries((prevEnquiries) =>
           prevEnquiries.filter((enquiry) => enquiry._id !== selectedItem._id)
         );
@@ -143,20 +153,21 @@ const EnquiryPage = () => {
         console.error("Error deleting enquiry:", error);
         setError("Failed to delete enquiry.");
       } finally {
-        await fetchEnquiries(activeTabLocal, currentPage);
+        await fetchEnquiries(activeTab, currentPage);
       }
     }
   };
   const handleStatus = async (status: string) => {
     if (selectedItem) {
-      const payload = { ...selectedItem, action: status }; // Set status from the argument
+      const payload = { ...selectedItem, action: status };
+      const url = getUrlByValue(activeTab)
       try {
         const response = await axios.put(
-          `/api/${activeTabLocal.url}?id=${selectedItem._id}`,
+          `/api/${url}?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTabLocal, currentPage); // Refresh the list after successful update
+          fetchEnquiries(activeTab, currentPage); // Refresh the list after successful update
           setShowStatusModal(false); // Close the modal
         }
       } catch (error) {
@@ -167,13 +178,14 @@ const EnquiryPage = () => {
   const handleCourse = async (course: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
+      const url = getUrlByValue(activeTab)
       try {
         const response = await axios.put(
-          `/api/${activeTabLocal.url}?id=${selectedItem._id}`,
+          `/api/${url}?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTabLocal, currentPage); 
+          fetchEnquiries(activeTab, currentPage); 
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -189,16 +201,17 @@ const EnquiryPage = () => {
         ...selectedItem, // Include other fields if needed
         calledAt: istDate, // Add the full date and time
       };
+      const url = getUrlByValue(activeTab)
       try {
         const response = await axios.put(
-          `/api/${activeTabLocal.url}?id=${selectedItem._id}`,
+          `/api/${url}?id=${selectedItem._id}`,
           payload
         );
         const phoneNumber = selectedItem.phoneNumber;
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchEnquiries(activeTabLocal, currentPage); 
+          fetchEnquiries(activeTab, currentPage); 
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -209,13 +222,14 @@ const EnquiryPage = () => {
   const handleRemark = async (remark: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, remark: remark };
+      const url = getUrlByValue(activeTab)
       try {
         const response = await axios.put(
-          `/api/${activeTabLocal.url}?id=${selectedItem._id}`,
+          `/api/${url}?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTabLocal, currentPage); 
+          fetchEnquiries(activeTab, currentPage); 
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -226,24 +240,24 @@ const EnquiryPage = () => {
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     setCurrentPage(1)
-    fetchEnquiries(activeTabLocal, currentPage);
+    fetchEnquiries(activeTab, currentPage);
   };
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
-      fetchEnquiries(activeTabLocal, page); 
+      fetchEnquiries(activeTab, page); 
     }
   }; 
   const handlePreviousPage = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
-      fetchEnquiries(activeTabLocal,currentPage - 1);
+      fetchEnquiries(activeTab,currentPage - 1);
     }
   }; 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
-      fetchEnquiries(activeTabLocal,currentPage + 1);
+      fetchEnquiries(activeTab,currentPage + 1);
     }
   };
   const openDeleteModal = (item: any) => {
@@ -302,21 +316,13 @@ const EnquiryPage = () => {
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="md:text-3xl text-lg text-deepblue">Enquiries</div>
         </div>
-        {/* <div className="flex justify-start mt-5 md:px-4 px-2">
-          <input
-            type="date"
-            value={filterDate}
-            onChange={(e) => setFilterDate(e.target.value)}
-            className="md:px-4 md:py-2 p-2 border rounded-md"
-          />
-        </div> */}
         <div className="flex overflow-x-auto space-x-4 mt-5 px-2 md:px-4 gap-3 md:gap-5 scrollbar-hide">
           {options.map((tab) => (
             <div
               key={tab.value}
-              onClick={() => {setActiveTabLocal(tab); changeTab(tab.value)}}
+              onClick={() => changeTab(tab.value)}
               className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
-                activeTabLocal.label === tab.label
+                (activeTab === tab.value)
                   ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
                   : "bg-gray-200 hover:bg-gray-300"
               }`}
@@ -326,7 +332,7 @@ const EnquiryPage = () => {
                   <FontAwesomeIcon icon={faStore} />
                 </div>
                 <div className="text-xs md:text-sm font-semibold">
-                  {tab.label}
+                  {tab?.value}
                 </div>
               </div>
             </div>
@@ -394,7 +400,7 @@ const EnquiryPage = () => {
                   </button>
                 );
               })}
-            </div>}
+        </div>}
         <div className="my-5 px-2">
           <Table
             data={filteredEnquiries}
