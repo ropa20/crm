@@ -168,7 +168,12 @@ export async function POST(req: Request) {
         page.drawText(`Bill to : ${invoiceData.to}`, { x: marginX, y: infoYStart, ...textOptions });
         page.drawText(`Mobile Number: ${invoiceData.mobile}`, { x: marginX, y: infoYStart - 20, ...textOptions });
         page.drawText(`Invoice Number: ${invoiceData.invoiceNumber}`, { x: marginX, y: infoYStart - 60, ...textOptions });
-        page.drawText(`GST Number: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 80, ...textOptions });
+
+        //Conditionally render gst number
+        if (invoiceData.gstNumber && invoiceData.gstNumber.trim() !== "" && includeGstColumn) {
+            page.drawText(`GST Number: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 80, ...textOptions });
+        }
+
         const fromX = width - 300;
         page.drawText(`From, ${invoiceData.from}`, { x: fromX, y: infoYStart, ...textOptions });
 
