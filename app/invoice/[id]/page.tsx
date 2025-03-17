@@ -255,7 +255,7 @@ const InvoiceViewPage = () => {
               <span className="font-bold">Invoice No.:</span>{" "}
               {selectedItem.invoiceNumber}
             </p>
-            {selectedItem.gstNumber && selectedItem.gstNumber !== "0" && selectedItem.gstNumber !== "" && (
+            {selectedItem.gstNumber && selectedItem.gstNumber !== "0" && selectedItem.gstNumber !== "" && showGstColumn && (
               <p>
                 <span className="font-bold">GST No.:</span>{" "}
                 {selectedItem.gstNumber}
