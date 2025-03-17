@@ -15,6 +15,7 @@ import RemarkModal from "../components/remarkModal";
 import CourseModal from "../components/courseModal";
 import DbStatusModal from "../components/dbStatusModal";
 import Loader from "../components/loader";
+import { usePersistentTab } from "../hooks/usePersistentTab";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -64,7 +65,10 @@ const EnquiryPage = () => {
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
 
   const [filterDate, setFilterDate] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<any>(options[0]);
+
+  const { activeTab, changeTab } = usePersistentTab("FREE COUNSELLING");
+  
+  const [activeTabLocal, setActiveTabLocal] = useState<any>(options[0]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -108,8 +112,8 @@ const EnquiryPage = () => {
     }
   }; 
   useEffect(() => {
-    fetchEnquiries(activeTab, 1);
-  }, [activeTab]);
+    fetchEnquiries(activeTabLocal, 1);
+  }, [activeTabLocal]);
   useEffect(() => {
     if (filterDate) {      
       const filtered = enquiries?.filter((enquiry) => {
@@ -125,12 +129,12 @@ const EnquiryPage = () => {
     }
   }, [filterDate, enquiries]);
   const handleView = (item: any) => {
-    router.push(`/${activeTab.url}/${item._id}`);
+    router.push(`/${activeTabLocal.url}/${item._id}`);
   };
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/${activeTab.url}?id=${selectedItem._id}`);
+        await axios.delete(`/api/${activeTabLocal.url}?id=${selectedItem._id}`);
         setEnquiries((prevEnquiries) =>
           prevEnquiries.filter((enquiry) => enquiry._id !== selectedItem._id)
         );
@@ -139,7 +143,7 @@ const EnquiryPage = () => {
         console.error("Error deleting enquiry:", error);
         setError("Failed to delete enquiry.");
       } finally {
-        await fetchEnquiries(activeTab, currentPage);
+        await fetchEnquiries(activeTabLocal, currentPage);
       }
     }
   };
@@ -148,11 +152,11 @@ const EnquiryPage = () => {
       const payload = { ...selectedItem, action: status }; // Set status from the argument
       try {
         const response = await axios.put(
-          `/api/${activeTab.url}?id=${selectedItem._id}`,
+          `/api/${activeTabLocal.url}?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab, currentPage); // Refresh the list after successful update
+          fetchEnquiries(activeTabLocal, currentPage); // Refresh the list after successful update
           setShowStatusModal(false); // Close the modal
         }
       } catch (error) {
@@ -165,11 +169,11 @@ const EnquiryPage = () => {
       const payload = { ...selectedItem, course: course };
       try {
         const response = await axios.put(
-          `/api/${activeTab.url}?id=${selectedItem._id}`,
+          `/api/${activeTabLocal.url}?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab, currentPage); 
+          fetchEnquiries(activeTabLocal, currentPage); 
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -187,14 +191,14 @@ const EnquiryPage = () => {
       };
       try {
         const response = await axios.put(
-          `/api/${activeTab.url}?id=${selectedItem._id}`,
+          `/api/${activeTabLocal.url}?id=${selectedItem._id}`,
           payload
         );
         const phoneNumber = selectedItem.phoneNumber;
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchEnquiries(activeTab, currentPage); 
+          fetchEnquiries(activeTabLocal, currentPage); 
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -207,11 +211,11 @@ const EnquiryPage = () => {
       const payload = { ...selectedItem, remark: remark };
       try {
         const response = await axios.put(
-          `/api/${activeTab.url}?id=${selectedItem._id}`,
+          `/api/${activeTabLocal.url}?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab, currentPage); 
+          fetchEnquiries(activeTabLocal, currentPage); 
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -222,24 +226,24 @@ const EnquiryPage = () => {
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     setCurrentPage(1)
-    fetchEnquiries(activeTab, currentPage);
+    fetchEnquiries(activeTabLocal, currentPage);
   };
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
-      fetchEnquiries(activeTab, page); 
+      fetchEnquiries(activeTabLocal, page); 
     }
   }; 
   const handlePreviousPage = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
-      fetchEnquiries(activeTab,currentPage - 1);
+      fetchEnquiries(activeTabLocal,currentPage - 1);
     }
   }; 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
-      fetchEnquiries(activeTab,currentPage + 1);
+      fetchEnquiries(activeTabLocal,currentPage + 1);
     }
   };
   const openDeleteModal = (item: any) => {
@@ -310,9 +314,9 @@ const EnquiryPage = () => {
           {options.map((tab) => (
             <div
               key={tab.value}
-              onClick={() => setActiveTab(tab)}
+              onClick={() => {setActiveTabLocal(tab); changeTab(tab.value)}}
               className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
-                activeTab.label === tab.label
+                activeTabLocal.label === tab.label
                   ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
                   : "bg-gray-200 hover:bg-gray-300"
               }`}

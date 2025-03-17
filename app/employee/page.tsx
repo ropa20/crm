@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import Link from "next/link";
@@ -10,15 +10,15 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
-import { access } from "fs";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import Pagination from "../components/pagination";
+import { usePersistentTab } from "../hooks/usePersistentTab";
 
 const columns = [
   { header: "Name", accessor: "basicField.name" },
   { header: "Role", accessor: "basicField.jobRole" },
-  {header:"status", accessor:"basicField.status"},
+  { header: "Status", accessor: "basicField.status" },
   { header: "Mobile", accessor: "basicField.phoneNumber" },
   { header: "Email", accessor: "basicField.email" },
   { header: "Gender", accessor: "basicField.gender" },
@@ -34,6 +34,9 @@ const EmployeePage = () => {
   const { permissions } = usePermissions();
   const { employeeId } = useEmployeeContext();
 
+  // Use our custom hook to persist tab state
+  const { activeTab, changeTab } = usePersistentTab("BIHAR");
+
   const [employees, setEmployees] = useState<any[]>([]);
   const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -41,40 +44,36 @@ const EmployeePage = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<string>("BIHAR"); 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchEmployees = async (search="", page= currentPage) => {
+  const fetchEmployees = async (search = "", page = currentPage) => {
     setLoading(true);
     try {
       const response = await axios.get(`api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}`);
-      console.log(employeeId);
-      
-      if(employeeId)
-      {
+      if (employeeId) {
         const filtered = response.data?.employees?.filter(
           (employee: any) => employee?._id !== employeeId
         );
         setEmployees(filtered);
+      } else {
+        setEmployees(response?.data?.employees);
       }
-      else setEmployees(response?.data?.employees);
-      setTotalPages(response.data?.totalPages)
-      setLoading(false);
+      setTotalPages(response.data?.totalPages);
     } catch (error: any) {
       setError(error.message);
-      setLoading(false);
-    }finally{
+    } finally {
       setLoading(false);
     }
-};
-  useEffect(() => {
-    fetchEmployees(searchQuery, currentPage);
-  }, [employeeId, activeTab, pageLimit]); 
+  };
 
   useEffect(() => {
-    filterEmployeesByTab(employees, activeTab); // Filter on tab change
+    fetchEmployees(searchQuery, currentPage);
+  }, [employeeId, activeTab, pageLimit, currentPage]);
+
+  useEffect(() => {
+    filterEmployeesByTab(employees, activeTab);
   }, [activeTab, employees]);
 
   const filterEmployeesByTab = (allEmployees: any[], location: string) => {
@@ -85,8 +84,8 @@ const EmployeePage = () => {
   };
 
   const handleSearch = (query: string) => {
-      setSearchQuery(query);
-      fetchEmployees( query, currentPage)
+    setSearchQuery(query);
+    fetchEmployees(query, currentPage);
   };
 
   const handleView = (item: any) => {
@@ -105,13 +104,14 @@ const EmployeePage = () => {
       }
     }
   };
+
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
-      //@ts-ignore
       fetchEmployees(searchQuery, page);
     }
-  }; 
+  };
+
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -119,18 +119,16 @@ const EmployeePage = () => {
 
   const renderActions = (item: any) => (
     <>
-      {checkButtonVisibility(permissions, "employee", "delete") ? (
+      {checkButtonVisibility(permissions, "employee", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"
           onClick={() => openDeleteModal(item)}
         >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
-      ) : null}
-      {/* Any other conditional renderings should also return null instead of false */}
+      )}
     </>
   );
-  
 
   if (loading && !searchQuery) {
     return <Loader />;
@@ -152,24 +150,22 @@ const EmployeePage = () => {
             )}
           </div>
         </div>
-
         {/* Search */}
         <div className="my-4 flex gap-1">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)} 
-          placeholder="Search by name or email"
-          className="border p-2 w-full lg:w-1/3 rounded-lg"
-        />
-      </div>
-
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder="Search by name or email"
+            className="border p-2 w-full lg:w-1/3 rounded-lg"
+          />
+        </div>
         {/* Tabs */}
         <div className="flex space-x-4 mt-10 px-4 md:gap-5">
           {options.map((location) => (
             <div
               key={location.value}
-              onClick={() => setActiveTab(location.value)}
+              onClick={() => changeTab(location.value)}
               className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
                 activeTab === location.value
                   ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
@@ -177,12 +173,9 @@ const EmployeePage = () => {
               }`}
             >
               <div className="flex items-center justify-start gap-2">
-                {/* Icon */}
                 <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
                   <FontAwesomeIcon icon={faHome} className="text-green-800" />
                 </div>
-
-                {/* Tab Label */}
                 <div className="lg:text-sm text-[10px] font-semibold text-center">
                   {location.value}
                 </div>
@@ -190,7 +183,6 @@ const EmployeePage = () => {
             </div>
           ))}
         </div>
-
         <div className="my-8 px-2">
           <Table
             data={filteredEmployees}
@@ -202,17 +194,15 @@ const EmployeePage = () => {
           />
           <Pagination
             currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={handlePageChange}
-              onPageLimitChange={(limit) => {
-                setPageLimit(limit);
-                setCurrentPage(1); // Reset to first page when limit changes
-              }}
-              pageLimit={pageLimit}
-            />
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onPageLimitChange={(limit) => {
+              setPageLimit(limit);
+              setCurrentPage(1);
+            }}
+            pageLimit={pageLimit}
+          />
         </div>
-
-        {/* Delete Modal */}
         <DeleteModal
           show={showModal}
           onClose={() => setShowModal(false)}

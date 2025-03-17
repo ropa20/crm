@@ -17,6 +17,7 @@ import RemarkModal from "../components/remarkModal";
 import CallModal from "../components/callModal";
 import Pagination from "../components/pagination";
 import TransferModal from "../components/transferModal";
+import { usePersistentTab } from "../hooks/usePersistentTab";
 
 interface DatabaseItem {
   _id: string;
@@ -85,7 +86,8 @@ const DatabasePage = () => {
   const [showClientsModal, setShowClientsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("GROUND LEADS");
+  const { activeTab, changeTab } = usePersistentTab("GROUND LEADS");
+    
   const [isEditing, setIsEditing] = useState(false)
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [initialData, setInitialData] = useState(null);
@@ -563,7 +565,7 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
           <div
             key={location.value}
             onClick={() => {
-              setActiveTab(location.value);
+              changeTab(location.value);
               setCurrentPage(1);
               setPageLimit(10);
               setTotalPages(1)

@@ -12,6 +12,7 @@ import { usePermissions } from "../contexts/permissionContext";
 import CollegeModal from "../components/createCollegeModal";
 import Image from "next/image";
 import Loader from "../components/loader";
+import { usePersistentTab } from "../hooks/usePersistentTab";
 
 const countries = [
   "AUSTRALIA",
@@ -70,7 +71,8 @@ const CollegePage = () => {
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(
     null
   );
-  const [activeTab, setActiveTab] = useState<string>("ALL");
+  const { activeTab, changeTab } = usePersistentTab("ALL");
+  
   const [courses, setCourses] = useState<any[]>([]);
   const [streams, setStreams] = useState<any[]>([]);
   const [selectedCourse, setSelectedCourse] = useState("");
@@ -388,7 +390,7 @@ const CollegePage = () => {
       {options.map((location) => (
         <div
           key={location.value}
-          onClick={() => {setActiveTab(location.value); setSelectedCountry(""); setSelectedState(""); setSelectedCity("")}}
+          onClick={() => {changeTab(location.value); setSelectedCountry(""); setSelectedState(""); setSelectedCity("")}}
           className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
             activeTab === location.value
               ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"

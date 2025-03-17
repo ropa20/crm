@@ -19,6 +19,7 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { leadFields, leadsFieldEdit, statusTabs } from "../dummy/leads";
 import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
+import { usePersistentTab } from "../hooks/usePersistentTab";
 
 // Types for our counts (adjust if needed)
 interface Counts {
@@ -112,7 +113,8 @@ const LeadsPage = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageLimit, setPageLimit] = useState<number>(10);
   const [totalPages, setTotalPages] = useState<number>(1);
-  const [activeTab, setActiveTab] = useState<string>("ALL LEADS");
+  const { activeTab, changeTab } = usePersistentTab("ALL LEADS");
+  
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
 
@@ -473,7 +475,7 @@ const LeadsPage = () => {
           <div
             key={location.value}
             onClick={() => {
-              setActiveTab(location.value);
+              changeTab(location.value);
               setCurrentPage(1);
               setTotalPages(0);
               setAssigned("")

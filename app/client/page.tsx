@@ -11,6 +11,7 @@ import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import Loader from "../components/loader";
+import { usePersistentTab } from "../hooks/usePersistentTab";
 
 const columns = [
   { header: "Name", accessor: "studentInfo.name" },
@@ -36,9 +37,10 @@ const ClientPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<string>(options[0].value);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [addpageNav, setAddpageNav] = useState<string>("");
+  const { activeTab, changeTab } = usePersistentTab("ABROAD");
+
   const [selectedTab, setSelectedTab] = useState(activeTab || ''); // Local state for dropdown value
 
   const fetchContacts = useCallback(async (clientType:any, search:any) => {
@@ -90,7 +92,7 @@ const ClientPage = () => {
     
   };
   const handleTabChange = (tab: string) => {
-    setActiveTab(tab);
+    changeTab(tab);
   };
   const handleView = (item: any) => {
     const lowerTab = activeTab.toLowerCase(); // Convert activeTab to lowercase

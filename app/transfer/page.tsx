@@ -22,6 +22,7 @@ import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import Pagination from "../components/pagination";
+import { usePersistentTab } from "../hooks/usePersistentTab";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -77,7 +78,8 @@ const DatabasePage = () => {
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
-  const [activeTab, setActiveTab] = useState<string>("DATABASE LEADS"); 
+  const { activeTab, changeTab } = usePersistentTab("DATABASE LEADS");
+
   const [pageLimit, setPageLimit] = useState(10);
 
   const fetchStudentDatabasebyEmployeeId = async (page = 1, status = "ALL", searchTerm = "") => {
@@ -328,7 +330,7 @@ const DatabasePage = () => {
         {options.map((location) => (
           <div
             key={location.value}
-            onClick={() => {setActiveTab(location.value)}}
+            onClick={() => {changeTab(location.value)}}
             className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
             activeTab === location.value
             ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
