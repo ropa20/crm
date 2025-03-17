@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
@@ -37,7 +37,7 @@ interface TaskManageItem {
   remark: string;
 }
 
-const TaskManagePage = () => {
+const TaskManagePageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
   const { employeeId, employeeName, employeeEmail } = useEmployeeContext();
@@ -426,4 +426,12 @@ const TaskManagePage = () => {
 
   );
 };
+const TaskManagePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <TaskManagePageContent />
+    </Suspense>
+  );
+};
+
 export default TaskManagePage;

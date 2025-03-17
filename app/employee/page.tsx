@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import Link from "next/link";
@@ -30,7 +30,7 @@ const options = [
   { value: "DEHRADUN", label: "DEHRADUN" },
 ];
 
-const EmployeePage = () => {
+const EmployeePageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
   const { employeeId } = useEmployeeContext();
@@ -207,6 +207,14 @@ const EmployeePage = () => {
         />
       </div>
     </RouteGuard>
+  );
+};
+
+const EmployeePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <EmployeePageContent />
+    </Suspense>
   );
 };
 
