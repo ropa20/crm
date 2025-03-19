@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { usePermissions } from "../contexts/permissionContext";
 import {
@@ -35,7 +35,7 @@ import axios from "axios";
 import Notification from "./notification";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 
-const Sidebar = () => {
+const SidebarContent = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { currentPage, changePage } = usePersistentPage(1);
@@ -245,5 +245,11 @@ const Sidebar = () => {
     </>
   );
 };
-
+const Sidebar = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <SidebarContent />
+    </Suspense>
+  );
+};
 export default Sidebar;

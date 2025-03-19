@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
@@ -43,7 +43,7 @@ const columns = [
   {header: "Status", accessor:"status", type:"text"}
 ];
 
-const leadsPage = () => {
+const LeadsContentPage = () => {
   const router = useRouter();
   const params = useParams();
   const { permissions } = usePermissions();
@@ -533,5 +533,11 @@ const leadsPage = () => {
     </RouteGuard>
   );
 };
-
-export default leadsPage;
+const LeadsPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <LeadsContentPage />
+    </Suspense>
+  );
+};
+export default LeadsPage;

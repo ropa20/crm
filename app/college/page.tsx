@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
@@ -56,7 +56,7 @@ const columnsInd = [
   { header: "Published", accessor: "publish", type: "boolean" },
   { header: "Top University", accessor: "top", type: "boolean" },
 ];
-const CollegePage = () => {
+const CollegePageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
 
@@ -574,7 +574,14 @@ const CollegePage = () => {
     />
   </div>
 </RouteGuard>
+  );
+};
 
+const CollegePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <CollegePageContent />
+    </Suspense>
   );
 };
 

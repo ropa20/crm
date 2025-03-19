@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
@@ -52,7 +52,7 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
-const DatabasePage = () => {
+const DatabasePageContent = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
@@ -585,5 +585,11 @@ const DatabasePage = () => {
     </div>
   );
 };
-
+const DatabasePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <DatabasePageContent />
+    </Suspense>
+  );
+};
 export default DatabasePage;

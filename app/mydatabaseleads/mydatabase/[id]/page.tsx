@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -42,7 +42,7 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
-const DatabasePage = () => {
+const DatabaseContentPage = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
@@ -465,5 +465,11 @@ const DatabasePage = () => {
     </div>
   );
 };
-
+const DatabasePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <DatabaseContentPage />
+    </Suspense>
+  );
+};
 export default DatabasePage;

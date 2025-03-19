@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
@@ -53,7 +53,7 @@ const leadsColumns = [
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
 
-const DatabasePage = () => {
+const DatabaseContentPage = () => {
   const router = useRouter();
   const { employeeId, employeeName } = useEmployeeContext();
 
@@ -460,7 +460,13 @@ const DatabasePage = () => {
     </div>
   );
 };
-
+const DatabasePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <DatabaseContentPage />
+    </Suspense>
+  );
+};
 export default DatabasePage
 
 

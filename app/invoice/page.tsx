@@ -4,7 +4,7 @@ import { faDownload, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, Suspense } from "react";
 import Table from "../components/table";
 import Link from "next/link";
 import DeleteModal from "../components/deletemodel";
@@ -20,7 +20,7 @@ const columns = [
     { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
 ];
 
-const InvoicePage = () => {
+const InvoiceContentPage = () => {
     const router = useRouter();
     const { permissions } = usePermissions();
     const [searchQuery, setSearchQuery] = useState<string>("");
@@ -236,5 +236,11 @@ const InvoicePage = () => {
         </RouteGuard>
     );
 };
-
+const InvoicePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <InvoiceContentPage />
+    </Suspense>
+  );
+};
 export default InvoicePage;

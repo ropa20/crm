@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -86,7 +86,7 @@ const detailedColumns = [
   { header: "Remark", accessor: "remark", type: "text" },
 ];
 
-const LeadsPage = () => {
+const LeadsPageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
 
@@ -548,5 +548,11 @@ const LeadsPage = () => {
     </div>
   );
 };
-
+const LeadsPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <LeadsPageContent />
+    </Suspense>
+  );
+};
 export default LeadsPage;

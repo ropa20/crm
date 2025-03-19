@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
@@ -23,7 +23,7 @@ const statuses = [
   "PENDING",
   "PROGRESS"
 ];
-const MyTaskPage = () => {
+const MyTaskPageContent = () => {
   const router = useRouter();
   const { employeeId } = useEmployeeContext();
   
@@ -203,5 +203,11 @@ const MyTaskPage = () => {
       </div>
   );
 };
-
+const MyTaskPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <MyTaskPageContent />
+    </Suspense>
+  );
+};
 export default MyTaskPage;

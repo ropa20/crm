@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
@@ -50,7 +50,7 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
-const EnquiryPage = () => {
+const EnquiryPageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
 
@@ -478,5 +478,11 @@ const EnquiryPage = () => {
     </RouteGuard>
   );
 };
-
+const EnquiryPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <EnquiryPageContent />
+    </Suspense>
+  );
+};
 export default EnquiryPage;

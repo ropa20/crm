@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
@@ -57,7 +57,7 @@ const options = [
   { value: "DATABASE LEADS", label: "DATABASE" },
   { value: "GROUND LEADS", label: "LEADS" },
 ];
-const DatabasePage = () => {
+const TransferContentPage = () => {
   const router = useRouter();
   const params = useParams();
   const { employeeId } = useEmployeeContext();
@@ -477,5 +477,11 @@ const DatabasePage = () => {
     </div>
   );
 };
-
-export default DatabasePage;
+const TransferPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <TransferContentPage />
+    </Suspense>
+  );
+};
+export default TransferPage;

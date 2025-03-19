@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Suspense } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import Link from "next/link";
@@ -28,11 +28,10 @@ const options = [
   { value: "COACHING", label: "COACHING CLASSES", link:"client/coaching/add" },
 ];
 
-const ClientPage = () => {
+const ClientPageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
   const [clients, setClients] = useState<any[]>([]);
-  const [filteredClients, setFilteredClients] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
@@ -222,5 +221,11 @@ const ClientPage = () => {
     </RouteGuard>
   );
 };
-
+const ClientPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ClientPageContent />
+    </Suspense>
+  );
+};
 export default ClientPage;
