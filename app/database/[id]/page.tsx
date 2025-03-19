@@ -22,6 +22,7 @@ import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Pagination from "@/app/components/pagination";
+import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -30,7 +31,7 @@ const columns = [
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
   {
     header: "Called at",
-    accessor: "calledAt",
+    accessor: "calledAt[0]",
     type: "dateTime",
   },
   { header: "Status", accessor: "status", type: "status" },
@@ -74,28 +75,20 @@ const DatabasePage = () => {
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
-  const [totalCalls, setTotalCalls] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
+  const fetchStudentDatabasebyDatabaseId = async (page = currentPage, status="ALL", searchTerm="") => {
     // setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
         `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
       );
-      const res = await axios.get(
-        `/api/database/student-database?databaseId=${id}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
-      );
-      setTotalCalls(res?.data?.totalCount)
-      if(status === "ALL")
-      {
         setTotalStatus(response?.data?.totalStatusCount)
         setTotalAllCount(response?.data?.totalCount)
         setTotalCount(response?.data?.totalCount)
-      }
       setContacts(response?.data?.students);
       setFilteredContacts(response?.data?.students);
       setTotalPages(response?.data?.totalPages);
@@ -128,8 +121,11 @@ const DatabasePage = () => {
     }
   }, [id]);
   useEffect(() => {
-    fetchStudentDatabasebyDatabaseId();
-  }, [pageLimit]);
+    const timer = setTimeout(() => {
+      fetchStudentDatabasebyDatabaseId();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [pageLimit, currentPage]);
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   // }, []);
@@ -159,9 +155,13 @@ const DatabasePage = () => {
     if (selectedItem) {
       const now = new Date();
       const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      // Ensure calledAt is an array and add the new timestamp (as a string)
+      const updatedCalledAt = Array.isArray(selectedItem.calledAt)
+        ? [istDate.toISOString(),...selectedItem.calledAt]
+        : [istDate.toISOString()];
       const payload = {
-        ...selectedItem, // Include other fields if needed
-        calledAt: istDate, // Add the full date and time
+        ...selectedItem,
+        calledAt: updatedCalledAt,
       };
       try {
         const response = await axios.put(
@@ -172,14 +172,14 @@ const DatabasePage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); 
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
           setShowStatusModal(false);
         }
       } catch (error) {
         console.error("Error updating status:", error);
       }
     }
-  };
+  };  
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();
@@ -270,7 +270,7 @@ const DatabasePage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    setCurrentPage(1)
+    changePage(1)
    fetchStudentDatabasebyDatabaseId(1, status, searchQuery)
   };
   const openDeleteModal = (item: any) => {
@@ -373,9 +373,7 @@ const DatabasePage = () => {
     }
   }
   };
-  const importContacts = async (data: any[]) => {
-    console.log("excelsheet", data);
-  
+  const importContacts = async (data: any[]) => {  
     try {
       // Add `employee: database.employee` to each object
       const updatedData = data.map((contact: any) => ({
@@ -414,7 +412,7 @@ const DatabasePage = () => {
   };
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
+      changePage(page);
       //@ts-ignore
       fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
     }
@@ -504,8 +502,6 @@ const DatabasePage = () => {
         // Determine which count to display based on the status
         if (status === "ALL") {
           countToShow = totalAllCount;
-        } else if (status === "TOTAL CALLS") {
-          countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
         } else {
           countToShow = statusCount;
         }
@@ -545,7 +541,7 @@ const DatabasePage = () => {
           onPageChange={handlePageChange}
           onPageLimitChange={(limit) => {
             setPageLimit(limit);
-            setCurrentPage(1); // Reset to first page when limit changes
+            changePage(1); // Reset to first page when limit changes
             }}
           pageLimit={pageLimit}
         />

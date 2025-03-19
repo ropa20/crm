@@ -33,10 +33,13 @@ import InfoCard from "./infoCard";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import axios from "axios";
 import Notification from "./notification";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const Sidebar = () => {
   const pathname = usePathname();
   const router = useRouter();
+  const { currentPage, changePage } = usePersistentPage(1);
+  
   const { permissions, role, loading, error, resetPermissions, fetchPermissions, email } = usePermissions();
   const [hasRedirected, setHasRedirected] = useState(false);
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
@@ -132,8 +135,6 @@ const Sidebar = () => {
     }
   };
   
-  
-
   useEffect(() => {
     if (role === "EMPLOYEE") {
       fetchTasks();
@@ -171,7 +172,11 @@ const Sidebar = () => {
       (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav))
     );
   });
-  console.log(tasks)
+  const handleClick = (link : any) => {
+    changePage(1);
+    console.log("clicked");
+    router.push(link);
+  };
   
   return (
     <>
@@ -211,18 +216,17 @@ const Sidebar = () => {
                 pathname?.includes(nav.link)
                   ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
                   : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
-              }`}
-            >
-              <Link
-                href={nav.link}
-                className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
-              >
-                <div className="md:pr-5 flex">
-                  <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
-                </div>
-                <div className="text-m font-semibold hidden md:block">{nav.label}</div>
-              </Link>
-            </div>
+              }`}            >
+                <button
+                  className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
+                  onClick={()=>{handleClick(nav.link)}}
+                >
+                  <div className="md:pr-5 flex">
+                    <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
+                  </div>
+                  <div className="text-m font-semibold hidden md:block">{nav.label}</div>
+                </button>
+              </div>
           ))}
         </div>
         <Link

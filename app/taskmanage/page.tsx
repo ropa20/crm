@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
@@ -64,24 +64,16 @@ const TaskManagePageContent = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [selectedStatus, setSelectedStatus] = useState("");
 
-  // useEffect(() => {
-  //   const timer = setTimeout(() => {
-  //     fetchTaskManage()
-  //     // fetchEmployeeId()
-  //     fetchEmployees();
-  //   }, 500); 
-  //   return () => clearTimeout(timer);
-  // }, []);
-  // useEffect(() => {
-  //   fetchTaskManage()
-  // }, [selectedStatus]);
   useEffect(() => {
-    fetchTaskManage(1, "", selectedEmployee)
-  }, [selectedEmployee]);
-  useEffect(() => {
-    fetchTaskManage(currentPage, "", selectedEmployee)
-  }, [pageLimit]);
+    const timer = setTimeout(() => {
+      fetchTaskManage(currentPage, searchQuery, selectedEmployee);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [currentPage, pageLimit, selectedEmployee, searchQuery, selectedStatus]);  
 
+  useEffect(() => {
+    fetchEmployees()
+  },[])
   const fetchEmployees = async () => {
     setLoading(true); // Start loading state
     try {
@@ -242,11 +234,10 @@ const TaskManagePageContent = () => {
   };
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      changePage(page);
-      //@ts-ignore
-      fetchTaskManage(page, searchQuery, selectedEmployee);
+      changePage(page); // Update page state
     }
-  };  
+  };
+   
   // Search debounce
   const handleSearch = (query: string) => {    
     setSearchQuery(query);
@@ -386,14 +377,14 @@ const TaskManagePageContent = () => {
           />
           <Pagination
             currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={handlePageChange}
-              onPageLimitChange={(limit) => {
-                setPageLimit(limit);
-                changePage(1); // Reset to first page when limit changes
-              }}
-              pageLimit={pageLimit}
-            />
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onPageLimitChange={(limit) => {
+              setPageLimit(limit);
+              changePage(1);
+            }}
+            pageLimit={pageLimit}
+          />
         </div>
         {/* Modals */}
         <DeleteModal
@@ -423,7 +414,6 @@ const TaskManagePageContent = () => {
         />
       </div>
     </RouteGuard>
-
   );
 };
 const TaskManagePage = () => {

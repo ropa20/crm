@@ -97,7 +97,10 @@ export async function GET(request: Request) {
     if (hasPagination) {
       // Parse pagination parameters
       const page = parseInt(url.searchParams.get("page") || "1", 10);
-      const limit = parseInt(url.searchParams.get("limit") || `${itemsPerPageDefault}`, 10);
+      const limit = parseInt(
+        url.searchParams.get("limit") || `${itemsPerPageDefault}`,
+        10
+      );
 
       // Validate page and limit
       if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1) {
@@ -124,9 +127,15 @@ export async function GET(request: Request) {
       return NextResponse.json([], { status: 200 });
     }
 
-    // Aggregation to get the total count per status
+    // Create a separate query for aggregation that ignores status filters
+    const queryForAggregation = { ...query };
+    delete queryForAggregation.status;
+    delete queryForAggregation.calledAt;
+    delete queryForAggregation.transferAt;
+
+    // Aggregation to get the total count per status using the modified query
     const statusAggregation = await collection.aggregate([
-      { $match: query }, // Apply the same query filters
+      { $match: queryForAggregation },
       {
         $group: {
           _id: "$status", // Group by status field
@@ -134,9 +143,10 @@ export async function GET(request: Request) {
         },
       },
     ]).toArray();
+
     // Then, run a separate query to count documents where "calledAt" exists:
     const totalCallsCount = await collection.countDocuments({
-      ...query,
+      ...queryForAggregation,
       calledAt: { $exists: true },
     });
     
@@ -149,12 +159,11 @@ export async function GET(request: Request) {
     // Add the TOTAL CALLS entry to the object
     statusTotals["TOTAL CALLS"] = totalCallsCount;
     
-
     return NextResponse.json(
       {
         students,
         totalCount,
-        totalStatusCount: statusTotals, // Add the status totals to the response
+        totalStatusCount: statusTotals, // Global status totals (ignoring status filters)
         page: currentPage,
         totalPages,
       },
@@ -206,7 +215,7 @@ export async function PUT(request: Request) {
       email: string;
       phoneNumber: string;
       state: string;
-      calledAt: string;
+      calledAt: any;
       status: string;
       course: string;
       remark: string;

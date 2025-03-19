@@ -11,6 +11,7 @@ import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import Pagination from "../components/pagination";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const columns = [
     { header: "Bill to", accessor: "to", type: "text" },
@@ -32,7 +33,7 @@ const InvoicePage = () => {
     const [selectedItem, setSelectedItem] = useState<any>(null);
     const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
 
-    const [currentPage, setCurrentPage] = useState(1);
+    const { currentPage, changePage } = usePersistentPage(1);
     const [pageLimit, setPageLimit] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
 
@@ -66,7 +67,6 @@ const InvoicePage = () => {
         const timeoutId = setTimeout(() => {
             fetchInvoices();
         }, 300);
-
         return () => clearTimeout(timeoutId);
     }, [fetchInvoices, searchQuery, selectedDate]);
 
@@ -123,12 +123,12 @@ const InvoicePage = () => {
 
     const handleSearch = (searchString: string) => {
         setSearchQuery(searchString);
-        setCurrentPage(1);
+        changePage(1);
     };
 
     const handleDateChange = (dateString: string) => {
         setSelectedDate(dateString);
-        setCurrentPage(1);  // Reset page when the date changes
+        changePage(1);  // Reset page when the date changes
     };
 
 
@@ -165,12 +165,12 @@ const InvoicePage = () => {
     );
 
     const handlePageChange = (page: number) => {
-        setCurrentPage(page);
+        changePage(page);
     };
 
     const handlePageLimitChange = (limit: number) => {
         setPageLimit(limit);
-        setCurrentPage(1);
+        changePage(1);
     };
 
     return (

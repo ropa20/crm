@@ -182,7 +182,7 @@ export async function PUT(request: Request) {
       email: string;
       phoneNumber: string;
       action: string;
-      calledAt: string;
+      calledAt: any;
       remark: string;
       course: string;
     }> = {};

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
-import DeleteModal from "../components/deletemodel";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -29,9 +28,12 @@ interface DatabaseItem {
 }
 
 const options = [
+  { value: "LEADS", label: "LEADS" },
+  { value: "DATABASE LEADS", label: "DATABASE" },
+];
+const leadsOptions = [
   { value: "GROUND LEADS", label: "GROUND LEADS" },
   { value: "WALKING LEADS", label: "WALKING LEADS" },
-  { value: "DATABASE LEADS", label: "DATABASE" },
 ];
 const statusOptions = [
   "ALL",
@@ -46,18 +48,13 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
-const columns = [
-  { header: "Name", accessor: "name", type: "text" },
-  { header: "Created At", accessor: "createdAt", type: "dateTime" },
-  { header: "Assigned At", accessor: "employee.assignedAt", type: "dateTime" },
-];
 const leadsColumns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   // { header: "Email", accessor: "email", type: "text" },
   {
     header: "Called at",
-    accessor: "calledAt",
+    accessor: "calledAt[0]",
     type: "dateTime",
   },
   { header: "Status", accessor: "status", type: "status" },
@@ -70,15 +67,10 @@ const DatabasePage = () => {
   const router = useRouter();
   const { employeeId, employeeName } = useEmployeeContext();
 
-  const [database, setDatabase] = useState<DatabaseItem[]>([]);
   const [leads, setLeads] = useState<any[]>();
   const [clientsByStatus, setClientsByStatus] = useState({
     INTERESTED: { clients: [], total: 0 },
     "FOLLOW UP": { clients: [], total: 0 },
-  });
-  const [counts, setCounts] = useState({
-    interested: 0,
-    followUp: 0,
   });
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -86,7 +78,7 @@ const DatabasePage = () => {
   const [showClientsModal, setShowClientsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const { activeTab, changeTab } = usePersistentTab("GROUND LEADS");
+  const { activeTab, changeTab } = usePersistentTab("LEADS");
     
   const [isEditing, setIsEditing] = useState(false)
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
@@ -99,7 +91,6 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
-  const [totalAllCount, setTotalAllCount] = useState(0);
   const [totalStatus, setTotalStatus] = useState(1);
 
   const contactFieldsEdit = [
@@ -165,23 +156,7 @@ const DatabasePage = () => {
       options: employees, // Ensure `employees` is an array
     },
   ];
-  // Fetch all databases for the employee
-  const fetchDatabase = async (page=1) => {
-    setLoading(true);
-    try {
-      if (employeeId) {
-        let url = `/api/database?employeeId=${employeeId}&page=${page}&limit=${limit}`;
-        const response = await axios.get(url);
-        setDatabase(response?.data?.database);
-        setTotalPages(response?.data?.totalPages);
-      }
-    } catch (err) {
-      console.error("Error fetching database:", err);
-      setError("Failed to fetch database.");
-    } finally {
-      setLoading(false);
-    }
-  };
+
 // Fetch leads for a given status and page
 const fetchLeads = async (status: string, currentPage: number) => {
   setLoading(true);
@@ -269,12 +244,7 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
       setLoading(false); // Set loading to false after employee data is fetched
     }
   };
-  // Unified click handler for statuses
-  const handleStatusClick = (status: string) => {
-    setStatusFilter(status);
-    fetchClientsByStatus(status, searchQuery, currentPage);
-    setShowClientsModal(true);
-  };
+
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     setCurrentPage(1)
@@ -341,7 +311,6 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
           payload
         );
         if (response.status === 200) {
-          fetchDatabase(currentPage);
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -353,9 +322,12 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
     if (selectedItem) {
       const now = new Date();
       const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const updatedCalledAt = Array.isArray(selectedItem.calledAt)
+        ? [istDate.toISOString(),...selectedItem.calledAt]
+        : [istDate.toISOString()];
       const payload = {
-        ...selectedItem, // Include other fields if needed
-        calledAt: istDate, // Add the full date and time
+        ...selectedItem,
+        calledAt: updatedCalledAt,
       };
       try {
         const response = await axios.put(
@@ -417,11 +389,7 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
     }
   };
   const handleView = (item: any) => {
-    if (activeTab === "DATABASE LEADS") {
-      router.push(`/mydatabaseleads/mydatabase/${item._id}`);
-    } else {
       router.push(`/mydatabaseleads/myleads/${item._id}`);
-    }
   };
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
@@ -487,6 +455,10 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
   const handleViewStudent = (item: any) => {
     router.push(`/mydatabase/${item.databaseId}/${item._id}`);
   };
+  const handleNavigation = (tab: string) => {
+    if (tab === "DATABASE LEADS") router.push("/mydatabaseleads/mydatabase");
+    else changeTab(tab)
+  };
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
@@ -513,15 +485,9 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
   }, [!isEditing, selectedItem, limit]);
   useEffect(() => {
     if (employeeId) {
-      fetchDatabase(currentPage);
       fetchLeads(statusFilter, currentPage)
     }
   }, [employeeId, activeTab, statusFilter, currentPage, limit,showCourseModal, searchQuery]);
-
-  useEffect(() => {
-    fetchClientsByStatus("INTERESTED", searchQuery, currentPage);
-    fetchClientsByStatus("FOLLOW UP", searchQuery, currentPage);
-  }, [activeTab === "DATABASE LEADS"]);
 
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
@@ -529,23 +495,11 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
       fetchClientsByStatus(statusFilter, searchQuery, page);
     }
   }; 
-  const handlePageChangeDb = (page: number) => {
-    if (page !== currentPage) {
-      setCurrentPage(page);
-      fetchDatabase(page)
-    }
-  }; 
-  const handlePageChangeLd = (page: number) => {
-    if (page !== currentPage) {
-      setCurrentPage(page);
-      fetchClientsByStatus(statusFilter, searchQuery, page);
-    }
-  }; 
   const renderActions = (item: any) => (
     <>
-      {activeTab !=="DATABASE LEADS" && <button className="h-5 w-5" onClick={() => openCallModal(item)}>
+      <button className="h-5 w-5" onClick={() => openCallModal(item)}>
         <FontAwesomeIcon icon={faPhone} />
-      </button>}
+      </button>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
@@ -564,14 +518,9 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
         {options.map((location) => (
           <div
             key={location.value}
-            onClick={() => {
-              changeTab(location.value);
-              setCurrentPage(1);
-              setPageLimit(10);
-              setTotalPages(1)
-            }}
-            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
-              activeTab === location.value
+            onClick={() => handleNavigation(location.value)}
+            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-5 rounded-lg shadow-md transition-colors duration-200 ${
+              location.value === "LEADS"
                 ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
             }`}
@@ -587,28 +536,24 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
           </div>
         ))}
       </div>
-        {activeTab === "DATABASE LEADS" &&<div className="flex w-1/2 mt-5 mx-5 gap-4">
-          {["INTERESTED", "FOLLOW UP"].map((status) => (
-            <div
-              key={status}
-              onClick={() => handleStatusClick(status)}
-              className={`px-5 py-2 rounded-lg ${
-                status === "INTERESTED"
-                  ? "bg-green-400 hover:bg-green-900"
-                  : status === "FOLLOW UP"
-                  ? "bg-red-400 hover:bg-red-500"
-                  : "bg-purple-400 hover:bg-purple-500"
-              } text-white text-sm font-medium shadow-md cursor-pointer`}
-            >
-              {/* @ts-ignore */}
-              Total {status} ({clientsByStatus[status]?.total || 0})
-            </div>
-          ))}
-          
-        </div>}
-        {activeTab !=="DATABASE LEADS" && 
-        <>
-        <div className="flex space-x-4 overflow-x-auto p-2 mt-4 mx-4">
+      <div className="flex w-1/2 mt-5 mx-5 gap-4">
+      {leadsOptions.map((lead, index) => (
+        <div
+          key={index}
+          onClick={() => handleNavigation(lead.value)}
+          className={`px-5 py-2 rounded-lg ${
+            lead.value === "GROUND LEADS"
+              ? "bg-green-400 hover:bg-green-900"
+              : "bg-red-400 hover:bg-red-500"
+          } text-white text-sm font-medium shadow-md cursor-pointer ${
+            activeTab === lead.value ? "outline outline-2 outline-deepblue" : ""
+          }`}
+        >
+          {lead.value}
+        </div>
+      ))}
+      </div>
+      <div className="flex space-x-4 overflow-x-auto p-2 mt-4 mx-4">
           {statusOptions.map((status) => {
             // Determine the color for each status
             let statusColor = "bg-gray-300"; // Default color
@@ -666,19 +611,18 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
               </button>
             );
           })}
-        </div>
-        <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search by name or mobile"
-            className="mx-5 border p-2 w-full md:w-1/2 rounded-lg" />
-        </>}
+      </div>
+      <input
+        type="text"
+        value={searchQuery}
+        onChange={(e) => handleSearch(e.target.value)}
+        placeholder="Search by name or mobile"
+        className="mx-5 border p-2 w-full md:w-1/2 rounded-lg" />
       <div className="my-2 px-2">
         {/* @ts-ignore */}
-        <Table data={activeTab === "DATABASE LEADS"? database : leads?.data}
+        <Table data={leads?.data}
          //@ts-ignore 
-         columns={activeTab==="DATABASE LEADS" ? columns : leadsColumns } 
+         columns={leadsColumns } 
         //  handleView={handleView}
          onStatusChangeClick={openStatusModal}
          onCourseChangeClick={openCourseModal}
@@ -692,7 +636,7 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
        <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
-        onPageChange={activeTab === "DATABASE LEADS" ? handlePageChangeDb : handlePageChangeLd}
+        onPageChange={handlePageChange}
         onPageLimitChange={(limit) => {
             setPageLimit(limit);  // Set the limit for DATABASE LEADS tab
             setCurrentPage(1);     // Reset to first page for DATABASE LEADS

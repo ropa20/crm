@@ -20,7 +20,7 @@ const columns = [
   // { header: "Email", accessor: "email", type: "text" },
   {
     header: "Called at",
-    accessor: "calledAt",
+    accessor: "calledAt[0]",
     type: "dateTime",
   },
   { header: "Status", accessor: "status", type: "status" },
@@ -143,9 +143,12 @@ const DatabasePage = () => {
     if (selectedItem) {
       const now = new Date();
       const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const updatedCalledAt = Array.isArray(selectedItem.calledAt)
+        ? [istDate.toISOString(),...selectedItem.calledAt]
+        : [istDate.toISOString()];
       const payload = {
-        ...selectedItem, // Include other fields if needed
-        calledAt: istDate, // Add the full date and time
+        ...selectedItem,
+        calledAt: updatedCalledAt,
       };
       try {
         const response = await axios.put(

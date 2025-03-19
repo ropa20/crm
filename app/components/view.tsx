@@ -12,7 +12,7 @@ import {
 interface Field {
   label: string;
   value: string; // Should match the field name in `item`, e.g., "basic.name"
-  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop"| "textarea"| "dateTime" ;
+  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop"| "textarea"| "dateTime"| "dateArray" ;
 }
 
 interface ViewProps {
@@ -91,141 +91,152 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
       </div>
 
       <div className="grid md:grid-cols-3 grid-cols-1 gap-2 md:mb-6">
-      {fields
-        .filter(
-          (field) =>
-            field.type !== "file" &&
-            field.type !== "lom" &&
-            field.type !== "sop" &&
-            field.type !== "lor" &&
-            field.type !== "invoice"
-        )
-        .map((field, index) => {
-          const fieldValue = getNestedObjectValue(item, field.value);
-
-      return (
-        <div className="flex flex-col md:my-2" key={index}>
-        <label className="text-gray-400 md:font-medium font-[10px] md:my-2 my-1">
-          {field.label}
-        </label>
-        {field.type === "boolean" ? (
-          <p className="text-deepblue md:font-medium">
-            {fieldValue ? (
-              <FontAwesomeIcon icon={faCheck} className="text-green-500" />
-            ) : (
-              <FontAwesomeIcon icon={faTimes} className="text-red-500" />
-            )}
-          </p>
-        ) : field.type === "array" ? (
-          <p className="text-deepblue md:font-medium font-xs">
-            {Array.isArray(fieldValue) ? fieldValue.join(", ") : "N/A"}
-          </p>
-        ) : field.type === "link" ? (
-          <a
-            href={fieldValue}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-500 underline hover:text-blue-700"
-          >
-            {fieldValue || "Open Link"}
-          </a>
-        ): field.type === "dateTime" ? (
-          <p className="text-deepblue md:font-medium">
-            {fieldValue ? formatDateTime(fieldValue) : "N/A"}
-          </p>
-        )
-         : field.type === "semester" ? (
-          <div className="text-deepblue md:font-medium">
-            {item &&
-              Object.keys(item)
-                .filter((key) => key.startsWith("semester"))
-                .map((semesterKey, semesterIndex) => (
-                  <p key={semesterIndex} className="font-xs my-1">
-                    <span className="font-semibold">Semester {semesterIndex + 1}:</span>
-                    {item[semesterKey] || "N/A"}
+        {fields
+          .filter(
+            (field) =>
+              field.type !== "file" &&
+              field.type !== "lom" &&
+              field.type !== "sop" &&
+              field.type !== "lor" &&
+              field.type !== "invoice"
+          )
+          .map((field, index) => {
+            const fieldValue = getNestedObjectValue(item, field.value);
+            return (
+              <div className="flex flex-col md:my-2" key={index}>
+                <label className="text-gray-400 md:font-medium font-[10px] md:my-2 my-1">
+                  {field.label}
+                </label>
+                {field.type === "boolean" ? (
+                  <p className="text-deepblue md:font-medium">
+                    {fieldValue ? (
+                      <FontAwesomeIcon icon={faCheck} className="text-green-500" />
+                    ) : (
+                      <FontAwesomeIcon icon={faTimes} className="text-red-500" />
+                    )}
                   </p>
-                ))}
-          </div>
-        ) : field.type === "textarea" ? (
-          <p className="text-deepblue md:font-medium font-xs whitespace-pre-wrap max-h-60 border border-gray-300 rounded-lg p-4">
-            {fieldValue || "N/A"}
-          </p>
-        ) : (
-          <p className="text-deepblue md:font-medium font-[10px]">
-            {fieldValue || "N/A"}
-          </p>
-        )}
-      </div>
-      
-      );
-    })}
-</div>
-<div className="grid md:grid-cols-3 grid-cols-1 gap-2 mt-6">
-  {/* General file fields */}
-  {fields
-    .filter((field) => field.type === "file") // Filter for file type fields
-    .map((field, index) => {
-      const fileUrl = getNestedObjectValue(item, field.value);
-      return (
-        fileUrl?.length > 0 && (
-          <div className="flex flex-col my-2" key={index}>
-            <label className="text-gray-400 md:font-medium font-sm my-2">
-              {field.label}
-            </label>
-            {fileUrl.endsWith(".pdf") ? (
-              <div className="flex flex-col items-center">
-                <img
-                  src="\dummy.png" // Replace with actual dummy image path
-                  alt="Dummy PDF Thumbnail"
-                  className="h-auto md:w-[100px] w-[100px] mb-2"
-                />
-                <div className="flex space-x-4 mt-2">
-                  <button
-                    onClick={() => openPDF(fileUrl)}
-                    className="text-blue-500 hover:text-blue-700 flex items-center"
+                ) : field.type === "array" ? (
+                  <p className="text-deepblue md:font-medium font-xs">
+                    {Array.isArray(fieldValue) ? fieldValue.join(", ") : "N/A"}
+                  </p>
+                ) : field.type === "link" ? (
+                  <a
+                    href={fieldValue}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-500 underline hover:text-blue-700"
                   >
-                    <FontAwesomeIcon icon={faEye} className="mr-2" />
-                    View PDF
-                  </button>
-                  <button
-                    onClick={() => handleDownload(fileUrl, field.label)}
-                    className="text-blue-500 hover:text-blue-700 flex items-center"
-                  >
-                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                    Download
-                  </button>
-                </div>
+                    {fieldValue || "Open Link"}
+                  </a>
+                ) : field.type === "dateTime" ? (
+                  <p className="text-deepblue md:font-medium">
+                    {fieldValue ? formatDateTime(fieldValue) : "N/A"}
+                  </p>
+                ) : field.type === "dateArray" ? (
+                  <p className="text-deepblue md:font-medium">
+                    {Array.isArray(fieldValue)
+                      ? fieldValue.map((dateStr, idx) => (
+                          <p key={idx}>
+                            {formatDateTime(dateStr)}
+                            {idx < fieldValue.length - 1 ? ", " : ""}
+                          </p>
+                        ))
+                      : "N/A"}
+                  </p>
+                ) : field.type === "semester" ? (
+                  <div className="text-deepblue md:font-medium">
+                    {item &&
+                      Object.keys(item)
+                        .filter((key) => key.startsWith("semester"))
+                        .map((semesterKey, semesterIndex) => (
+                          <p key={semesterIndex} className="font-xs my-1">
+                            <span className="font-semibold">
+                              Semester {semesterIndex + 1}:
+                            </span>
+                            {item[semesterKey] || "N/A"}
+                          </p>
+                        ))}
+                  </div>
+                ) : field.type === "textarea" ? (
+                  <p className="text-deepblue md:font-medium font-xs whitespace-pre-wrap max-h-60 border border-gray-300 rounded-lg p-4">
+                    {fieldValue || "N/A"}
+                  </p>
+                ) : (
+                  <p className="text-deepblue md:font-medium font-[10px]">
+                    {fieldValue || "N/A"}
+                  </p>
+                )}
               </div>
-            ) : (
-              <>
-                <img
-                  src={fileUrl}
-                  alt={field.label}
-                  className="w-[200px] md:h-auto h-auto mb-2"
-                />
-                <div className="flex space-x-4 mt-2">
-                  <button
-                    onClick={() => openPDF(fileUrl)}
-                    className="text-blue-500 hover:text-blue-700 flex items-center"
-                  >
-                    <FontAwesomeIcon icon={faEye} className="mr-2" />
-                    View File
-                  </button>
-                  <button
-                    onClick={() => handleDownload(fileUrl, field.label)}
-                    className="text-blue-500 hover:text-blue-700 flex items-center"
-                  >
-                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                    Download
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        )
-      );
-  })}
-</div>
+            );
+          })}
+      </div>
+
+    <div className="grid md:grid-cols-3 grid-cols-1 gap-2 mt-6">
+      {/* General file fields */}
+      {fields
+        .filter((field) => field.type === "file") // Filter for file type fields
+        .map((field, index) => {
+          const fileUrl = getNestedObjectValue(item, field.value);
+          return (
+            fileUrl?.length > 0 && (
+              <div className="flex flex-col my-2" key={index}>
+                <label className="text-gray-400 md:font-medium font-sm my-2">
+                  {field.label}
+                </label>
+                {fileUrl.endsWith(".pdf") ? (
+                  <div className="flex flex-col items-center">
+                    <img
+                      src="\dummy.png" // Replace with actual dummy image path
+                      alt="Dummy PDF Thumbnail"
+                      className="h-auto md:w-[100px] w-[100px] mb-2"
+                    />
+                    <div className="flex space-x-4 mt-2">
+                      <button
+                        onClick={() => openPDF(fileUrl)}
+                        className="text-blue-500 hover:text-blue-700 flex items-center"
+                      >
+                        <FontAwesomeIcon icon={faEye} className="mr-2" />
+                        View PDF
+                      </button>
+                      <button
+                        onClick={() => handleDownload(fileUrl, field.label)}
+                        className="text-blue-500 hover:text-blue-700 flex items-center"
+                      >
+                        <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                        Download
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <img
+                      src={fileUrl}
+                      alt={field.label}
+                      className="w-[200px] md:h-auto h-auto mb-2"
+                    />
+                    <div className="flex space-x-4 mt-2">
+                      <button
+                        onClick={() => openPDF(fileUrl)}
+                        className="text-blue-500 hover:text-blue-700 flex items-center"
+                      >
+                        <FontAwesomeIcon icon={faEye} className="mr-2" />
+                        View File
+                      </button>
+                      <button
+                        onClick={() => handleDownload(fileUrl, field.label)}
+                        className="text-blue-500 hover:text-blue-700 flex items-center"
+                      >
+                        <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                        Download
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )
+          );
+      })}
+    </div>
   </div>
   );
 };

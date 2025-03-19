@@ -32,6 +32,7 @@ const ContactViewPage = () => {
     {
       label: "Called At",
       value: "calledAt",
+      type: "dateArray"
     },
     {
       label: "Status Updated At",
@@ -95,6 +96,7 @@ const ContactViewPage = () => {
       {selectedItem ? (
         <View
           item={selectedItem}
+          //@ts-ignore
           fields={contactFields}
           handleEdit={handleEdit}
         />

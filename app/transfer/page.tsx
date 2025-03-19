@@ -23,6 +23,7 @@ import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import Pagination from "../components/pagination";
 import { usePersistentTab } from "../hooks/usePersistentTab";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -30,7 +31,7 @@ const columns = [
   // { header: "State", accessor: "state", type: "text", hideOnMobile: true },
   {
     header: "Called at",
-    accessor: "calledAt",
+    accessor: "calledAt[0]",
     type: "dateTime",
   },
   { header: "Status", accessor: "status", type: "status" },
@@ -73,7 +74,7 @@ const DatabasePage = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
@@ -82,7 +83,7 @@ const DatabasePage = () => {
 
   const [pageLimit, setPageLimit] = useState(10);
 
-  const fetchStudentDatabasebyEmployeeId = async (page = 1, status = "ALL", searchTerm = "") => {
+  const fetchStudentDatabasebyEmployeeId = async (page = currentPage, status = "ALL", searchTerm = "") => {
     setLoading(true);
     setError(null);
   
@@ -123,12 +124,12 @@ const DatabasePage = () => {
   };
 
   useEffect(() => {
-    fetchStudentDatabasebyEmployeeId();
-  }, [employeeId]);
+     const timer = setTimeout(() => {
+      fetchStudentDatabasebyEmployeeId();
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [employeeId, activeTab, activeTab, pageLimit, currentPage]);
 
-  useEffect(() => {
-    fetchStudentDatabasebyEmployeeId();
-  }, [activeTab, pageLimit]);
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   // }, []);
@@ -161,11 +162,13 @@ const DatabasePage = () => {
     if (selectedItem) {
       const now = new Date();
       const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-      const payload = {
-        ...selectedItem,
-        calledAt: istDate,
-      };
-  
+      const updatedCalledAt = Array.isArray(selectedItem.calledAt)
+      ? [istDate.toISOString(),...selectedItem.calledAt]
+      : [istDate.toISOString()];
+    const payload = {
+      ...selectedItem,
+      calledAt: updatedCalledAt,
+    };
       try {
         let baseUrl = "/api/database/student-database";
         if (activeTab === "GROUND LEADS") {
@@ -261,7 +264,7 @@ const DatabasePage = () => {
   
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    setCurrentPage(1)
+    changePage(1)
     fetchStudentDatabasebyEmployeeId(1, status, searchQuery)
   };
   const openDeleteModal = (item: any) => {
@@ -285,7 +288,10 @@ const DatabasePage = () => {
     setShowCallModal(true);
   };
   const handleView = (item: any) => {
-    router.push(`/database/${item._id}`);
+    if(activeTab === "GROUND LEADS")
+      router.push(`/leads/${item._id}`);
+    else
+      router.push(`/database/${item.databaseId}/${item._id}`);
   };
   const renderActions = (item: any) => (
     <>
@@ -305,7 +311,7 @@ const DatabasePage = () => {
   );
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
+      changePage(page);
       fetchStudentDatabasebyEmployeeId(page, statusFilter, searchQuery);
     }
   }; 
@@ -432,7 +438,7 @@ const DatabasePage = () => {
           onPageChange={handlePageChange}
           onPageLimitChange={(limit) => {
           setPageLimit(limit);
-          setCurrentPage(1); // Reset to first page when limit changes
+          changePage(1); // Reset to first page when limit changes
           }}
           pageLimit={pageLimit}
         />

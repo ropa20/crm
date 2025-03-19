@@ -16,6 +16,7 @@ import CourseModal from "../components/courseModal";
 import DbStatusModal from "../components/dbStatusModal";
 import Loader from "../components/loader";
 import { usePersistentTab } from "../hooks/usePersistentTab";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -23,7 +24,7 @@ const columns = [
   { header: "Enquired At", accessor: "createdAt", type: "dateTime" },
   {
     header: "Called at",
-    accessor: "calledAt",
+    accessor: "calledAt[0]",
     type: "dateTime",
   },
   { header: "Status", accessor: "action", type: "status" },
@@ -68,7 +69,7 @@ const EnquiryPage = () => {
 
   const { activeTab, changeTab } = usePersistentTab("FREE COUNSELLING");
   
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [totalPages, setTotalPages] = useState(1);
 
   const [totalAllCount, setTotalAllCount] = useState(1);
@@ -80,7 +81,7 @@ const EnquiryPage = () => {
     const option = options.find(opt => opt.value === value);
     return option?.url;
   }
-  const fetchEnquiries = async (tab: any, page: any) => {
+  const fetchEnquiries = async (page= currentPage) => {
     setLoading(true);
     setError(null);    
     const activeurl = getUrlByValue(activeTab)
@@ -115,12 +116,12 @@ const EnquiryPage = () => {
   }; 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchEnquiries(activeTab, 1);
+      fetchEnquiries(currentPage);
     }, 500); // Delay of 500 milliseconds
   
     // Clear the timeout if the effect is re-run or the component unmounts
     return () => clearTimeout(timer);
-  }, [activeTab]);
+  }, [activeTab, currentPage]);
   
   useEffect(() => {
     if (filterDate) {      
@@ -153,7 +154,7 @@ const EnquiryPage = () => {
         console.error("Error deleting enquiry:", error);
         setError("Failed to delete enquiry.");
       } finally {
-        await fetchEnquiries(activeTab, currentPage);
+        await fetchEnquiries(currentPage);
       }
     }
   };
@@ -167,7 +168,7 @@ const EnquiryPage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab, currentPage); // Refresh the list after successful update
+          fetchEnquiries(currentPage); // Refresh the list after successful update
           setShowStatusModal(false); // Close the modal
         }
       } catch (error) {
@@ -185,7 +186,7 @@ const EnquiryPage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab, currentPage); 
+          fetchEnquiries(currentPage); 
           setShowCourseModal(false);
         }
       } catch (error) {
@@ -197,9 +198,12 @@ const EnquiryPage = () => {
     if (selectedItem) {
       const now = new Date();
       const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const updatedCalledAt = Array.isArray(selectedItem.calledAt)
+        ? [istDate.toISOString(),...selectedItem.calledAt]
+        : [istDate.toISOString()];
       const payload = {
-        ...selectedItem, // Include other fields if needed
-        calledAt: istDate, // Add the full date and time
+        ...selectedItem,
+        calledAt: updatedCalledAt,
       };
       const url = getUrlByValue(activeTab)
       try {
@@ -211,7 +215,7 @@ const EnquiryPage = () => {
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchEnquiries(activeTab, currentPage); 
+          fetchEnquiries(currentPage); 
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -229,7 +233,7 @@ const EnquiryPage = () => {
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(activeTab, currentPage); 
+          fetchEnquiries(currentPage); 
           setShowRemarkModal(false);
         }
       } catch (error) {
@@ -239,25 +243,25 @@ const EnquiryPage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    setCurrentPage(1)
-    fetchEnquiries(activeTab, currentPage);
+    changePage(1)
+    fetchEnquiries(currentPage);
   };
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
-      fetchEnquiries(activeTab, page); 
+      changePage(page);
+      fetchEnquiries(page); 
     }
   }; 
   const handlePreviousPage = () => {
     if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-      fetchEnquiries(activeTab,currentPage - 1);
+      changePage(currentPage - 1);
+      fetchEnquiries(currentPage - 1);
     }
   }; 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-      fetchEnquiries(activeTab,currentPage + 1);
+      changePage(currentPage + 1);
+      fetchEnquiries(currentPage + 1);
     }
   };
   const openDeleteModal = (item: any) => {
@@ -320,7 +324,7 @@ const EnquiryPage = () => {
           {options.map((tab) => (
             <div
               key={tab.value}
-              onClick={() => changeTab(tab.value)}
+              onClick={() => {changeTab(tab.value); changePage(1)}}
               className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
                 (activeTab === tab.value)
                   ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
@@ -394,7 +398,7 @@ const EnquiryPage = () => {
                     className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
                       statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
                     }`}
-                    onClick={() => handleStatusFilter(status)}
+                    onClick={() => {handleStatusFilter(status)}}
                   >
                     {status} ({countToShow})
                   </button>

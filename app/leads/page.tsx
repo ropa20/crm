@@ -20,6 +20,7 @@ import DeleteModal from "../components/deletemodel";
 import Pagination from "../components/pagination";
 import Modal from "../components/genericModal";
 import RouteGuard from "../components/routegaurd";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 const statusOptions = [
   "ALL",
   "CONVERTED",
@@ -55,7 +56,7 @@ const leadsPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
   const [totalAllCount, setTotalAllCount] = useState(0);
@@ -70,12 +71,12 @@ const leadsPage = () => {
   const [statusFilter, setStatusFilter] = useState("ALL")
   const [skipCount, setSkipCount] = useState(0);
 
-  const fetchStudentleadsbyleadsId = async (page = 1, searchTerm : string) => {
+  const fetchStudentleadsbyleadsId = async (page : any, searchTerm : string) => {
     setLoading(true);
     setError(null);
     try {
       const response = await axios.get(
-        `/api/leads/student-leads?employeeId=${employeeId}&page=${page}&searchTerm=${searchTerm}&limit=${limit}&category=${selectedLeadCategory}&date=${selectedDate}&status=${statusFilter}`
+        `/api/leads/student-leads?employeeId=${employeeId}&page=${currentPage}&searchTerm=${searchTerm}&limit=${limit}&category=${selectedLeadCategory}&date=${selectedDate}&status=${statusFilter}`
       );
       setContacts(response?.data?.students);
       setTotalPages(response?.data?.totalPages);
@@ -92,8 +93,15 @@ const leadsPage = () => {
    fetchStudentleadsbyleadsId(1,query)
   };
   useEffect(() => {
-    fetchStudentleadsbyleadsId(currentPage, searchQuery);
-  }, [employeeId, limit, searchQuery, selectedLeadCategory, selectedDate, statusFilter]);
+    const timer = setTimeout(() => {
+      if (employeeId) {
+        console.log("Fetching data for page:", currentPage);
+        fetchStudentleadsbyleadsId(currentPage, searchQuery);
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [employeeId, currentPage, searchQuery, selectedLeadCategory, selectedDate, statusFilter]);  
+
   useEffect(() => {
     const ws = new WebSocket("ws://localhost:3000/api/leads/student-leads/import");
 
@@ -335,7 +343,7 @@ const leadsPage = () => {
   };    
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
+      changePage(page);
       fetchStudentleadsbyleadsId(page, searchQuery);
     }
   };  
@@ -462,7 +470,7 @@ const leadsPage = () => {
                   <button
                     key={status}
                     className={`px-1 py-1 rounded-lg ${statusColor} ${statusFilter === status? `text-deepblue font-semibold` : `text-white`}`}
-                    onClick={()=>{setStatusFilter(status); setCurrentPage(1)}}
+                    onClick={()=>{setStatusFilter(status); changePage(currentPage)}}
                   >
                     {status} ({countToShow})
                   </button>
@@ -494,7 +502,7 @@ const leadsPage = () => {
           onPageChange={handlePageChange}
           onPageLimitChange={(limit) => {
           setPageLimit(limit);
-          setCurrentPage(1);
+          changePage(currentPage);
           }}
           pageLimit={limit}
         />

@@ -10,6 +10,7 @@ import StatusModal from "../components/statusModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import RemarkModal from "../components/remarkModal";
 import Pagination from "../components/pagination";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 const columns = [
   { header: "Task Name", accessor: "name", type: "text" },
   { header: "Assigned At", accessor: "employee.assignedAt", type: "dateTime" },
@@ -34,7 +35,7 @@ const MyTaskPage = () => {
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
   const [selectedStatus, setSelectedStatus] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -56,7 +57,10 @@ const MyTaskPage = () => {
   };
 
   useEffect(() => {
-    fetchTasks(currentPage);
+    const timer = setTimeout(() => {
+      fetchTasks(currentPage);
+    }, 1000);
+    return () => clearTimeout(timer);
   }, [employeeId, selectedStatus, currentPage, pageLimit]);
 
   const handleView = (item: any) => {
@@ -123,7 +127,7 @@ const MyTaskPage = () => {
   );
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
+      changePage(page);
       //@ts-ignore
       fetchTasks(page);
     }
@@ -172,6 +176,7 @@ const MyTaskPage = () => {
             onRemarkChangeClick={openRemarkModal}
             pagination="manual"
             itemsPerPage={pageLimit}
+            db={currentPage - 1}
           />
           <Pagination
             currentPage={currentPage}
@@ -179,7 +184,7 @@ const MyTaskPage = () => {
             onPageChange={handlePageChange}
             onPageLimitChange={(limit) => {
             setPageLimit(limit);
-            setCurrentPage(1); // Reset to first page when limit changes
+            changePage(1); // Reset to first page when limit changes
             }}
             pageLimit={pageLimit}
           />
