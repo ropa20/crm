@@ -8,8 +8,6 @@ import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDatabase, faEye, faFilter, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import InterestedClientsModal from "../components/interestedClientModal";
-import { contactFields } from "../dummy/database";
 import CourseModal from "../components/courseModal";
 import DbStatusModal from "../components/dbStatusModal";
 import RemarkModal from "../components/remarkModal";
@@ -17,15 +15,7 @@ import CallModal from "../components/callModal";
 import Pagination from "../components/pagination";
 import TransferModal from "../components/transferModal";
 import { usePersistentTab } from "../hooks/usePersistentTab";
-
-interface DatabaseItem {
-  _id: string;
-  name: string;
-  createdAt: string;
-  employee?: {
-    id: string;
-  };
-}
+import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const options = [
   { value: "LEADS", label: "LEADS" },
@@ -75,15 +65,11 @@ const DatabasePage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [showClientsModal, setShowClientsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const { activeTab, changeTab } = usePersistentTab("LEADS");
+  const { activeTab, changeTab } = usePersistentTab("GROUND LEADS");
     
-  const [isEditing, setIsEditing] = useState(false)
-  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
-  const [initialData, setInitialData] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
@@ -93,173 +79,43 @@ const DatabasePage = () => {
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
   const [totalStatus, setTotalStatus] = useState(1);
 
-  const contactFieldsEdit = [
-    {
-      label: "Name",
-      name: "name",
-      type: "text",
-      placeholder: "Name",
-    },
-    {
-      label: "Email",
-      name: "email",
-      type: "text",
-      placeholder: "Email",
-    },
-    {
-      label: "Mobile",
-      name: "phoneNumber",
-      type: "text",
-      placeholder: "Mobile",
-    },
-    {
-      label: "State",
-      name: "state",
-      type: "text",
-      placeholder: "State",
-    },
-    {
-      label: "Status",
-      name: "status",
-      type: "select",
-      options: [
-        { label : "CONVERTED", value: "CONVERTED"},
-        { label: "PAYMENT MODE", value: "PAYMENT MODE"},
-        { label: "INTERESTED", value: "INTERESTED" },
-        { label: "NOT INTERESTED", value: "NOT INTERESTED" },
-        { label: "DNP", value: "DNP" },
-        { label: "FOLLOW UP", value: "FOLLOW UP" },
-        { label: "SWITCH OFF", value: "SWITCH OFF" },
-        { label: "CALL DISCONNECTED", value: "CALL DISCONNECTED" },
-        { label: "OTHERS", value: "OTHERS" },
-      ],
-    },
-    {
-      label: "Looking for",
-      name: "course",
-      type: "select",
-      options: [
-        { label: "UG", value: "UG" },
-        { label: "PG", value: "PG" },
-      ],
-    },
-    {
-      label: "Remark",
-      name: "remark",
-      type: "textarea",
-      placeholder: "Remark",
-    },
-    {
-      label: "Transfer to",
-      name: "transferTo.id",
-      type: "select",
-      options: employees, // Ensure `employees` is an array
-    },
-  ];
-
-// Fetch leads for a given status and page
-const fetchLeads = async (status: string, currentPage: number) => {
-  setLoading(true);
-  try {
-    if (!employeeId) return;
-    // Build the base URL with common query parameters
-    let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${limit}&searchTerm=${searchQuery}&sort=sort`;
-    // Append category based on the activeTab
-    if (activeTab === "GROUND LEADS") {
-      url += "&category=GROUND";
-    } else if (activeTab === "WALKING LEADS") {
-      url += "&category=WALKING";
-    }
-    console.log("Fetching leads from URL:", url); // Debug log
-    const response = await axios.get(url);
-    setLeads({
-      //@ts-ignore
-      data: response.data.students || [],
-      totalStatusCount: response.data.totalStatusCount || 0,
-      totalCount: response.data.totalCount || 0,
-    });
-    setTotalPages(response.data.totalPages);
-  } catch (err) {
-    console.error("Error fetching leads:", err);
-    setError("Failed to fetch leads.");
-  } finally {
-    setLoading(false);
-  }
-};
-
-// Fetch clients by status for detailed view modal
-const fetchClientsByStatus = async (status: string, searchTerm = "", page: number) => {
-  try {
-    if (!employeeId) return;
-    // Fetch the databases for the given employeeId
-    const databaseUrl = `/api/database?employeeId=${employeeId}`;
-    const response = await axios.get(databaseUrl);
-    // Map database IDs (fallback to an empty array if none found)
-    const databaseIds: string[] = response.data?.database?.map((db: DatabaseItem) => db._id) || [];
-    if (databaseIds.length === 0) {
-      setClientsByStatus((prev) => ({
-        ...prev,
-        [status]: { clients: [], total: 0 },
-      }));
-      return;
-    }
-    // Construct the payload and call the client endpoint
-    const clientUrl = `/api/database/student-database`;
-    const payload = { databaseIds, status, searchTerm, page, limit: limit };
-    const clientResponse = await axios.post(clientUrl, payload);
-    const clients = clientResponse.data.students || [];
-    setClientsByStatus((prev) => ({
-      ...prev,
-      [status]: {
-        clients,
-        total: clientResponse.data.totalCount,
-        totalPages: clientResponse.data.totalPages,
-      },
-    }));
-  } catch (err) {
-    console.error(`Error fetching ${status} clients:`, err);
-    setError(`Failed to fetch ${status} clients.`);
-  }
-};
-
-  useEffect(() => {
-    fetchEmployees();
-  }, []);
-  const fetchEmployees = async () => {
-    setLoading(true); // Set loading true when fetching employees
+  // Fetch leads for a given status and page
+  const fetchLeads = async (status: string, currentPage: number) => {
+    setLoading(true);
     try {
-      const response = await axios.get(`/api/employees`);
-      let employeesData = response.data || [];
-
-      // Map the data into { label, value } format
-      const segmentedData = employeesData.map((employee: any) => ({
-        label: employee.basicField.name,
-        value: employee._id,
-      }));
-
-      setEmployees(segmentedData);
-    } catch (error: any) {
-      setError(error.message);
+      if (!employeeId) return;
+      // Build the base URL with common query parameters
+      let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${limit}&searchTerm=${searchQuery}&sort=sort`;
+      // Append category based on the activeTab
+      if (activeTab === "GROUND LEADS") {
+        url += "&category=GROUND";
+      } else if (activeTab === "WALKING LEADS") {
+        url += "&category=WALKING";
+      }
+      console.log("Fetching leads from URL:", url); // Debug log
+      const response = await axios.get(url);
+      setLeads({
+        //@ts-ignore
+        data: response.data.students || [],
+        totalStatusCount: response.data.totalStatusCount || 0,
+        totalCount: response.data.totalCount || 0,
+      });
+      setTotalPages(response.data.totalPages);
+    } catch (err) {
+      console.error("Error fetching leads:", err);
+      setError("Failed to fetch leads.");
     } finally {
-      setLoading(false); // Set loading to false after employee data is fetched
+      setLoading(false);
     }
   };
 
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    setCurrentPage(1)
+    changePage(1)
     fetchLeads(statusFilter, currentPage)
-  };
-  const handleCloseModal = () => {
-    setShowClientsModal(false);
-    setTotalPages(1);
-    setCurrentPage(1);
-    setPageLimit(10);
-    setSearchQuery("");
   };
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    fetchClientsByStatus(statusFilter, query, currentPage);
   };
   const handleRemark = async (remark: string) => {
     if (selectedItem) {
@@ -375,89 +231,19 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
       }
     }
   };
-  const fetchContactData = async () => {
-    if (selectedItem) {
-      setLoading(true); // Set loading true when fetching contact data
-      try {
-        const response = await axios.get(`/api/database/student-database?id=${selectedItem?._id}`);
-        setInitialData(response.data);
-      } catch (error) {
-        console.error("Error fetching contact data:", error);
-      } finally {
-        setLoading(false); // Set loading to false after contact data is fetched
-      }
-    }
-  };
   const handleView = (item: any) => {
-      router.push(`/mydatabaseleads/myleads/${item._id}`);
-  };
-  const handleFormSubmit = async (data: { [key: string]: any }) => {
-    try {
-      if (selectedItem?._id) {
-        delete data._id;
-      }
-      // Check if transferTo.id exists in the data
-      if (data.transferTo?.id) {
-        try {
-          // Fetch employee details using transferTo.id
-          const employeeResponse = await fetch(`/api/employees?id=${data.transferTo.id}`);
-          if (employeeResponse.ok) {
-            const employeeData = await employeeResponse.json();
-            // Update transferTo.name with the employee's name
-            data.transferTo.name = employeeData?.basicField?.name;
-            fetchContactData()
-          } else {
-            console.error("Error fetching employee details:", await employeeResponse.json());
-            return; // Stop submission if fetching employee fails
-          }
-        } catch (error) {
-          console.error("Error fetching employee details:", error);
-          return; // Stop submission if there's an error
-        }
-      }
-
-      const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
-      const createdAt = new Date(now.getTime() + istOffset);
-      if(data.transferTo?.id)
-        {
-          data.transferFrom = {
-            id: employeeId,
-            //@ts-ignore
-            name: employeeName,
-          };
-          data.transferAt = createdAt;
-        }
-      const payload = data;
-      const method = "PUT";
-      const url = `/api/database/student-database?id=${selectedItem?._id}`;
-      const response = await fetch(url, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-  
-      if (response.ok) {
-        const result = await response.json();
-        alert("Data has been updated");
-        setIsEditing(false)
-        // setSelectedItem(null)
-      } else {
-        const errorData = await response.json();
-        console.error("Error submitting form:", errorData.error);
-      }
-    } catch (error) {
-      console.error("Error submitting form:", error);
-    }
-  };
-  const handleViewStudent = (item: any) => {
-    router.push(`/mydatabase/${item.databaseId}/${item._id}`);
+    router.push(`/mydatabaseleads/myleads/${item._id}`);
   };
   const handleNavigation = (tab: string) => {
-    if (tab === "DATABASE LEADS") router.push("/mydatabaseleads/mydatabase");
-    else changeTab(tab)
+    changePage(1)
+    if (tab === "DATABASE LEADS"){
+      router.push("/mydatabaseleads/mydatabase");
+    }
+    else {
+      changeTab(tab)
+      setStatusFilter("ALL")
+      fetchLeads("ALL", 1)
+    }
   };
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
@@ -479,20 +265,19 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
     setSelectedItem(item);
     setShowTransferModal(true);
   };
-  useEffect(() => { 
-    fetchContactData();
-    fetchClientsByStatus(statusFilter, searchQuery, currentPage)
-  }, [!isEditing, selectedItem, limit]);
   useEffect(() => {
-    if (employeeId) {
-      fetchLeads(statusFilter, currentPage)
-    }
+    const timer = setTimeout(() => {
+      if (employeeId) {
+        fetchLeads(statusFilter, currentPage)
+      }
+    }, 500);
+    return () => clearTimeout(timer);
   }, [employeeId, activeTab, statusFilter, currentPage, limit,showCourseModal, searchQuery]);
 
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
-      fetchClientsByStatus(statusFilter, searchQuery, page);
+      changePage(page);
+      // fetchClientsByStatus(statusFilter, searchQuery, page);
     }
   }; 
   const renderActions = (item: any) => (
@@ -638,39 +423,12 @@ const fetchClientsByStatus = async (status: string, searchTerm = "", page: numbe
         totalPages={totalPages}
         onPageChange={handlePageChange}
         onPageLimitChange={(limit) => {
-            setPageLimit(limit);  // Set the limit for DATABASE LEADS tab
-            setCurrentPage(1);     // Reset to first page for DATABASE LEADS
+            setPageLimit(limit); 
+            changePage(1);    
         }}
         pageLimit={limit}
       />
-
       </div>
-
-      {showClientsModal && (
-        <InterestedClientsModal
-        isVisible={showClientsModal}
-        onClose={handleCloseModal}
-        searchQuery={searchQuery}
-        onSearch={handleSearch}
-        //@ts-ignore
-        data={clientsByStatus[statusFilter]?.clients}
-        selectedItem={selectedItem}
-        setSelectedItem={setSelectedItem}
-        setPageLimit={setPageLimit}
-        setCurrentPage={setCurrentPage}
-        isEditing={isEditing}
-        onEditToggle={setIsEditing}
-        initialData={initialData}
-        contactFields={contactFields}
-        //@ts-ignore
-        contactFieldsEdit={contactFieldsEdit}
-        onSubmit={handleFormSubmit}
-        onPageChange={handlePageChange}
-        currentPage={currentPage}
-        //@ts-ignore
-        totalPages={(clientsByStatus[statusFilter]?.totalPages)}
-        pageLimit={limit}/>
-      )}
       <CourseModal
         show={showCourseModal}
         onClose={() => setShowCourseModal(false)}

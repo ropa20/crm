@@ -11,7 +11,7 @@ import { faDatabase, faEye } from "@fortawesome/free-solid-svg-icons";
 import InterestedClientsModal from "../../components/interestedClientModal";
 import { contactFields } from "../../dummy/database";
 import Pagination from "../../components/pagination";
-import { usePersistentTab } from "../../hooks/usePersistentTab";
+import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 
 interface DatabaseItem {
   _id: string;
@@ -52,7 +52,7 @@ const DatabasePage = () => {
   const [isEditing, setIsEditing] = useState(false)
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
   const [initialData, setInitialData] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
 
@@ -213,7 +213,7 @@ const DatabasePage = () => {
   const handleCloseModal = () => {
     setShowClientsModal(false);
     setTotalPages(1);
-    setCurrentPage(1);
+    changePage(1);
     setPageLimit(10);
     setSearchQuery("");
   };
@@ -222,11 +222,8 @@ const DatabasePage = () => {
     fetchClientsByStatus(statusFilter, query, currentPage);
   };
   const handleView = (item: any) => {
-    if (activeTab === "DATABASE LEADS") {
-      router.push(`/mydatabaseleads/mydatabase/${item._id}`);
-    } else {
-      router.push(`/mydatabaseleads/myleads/${item._id}`);
-    }
+    changePage(1)
+    router.push(`/mydatabaseleads/mydatabase/${item._id}`);
   };
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
@@ -292,11 +289,14 @@ const DatabasePage = () => {
   useEffect(() => { 
     fetchContactData();
     fetchClientsByStatus(statusFilter, searchQuery, currentPage)
-  }, [!isEditing, selectedItem, limit]);
+  }, [!isEditing, selectedItem, limit, currentPage]);
   useEffect(() => {
-    if (employeeId) {
-      fetchDatabase(currentPage);
-    }
+    const timer = setTimeout(() => {
+        if (employeeId) {
+            fetchDatabase(currentPage);
+        }
+      }, 500);
+      return () => clearTimeout(timer);
   }, [employeeId, activeTab, statusFilter, currentPage, limit, searchQuery]);
 
   useEffect(() => {
@@ -306,12 +306,13 @@ const DatabasePage = () => {
 
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
+      changePage(page);
       fetchClientsByStatus(statusFilter, searchQuery, page);
     }
   };  
   const handleNavigation = (tab: string) => {
     setActiveTab(tab)
+    changePage(1)
     if (tab !== "DATABASE") router.push("/mydatabaseleads");
   };
   const renderActions = (item: any) => (
@@ -387,7 +388,7 @@ const DatabasePage = () => {
         onPageChange={handlePageChange}
         onPageLimitChange={(limit) => {
             setPageLimit(limit);  // Set the limit for DATABASE LEADS tab
-            setCurrentPage(1);     // Reset to first page for DATABASE LEADS
+            changePage(1);     // Reset to first page for DATABASE LEADS
         }}
         pageLimit={limit}
       />
@@ -403,7 +404,7 @@ const DatabasePage = () => {
         selectedItem={selectedItem}
         setSelectedItem={setSelectedItem}
         setPageLimit={setPageLimit}
-        setCurrentPage={setCurrentPage}
+        setCurrentPage={changePage}
         isEditing={isEditing}
         onEditToggle={setIsEditing}
         initialData={initialData}

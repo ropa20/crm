@@ -14,6 +14,7 @@ import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Table from "@/app/components/table";
 import DeleteModal from "@/app/components/deletemodel";
 import Pagination from "@/app/components/pagination";
+import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -66,10 +67,11 @@ const DatabasePage = () => {
   const [totalCount, setTotalCount] = useState(1);
   const [totalCalls, setTotalCalls] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
-  const fetchStudentDatabasebyDatabaseId = async (page = 1, status="ALL", searchTerm="") => {
+
+  const fetchStudentDatabasebyDatabaseId = async (page = currentPage, status="ALL", searchTerm="") => {
     setLoading(true);
     setError(null);
     try {
@@ -119,8 +121,11 @@ const DatabasePage = () => {
     }
   }, [id]);
   useEffect(() => {
-    fetchStudentDatabasebyDatabaseId();
-  }, [pageLimit]);
+    const timer = setTimeout(() => {
+      fetchStudentDatabasebyDatabaseId();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [pageLimit, currentPage]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -256,7 +261,7 @@ const DatabasePage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    setCurrentPage(1)
+    changePage(1)
    fetchStudentDatabasebyDatabaseId(1, status)
   };
   const openDeleteModal = (item: any) => {
@@ -284,7 +289,7 @@ const DatabasePage = () => {
     setShowTransferModal(true);
   };
   const handleView = (item: any) => {
-    router.push(`/mydatabase/${id}/${item._id}`);
+    router.push(`/mydatabaseleads/mydatabase/${id}/${item._id}`);
   };
   const renderActions = (item: any) => (
     <>
@@ -309,7 +314,7 @@ const DatabasePage = () => {
   }
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
-      setCurrentPage(page);
+      changePage(page);
       //@ts-ignore
       fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
     }
@@ -418,7 +423,7 @@ const DatabasePage = () => {
           onPageChange={handlePageChange}
           onPageLimitChange={(limit) => {
             setPageLimit(limit);
-            setCurrentPage(1); // Reset to first page when limit changes
+            changePage(1); // Reset to first page when limit changes
             }}
           pageLimit={pageLimit}
         />
