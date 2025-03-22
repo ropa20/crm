@@ -29,7 +29,7 @@ const columns = [
   },
   { header: "Status", accessor: "action", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Remark", accessor: "remark", type: "remark" },
+  { header: "Remark", accessor: "remark[0]", type: "remark" },
 ];
 const options = [
   { value: "FREE COUNSELLING", label: "FREE COUNSELLING", url: "contact" },
@@ -225,7 +225,13 @@ const EnquiryPageContent = () => {
   };
   const handleRemark = async (remark: string) => {
     if (selectedItem) {
-      const payload = { ...selectedItem, remark: remark };
+      const updatedRemark = Array.isArray(selectedItem.remark)
+      ? [remark,...selectedItem.remark]
+      : [remark];
+    const payload = {
+      ...selectedItem,
+      remark: updatedRemark,
+    };
       const url = getUrlByValue(activeTab)
       try {
         const response = await axios.put(

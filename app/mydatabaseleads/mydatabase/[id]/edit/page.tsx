@@ -72,12 +72,6 @@ const ContactAddPageContent = () => {
         { label: "OTHERS", value: "OTHERS" },
       ],
     },
-    {
-      label: "Remark",
-      name: "remark",
-      type: "textarea",
-      placeholder: "Remark",
-    },
   ];
 
   // Setup react-hook-form with Yup validation

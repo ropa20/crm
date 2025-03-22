@@ -12,14 +12,10 @@ import {
 import Loader from "@/app/components/loader";
 import Table from "../components/table";
 import DeleteModal from "../components/deletemodel";
-import StatusTab from "../components/statusTab";
-import InterestedClientsModal from "../components/interestedClientModal";
 import Pagination from "../components/pagination";
 import { checkButtonVisibility } from "../utils/helperFunc";
-import { leadFields, leadsFieldEdit, statusTabs } from "../dummy/leads";
 import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
-import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 
 interface Counts {
@@ -80,10 +76,10 @@ const detailedColumns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
-  { header: "Called at", accessor: "calledAt", type: "dateTime" },
+  { header: "Called at", accessor: "calledAt[0]", type: "dateTime" },
   { header: "Status", accessor: "status", type: "text" },
   { header: "Looking for", accessor: "course", type: "text" },
-  { header: "Remark", accessor: "remark", type: "text" },
+  { header: "Remark", accessor: "remark[0]", type: "text" },
 ];
 
 const LeadsPageContent = () => {
@@ -175,7 +171,7 @@ const LeadsPageContent = () => {
     setSearchQuery(query);
     if (debounceTimeoutRef.current) clearTimeout(debounceTimeoutRef.current);
     debounceTimeoutRef.current = setTimeout(() => {
-      fetchTotalByStatus(currentPage, statusFilter, query);
+      fetchTotalByStatus(1, statusFilter, query);
     }, 500);
   };
 
@@ -271,18 +267,15 @@ const LeadsPageContent = () => {
   // --- useEffect Hooks ---
   // On mount: fetch employees, leads group and totals
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      fetchTotalByStatus(currentPage, statusFilter, searchQuery);
-  }, 500);
-  return () => clearTimeout(timeoutId);
-  }, [currentPage]);
-  useEffect(() => {
     fetchEmployees();
   }, []); 
   // When filters change, reset page and fetch totals (using debounce)
   useEffect(() => {
-      fetchTotalByStatus(1, statusFilter, searchQuery);
-  }, [searchQuery, statusFilter, assigned, selectedEmployee, date, selectedLeadCategory, calledAtDate, course, pageLimit]);
+    const timeoutId = setTimeout(() => {
+      fetchTotalByStatus(currentPage, statusFilter, searchQuery);
+    }, 500);
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery, statusFilter, assigned, selectedEmployee, date, selectedLeadCategory, calledAtDate, course, pageLimit, currentPage]);
 
   if (loading && !searchQuery) return <Loader />;
 
@@ -367,7 +360,7 @@ const LeadsPageContent = () => {
           <select
             className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
             value={assigned || ""}
-            onChange={(e) => setAssigned(e.target.value)}
+            onChange={(e) => {setAssigned(e.target.value); changePage(1)}}
           >
             <option value="" label="Assigned/Unassigned" />
             {categories.map((category) => (
@@ -378,7 +371,7 @@ const LeadsPageContent = () => {
           </select>
           {assigned && (
             <button
-              onClick={() => setAssigned("")}
+              onClick={() => {setAssigned(""); changePage(1)}}
               className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
               type="button"
             >
@@ -390,12 +383,12 @@ const LeadsPageContent = () => {
           <input
             type="date"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {setDate(e.target.value); changePage(1)}}
             className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
           />
           {date && (
             <button
-              onClick={() => setDate("")}
+              onClick={() => {setDate(""); changePage(1)}}
               className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
               type="button"
             >
@@ -409,7 +402,7 @@ const LeadsPageContent = () => {
               selectedEmployee ? "pr-8 appearance-none" : "pr-4"
             } text-sm`}
             value={selectedEmployee || ""}
-            onChange={(e) => setSelectedEmployee(e.target.value)}
+            onChange={(e) => {setSelectedEmployee(e.target.value); changePage(1)}}
           >
             <option value="" label="Select Employee" />
             {employees?.map((employee) => (
@@ -420,7 +413,7 @@ const LeadsPageContent = () => {
           </select>
           {selectedEmployee && (
             <button
-              onClick={() => setSelectedEmployee("")}
+              onClick={() =>{ setSelectedEmployee(""); changePage(1)}}
               className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
               type="button"
             >
@@ -432,7 +425,7 @@ const LeadsPageContent = () => {
           <select
             className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
             value={course || ""}
-            onChange={(e) => setCourse(e.target.value)}
+            onChange={(e) => {setCourse(e.target.value); changePage(1)}}
           >
             <option value="" label="Looking For" />
             {courses.map((course) => (
@@ -443,7 +436,7 @@ const LeadsPageContent = () => {
           </select>
           {course && (
             <button
-              onClick={() => setCourse("")}
+              onClick={() => {setCourse(""); changePage(1)}}
               className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
               type="button"
             >
@@ -455,7 +448,7 @@ const LeadsPageContent = () => {
           <select
             className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
             value={selectedLeadCategory || ""}
-            onChange={(e) => setSelectedLeadCategory(e.target.value)}
+            onChange={(e) => {setSelectedLeadCategory(e.target.value); changePage(1)}}
           >
             <option value="" label="Lead Category" />
             {types.map((category) => (
@@ -466,7 +459,7 @@ const LeadsPageContent = () => {
           </select>
           {selectedLeadCategory && (
             <button
-              onClick={() => setSelectedLeadCategory("")}
+              onClick={() => {setSelectedLeadCategory(""); changePage(1)}}
               className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
               type="button"
             >
@@ -498,12 +491,12 @@ const LeadsPageContent = () => {
             <input
               type="date"
               value={calledAtDate}
-              onChange={(e) => setCalledAtDate(e.target.value)}
+              onChange={(e) => {setCalledAtDate(e.target.value); changePage(1)}}
               className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
             />
             {calledAtDate && (
               <button
-                onClick={() => setCalledAtDate("")}
+                onClick={() => {setCalledAtDate(""); changePage(1)}}
                 className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
                 type="button"
               >

@@ -102,12 +102,6 @@ const ContactAddPageContent = () => {
       ],
     },
     {
-      label: "Remark",
-      name: "remark",
-      type: "textarea",
-      placeholder: "Remark",
-    },
-    {
       label: "Transfer to",
       name: "transferTo.id",
       type: "select",

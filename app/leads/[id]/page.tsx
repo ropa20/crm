@@ -31,6 +31,11 @@ const ContactViewPage = () => {
       type: "date",
     },
     {
+      label: "Called at",
+      value: "calledAt",
+      type: "dateArray"
+    },
+    {
       label: "10th Percentage",
       value: "tenthPercent",
     },
@@ -91,7 +96,7 @@ const ContactViewPage = () => {
     {
       label: "Remark",
       value: "remark",
-      type: "text"
+      type: "dateArray"
     },
     {
       label: "Assigned to",

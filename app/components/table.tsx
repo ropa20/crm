@@ -332,17 +332,42 @@ const Table: React.FC<TableProps> = ({
                     }
                     if ((col.type === "remark" || col.type === "comment") && onRemarkChangeClick) {
                       return (
-                        <button
-                          className="text-deepblue underline"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onRemarkChangeClick(item);
-                          }}
-                        >
-                          {value === "-" ? (col.type==="remark"?"ADD REMARK":"ADD COMMENT") : value}
-                        </button>
+                        <div className="text-deepblue">
+                          {/* Show all remarks/comments */}
+                          {Array.isArray(value) && value.length > 0 ? (
+                            <>
+                              <ul>
+                                {value.map((val, index) => (
+                                  <li key={index} className="mb-1">{val}</li>
+                                ))}
+                              </ul>
+                              {/* Show "Add Another" button if value exists */}
+                              <button
+                                className="underline"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onRemarkChangeClick(item);
+                                }}
+                              >
+                                {col.type === "remark" ? "Add Another Remark" : "Add Another Comment"}
+                              </button>
+                            </>
+                          ) : (
+                            // If no remarks/comments exist, show "ADD REMARK" or "ADD COMMENT"
+                            <button
+                              className="underline"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onRemarkChangeClick(item);
+                              }}
+                            >
+                              {col.type === "remark" ? "ADD REMARK" : "ADD COMMENT"}
+                            </button>
+                          )}
+                        </div>
                       );
                     }
+                                      
                     if (col.type === "boolean") {
                       return (
                         <div className="flex items-center">

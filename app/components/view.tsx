@@ -58,18 +58,29 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
       console.error("Failed to open PDF in a new window.");
     }
   };
+  const isValidDate = (dateString: string): boolean => {
+    // Strict check: Only allow valid ISO/standard date formats
+    const date = new Date(dateString);
+    return !isNaN(date.getTime()) && dateString.trim() !== "" && dateString.includes("-");
+  };
+  
   const formatDateTime = (dateTime: string) => {
+    if (!isValidDate(dateTime)) {
+      return dateTime; // Return original string if it's NOT a valid date
+    }
+  
     const date = new Date(dateTime);
     const options: Intl.DateTimeFormatOptions = {
       weekday: "short",  // e.g., "Fri"
-      day: "numeric",    // e.g., "15" (day of the month)
+      day: "numeric",    // e.g., "15"
       month: "short",    // e.g., "Jan"
       year: "numeric",   // e.g., "2025"
       hour: "2-digit",   // e.g., "11"
       minute: "2-digit", // e.g., "36"
       hour12: true,      // e.g., "AM"
-      timeZone: "UTC"    // Use UTC so that the time doesn't convert to IST
+      timeZone: "UTC"    // Prevent timezone conversion
     };
+  
     return date.toLocaleString("en-IN", options);
   };
   

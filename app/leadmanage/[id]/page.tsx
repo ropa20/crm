@@ -30,7 +30,7 @@ const detailedColumns = [
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
   {
     header: "Called at",
-    accessor: "calledAt",
+    accessor: "calledAt[0]",
     type: "dateTime",
   },
   { header: "Status", accessor: "status", type: "text" },

@@ -40,8 +40,14 @@ const ContactViewPage = () => {
       value: "course",
     },
     {
+      label: "Called at",
+      value: "calledAt",
+      type: "dateArray"
+    },
+    {
       label: "Remark",
       value: "remark",
+      type: "dateArray"
     },
   ];
   useEffect(() => {
@@ -99,6 +105,7 @@ const ContactViewPage = () => {
       {selectedItem ? (
         <View
           item={selectedItem}
+          //@ts-ignore
           fields={contactFields}
           handleEdit={permission.includes("edit") ? handleEdit : undefined}
         />

@@ -5,25 +5,23 @@ export async function PATCH(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-leads");
+    const collection = db.collection("student-database");
 
-    // This updateMany call filters to update only documents where calledAt is a string.
-    // If calledAt is already an array, it will not match the filter.
+    // Update all documents where remark is ["$remark"]
     const result = await collection.updateMany(
-      { calledAt: { $type: "string" } },
-      [{ $set: { calledAt: ["$calledAt"] } }]
+      { remark: ["$remark"] }, // Find affected documents
+      { $set: { remark: ["Couldn't load previous remark"] } } // Replace with default value
     );
 
     return NextResponse.json({
       success: true,
-      message:
-        "Documents updated successfully. Only documents with calledAt as a string were updated.",
-      result,
+      message: "Fixed affected remarks successfully.",
+      modifiedCount: result.modifiedCount,
     });
   } catch (error) {
-    console.error("Error updating documents:", error);
+    console.error("Error fixing remarks:", error);
     return NextResponse.json(
-      { error: "Failed to update documents" },
+      { error: "Failed to fix remarks" },
       { status: 500 }
     );
   }

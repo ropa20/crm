@@ -33,7 +33,7 @@ interface UserItem {
     id: string;
     name?: string;
   };
-  remark: string;
+  remark: any;
 }
 
 const UserPage = () => {

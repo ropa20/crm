@@ -80,6 +80,11 @@ const ContactViewPage = () => {
       value: "by.employeeName",
     },
     {
+      label: "Called at",
+      value: "calledAt",
+      type: "dateArray"
+    },
+    {
       label: "Status",
       value: "status",
     },
@@ -100,6 +105,7 @@ const ContactViewPage = () => {
     {
       label: "Remark",
       value: "remark",
+      type: "dateArray"
     },
     {
       label: "Profile picture",

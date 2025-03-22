@@ -34,7 +34,7 @@ interface TaskManageItem {
     id: string;
     name?: string;
   };
-  remark: string;
+  remark: any;
 }
 
 const TaskManagePageContent = () => {

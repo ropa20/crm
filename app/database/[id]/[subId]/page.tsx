@@ -49,6 +49,7 @@ const ContactViewPage = () => {
     {
       label: "Remark",
       value: "remark",
+      type: "dateArray"
     },
     { label: "Transfer to", value: "transferTo.name"},
     { label: "Transfer from", value: "transferFrom.name"},

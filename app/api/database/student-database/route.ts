@@ -218,7 +218,7 @@ export async function PUT(request: Request) {
       calledAt: any;
       status: string;
       course: string;
-      remark: string;
+      remark: any;
       statusUpdatedAt: string;
       transferTo: any;
       transferFrom: any;

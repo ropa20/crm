@@ -201,7 +201,7 @@ export async function PUT(request: Request) {
       phoneNumber: string;
       action: string;
       calledAt: any;
-      remark: string;
+      remark: any;
       course: string;
     }> = {};
     if (name) updates.name = name;

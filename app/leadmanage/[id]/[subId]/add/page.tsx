@@ -165,12 +165,6 @@ const ContactAddPageContent = () => {
       ],
     },
     {
-      label: "Remark",
-      name: "remark",
-      type: "textarea",
-      placeholder: "Remark",
-    },
-    {
       label: "Profile picture",
       name: "profilePic",
       type: "file",

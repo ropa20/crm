@@ -47,8 +47,22 @@ export async function GET(request: Request) {
       query.$expr = { $eq: [{ $substr: ["$createdAt", 0, 10] }, date] };
     }
     if (calledAtDate) {
-      query.$expr = { $eq: [{ $substr: ["$calledAt", 0, 10] }, calledAtDate] };
-    }
+      query.$expr = {
+        $anyElementTrue: {
+          $map: {
+            input: {
+              $cond: {
+                if: { $or: [{ $eq: ["$calledAt", null] }, { $not: { $isArray: "$calledAt" } }] },
+                then: [], // Convert null or non-array to an empty array
+                else: "$calledAt"
+              }
+            },
+            as: "date",
+            in: { $eq: [{ $substr: ["$$date", 0, 10] }, calledAtDate] }
+          }
+        }
+      };
+    }           
     if (assigned) {
       query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };
     }

@@ -244,14 +244,20 @@ const DatabaseContentPage = () => {
   };
   const handleRemark = async (remark: string) => {
     if (selectedItem) {
-      const payload = { ...selectedItem, remark: remark };
+      const updatedRemark = Array.isArray(selectedItem.remark)
+        ? [remark,...selectedItem.remark]
+        : [remark];
+      const payload = {
+        ...selectedItem,
+        remark: updatedRemark,
+      };
       try {
         const response = await axios.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
           setShowRemarkModal(false);
         }
       } catch (error) {

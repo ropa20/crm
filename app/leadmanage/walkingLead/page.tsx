@@ -75,10 +75,14 @@ const detailedColumns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
-  { header: "Called at", accessor: "calledAt", type: "dateTime" },
+  {
+    header: "Called at",
+    accessor: "calledAt[0]",
+    type: "dateTime",
+  },
   { header: "Status", accessor: "status", type: "text" },
   { header: "Looking for", accessor: "course", type: "text" },
-  { header: "Remark", accessor: "remark", type: "text" },
+  { header: "Remark", accessor: "remark[0]", type: "text" },
 ];
 
 const LeadsPage = () => {

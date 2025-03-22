@@ -158,7 +158,7 @@ export async function PUT(request: Request) {
     address: string;
     action: string;
     calledAt: any;
-    remark: string;
+    remark: any;
     course: string;
   }> = await request.json();
 
@@ -173,7 +173,7 @@ export async function PUT(request: Request) {
       address: string;
       action: string;
       calledAt: any;
-      remark: string;
+      remark: any;
       course: string;
     }> = {};
 

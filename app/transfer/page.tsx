@@ -242,8 +242,13 @@ const TransferContentPage = () => {
   
   const handleRemark = async (remark: string) => {
     if (selectedItem) {
-      const payload = { ...selectedItem, remark: remark };
-  
+      const updatedRemark = Array.isArray(selectedItem.remark)
+      ? [remark,...selectedItem.remark]
+      : [remark];
+    const payload = {
+      ...selectedItem,
+      remark: updatedRemark,
+    };
       try {
         let baseUrl = "/api/database/student-database";
         if (activeTab === "GROUND LEADS") {
