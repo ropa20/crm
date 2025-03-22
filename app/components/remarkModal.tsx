@@ -65,8 +65,8 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-96">
+    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center overflow-y-auto h-screen">
+      <div className="bg-white rounded-lg p-6 w-96 max-h-[90vh] overflow-y-auto">
         <h2 className="text-lg font-semibold text-center mb-4">Remark</h2>
         {remarks.length > 0 ? (
           <ul className="mb-4">
