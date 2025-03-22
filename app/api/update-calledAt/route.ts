@@ -5,7 +5,7 @@ export async function PATCH(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-leads");
+    const collection = db.collection("student-database");
 
     // Update documents where 'remark' exists but 'remarkUpdatedAt' does NOT exist
     const result = await collection.updateMany(

@@ -78,10 +78,6 @@ const DatabaseContentPage = () => {
       const response = await axios.get(
         `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
       );
-      const res = await axios.get(
-        `/api/database/student-database?databaseId=${id}&page=${page}&status=TOTAL CALLS&searchTerm=${searchTerm}`
-      );
-      setTotalCalls(res?.data?.totalCount)
         if(status === "ALL")
         {
           setTotalStatus(response?.data?.totalStatusCount)
@@ -387,8 +383,6 @@ const DatabaseContentPage = () => {
               // Determine which count to display based on the status
               if (status === "ALL") {
                 countToShow = totalAllCount;
-              } else if (status === "TOTAL CALLS") {
-                countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
               } else {
                 countToShow = statusCount;
               }
