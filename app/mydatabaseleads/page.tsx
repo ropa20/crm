@@ -117,9 +117,7 @@ const DatabaseContentPage = () => {
   const handleSearch = (query: string) => {
     setSearchQuery(query);
   };
-  const handleRemark = async (remark: string[], remarkUpdatedAt: string[]) => {
-    console.log(remark, remarkUpdatedAt);
-    
+  const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {    
     if (selectedItem) {
       const payload = {
         ...selectedItem,

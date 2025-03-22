@@ -240,7 +240,7 @@ const TransferContentPage = () => {
     }
   };
   
-  const handleRemark = async (remark: string[], remarkUpdatedAt: string[]) => {    
+  const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {    
     if (selectedItem) {
       const payload = {
         ...selectedItem,
