@@ -5,23 +5,25 @@ export async function PATCH(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database");
+    const collection = db.collection("student-leads");
 
-    // Update all documents where remark is ["$remark"]
+    // Update documents where 'remark' exists but 'remarkUpdatedAt' does NOT exist
     const result = await collection.updateMany(
-      { remark: ["$remark"] }, // Find affected documents
-      { $set: { remark: ["Couldn not load previous remark"] } } // Replace with default value
+      { remark: { $exists: true }, remarkUpdatedAt: { $exists: false } }, // Condition
+      {
+        $set: { remarkUpdatedAt: [] }, // Add empty array
+      }
     );
 
     return NextResponse.json({
       success: true,
-      message: "Fixed affected remarks successfully.",
+      message: "Added 'remarkUpdatedAt' as an empty array to applicable documents.",
       modifiedCount: result.modifiedCount,
     });
   } catch (error) {
-    console.error("Error fixing remarks:", error);
+    console.error("Error updating remarks:", error);
     return NextResponse.json(
-      { error: "Failed to fix remarks" },
+      { error: "Failed to update remarks" },
       { status: 500 }
     );
   }
