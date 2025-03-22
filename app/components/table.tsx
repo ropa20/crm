@@ -484,16 +484,41 @@ const Table: React.FC<TableProps> = ({
                         </button>
                       );
                     }
-                    if (col.type === "remark" && onRemarkChangeClick) {
+                    if ((col.type === "remark" || col.type === "comment") && onRemarkChangeClick) {
                       return (
-                        <button
-                          className="text-deepblue underline"
-                          onClick={() => onRemarkChangeClick(item)}
-                        >
-                          {value === "-" ? "ADD REMARK" : value}
-                        </button>
+                        <div className="text-deepblue">
+                          {/* Ensure value is an array and filter out null values */}
+                          {Array.isArray(value) && value.filter(Boolean).length > 0 ? (
+                            <>
+                              <ul>
+                                <li className="mb-1">{value.filter(Boolean)[0]}</li> {/* Show only the first remark */}
+                              </ul>
+                              {/* Show "Add Another" button if value exists */}
+                              <button
+                                className="underline"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onRemarkChangeClick(item);
+                                }}
+                              >
+                                {col.type === "remark" ? "Add Another Remark" : "Add Another Comment"}
+                              </button>
+                            </>
+                          ) : (
+                            // If no remarks/comments exist, show "ADD REMARK" or "ADD COMMENT"
+                            <button
+                              className="underline"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onRemarkChangeClick(item);
+                              }}
+                            >
+                              {col.type === "remark" ? "ADD REMARK" : "ADD COMMENT"}
+                            </button>
+                          )}
+                        </div>
                       );
-                    }
+                    }  
                     if (col.type === "link") {
                       return (
                         <a
