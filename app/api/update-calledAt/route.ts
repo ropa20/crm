@@ -10,7 +10,7 @@ export async function PATCH(request: Request) {
     // Update all documents where remark is ["$remark"]
     const result = await collection.updateMany(
       { remark: ["$remark"] }, // Find affected documents
-      { $set: { remark: ["Couldn't load previous remark"] } } // Replace with default value
+      { $set: { remark: ["Couldn not load previous remark"] } } // Replace with default value
     );
 
     return NextResponse.json({
