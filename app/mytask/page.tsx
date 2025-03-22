@@ -90,23 +90,12 @@ const MyTaskPageContent = () => {
       }
     }
   };
-  const handleRemark = async (remark: string) => {
+  const handleRemark = async (remark: string[], remarkUpdatedAt: string[]) => {    
     if (selectedItem) {
-      setLoading(true)
-      const now = new Date();
-      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-      const remarkUpdatedAt = Array.isArray(selectedItem.remarkUpdatedAt)
-        ? [istDate.toISOString(),...selectedItem.remarkUpdatedAt]
-        : [istDate.toISOString()];
-
-      const updatedRemark = Array.isArray(selectedItem.remark)
-        ? [remark,...selectedItem.remark]
-        : [remark];
-        
       const payload = {
         ...selectedItem,
-        comment: updatedRemark,
-        commentUpdatedAt: remarkUpdatedAt
+        remark: remark,
+        remarkUpdatedAt: remarkUpdatedAt
       };
       try {
         const response = await axios.put(
@@ -207,6 +196,8 @@ const MyTaskPageContent = () => {
           show={showRemarkModal}
           onClose={() => setShowRemarkModal(false)}
           onSave={handleRemark}
+          initialDates={selectedItem?.remarkUpdatedAt}
+          initialValues={selectedItem?.remark}
         />
         <StatusModal
         show={showStatusModal}
