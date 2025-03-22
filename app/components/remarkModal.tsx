@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from "react";
+import { Formik, Form } from "formik";
+import * as Yup from "yup";
 import { formatDateTime } from "../utils/helperFunc";
 
 interface RemarkModalProps {
   show: boolean;
   onClose: () => void;
-  onSave: (remarks: string[], remarkUpdatedAt?: string[]) => void;
-  initialValues?: string[];
-  initialDates?: string[];
+  onSave: (remarks: string[], remarkUpdatedAt: string[]) => void;
+  initialValues?: string[] | null;
+  initialDates?: string[] | null;
 }
 
 const RemarkModal: React.FC<RemarkModalProps> = ({
@@ -18,109 +20,175 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
 }) => {
   if (!show) return null;
 
-  const [remarks, setRemarks] = useState<string[]>([]);
-  const [remarkUpdatedAt, setRemarkUpdatedAt] = useState<string[]>([]);
+  // Ensure initialValues is an array with valid strings
+  const cleanInitialValues = initialValues ? initialValues.filter(Boolean) : [];
+  
+  // Ensure remarkUpdatedAt exists and matches remarks' length
+  let cleanInitialDates = initialDates && initialDates.length
+    ? [...initialDates]
+    : new Array(cleanInitialValues.length).fill("");
 
+  while (cleanInitialDates.length < cleanInitialValues.length) {
+    cleanInitialDates.push("");
+  }
+
+  // State variables
+  const [remarks, setRemarks] = useState<string[]>(cleanInitialValues);
+  const [remarkUpdatedAt, setRemarkUpdatedAt] = useState<string[]>(cleanInitialDates);
+  const [remark, setRemark] = useState("");
+
+  // Ensure state is reset when modal opens
   useEffect(() => {
-    const sanitizedRemarks = initialValues?.filter(Boolean) || [];
-    const sanitizedDates = initialDates && initialDates.length === sanitizedRemarks.length
-      ? initialDates
-      : sanitizedRemarks.map(() => "");
-    setRemarks(sanitizedRemarks);
-    setRemarkUpdatedAt(sanitizedDates);
+    let updatedDates = initialDates && initialDates.length
+      ? [...initialDates]
+      : new Array(cleanInitialValues.length).fill("");
+
+    while (updatedDates.length < cleanInitialValues.length) {
+      updatedDates.push("");
+    }
+
+    setRemarks(cleanInitialValues);
+    setRemarkUpdatedAt(updatedDates);
   }, [initialValues, initialDates, show]);
 
-  const getISTTimestamp = () => {
+  // Function to get the current timestamp in IST
+  const getCurrentISTTime = () => {
     const now = new Date();
     return new Date(now.getTime() + 5.5 * 60 * 60 * 1000).toISOString();
   };
 
+  // Handle Editing
   const handleEdit = (index: number, newValue: string) => {
     setRemarks((prev) => {
       const updated = [...prev];
       updated[index] = newValue;
       return updated;
     });
+
     setRemarkUpdatedAt((prev) => {
       const updatedDates = [...prev];
-      if (updatedDates[index] !== undefined) {
-        updatedDates[index] = getISTTimestamp();
-      }
+      updatedDates[index] = getCurrentISTTime();
       return updatedDates;
     });
   };
 
+  // Handle Deleting
   const handleDelete = (index: number) => {
     setRemarks((prev) => prev.filter((_, i) => i !== index));
     setRemarkUpdatedAt((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // Handle Adding New Remark
   const handleAddAnother = () => {
     setRemarks((prev) => ["", ...prev]);
-    setRemarkUpdatedAt((prev) => initialDates ? [getISTTimestamp(), ...prev] : [...prev]);
+    setRemarkUpdatedAt((prev) => ["", ...prev]);
   };
 
+  // Handle Save
   const handleSave = () => {
-    onSave([...remarks], initialDates ? [...remarkUpdatedAt] : undefined);
+    let finalRemarks = remarks;
+    let finalDates = remarkUpdatedAt;
+
+    if (remarks.length === 0 && remark.trim() !== "") {
+      finalRemarks = [remark.trim()];
+      finalDates = [getCurrentISTTime()];
+    }
+
+    onSave([...finalRemarks], [...finalDates]);
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center overflow-y-auto h-screen">
-      <div className="bg-white rounded-lg p-6 w-96 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
+      <div className="bg-white rounded-lg p-6 w-96">
         <h2 className="text-lg font-semibold text-center mb-4">Remark</h2>
-        {remarks.length > 0 ? (
-          <ul className="mb-4">
-            {remarks.map((rem, index) => (
-              <li key={index} className="flex items-center justify-between border-b py-2">
-                <div className="flex flex-col flex-grow">
+        <Formik
+          initialValues={{ name: "" }}
+          validationSchema={Yup.object({
+            name: Yup.string().required("Remark is required"),
+          })}
+          onSubmit={(values, { resetForm }) => {
+            if (!values.name.trim()) return;
+
+            const newRemark = values.name.trim();
+            const newDateStr = getCurrentISTTime();
+
+            setRemarks((prev) => [newRemark, ...prev]);
+            setRemarkUpdatedAt((prev) => [newDateStr, ...prev]);
+
+            resetForm();
+          }}
+        >
+          {() => (
+            <Form>
+              {remarks.length > 0 ? (
+                <ul className="mb-4">
+                  {remarks.map((rem, index) => (
+                    <li key={index} className="flex items-center justify-between border-b py-2">
+                      <div className="flex flex-col flex-grow">
+                        <input
+                          type="text"
+                          value={rem}
+                          onChange={(e) => handleEdit(index, e.target.value)}
+                          className="border border-gray-300 rounded-lg px-2 py-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        />
+                        <span className="text-xs text-gray-500 ml-2">
+                          {remarkUpdatedAt[index] ? formatDateTime(remarkUpdatedAt[index]) : ""}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-red-500 ml-2"
+                        onClick={() => handleDelete(index)}
+                      >
+                        ❌
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="flex flex-col mb-4">
+                  <label className="text-sm font-semibold text-deepblue">Remark</label>
                   <input
                     type="text"
-                    value={rem}
-                    onChange={(e) => handleEdit(index, e.target.value)}
-                    className="border border-gray-300 rounded-lg px-2 py-1 focus:ring focus:ring-blue-400 focus:outline-none"
+                    value={remark}
+                    onChange={(e) => setRemark(e.target.value)}
+                    placeholder="Remark"
+                    className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                   />
-                  <span className="text-xs text-gray-500">
-                    {remarkUpdatedAt[index] ? formatDateTime(remarkUpdatedAt[index]) : ""}
-                  </span>
                 </div>
+              )}
+
+              <div className="flex flex-col space-y-2">
+                {remarks.length > 0 && (
+                  <button
+                    type="button"
+                    className="underline text-blue-600 text-sm"
+                    onClick={handleAddAnother}
+                  >
+                    + Add Another Remark
+                  </button>
+                )}
+              </div>
+
+              <div className="flex justify-between mt-4">
                 <button
                   type="button"
-                  className="text-red-500 ml-2"
-                  onClick={() => handleDelete(index)}
+                  className="bg-indigo-900 text-white py-2 px-4 rounded-lg"
+                  onClick={handleSave}
                 >
-                  ❌
+                  Save
                 </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-center text-gray-500">No remarks available.</p>
-        )}
-
-        <button
-          type="button"
-          className="underline text-blue-600 text-sm mb-4"
-          onClick={handleAddAnother}
-        >
-          + Add Another Remark
-        </button>
-
-        <div className="flex justify-between mt-4">
-          <button
-            type="button"
-            className="bg-indigo-900 text-white py-2 px-4 rounded-lg"
-            onClick={handleSave}
-          >
-            Save
-          </button>
-          <button
-            type="button"
-            className="bg-gray-200 text-gray-700 py-2 px-4 rounded-lg"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-        </div>
+                <button
+                  type="button"
+                  className="bg-gray-200 text-gray-700 py-2 px-4 rounded-lg"
+                  onClick={onClose}
+                >
+                  Cancel
+                </button>
+              </div>
+            </Form>
+          )}
+        </Formik>
       </div>
     </div>
   );
