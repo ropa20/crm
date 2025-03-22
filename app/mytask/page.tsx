@@ -93,7 +93,21 @@ const MyTaskPageContent = () => {
   const handleRemark = async (remark: string) => {
     if (selectedItem) {
       setLoading(true)
-      const payload = { ...selectedItem, comment: remark };
+      const now = new Date();
+      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const remarkUpdatedAt = Array.isArray(selectedItem.remarkUpdatedAt)
+        ? [istDate.toISOString(),...selectedItem.remarkUpdatedAt]
+        : [istDate.toISOString()];
+
+      const updatedRemark = Array.isArray(selectedItem.remark)
+        ? [remark,...selectedItem.remark]
+        : [remark];
+        
+      const payload = {
+        ...selectedItem,
+        comment: updatedRemark,
+        commentUpdatedAt: remarkUpdatedAt
+      };
       try {
         const response = await axios.put(
           `/api/tasks?id=${selectedItem._id}`,

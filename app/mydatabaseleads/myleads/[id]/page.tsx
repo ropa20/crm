@@ -36,6 +36,11 @@ const ContactViewPage = () => {
       type: "dateArray"
     },
     {
+      label: "Remark",
+      value: "remark",
+      type: "dateArray"
+    },
+    {
       label: "10th Percentage",
       value: "tenthPercent",
     },
@@ -92,11 +97,6 @@ const ContactViewPage = () => {
       label: "Status Updated at",
       value: "statusUpdatedAt",
       type: "dateTime"
-    },
-    {
-      label: "Remark",
-      value: "remark",
-      type: "dateArray"
     },
     {
       label: "Assigned to",

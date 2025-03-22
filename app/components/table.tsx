@@ -333,13 +333,11 @@ const Table: React.FC<TableProps> = ({
                     if ((col.type === "remark" || col.type === "comment") && onRemarkChangeClick) {
                       return (
                         <div className="text-deepblue">
-                          {/* Show all remarks/comments */}
-                          {Array.isArray(value) && value.length > 0 ? (
+                          {/* Ensure value is an array and filter out null values */}
+                          {Array.isArray(value) && value.filter(Boolean).length > 0 ? (
                             <>
                               <ul>
-                                {value.map((val, index) => (
-                                  <li key={index} className="mb-1">{val}</li>
-                                ))}
+                                <li className="mb-1">{value.filter(Boolean)[0]}</li> {/* Show only the first remark */}
                               </ul>
                               {/* Show "Add Another" button if value exists */}
                               <button
@@ -366,8 +364,7 @@ const Table: React.FC<TableProps> = ({
                           )}
                         </div>
                       );
-                    }
-                                      
+                    }                                               
                     if (col.type === "boolean") {
                       return (
                         <div className="flex items-center">

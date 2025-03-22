@@ -85,7 +85,6 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
   };
   
   console.log(formatDateTime("2025-01-15T11:36:19.523Z"));
-  // Expected output (approximately): "Fri, 15 Jan, 2025, 11:36 AM"   
   
   return (
     <div className="mt-4 p-6 bg-white rounded-lg shadow-lg border border-gray-200">
@@ -144,16 +143,32 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
                     {fieldValue ? formatDateTime(fieldValue) : "N/A"}
                   </p>
                 ) : field.type === "dateArray" ? (
-                  <p className="text-deepblue md:font-medium">
-                    {Array.isArray(fieldValue)
-                      ? fieldValue.map((dateStr, idx) => (
+                  <div className="text-deepblue md:font-medium">
+                    {Array.isArray(fieldValue) && fieldValue.length > 0 ? (
+                    (() => {
+                      const reversedRemarks = [...fieldValue].reverse();
+                      const remarkUpdatedAtArr = getNestedObjectValue(item, "remarkUpdatedAt");
+                      const reversedRemarkUpdatedAt = Array.isArray(remarkUpdatedAtArr)
+                        ? [...remarkUpdatedAtArr].reverse()
+                        : [];
+                      return reversedRemarks.map((remark, idx) => {
+                        const remarkUpdatedDate =
+                          reversedRemarkUpdatedAt.length > idx
+                            ? formatDateTime(reversedRemarkUpdatedAt[idx])
+                            : "";
+                        return (
                           <p key={idx}>
-                            {formatDateTime(dateStr)}
-                            {idx < fieldValue.length - 1 ? ", " : ""}
+                            <span className="font-bold">{idx + 1}.</span>{" "}
+                            {formatDateTime(remark)}
+                            <span className="ml-2 text-gray-500">
+                              {field.value === "remark" && remarkUpdatedDate}
+                            </span>
                           </p>
-                        ))
-                      : "N/A"}
-                  </p>
+                        );
+                      });
+                    })()
+                  ) : null}
+                  </div>
                 ) : field.type === "semester" ? (
                   <div className="text-deepblue md:font-medium">
                     {item &&

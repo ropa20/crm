@@ -117,14 +117,14 @@ const DatabaseContentPage = () => {
   const handleSearch = (query: string) => {
     setSearchQuery(query);
   };
-  const handleRemark = async (remark: string) => {
+  const handleRemark = async (remark: string[], remarkUpdatedAt: string[]) => {
+    console.log(remark, remarkUpdatedAt);
+    
     if (selectedItem) {
-      const updatedRemark = Array.isArray(selectedItem.remark)
-        ? [remark,...selectedItem.remark]
-        : [remark];
       const payload = {
         ...selectedItem,
-        remark: updatedRemark,
+        remark: remark,
+        remarkUpdatedAt: remarkUpdatedAt
       };
       try {
         const response = await axios.put(
@@ -451,6 +451,8 @@ const DatabaseContentPage = () => {
         show={showRemarkModal}
         onClose={() => setShowRemarkModal(false)}
         onSave={handleRemark}
+        initialValues={selectedItem?.remark}
+        initialDates={selectedItem?.remarkUpdatedAt}
       />
       <CallModal
         show={showCallModal}

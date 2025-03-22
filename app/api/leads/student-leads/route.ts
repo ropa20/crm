@@ -287,6 +287,7 @@ export async function PUT(request: Request) {
       calledAt,
       course,
       remark,
+      remarkUpdatedAt,
       date,
       tenthPercent,
       twelfthPercent,
@@ -313,6 +314,7 @@ export async function PUT(request: Request) {
       status: string;
       course: string;
       remark: any;
+      remarkUpdatedAt: any;
       statusUpdatedAt: string;
       date: string;
       tenthPercent: string;
@@ -338,6 +340,7 @@ export async function PUT(request: Request) {
     if (status) updates.status = status;
     if (course) updates.course = course;
     if (remark) updates.remark = remark;
+    if (remarkUpdatedAt) updates.remarkUpdatedAt = remarkUpdatedAt;
     if (statusUpdatedAt) updates.statusUpdatedAt = statusUpdatedAt;
     if (date) updates.date = date;
     if (tenthPercent) updates.tenthPercent = tenthPercent;
