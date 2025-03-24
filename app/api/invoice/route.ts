@@ -21,6 +21,7 @@ export async function POST(request: Request) {
       upi,
       items,
       invoiceNumber,
+      invoiceFor,
     } = await request.json();
 
     if (
@@ -52,6 +53,7 @@ export async function POST(request: Request) {
       upi,
       items,
       invoiceNumber,
+      invoiceFor,
       createdAt: createdAt, // Store  time
     };
 
@@ -78,80 +80,85 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-    try {
-      const client = await clientPromise;
-      const db = client.db("mydatabase");
-      const collection = db.collection("invoices");
-  
-      const { searchParams } = new URL(request.url);
-      const id = searchParams.get("id");
-      const page = searchParams.get("page");
-      const limit = searchParams.get("limit");
-      const search = searchParams.get("search"); // Get the search term
-      const date = searchParams.get("date"); // Get the date from the frontend
-  
-      if (id) {
-        // Handle single invoice retrieval
-        if (!ObjectId.isValid(id)) {
-          return NextResponse.json({ error: "Invalid invoice ID" }, { status: 400 });
-        }
-  
-        const invoice = await collection.findOne({ _id: new ObjectId(id) });
-        if (!invoice) {
-          return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
-        }
-  
-        return NextResponse.json(invoice);
-      } else {
-        // Handle paginated invoice retrieval with search and date
-        const pageNumber = parseInt(page || "1", 10);
-        const limitNumber = parseInt(limit || "10", 10);
-  
-        if (isNaN(pageNumber) || isNaN(limitNumber)) {
-          return NextResponse.json({ error: "Invalid page or limit value" }, { status: 400 });
-        }
-  
-        const skip = (pageNumber - 1) * limitNumber;
-  
-        let filter: any = {}; // Explicitly define filter as 'any'
-  
-        // Add search conditions if a search term is provided
-        if (search) {
-          filter.$or = [
-            { to: { $regex: search, $options: "i" } }, // Search by name (to field)
-            { mobile: { $regex: search, $options: "i" } }, // Search by mobile
-            { invoiceNumber: { $regex: search, $options: "i" } }, // Search by invoice number
-          ];
-        }
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("invoices");
+
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+    const page = searchParams.get("page");
+    const limit = searchParams.get("limit");
+    const search = searchParams.get("search"); // Get the search term
+    const date = searchParams.get("date"); // Get the date from the frontend
+    const invoiceFor = searchParams.get("invoiceFor"); // Get invoiceFor filter
+
+    if (id) {
+      // Handle single invoice retrieval
+      if (!ObjectId.isValid(id)) {
+        return NextResponse.json({ error: "Invalid invoice ID" }, { status: 400 });
+      }
+
+      const invoice = await collection.findOne({ _id: new ObjectId(id) });
+      if (!invoice) {
+        return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+      }
+
+      return NextResponse.json(invoice);
+    } else {
+      // Handle paginated invoice retrieval with search and date
+      const pageNumber = parseInt(page || "1", 10);
+      const limitNumber = parseInt(limit || "10", 10);
+
+      if (isNaN(pageNumber) || isNaN(limitNumber)) {
+        return NextResponse.json({ error: "Invalid page or limit value" }, { status: 400 });
+      }
+
+      const skip = (pageNumber - 1) * limitNumber;
+
+      let filter: any = {}; // Explicitly define filter as 'any'
+
+      // Add search conditions if a search term is provided
+      if (search) {
+        filter.$or = [
+          { to: { $regex: search, $options: "i" } }, // Search by name (to field)
+          { mobile: { $regex: search, $options: "i" } }, // Search by mobile
+          { invoiceNumber: { $regex: search, $options: "i" } }, // Search by invoice number
+        ];
+      }
     // Correct date handling
-              if (date) {
-                  try {
-                      const parsedDate = new Date(date);
-  
-                      if (isNaN(parsedDate.getTime())) {
-                          console.warn("Invalid date format received:", date);
-                          return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
-                      }
-  
-                      // Store date as a simple string in "YYYY-MM-DD" format
-                      const dateString = parsedDate.toISOString().slice(0, 10);
-  
-                      filter.date = dateString;  // Exact date match
-                  } catch (error) {
-                      console.error("Error parsing date:", error);
-                      return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
-                  }
-              }
+        if (date) {
+            try {
+                const parsedDate = new Date(date);
+
+                if (isNaN(parsedDate.getTime())) {
+                    console.warn("Invalid date format received:", date);
+                    return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
+                }
+
+                // Store date as a simple string in "YYYY-MM-DD" format
+                const dateString = parsedDate.toISOString().slice(0, 10);
+
+                filter.date = dateString;  // Exact date match
+            } catch (error) {
+                console.error("Error parsing date:", error);
+                return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
+            }
+        }
+        // Add invoiceFor condition if provided
+        if (invoiceFor) {
+            filter.invoiceFor = { $regex: invoiceFor, $options: "i" };
+        }
         const totalInvoices = await collection.countDocuments(filter);
         const totalPages = Math.ceil(totalInvoices / limitNumber);
-  
+
         const invoices = await collection
           .find(filter) // Apply the filter to the find operation
           .sort({ createdAt: -1 }) // Ensure sorting by createdAt in descending order
           .skip(skip)
           .limit(limitNumber)
           .toArray();
-  
+
         return NextResponse.json({ invoices, totalPages });
       }
     } catch (error) {

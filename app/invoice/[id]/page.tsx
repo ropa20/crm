@@ -252,7 +252,7 @@ const InvoiceViewPage = () => {
               <span className="font-bold">Date:</span> {selectedItem.date ? formatDate(selectedItem.date, selectedItem.createdAt) : 'N/A'}
             </p>
             <p>
-              <span className="font-bold">Invoice No.:</span>{" "}
+              <span className="font-bold">Invoice No:</span>{" "}
               {selectedItem.invoiceNumber}
             </p>
             {selectedItem.gstNumber && selectedItem.gstNumber !== "0" && selectedItem.gstNumber !== "" && showGstColumn && (
@@ -261,6 +261,10 @@ const InvoiceViewPage = () => {
                 {selectedItem.gstNumber}
               </p>
             )}
+             <p>
+              <span className="font-bold">Invoice For:</span>{" "}
+              {selectedItem.invoiceFor}
+            </p>
           </div>
           <div className="text-right">
             <p className="font-bold">From,</p>
