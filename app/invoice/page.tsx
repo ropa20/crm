@@ -1,6 +1,6 @@
 "use client";
 import { usePermissions } from "@/app/contexts/permissionContext";
-import { faDownload, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faTrashCan, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const columns = [
     { header: "Bill to", accessor: "to", type: "text" },
+    { header: "Mobile", accessor: "mobile", type: "text" },
     { header: "Date", accessor: "date", type: "date" },
     { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
     { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
@@ -25,6 +26,7 @@ const InvoiceContentPage = () => {
     const { permissions } = usePermissions();
     const [searchQuery, setSearchQuery] = useState<string>("");
     const [selectedDate, setSelectedDate] = useState<string>("");
+    const [invoiceForFilter, setInvoiceForFilter] = useState<string>(""); // New state for "Invoice For" filter
     const [invoices, setInvoices] = useState<any[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
@@ -37,6 +39,23 @@ const InvoiceContentPage = () => {
     const [pageLimit, setPageLimit] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
 
+    // Options for the "Looking For" dropdown
+    const lookingForOptions = [
+        "", // Add a blank option for "No Selection"
+        "BACHELORS",
+        "MASTERS",
+        "MBA",
+        "MBBS",
+        "MEDICAL",
+        "SPOKEN ENGLISH",
+        "IELTS COURSE",
+        "TESTAS COURSE",
+        "GERMAN LANGUAGE COURSE",
+        "WORKING VISA",
+       " REGISTRATION",
+        "OTHERS",
+    ];
+
     const fetchInvoices = useCallback(async () => {
         try {
             setLoading(true);
@@ -47,6 +66,10 @@ const InvoiceContentPage = () => {
             if (selectedDate) {
                 apiUrl += `&date=${selectedDate}`;
             }
+            if (invoiceForFilter) {
+                apiUrl += `&invoiceFor=${invoiceForFilter}`;
+            }
+
             const response = await axios.get(apiUrl);
             if (response.data && Array.isArray(response.data.invoices)) {
                 setInvoices(response.data.invoices);
@@ -61,14 +84,14 @@ const InvoiceContentPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [currentPage, pageLimit, searchQuery, selectedDate]);
+    }, [currentPage, pageLimit, searchQuery, selectedDate, invoiceForFilter]);
 
     useEffect(() => {
         const timeoutId = setTimeout(() => {
             fetchInvoices();
         }, 300);
         return () => clearTimeout(timeoutId);
-    }, [fetchInvoices, searchQuery, selectedDate]);
+    }, [fetchInvoices, searchQuery, selectedDate, invoiceForFilter]);
 
     const handleDelete = async () => {
         if (selectedItem) {
@@ -117,7 +140,7 @@ const InvoiceContentPage = () => {
         } finally {
             setIsGeneratingPDF(false);
               await fetchInvoices()
-           
+
         }
     };
 
@@ -131,6 +154,17 @@ const InvoiceContentPage = () => {
         changePage(1);  // Reset page when the date changes
     };
 
+    // New handler for the "Invoice For" filter
+    const handleInvoiceForChange = (filterString: string) => {
+        setInvoiceForFilter(filterString);
+        changePage(1); // Reset the page to 1 when the "Invoice For" filter changes
+    };
+
+    // Function to clear the "Invoice For" filter
+    const clearInvoiceForFilter = () => {
+        setInvoiceForFilter(""); // Clear the filter value
+        changePage(1); // Reset to the first page
+    };
 
     const addInvoice = async (newInvoiceData: any) => {
         try {
@@ -203,6 +237,28 @@ const InvoiceContentPage = () => {
                         onChange={(e) => handleDateChange(e.target.value)}
                         className="border p-1 w-full lg:w-1/6 rounded-lg"
                     />
+                   
+                    <div className="relative w-full lg:w-1/6">
+                        <select
+                            value={invoiceForFilter}
+                            onChange={(e) => handleInvoiceForChange(e.target.value)}
+                            className="border p-2 h-11 w-full rounded-lg appearance-none" 
+                        >
+                            {lookingForOptions.map((option) => (
+                                <option key={option} value={option}>
+                                    {option || "Looking For"}
+                                </option>
+                            ))}
+                        </select>
+                        {invoiceForFilter && (
+                            <button
+                                onClick={clearInvoiceForFilter}
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                            >
+                                <FontAwesomeIcon icon={faTimesCircle} />
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {userError && <div className="text-red-500 my-4">{userError}</div>}

@@ -174,6 +174,9 @@ export async function POST(req: Request) {
             page.drawText(`GST Number: ${invoiceData.gstNumber}`, { x: marginX, y: infoYStart - 80, ...textOptions });
         }
 
+        // Add Invoice For
+        page.drawText(`Invoice For: ${invoiceData.invoiceFor}`, { x: marginX, y: infoYStart - (invoiceData.gstNumber && invoiceData.gstNumber.trim() !== "" && includeGstColumn ? 100 : 80), ...textOptions });
+
         const fromX = width - 300;
         page.drawText(`From, ${invoiceData.from}`, { x: fromX, y: infoYStart, ...textOptions });
 
