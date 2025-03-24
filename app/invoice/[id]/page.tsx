@@ -265,6 +265,15 @@ const InvoiceViewPage = () => {
               <span className="font-bold">Invoice For:</span>{" "}
               {selectedItem.invoiceFor}
             </p>
+            <p>
+              <span className="font-bold">Country Applying For:</span>{" "}
+              {selectedItem.countryApplyingFor}
+            </p>
+
+            <p>
+              <span className="font-bold">Course Applying For:</span>{" "}
+              {selectedItem.courseApplyingFor}
+            </p>
           </div>
           <div className="text-right">
             <p className="font-bold">From,</p>

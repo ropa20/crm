@@ -26,7 +26,9 @@ const InvoiceContentPage = () => {
     const { permissions } = usePermissions();
     const [searchQuery, setSearchQuery] = useState<string>("");
     const [selectedDate, setSelectedDate] = useState<string>("");
-    const [invoiceForFilter, setInvoiceForFilter] = useState<string>(""); // New state for "Invoice For" filter
+    const [invoiceForFilter, setInvoiceForFilter] = useState<string>("");
+    const [countryApplyingForFilter, setCountryApplyingForFilter] = useState<string>("");
+
     const [invoices, setInvoices] = useState<any[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
@@ -39,9 +41,8 @@ const InvoiceContentPage = () => {
     const [pageLimit, setPageLimit] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
 
-    // Options for the "Looking For" dropdown
     const lookingForOptions = [
-        "", // Add a blank option for "No Selection"
+        "",
         "BACHELORS",
         "MASTERS",
         "MBA",
@@ -52,8 +53,30 @@ const InvoiceContentPage = () => {
         "TESTAS COURSE",
         "GERMAN LANGUAGE COURSE",
         "WORKING VISA",
-       " REGISTRATION",
+        "REGISTRATION",
         "OTHERS",
+    ];
+
+    const CountryApplyingfor = [
+        "",
+        "INDIA",
+        "USA",
+        "CANADA",
+        "UK",
+        "FINLAND",
+        "MALTA",
+        "LUXEMBOURG",
+        "CHINA",
+        "NEPAL",
+        "BANGLADESH",
+        "NEW ZEALAND",
+        "SINGAPORE",
+        "SWEDEN",
+        "GERMANY",
+        "GEORGIA",
+        "AUSTRIA",
+        "RUSSIA",
+        "ITALY",
     ];
 
     const fetchInvoices = useCallback(async () => {
@@ -68,6 +91,9 @@ const InvoiceContentPage = () => {
             }
             if (invoiceForFilter) {
                 apiUrl += `&invoiceFor=${invoiceForFilter}`;
+            }
+            if (countryApplyingForFilter) {
+                apiUrl += `&countryApplyingFor=${countryApplyingForFilter}`;
             }
 
             const response = await axios.get(apiUrl);
@@ -84,14 +110,14 @@ const InvoiceContentPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [currentPage, pageLimit, searchQuery, selectedDate, invoiceForFilter]);
+    }, [currentPage, pageLimit, searchQuery, selectedDate, invoiceForFilter, countryApplyingForFilter]);
 
     useEffect(() => {
         const timeoutId = setTimeout(() => {
             fetchInvoices();
         }, 300);
         return () => clearTimeout(timeoutId);
-    }, [fetchInvoices, searchQuery, selectedDate, invoiceForFilter]);
+    }, [fetchInvoices, searchQuery, selectedDate, invoiceForFilter, countryApplyingForFilter]);
 
     const handleDelete = async () => {
         if (selectedItem) {
@@ -101,7 +127,6 @@ const InvoiceContentPage = () => {
                     prevInvoices.filter((invoice) => invoice._id !== selectedItem._id)
                 );
                 setShowModal(false);
-                // No need to fetchInvoices immediately - already updated state
             } catch (err) {
                 setError("Failed to delete invoice.");
             }
@@ -139,7 +164,7 @@ const InvoiceContentPage = () => {
             setUserError("An error occurred while generating the PDF.");
         } finally {
             setIsGeneratingPDF(false);
-              await fetchInvoices()
+            await fetchInvoices()
 
         }
     };
@@ -151,19 +176,27 @@ const InvoiceContentPage = () => {
 
     const handleDateChange = (dateString: string) => {
         setSelectedDate(dateString);
-        changePage(1);  // Reset page when the date changes
+        changePage(1);
     };
 
-    // New handler for the "Invoice For" filter
     const handleInvoiceForChange = (filterString: string) => {
         setInvoiceForFilter(filterString);
-        changePage(1); // Reset the page to 1 when the "Invoice For" filter changes
+        changePage(1);
     };
 
-    // Function to clear the "Invoice For" filter
+    const handleCountryApplyingForChange = (filterString: string) => {
+        setCountryApplyingForFilter(filterString);
+        changePage(1);
+    };
+
     const clearInvoiceForFilter = () => {
-        setInvoiceForFilter(""); // Clear the filter value
-        changePage(1); // Reset to the first page
+        setInvoiceForFilter("");
+        changePage(1);
+    };
+
+    const clearCountryApplyingForFilter = () => {
+        setCountryApplyingForFilter("");
+        changePage(1);
     };
 
     const addInvoice = async (newInvoiceData: any) => {
@@ -174,7 +207,7 @@ const InvoiceContentPage = () => {
             setError("Failed to add invoice.");
         } finally {
             setLoading(false);
-              await fetchInvoices()
+            await fetchInvoices()
         }
     };
     const openDeleteModal = (item: any) => {
@@ -237,12 +270,12 @@ const InvoiceContentPage = () => {
                         onChange={(e) => handleDateChange(e.target.value)}
                         className="border p-1 w-full lg:w-1/6 rounded-lg"
                     />
-                   
+
                     <div className="relative w-full lg:w-1/6">
                         <select
                             value={invoiceForFilter}
                             onChange={(e) => handleInvoiceForChange(e.target.value)}
-                            className="border p-2 h-11 w-full rounded-lg appearance-none" 
+                            className="border p-2 h-11 w-full rounded-lg appearance-none"
                         >
                             {lookingForOptions.map((option) => (
                                 <option key={option} value={option}>
@@ -253,6 +286,29 @@ const InvoiceContentPage = () => {
                         {invoiceForFilter && (
                             <button
                                 onClick={clearInvoiceForFilter}
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                            >
+                                <FontAwesomeIcon icon={faTimesCircle} />
+                            </button>
+                        )}
+                    </div>
+
+
+                    <div className="relative w-full lg:w-1/6">
+                        <select
+                            value={countryApplyingForFilter}
+                            onChange={(e) => handleCountryApplyingForChange(e.target.value)}
+                            className="border p-2 h-11 w-full rounded-lg appearance-none"
+                        >
+                            {CountryApplyingfor.map((option) => (
+                                <option key={option} value={option}>
+                                    {option || "Country Applying For"}
+                                </option>
+                            ))}
+                        </select>
+                        {countryApplyingForFilter && (
+                            <button
+                                onClick={clearCountryApplyingForFilter}
                                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
                             >
                                 <FontAwesomeIcon icon={faTimesCircle} />
@@ -293,10 +349,10 @@ const InvoiceContentPage = () => {
     );
 };
 const InvoicePage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <InvoiceContentPage />
-    </Suspense>
-  );
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <InvoiceContentPage />
+        </Suspense>
+    );
 };
 export default InvoicePage;
