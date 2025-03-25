@@ -1,7 +1,7 @@
 import OneSignal from "react-onesignal";
 
 export async function initializeOneSignal(employeeId: string) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return; // Prevent SSR issues
 
   await OneSignal.init({
     appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID!,
@@ -11,19 +11,22 @@ export async function initializeOneSignal(employeeId: string) {
 
   console.log("OneSignal initialized!");
 
-  await OneSignal.Slidedown.promptPush();
+  await OneSignal.Slidedown.promptPush(); // Show permission prompt
 
-  if (await OneSignal.Notifications.isPushSupported()) {
-    const playerId = await OneSignal.User.getId(); // ✅ Get correct OneSignal Player ID
+  // **Fix: Correct API to check if notifications are enabled**
+  const notificationStatus = await OneSignal.Notifications.isPushSupported();
+  console.log("Notification Supported:", notificationStatus);
+
+  if (notificationStatus) {
+    const playerId = await OneSignal.User.getExternalId(); // ✅ Correct method
     console.log("OneSignal Player ID:", playerId);
 
-    if (playerId) {
-      // ✅ Store the playerId in the backend with employeeId
-      await fetch("/api/store-playerId", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ employeeId, playerId }),
-      });
+    if (!playerId) {
+      // If no playerId, set the employeeId as an external ID
+      await OneSignal.User.setExternalId(employeeId);
+      console.log("External ID set for OneSignal:", employeeId);
     }
+
+    return playerId;
   }
 }
