@@ -99,11 +99,16 @@ const InvoiceViewPage = () => {
   const handlePdf = async () => {
     setIsGeneratingPDF(true);
     setUserError(null);
+    if (selectedItem) {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+    
     try {
       // Fetch the invoice data
       const response = await axios.get(`/api/invoice?id=${selectedItem?._id}`);
       await axios.put(`/api/invoice?id=${selectedItem?._id}`, {
-        pdfDownloadedAt: new Date().toISOString(),
+        pdfDownloadedAt: createdAt,
        });
       const invoice = response.data;
 
@@ -132,6 +137,7 @@ const InvoiceViewPage = () => {
     } finally {
       setIsGeneratingPDF(false);
     }
+  }
   };
   // Handle print
   const handlePrint = () => {
@@ -264,6 +270,15 @@ const InvoiceViewPage = () => {
              <p>
               <span className="font-bold">Invoice For:</span>{" "}
               {selectedItem.invoiceFor}
+            </p>
+            <p>
+              <span className="font-bold">Country Applying For:</span>{" "}
+              {selectedItem.countryApplyingFor}
+            </p>
+
+            <p>
+              <span className="font-bold">Course Applying For:</span>{" "}
+              {selectedItem.courseApplyingFor}
             </p>
           </div>
           <div className="text-right">

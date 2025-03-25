@@ -175,7 +175,17 @@ export async function POST(req: Request) {
         }
 
         // Add Invoice For
-        page.drawText(`Invoice For: ${invoiceData.invoiceFor}`, { x: marginX, y: infoYStart - (invoiceData.gstNumber && invoiceData.gstNumber.trim() !== "" && includeGstColumn ? 100 : 80), ...textOptions });
+        let currentY = infoYStart - (invoiceData.gstNumber && invoiceData.gstNumber.trim() !== "" && includeGstColumn ? 100 : 80);  // Initial Y position
+        page.drawText(`Invoice For: ${invoiceData.invoiceFor}`, { x: marginX, y: currentY, ...textOptions });
+
+        // Adjust Y position for next line
+        currentY -= 20;
+        page.drawText(`Country Applying For: ${invoiceData.countryApplyingFor}`, { x: marginX, y: currentY, ...textOptions });
+
+        // Adjust Y position for next line
+         currentY -= 20; // Add a gap between the lines
+         page.drawText(`Course Applying For: ${invoiceData.courseApplyingFor}`, { x: marginX, y: currentY, ...textOptions });
+
 
         const fromX = width - 300;
         page.drawText(`From, ${invoiceData.from}`, { x: fromX, y: infoYStart, ...textOptions });
@@ -202,7 +212,9 @@ export async function POST(req: Request) {
         });
 
         // Table headers
-        const tableStartY = addressY - 30;
+        const tableVerticalShift = 40; 
+        const tableStartY = addressY - 30 - tableVerticalShift;
+
         const tableHeaderFont = await pdfDoc.embedFont('Times-Bold');
         const tableHeaderHeight = 20;
         const tableHeaderColor = rgb(0.1, 0.1, 0.5);

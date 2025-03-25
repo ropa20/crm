@@ -35,6 +35,8 @@ interface InvoiceFields {
   ifsc: string;
   upi: string;
   invoiceFor: string; 
+  countryApplyingFor:string;
+  courseApplyingFor:string;
   items: InvoiceItem[];
   createdAt: string; // Added createdAt field
 }
@@ -64,6 +66,29 @@ const InvoiceAddPageInvoice = () => {
 
   ];
 
+  const CountryApplyingfor =[
+    "", // Add a blank option for "No Selection"
+    
+    "INDIA",
+    "USA",
+    "CANADA",
+    "UK",
+    "FINLAND",
+    "MALTA",
+    "LUXEMBOURG",
+    "CHINA",
+    "NEPAL",
+    "BANGLADESH",
+    "NEW ZEALAND",
+    "SINGAPORE",
+    "SWEDEN",
+    "GERMANY",
+    "GEORGIA",
+    "AUSTRIA",
+    "RUSSIA",
+    "ITALY",
+  ]
+
   // Set default values for `from`, `address`, `bank`, `accNo`, `ifsc`, and `upi`
   const defaultInvoiceFields = {
     from: "Europass Immigration(OPC) PRIVATE LIMITED",
@@ -75,6 +100,7 @@ const InvoiceAddPageInvoice = () => {
     upi: "7488369925@hdfcbank",
     gstNumber: "10AAHCE6130D1ZD",
     invoiceFor: "", // Initialize invoiceFor
+    CountryApplyingfor: "",
   };
 
   // React Hook Form setup WITH validation
@@ -428,6 +454,41 @@ const InvoiceAddPageInvoice = () => {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label htmlFor="countryApplyingFor" className="font-bold">
+              Country Applying For:
+            </label>
+            <select
+              id="countryApplyingFor"
+              {...register("countryApplyingFor")}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            >
+              {CountryApplyingfor.map((option) => (
+                <option key={option} value={option}>
+                  {option || "Country Applying For"}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="CourseApplyingFor" className="font-bold">
+            Course Applying For:
+            </label>
+            <input
+              id="CourseApplyingFor"
+              type="text"
+              {...register("courseApplyingFor", {
+                required: "Course Applying For is required",
+              })}
+              placeholder="Course Applying For"
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            />
+            {errors.invoiceNumber && (
+              <p className="text-red-500 text-xs mt-1">{errors.invoiceNumber.message}</p>
+            )}
           </div>
         </div>
 

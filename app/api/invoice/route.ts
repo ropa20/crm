@@ -22,6 +22,8 @@ export async function POST(request: Request) {
       items,
       invoiceNumber,
       invoiceFor,
+      courseApplyingFor,
+      countryApplyingFor,
     } = await request.json();
 
     if (
@@ -54,6 +56,8 @@ export async function POST(request: Request) {
       items,
       invoiceNumber,
       invoiceFor,
+      countryApplyingFor,
+      courseApplyingFor,
       createdAt: createdAt, // Store  time
     };
 
@@ -92,6 +96,8 @@ export async function GET(request: Request) {
     const search = searchParams.get("search"); // Get the search term
     const date = searchParams.get("date"); // Get the date from the frontend
     const invoiceFor = searchParams.get("invoiceFor"); // Get invoiceFor filter
+    const countryApplyingFor = searchParams.get("countryApplyingFor"); // Get invoiceFor filter
+
 
     if (id) {
       // Handle single invoice retrieval
@@ -149,6 +155,10 @@ export async function GET(request: Request) {
         if (invoiceFor) {
             filter.invoiceFor = { $regex: invoiceFor, $options: "i" };
         }
+
+        if (countryApplyingFor) {
+          filter.countryApplyingFor = { $regex: countryApplyingFor, $options: "i" };
+      }
         const totalInvoices = await collection.countDocuments(filter);
         const totalPages = Math.ceil(totalInvoices / limitNumber);
 
