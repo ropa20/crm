@@ -137,7 +137,11 @@ const InvoiceContentPage = () => {
         setIsGeneratingPDF(true);
         setUserError(null);
         setSelectedItem(item);
-
+        if (selectedItem) {
+            const now = new Date();
+            const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+            const createdAt = new Date(now.getTime() + istOffset);
+            
         try {
             const response = await axios.get(`/api/invoice?id=${item?._id}`);
             const invoice = response.data;
@@ -155,7 +159,7 @@ const InvoiceContentPage = () => {
                 link.download = "invoice.pdf";
                 link.click();
                 await axios.put(`/api/invoice?id=${item?._id}`, {
-                    pdfDownloadedAt: new Date().toISOString(),
+                    pdfDownloadedAt: createdAt,
                 });
             } else {
                 setUserError("Failed to generate PDF.");
@@ -167,6 +171,7 @@ const InvoiceContentPage = () => {
             await fetchInvoices()
 
         }
+    }
     };
 
     const handleSearch = (searchString: string) => {
