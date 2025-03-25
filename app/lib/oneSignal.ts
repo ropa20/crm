@@ -13,15 +13,16 @@ export async function initializeOneSignal(employeeId: string) {
 
   await OneSignal.Slidedown.promptPush(); // Show permission prompt
 
-  const notificationStatus = await OneSignal.isPushNotificationsEnabled();
-  console.log("Notification Enabled:", notificationStatus);
+  // ✅ Correct way to check if push notifications are supported
+  const isSupported = await OneSignal.Notifications.isPushSupported();
+  console.log("Notification Supported:", isSupported);
 
-  if (notificationStatus) {
-    const playerId = await OneSignal.getUserId(); // ✅ Correct way to get Player ID
+  if (isSupported) {
+    const playerId = await OneSignal.getUserId(); // ✅ Get OneSignal Player ID
     console.log("OneSignal Player ID:", playerId);
 
     if (!playerId) {
-      await OneSignal.setExternalUserId(employeeId); // ✅ Set External ID if missing
+      await OneSignal.setExternalUserId(employeeId); // ✅ Assign External ID
       console.log("External ID set for OneSignal:", employeeId);
     }
 
