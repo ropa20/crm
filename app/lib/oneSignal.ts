@@ -13,30 +13,27 @@ export async function initializeOneSignal(employeeId: string) {
 
     console.log("✅ OneSignal initialized!");
 
-    // ✅ Wait until OneSignal is fully ready
-    await OneSignal.once("subscriptionChange", async () => {
-      console.log("🔔 Subscription status changed!");
+    // ✅ Ensure OneSignal is ready
+    await OneSignal.isPushNotificationsSupported();
+    
+    // ✅ Enable push notifications (ask permission)
+    const isSubscribed = await OneSignal.Notifications.isPushNotificationsEnabled();
+    console.log("🔔 Push Notifications Enabled:", isSubscribed);
 
-      // ✅ Check if push notifications are supported
-      const isSupported = await OneSignal.isPushNotificationsSupported();
-      console.log("🔔 Push Notifications Supported:", isSupported);
+    if (!isSubscribed) {
+      await OneSignal.Notifications.requestPermission();
+      console.log("✅ User granted permission!");
+    }
 
-      if (isSupported) {
-        // ✅ Ensure OneSignal is initialized before calling
-        const isEnabled = await OneSignal.Notification.isPushNotificationsEnabled();
-        console.log("🔔 Push Notifications Enabled:", isEnabled);
-      }
+    // ✅ Get Player ID
+    const playerId = await OneSignal.User.getId();
+    console.log("✅ OneSignal Player ID:", playerId);
 
-      // ✅ Get Player ID
-      const playerId = await OneSignal.User.getId();
-      console.log("✅ OneSignal Player ID:", playerId);
-
-      // ✅ Set External ID (employee ID)
-      if (playerId && employeeId) {
-        await OneSignal.User.setExternalId(employeeId);
-        console.log("✅ External User ID set:", employeeId);
-      }
-    });
+    // ✅ Set External ID (employee ID)
+    if (playerId && employeeId) {
+      await OneSignal.User.setExternalId(employeeId);
+      console.log("✅ External User ID set:", employeeId);
+    }
   } catch (error) {
     console.error("❌ Error initializing OneSignal:", error);
   }
