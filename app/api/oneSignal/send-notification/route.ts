@@ -1,26 +1,37 @@
-import OneSignal from "onesignal-node";
-import { ONE_SIGNAL_APP_ID, ONE_SIGNAL_API_KEY } from "../config";
 import { NextResponse } from "next/server";
-
-const client = new OneSignal.Client(ONE_SIGNAL_APP_ID, ONE_SIGNAL_API_KEY);
 
 export async function POST(req: Request) {
   try {
-    const { employeeId, title, message } = await req.json();
+    const { playerId, title, message } = await req.json();
+    const ONESIGNAL_APP_ID = process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID;
+    const ONESIGNAL_API_KEY = process.env.ONESIGNAL_API_KEY;
 
-    const notification = {
-      app_id: ONE_SIGNAL_APP_ID,
-      contents: { en: message },
-      headings: { en: title },
-      include_external_user_ids: [employeeId], // Target user by ID
-    };
+    if (!ONESIGNAL_APP_ID || !ONESIGNAL_API_KEY) {
+      throw new Error("OneSignal credentials are missing.");
+    }
 
-    await client.createNotification(notification);
-    console.log("notification", notification);
-    
+    const response = await fetch("https://onesignal.com/api/v1/notifications", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${ONESIGNAL_API_KEY}`,
+      },
+      body: JSON.stringify({
+        app_id: ONESIGNAL_APP_ID,
+        include_player_ids: [playerId],
+        headings: { en: title },
+        contents: { en: message },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(`OneSignal Error: ${JSON.stringify(errorData)}`);
+    }
+
     return NextResponse.json({ success: true, message: "Notification sent" });
-  } catch (error) {
+  } catch (error : any) {
     console.error("OneSignal Error:", error);
-    return NextResponse.json({ success: false, error: "Failed to send notification" }, { status: 500 });
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
