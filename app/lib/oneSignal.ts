@@ -1,21 +1,23 @@
 import OneSignal from "react-onesignal";
 
 export async function initializeOneSignal(employeeId: string) {
-  if (typeof window === "undefined") return; // Ensure it's client-side
+  if (typeof window === "undefined") return; // Ensure client-side execution
 
   try {
     // ✅ Initialize OneSignal
     await OneSignal.init({
       appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID!,
       safari_web_id: process.env.NEXT_PUBLIC_ONESIGNAL_SAFARI_ID!,
-      allowLocalhostAsSecureOrigin: true, // Allows testing locally
+      allowLocalhostAsSecureOrigin: true, // For local testing
     });
 
     console.log("✅ OneSignal initialized!");
 
     // ✅ Ensure OneSignal is ready
-    await OneSignal.isPushNotificationsSupported();
-    
+    const isSupported = await OneSignal.isPushNotificationsSupported();
+    console.log("🔔 Push Notifications Supported:", isSupported);
+    if (!isSupported) return; // Exit if not supported
+
     // ✅ Enable push notifications (ask permission)
     const isSubscribed = await OneSignal.Notifications.isPushNotificationsEnabled();
     console.log("🔔 Push Notifications Enabled:", isSubscribed);
