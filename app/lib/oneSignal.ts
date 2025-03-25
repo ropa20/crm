@@ -13,10 +13,14 @@ export async function initializeOneSignal(employeeId: string) {
 
     console.log("✅ OneSignal initialized!");
 
-    // ✅ Ensure OneSignal is ready before accessing properties
-    await OneSignal.isPushNotificationsEnabled();
+    // ✅ Ensure OneSignal is fully ready
+    await OneSignal.waitUntil(() => OneSignal.isPushNotificationsEnabled !== undefined);
 
-    // ✅ Correct way to get Player ID
+    // ✅ Check if notifications are enabled (Fixes `isPushNotificationsEnabled` error)
+    const isEnabled = await OneSignal.Notifications.isPushSupported();
+    console.log("🔔 Push Notifications Supported:", isEnabled);
+
+    // ✅ Get Player ID
     const playerId = await OneSignal.getUserId();
     console.log("✅ OneSignal Player ID:", playerId);
 
