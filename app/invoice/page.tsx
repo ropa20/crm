@@ -19,6 +19,8 @@ const columns = [
     { header: "Date", accessor: "date", type: "date" },
     { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
     { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
+    { header: "Paid Amount", accessor: "paidAmount", type: "number" },  // New column for Paid Amount
+    { header: "Balance Amount", accessor: "balanceAmount", type: "number" }, // New column for Balance Amount
 ];
 
 const InvoiceContentPage = () => {
@@ -98,7 +100,29 @@ const InvoiceContentPage = () => {
 
             const response = await axios.get(apiUrl);
             if (response.data && Array.isArray(response.data.invoices)) {
-                setInvoices(response.data.invoices);
+
+                // Calculate totals for each invoice
+                const processedInvoices = response.data.invoices.map((invoice:any) => {
+                    let paidAmount = 0;
+                    let balanceAmount = 0;
+                    if (invoice.items && Array.isArray(invoice.items)) {
+                        invoice.items.forEach((item: any) => {
+                            const packageAmount = Number(item.packageamount) || 0;
+                            const gstPercentage = Number(item.gst) || 0;
+                            const gstAmount = (packageAmount * gstPercentage) / 100;
+                            const totalAmount = packageAmount + gstAmount;
+                            const itemPaidAmount = Number(item.paidamount) || 0;
+                            const itemBalanceAmount = totalAmount - itemPaidAmount;
+
+                            paidAmount += itemPaidAmount;
+                            balanceAmount += itemBalanceAmount;
+                        });
+                    }
+                    return { ...invoice, paidAmount: paidAmount.toFixed(2), balanceAmount: balanceAmount.toFixed(2) };
+                });
+
+                setInvoices(processedInvoices);
+
             } else {
                 console.warn("Unexpected data format from API:", response.data);
                 setInvoices([]);
