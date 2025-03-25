@@ -473,7 +473,7 @@ const DatabaseContentPage = () => {
         onTransferClient={handleTransfer}
       />
       {/* @ts-ignore */}
-      {isModalOpen && <ReminderModal employeeId={employeeId} onClose={() => setIsModalOpen(false)} />}
+      {isModalOpen && <ReminderModal playerId={employeeId} onClose={() => setIsModalOpen(false)} />}
     </div>
   );
 };

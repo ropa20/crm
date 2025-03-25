@@ -1,20 +1,41 @@
 "use client";
 import { useState } from "react";
-//@ts-ignore
-export default function ReminderModal({ onClose, employeeId }: { onClose: () => void }) {
+
+export default function ReminderModal({
+  onClose,
+  playerId,
+}: {
+  onClose: () => void;
+  playerId: string;
+}) {
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [time, setTime] = useState("");
 
   const handleSetReminder = async () => {
+    const reminderTime = new Date(time).getTime();
+    const currentTime = Date.now();
+    const delay = reminderTime - currentTime;
 
-    setTimeout(async () => {
-      await fetch("/api/onesignal/send-notification", {
+    // ✅ Validate that time is in the future
+    if (delay <= 0) {
+      alert("Please select a future time for the reminder.");
+      return;
+    }
+
+    console.log("Reminder set for:", new Date(time).toLocaleString());
+
+    // setTimeout(async () => {
+      console.log("Sending notification...");
+      const res = await fetch("/api/oneSignal/send-notification", {
         method: "POST",
-        body: JSON.stringify({ employeeId, title, message }),
+        body: JSON.stringify({ playerId, title, message }),
         headers: { "Content-Type": "application/json" },
       });
-    }, new Date(time).getTime() - Date.now());
+
+      const data = await res.json();
+      console.log("Notification Response:", data);
+    // }, delay);
 
     onClose();
   };
