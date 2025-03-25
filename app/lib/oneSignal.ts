@@ -1,30 +1,33 @@
 import OneSignal from "react-onesignal";
 
 export async function initializeOneSignal(employeeId: string) {
-  if (typeof window === "undefined") return; // Ensure it's running on the client-side
+  if (typeof window === "undefined") return; // Ensure it runs only on the client
 
-  await OneSignal.init({
-    appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID!,
-    safari_web_id: process.env.NEXT_PUBLIC_ONESIGNAL_SAFARI_ID!,
-    allowLocalhostAsSecureOrigin: true, // For local testing
-  });
+  try {
+    // ✅ Initialize OneSignal
+    await OneSignal.init({
+      appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID!,
+      safari_web_id: process.env.NEXT_PUBLIC_ONESIGNAL_SAFARI_ID!,
+      allowLocalhostAsSecureOrigin: true, // For local testing
+    });
 
-  console.log("OneSignal initialized!");
+    console.log("✅ OneSignal initialized!");
 
-  await OneSignal.Slidedown.promptPush(); // Show notification permission prompt
+    // ✅ Ensure OneSignal is ready before accessing properties
+    await OneSignal.isPushNotificationsEnabled();
 
-  const isSupported = await OneSignal.Notifications.isPushSupported();
-  console.log("Notification Supported:", isSupported);
+    // ✅ Correct way to get Player ID
+    const playerId = await OneSignal.getUserId();
+    console.log("✅ OneSignal Player ID:", playerId);
 
-  if (isSupported) {
-    const playerId = await OneSignal.Notifications.getUserId(); // ✅ Correct method
-    console.log("OneSignal Player ID:", playerId);
-
-    if (!playerId) {
-      await OneSignal.login(employeeId); // ✅ Use `login()` to set External ID
-      console.log("External ID set for OneSignal:", employeeId);
+    // ✅ Set External ID (employee ID)
+    if (playerId && employeeId) {
+      await OneSignal.setExternalUserId(employeeId);
+      console.log("✅ External User ID set:", employeeId);
     }
 
     return playerId;
+  } catch (error) {
+    console.error("❌ Error initializing OneSignal:", error);
   }
 }
