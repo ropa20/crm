@@ -15,11 +15,6 @@ export async function initializeOneSignal(employeeId: string) {
 
     console.log("✅ OneSignal initialized!");
 
-    // ✅ Add event listener for permission changes
-    OneSignal.Notifications.addEventListener("permissionChange", (permission : any) => {
-      console.log("🔔 Notification Permission Changed:", permission);
-    });
-
     // ✅ Check if push notifications are supported
     if (!OneSignal.Notifications.isPushSupported()) {
       console.warn("⚠️ Push notifications are not supported on this device.");
@@ -35,13 +30,13 @@ export async function initializeOneSignal(employeeId: string) {
       console.log("✅ User granted permission!");
     }
 
-    // ✅ Get Player ID
-    const playerId = await OneSignal.User.getId();
-    console.log("✅ OneSignal Player ID:", playerId);
+    // ✅ Get User ID (Corrected Method)
+    const userId = await OneSignal.getUserId();
+    console.log("✅ OneSignal User ID:", userId);
 
     // ✅ Set External ID (employee ID)
-    if (playerId && employeeId) {
-      await OneSignal.User.setExternalId(employeeId);
+    if (userId && employeeId) {
+      await OneSignal.setExternalUserId(employeeId);
       console.log("✅ External User ID set:", employeeId);
     }
   } catch (error) {
