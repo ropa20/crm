@@ -15,11 +15,13 @@ export async function initializeOneSignal(employeeId: string) {
 
     console.log("✅ OneSignal initialized!");
 
-    // ✅ Ensure OneSignal is fully ready
-    await OneSignal.User.addListenerForNotifications();
+    // ✅ Add event listener for permission changes
+    OneSignal.Notifications.addEventListener("permissionChange", (permission : any) => {
+      console.log("🔔 Notification Permission Changed:", permission);
+    });
 
     // ✅ Check if push notifications are supported
-    if (!OneSignal.Notifications.isPushSupported) {
+    if (!OneSignal.Notifications.isPushSupported()) {
       console.warn("⚠️ Push notifications are not supported on this device.");
       return;
     }

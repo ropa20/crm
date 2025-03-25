@@ -1,50 +1,54 @@
-import OneSignal from "react-onesignal";
+import { NextResponse } from "next/server";
 
-export async function initializeOneSignal(employeeId: string) {
-  if (typeof window === "undefined") return; // Ensure client-side execution
-
+export async function POST(req: Request) {
   try {
-    console.log("🔄 Initializing OneSignal...");
+    const { playerId, title, message } = await req.json();
+    const ONESIGNAL_APP_ID = process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID;
+    const ONESIGNAL_API_KEY = process.env.ONESIGNAL_API_KEY;
 
-    // ✅ Initialize OneSignal
-    await OneSignal.init({
-      appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID!,
-      safari_web_id: process.env.NEXT_PUBLIC_ONESIGNAL_SAFARI_ID!,
-      allowLocalhostAsSecureOrigin: true,
+    // ✅ Check if credentials exist
+    if (!ONESIGNAL_APP_ID || !ONESIGNAL_API_KEY) {
+      throw new Error("OneSignal credentials are missing.");
+    }
+
+    // ✅ Validate playerId format (should be UUID)
+    if (!playerId || !validateUUID(playerId)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid OneSignal playerId format" },
+        { status: 400 }
+      );
+    }
+
+    // ✅ Send notification to OneSignal
+    const response = await fetch("https://onesignal.com/api/v1/notifications", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${ONESIGNAL_API_KEY}`,
+      },
+      body: JSON.stringify({
+        app_id: ONESIGNAL_APP_ID,
+        include_player_ids: [playerId],
+        headings: { en: title },
+        contents: { en: message },
+      }),
     });
 
-    console.log("✅ OneSignal initialized!");
-
-    // ✅ Add event listener for permission changes
-    OneSignal.Notifications.addEventListener("permissionChange", (permission:any) => {
-      console.log("🔔 Notification Permission Changed:", permission);
-    });
-
-    // ✅ Check if push notifications are supported
-    if (!OneSignal.Notifications.isPushSupported()) {
-      console.warn("⚠️ Push notifications are not supported on this device.");
-      return;
+    // ✅ Handle OneSignal response
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(`OneSignal Error: ${JSON.stringify(errorData)}`);
     }
 
-    // ✅ Request push notification permission
-    const permission = await OneSignal.Notifications.permissionNative;
-    console.log("🔔 Push Notification Permission:", permission);
-
-    if (permission !== "granted") {
-      await OneSignal.Notifications.requestPermission();
-      console.log("✅ User granted permission!");
-    }
-
-    // ✅ Get Player ID
-    const playerId = await OneSignal.User.getId();
-    console.log("✅ OneSignal Player ID:", playerId);
-
-    // ✅ Set External ID (employee ID)
-    if (playerId && employeeId) {
-      await OneSignal.User.setExternalId(employeeId);
-      console.log("✅ External User ID set:", employeeId);
-    }
-  } catch (error) {
-    console.error("❌ Error initializing OneSignal:", error);
+    return NextResponse.json({ success: true, message: "Notification sent" });
+  } catch (error: any) {
+    console.error("OneSignal Error:", error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
+}
+
+// ✅ Function to Validate UUID Format (Player ID)
+function validateUUID(uuid: string): boolean {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return uuidRegex.test(uuid);
 }
