@@ -6,24 +6,22 @@ export async function initializeOneSignal(employeeId: string) {
   await OneSignal.init({
     appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID!,
     safari_web_id: process.env.NEXT_PUBLIC_ONESIGNAL_SAFARI_ID!,
-    allowLocalhostAsSecureOrigin: true,
+    allowLocalhostAsSecureOrigin: true, // For local testing
   });
 
   console.log("OneSignal initialized!");
 
   await OneSignal.Slidedown.promptPush(); // Show permission prompt
 
-  // **Fix: Correct API to check if notifications are enabled**
-  const notificationStatus = await OneSignal.Notifications.isPushSupported();
-  console.log("Notification Supported:", notificationStatus);
+  const notificationStatus = await OneSignal.isPushNotificationsEnabled();
+  console.log("Notification Enabled:", notificationStatus);
 
   if (notificationStatus) {
-    const playerId = await OneSignal.User.getExternalId(); // ✅ Correct method
+    const playerId = await OneSignal.getUserId(); // ✅ Correct way to get Player ID
     console.log("OneSignal Player ID:", playerId);
 
     if (!playerId) {
-      // If no playerId, set the employeeId as an external ID
-      await OneSignal.User.setExternalId(employeeId);
+      await OneSignal.setExternalUserId(employeeId); // ✅ Set External ID if missing
       console.log("External ID set for OneSignal:", employeeId);
     }
 
