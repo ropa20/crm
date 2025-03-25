@@ -18,11 +18,11 @@ export async function initializeOneSignal(employeeId: string) {
   console.log("Notification Supported:", isSupported);
 
   if (isSupported) {
-    const playerId = await OneSignal.getUserId(); // ✅ Get OneSignal Player ID
+    const playerId = await OneSignal.User.getId(); // ✅ Correct method
     console.log("OneSignal Player ID:", playerId);
 
     if (!playerId) {
-      await OneSignal.setExternalUserId(employeeId); // ✅ Assign External ID
+      await OneSignal.User.login(employeeId); // ✅ Use `User.login()` to set External ID
       console.log("External ID set for OneSignal:", employeeId);
     }
 
