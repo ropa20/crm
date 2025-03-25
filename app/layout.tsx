@@ -1,10 +1,11 @@
 "use client";
-import React from "react";
+import React, { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import "./globals.css";
 import Sidebar from "./components/sidebar";
 import { PermissionsProvider } from "./contexts/permissionContext";
 import { EmployeeProvider } from "./contexts/employeeContext";
+import { initializeOneSignal } from "./lib/oneSignal";
 
 export default function RootLayout({
   children,
@@ -12,7 +13,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-
+  useEffect(() => {
+    initializeOneSignal();
+  }, []);
   return (
     <EmployeeProvider>
       <PermissionsProvider>
