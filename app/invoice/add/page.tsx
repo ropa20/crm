@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -34,9 +35,9 @@ interface InvoiceFields {
   accNo: string;
   ifsc: string;
   upi: string;
-  invoiceFor: string; 
-  countryApplyingFor:string;
-  courseApplyingFor:string;
+  invoiceFor: string;
+  countryApplyingFor: string;
+  courseApplyingFor: string;
   items: InvoiceItem[];
   createdAt: string; // Added createdAt field
 }
@@ -47,6 +48,11 @@ const InvoiceAddPageInvoice = () => {
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState<InvoiceFields | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const [invoiceNumberError, setInvoiceNumberError] = useState<string | null>(
+    null
+  );
+  const [showInvoiceNumberAlert, setShowInvoiceNumberAlert] =
+    useState<boolean>(false);
 
   // Define the options for the "Looking For" dropdown
   const lookingForOptions = [
@@ -63,12 +69,11 @@ const InvoiceAddPageInvoice = () => {
     "WORKING VISA",
     "REGISTRATION",
     "OTHERS",
-
   ];
 
-  const CountryApplyingfor =[
+  const CountryApplyingfor = [
     "", // Add a blank option for "No Selection"
-    
+
     "INDIA",
     "USA",
     "CANADA",
@@ -87,7 +92,7 @@ const InvoiceAddPageInvoice = () => {
     "AUSTRIA",
     "RUSSIA",
     "ITALY",
-  ]
+  ];
 
   // Set default values for `from`, `address`, `bank`, `accNo`, `ifsc`, and `upi`
   const defaultInvoiceFields = {
@@ -220,6 +225,9 @@ const InvoiceAddPageInvoice = () => {
   // Form submit handler
   const handleFormSubmit = async (data: InvoiceFields) => {
     try {
+      setInvoiceNumberError(null); // Clear any previous error
+      setShowInvoiceNumberAlert(false); // Hide alert
+
       // Add createdAt to the form data before submitting
       const formData = {
         ...data,
@@ -248,6 +256,15 @@ const InvoiceAddPageInvoice = () => {
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
+        if (
+          errorData.error ===
+          "Invoice number already exists. Please use a unique number."
+        ) {
+          setInvoiceNumberError(errorData.error);
+          setShowInvoiceNumberAlert(true); // Show alert
+        } else {
+          console.error("Error submitting form:", errorData.error);
+        }
       }
     } catch (error) {
       console.error("Error submitting form:", error);
@@ -269,6 +286,32 @@ const InvoiceAddPageInvoice = () => {
           className="w-2/4 h-auto max-w-full max-h-full object-contain"
         />
       </div>
+
+      {/* Invoice Number Alert */}
+      {showInvoiceNumberAlert && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center">
+          <div className="relative p-5 bg-white rounded-md max-w-md mx-auto">
+            <div className="text-center">
+              <h3 className="text-lg font-medium text-deepblue">
+                Duplicate Invoice Number
+              </h3>
+              <div className="mt-2">
+                <p className="text-sm text-deepblue">
+                  The Invoice Number already exists. Please use a unique number.
+                </p>
+              </div>
+              <div className="items-center px-4 py-3">
+                <button
+                  className="px-4 py-2 bg-bloodred text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
+                  onClick={() => setShowInvoiceNumberAlert(false)}
+                >
+                  Okay
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
         {/* Invoice Header */}
@@ -357,6 +400,9 @@ const InvoiceAddPageInvoice = () => {
             />
             {errors.invoiceNumber && (
               <p className="text-red-500 text-xs mt-1">{errors.invoiceNumber.message}</p>
+            )}
+            {invoiceNumberError && (
+              <p className="text-red-500 text-xs mt-1">{invoiceNumberError}</p>
             )}
           </div>
           {/* Disable these fields */}
@@ -475,20 +521,15 @@ const InvoiceAddPageInvoice = () => {
 
           <div>
             <label htmlFor="CourseApplyingFor" className="font-bold">
-            Course Applying For:
+              Course Applying For:
             </label>
             <input
               id="CourseApplyingFor"
               type="text"
-              {...register("courseApplyingFor", {
-                required: "Course Applying For is required",
-              })}
+              {...register("courseApplyingFor")}
               placeholder="Course Applying For"
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
-            {errors.invoiceNumber && (
-              <p className="text-red-500 text-xs mt-1">{errors.invoiceNumber.message}</p>
-            )}
           </div>
         </div>
 
