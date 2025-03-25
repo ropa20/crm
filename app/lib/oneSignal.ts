@@ -4,25 +4,31 @@ export async function initializeOneSignal(employeeId: string) {
   if (typeof window === "undefined") return; // Ensure client-side execution
 
   try {
+    console.log("🔄 Initializing OneSignal...");
+
     // ✅ Initialize OneSignal
     await OneSignal.init({
       appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID!,
       safari_web_id: process.env.NEXT_PUBLIC_ONESIGNAL_SAFARI_ID!,
-      allowLocalhostAsSecureOrigin: true, // For local testing
+      allowLocalhostAsSecureOrigin: true,
     });
 
     console.log("✅ OneSignal initialized!");
 
-    // ✅ Ensure OneSignal is ready
-    const isSupported = await OneSignal.isPushNotificationsSupported();
-    console.log("🔔 Push Notifications Supported:", isSupported);
-    if (!isSupported) return; // Exit if not supported
+    // ✅ Ensure OneSignal is fully ready
+    await OneSignal.User.addListenerForNotifications();
 
-    // ✅ Enable push notifications (ask permission)
-    const isSubscribed = await OneSignal.Notifications.isPushNotificationsEnabled();
-    console.log("🔔 Push Notifications Enabled:", isSubscribed);
+    // ✅ Check if push notifications are supported
+    if (!OneSignal.Notifications.isPushSupported) {
+      console.warn("⚠️ Push notifications are not supported on this device.");
+      return;
+    }
 
-    if (!isSubscribed) {
+    // ✅ Request push notification permission
+    const permission = await OneSignal.Notifications.permissionNative;
+    console.log("🔔 Push Notification Permission:", permission);
+
+    if (permission !== "granted") {
       await OneSignal.Notifications.requestPermission();
       console.log("✅ User granted permission!");
     }
