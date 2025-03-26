@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { initializeOneSignal } from "../lib/oneSignal";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import { initializeOneSignal } from "../lib/oneSignal";
 
 const Profile = () => {
 
@@ -60,7 +60,6 @@ const Profile = () => {
   useEffect(() => {
     if (employeeId) {
       console.log("profile", employeeId);
-      
       initializeOneSignal(employeeId);
     }
   }, [employeeId]);

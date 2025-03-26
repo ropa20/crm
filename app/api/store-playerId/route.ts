@@ -1,28 +1,24 @@
 import { NextResponse } from "next/server";
-import clientPromise from "../../lib/mongodb";
+import clientPromise from "@/app/lib/mongodb";
 
 export async function POST(req: Request) {
   try {
     const { employeeId, playerId } = await req.json();
 
     if (!employeeId || !playerId) {
-      return NextResponse.json({ success: false, error: "Missing employeeId or playerId" }, { status: 400 });
+      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
 
     const client = await clientPromise;
-    const db = client.db(); // Use default DB from `MONGODB_URI`
-    const employeesCollection = db.collection("employees");
+    const db = client.db("mydatabase");
 
-    // ✅ Store or update playerId for the employeeId
-    await employeesCollection.updateOne(
-      { employeeId }, // Find by employeeId
-      { $set: { playerId } }, // Update or insert playerId
-      { upsert: true } // Create if not exists
+    await db.collection("employees").updateOne(
+      { _id: employeeId },
+      { $set: { playerId } }
     );
 
-    return NextResponse.json({ success: true, message: "Player ID stored successfully" });
-  } catch (error: any) {
-    console.error("Error storing Player ID:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: "Database error" }, { status: 500 });
   }
 }

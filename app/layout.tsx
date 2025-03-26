@@ -1,4 +1,5 @@
 "use client";
+import Script from "next/script";
 import React, { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import "./globals.css";
@@ -16,7 +17,13 @@ export default function RootLayout({
     <EmployeeProvider>
       <PermissionsProvider>
         <html lang="en">
-          <head>{/* Add meta tags, links, etc. here */}</head>
+          <head>
+          <Script
+          src="https://cdn.onesignal.com/sdks/OneSignalSDK.js"
+          strategy="beforeInteractive"
+          onLoad={() => console.log("✅ OneSignal script loaded")}
+          />
+          </head>
           <body className="relative">
             {/* Hide Sidebar for paths containing 'auth' or for the root path '/' */}
             {!pathname.includes("auth") &&
