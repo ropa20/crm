@@ -1,37 +1,42 @@
-"use client";
+import OneSignal from "react-onesignal";
 
 export async function initializeOneSignal(employeeId: string) {
-  if (typeof window === "undefined") {
-    console.warn("🚫 OneSignal cannot initialize on the server.");
-    return;
-  }
-
-  console.log("🔄 Initializing OneSignal...");
-
   try {
-    if (!window.OneSignal) {
+    console.log("🔄 Initializing OneSignal...");
+
+    if (!OneSignal) {
       console.error("❌ OneSignal SDK not loaded.");
       return;
     }
 
     console.log("📢 OneSignal object exists. Proceeding with initialization...");
 
-    await window.OneSignal.init({
-      //@ts-ignore
-      appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID, notifyButton: { enable: true },
+    await OneSignal.init({
+      appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID,
+      allowLocalhostAsSecureOrigin: true, // Ensure localhost works
     });
 
     console.log("✅ OneSignal initialized!");
-    
-    //@ts-ignore
-    const playerId = await window.OneSignal.getUserId();
+
+    // Wait for OneSignal to be ready before accessing User API
+    await OneSignal.isPushNotificationsEnabled();
+
+    // Ensure OneSignal.User exists
+    if (!OneSignal.User) {
+      console.error("❌ OneSignal.User is undefined.");
+      return;
+    }
+
+    // Get Player ID
+    const playerId = await OneSignal.User.PushSubscription.getId();
     if (!playerId) {
-      console.warn("⚠️ No Player ID found.");
+      console.log("⚠️ No Player ID found.");
       return;
     }
 
     console.log("📌 OneSignal Player ID:", playerId);
 
+    // Send playerId to backend
     await fetch("/api/store-playerId", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
