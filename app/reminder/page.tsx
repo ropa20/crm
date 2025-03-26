@@ -1,42 +1,43 @@
-"use client";
+"use client"
 import { useEffect, useState } from "react";
-import ReminderModal from "../components/reminderModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
 
-export default function Dashboard() {
-  // Replace with actual employee ID from your auth flow
+const POLLING_INTERVAL = 60 * 1000; // Poll every 60 seconds
+
+export default function EmployeeDashboard() {
+  const [reminders, setReminders] = useState([]);
   const { employeeId } = useEmployeeContext();
 
-  const [reminders, setReminders] = useState<any[]>([]);
-  const [showModal, setShowModal] = useState(false);
-
   const fetchReminders = async () => {
-    const res = await fetch(`/api/reminders/get?employeeId=${employeeId}`);
-    const data = await res.json();
-    if (data.success) {
-      setReminders(data.reminders);
-    } else {
-      console.error("Error fetching reminders:", data.error);
+    try {
+      const response = await fetch(`/api/reminders/poll?employeeId=${employeeId}`);
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.length > 0) {
+          setReminders(data);
+          alert("You have a new reminder!"); // Basic notification
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching reminders:", error);
     }
   };
 
   useEffect(() => {
-    fetchReminders();
+    fetchReminders(); // Initial fetch
+    const interval = setInterval(fetchReminders, POLLING_INTERVAL);
+
+    return () => clearInterval(interval); // Cleanup on unmount
   }, [employeeId]);
 
   return (
-    <div className="container p-4">
-      <h1 className="text-2xl font-bold">Employee Dashboard</h1>
-      <button onClick={() => setShowModal(true)} className="bg-green-500 text-white p-2 rounded mt-4">
-        Set Reminder
-      </button>
-      {(showModal && employeeId) && <ReminderModal employeeId={employeeId} onClose={() => { setShowModal(false); fetchReminders(); }} />}
-      <h2 className="text-xl font-semibold mt-6">Reminder History</h2>
+    <div className="container">
+      <h2>Employee Dashboard</h2>
       <ul>
-        {reminders.map((r) => (
-          <li key={r._id}>
-            {r.message} – {new Date(r.time).toLocaleString()}
-          </li>
+        {reminders.map((reminder) => (
+          //@ts-ignore
+          <li key={reminder._id}>{reminder.text} - {new Date(reminder.reminderTime).toLocaleString()}</li>
         ))}
       </ul>
     </div>

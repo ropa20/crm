@@ -387,13 +387,12 @@ const DatabaseContentPage = () => {
               statusColor =
                 "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
             //@ts-ignore
-            const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+            const statusCount = totalStatus?.[status] || 0;
             let countToShow = 0;
-            // Determine which count to display based on the status
             if (status === "ALL") {
               //@ts-ignore
               countToShow = leads?.totalCount || 0;
-            } // Assuming totalCalls is a variable holding the total call count
+            } 
             else {
               { /* @ts-ignore */ }
               countToShow = leads?.totalStatusCount?.[status || 0];
@@ -473,7 +472,7 @@ const DatabaseContentPage = () => {
         onTransferClient={handleTransfer}
       />
       {/* @ts-ignore */}
-      {isModalOpen && <ReminderModal playerId={employeeId} onClose={() => setIsModalOpen(false)} />}
+      {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} />}
     </div>
   );
 };

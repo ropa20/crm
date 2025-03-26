@@ -1,33 +1,37 @@
 "use client";
 import { useState } from "react";
+import { useEmployeeContext } from "../contexts/employeeContext";
 
 interface ReminderModalProps {
-  employeeId: string;
   onClose: () => void;
 }
 
-const ReminderModal: React.FC<ReminderModalProps> = ({ employeeId, onClose }) => {
+const ReminderModal: React.FC<ReminderModalProps> = ({ onClose }) => {
   const [message, setMessage] = useState("");
   const [time, setTime] = useState("");
+  const { employeeId } = useEmployeeContext();
 
   const handleSetReminder = async () => {
-    if (!message.trim() || !time) {
-      alert("Please fill in all fields.");
-      return;
+    if(employeeId)
+    {
+      if (!message.trim() || !time) {
+        alert("Please fill in all fields.");
+        return;
+      }
+      console.log(time);
+      
+      const res = await fetch("/api/reminders/set", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ employeeId, message, time }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        console.log("✅ Reminder set!", data.reminderId);
+      } else {
+        console.error("❌ Error setting reminder:", data.error);
+      }
     }
-
-    const res = await fetch("/api/reminders/set", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employeeId, message, time }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      console.log("✅ Reminder set!", data.reminderId);
-    } else {
-      console.error("❌ Error setting reminder:", data.error);
-    }
-
     onClose();
   };
 

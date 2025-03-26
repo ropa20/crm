@@ -4,8 +4,6 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
-import { initializeOneSignal } from "../lib/oneSignal";
-import OneSignalSetUp from "../components/oneSignalSetUp";
 
 const Profile = () => {
 

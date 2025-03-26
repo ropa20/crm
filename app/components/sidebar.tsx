@@ -35,9 +35,13 @@ import axios from "axios";
 import Notification from "./notification";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 
+const POLLING_INTERVAL = 60 * 1000; // Poll every 60 seconds
+
 const SidebarContent = () => {
   const pathname = usePathname();
   const router = useRouter();
+  const [reminders, setReminders] = useState([]);
+  
   const { currentPage, changePage } = usePersistentPage(1);
   
   const { permissions, role, loading, error, resetPermissions, fetchPermissions, email } = usePermissions();
@@ -134,6 +138,42 @@ const SidebarContent = () => {
       console.error("Error marking tasks as seen:", error.message);
     }
   };
+
+    const fetchReminders = async () => {
+      if (employeeId) {
+        try {
+          const response = await fetch(`/api/reminders/poll?employeeId=${employeeId}`);
+          if (response.ok) {
+            const data = await response.json();
+            setReminders(data);
+          }
+        } catch (error) {
+          console.error("Error fetching reminders:", error);
+        }
+      }
+    };
+  
+    const markAsRead = async (reminderId: string) => {
+      try {
+        const response = await fetch(`/api/reminders?id=${reminderId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notified: true }),
+        });
+  
+        if (response.ok) {
+          fetchReminders(); // Refresh the list after updating
+        }
+      } catch (error) {
+        console.error("Error updating reminder:", error);
+      }
+    };
+  
+    useEffect(() => {
+      fetchReminders();
+      const interval = setInterval(fetchReminders, POLLING_INTERVAL);
+      return () => clearInterval(interval);
+    }, [employeeId]);
   
   useEffect(() => {
     if (role === "EMPLOYEE") {
@@ -242,6 +282,25 @@ const SidebarContent = () => {
           </div>
         </Link>
       </div>
+      {/* Notification Panel */}
+      {reminders.length > 0 && (
+        <div className="absolute top-10 right-10 bg-white shadow-lg rounded-lg p-4">
+          <h2 className="text-lg font-semibold">You have new reminders:</h2>
+            <ul>
+              {reminders.map((reminder: any) => (
+                <li key={reminder._id} className="mt-2 border p-2 rounded">
+                  <p>{reminder.message}</p>
+                    <button
+                      onClick={() => markAsRead(reminder._id)}
+                      className="bg-blue-500 text-white px-3 py-1 rounded mt-2"
+                    >
+                      Mark as Read
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+         )}
     </>
   );
 };

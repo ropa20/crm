@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     }
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const reminder = { employeeId, message, time: new Date(time), createdAt: new Date() };
+    const reminder = { employeeId, message, time, createdAt: new Date(), notified: false };
     const result = await db.collection("reminders").insertOne(reminder);
     return NextResponse.json({ success: true, reminderId: result.insertedId });
   } catch (error: any) {
