@@ -4,22 +4,16 @@ import clientPromise from "@/app/lib/mongodb";
 export async function POST(req: Request) {
   try {
     const { employeeId, message, time } = await req.json();
-    
     if (!employeeId || !message || !time) {
-      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
-
     const client = await clientPromise;
     const db = client.db("mydatabase");
-
-    const result = await db.collection("reminders").insertOne({
-      employeeId,
-      message,
-      time: new Date(time),
-    });
-
+    const reminder = { employeeId, message, time: new Date(time), createdAt: new Date() };
+    const result = await db.collection("reminders").insertOne(reminder);
     return NextResponse.json({ success: true, reminderId: result.insertedId });
-  } catch (error) {
-    return NextResponse.json({ error: "Database error" }, { status: 500 });
+  } catch (error: any) {
+    console.error("Error setting reminder:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

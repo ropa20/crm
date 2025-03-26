@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import "./globals.css";
 import Sidebar from "./components/sidebar";
 import { PermissionsProvider } from "./contexts/permissionContext";
-import { EmployeeProvider } from "./contexts/employeeContext";
+import { EmployeeProvider, useEmployeeContext } from "./contexts/employeeContext";
 
 export default function RootLayout({
   children,
@@ -13,6 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  
   return (
     <EmployeeProvider>
       <PermissionsProvider>

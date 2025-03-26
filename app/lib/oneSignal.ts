@@ -1,49 +1,58 @@
+"use client"; // Ensure this runs only in the browser
+
 import OneSignal from "react-onesignal";
 
 export async function initializeOneSignal(employeeId: string) {
+  if (typeof window === "undefined") return;
+
   try {
     console.log("🔄 Initializing OneSignal...");
 
-    if (!OneSignal) {
-      console.error("❌ OneSignal SDK not loaded.");
-      return;
-    }
-
-    console.log("📢 OneSignal object exists. Proceeding with initialization...");
-
+    // Initialize OneSignal with your app ID and options.
     await OneSignal.init({
       appId: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID,
-      allowLocalhostAsSecureOrigin: true, // Ensure localhost works
+      allowLocalhostAsSecureOrigin: true,
+      notifyButton: {
+        enable: true,
+        autoPrompt: true,
+      },
     });
-
     console.log("✅ OneSignal initialized!");
 
-    // Wait for OneSignal to be ready before accessing User API
-    await OneSignal.isPushNotificationsEnabled();
+    // Delay a bit to ensure SDK settles (3 seconds recommended)
+    await new Promise((resolve) => setTimeout(resolve, 3000));
 
-    // Ensure OneSignal.User exists
-    if (!OneSignal.User) {
-      console.error("❌ OneSignal.User is undefined.");
+    // Retrieve the player ID
+    const userId = await OneSignal.getUserId();
+    if (!userId) {
+      console.warn("⚠️ No Player ID found. Make sure the user allows notifications.");
       return;
     }
+    console.log("📌 OneSignal Player ID:", userId);
 
-    // Get Player ID
-    const playerId = await OneSignal.User.PushSubscription.getId();
-    if (!playerId) {
-      console.log("⚠️ No Player ID found.");
-      return;
-    }
+    // Optionally, set the employee's external user ID for targeting
+    await OneSignal.setExternalUserId(employeeId);
+    console.log("✅ External User ID set to:", employeeId);
 
-    console.log("📌 OneSignal Player ID:", playerId);
-
-    // Send playerId to backend
+    // Send playerId to your backend to store with the employee record if needed:
     await fetch("/api/store-playerId", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employeeId, playerId }),
+      body: JSON.stringify({ employeeId, playerId: userId }),
     });
-
   } catch (error) {
     console.error("❌ Error initializing OneSignal:", error);
+  }
+}
+
+// Additional helper to get the current player ID if needed:
+export async function getPlayerId(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const id = await OneSignal.getUserId();
+    return id || null;
+  } catch (error) {
+    console.error("Error fetching OneSignal User ID:", error);
+    return null;
   }
 }

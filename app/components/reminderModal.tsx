@@ -21,7 +21,6 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ employeeId, onClose }) =>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ employeeId, message, time }),
     });
-
     const data = await res.json();
     if (data.success) {
       console.log("✅ Reminder set!", data.reminderId);

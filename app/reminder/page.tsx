@@ -1,14 +1,12 @@
-// app/routes/dashboard/page.tsx
 "use client";
 import { useEffect, useState } from "react";
 import ReminderModal from "../components/reminderModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
-import { initializeOneSignal } from "../lib/oneSignal";
 
-const Dashboard = () => {
-  // Replace with your actual employee ID from your authentication flow
+export default function Dashboard() {
+  // Replace with actual employee ID from your auth flow
   const { employeeId } = useEmployeeContext();
-  
+
   const [reminders, setReminders] = useState<any[]>([]);
   const [showModal, setShowModal] = useState(false);
 
@@ -18,7 +16,7 @@ const Dashboard = () => {
     if (data.success) {
       setReminders(data.reminders);
     } else {
-      console.error("❌ Error fetching reminders:", data.error);
+      console.error("Error fetching reminders:", data.error);
     }
   };
 
@@ -32,12 +30,7 @@ const Dashboard = () => {
       <button onClick={() => setShowModal(true)} className="bg-green-500 text-white p-2 rounded mt-4">
         Set Reminder
       </button>
-      {/* @ts-ignore */}
-      {showModal && <ReminderModal employeeId={employeeId} onClose={() => {
-          setShowModal(false);
-          fetchReminders(); // Refresh reminders after closing modal
-      }} />}
-
+      {(showModal && employeeId) && <ReminderModal employeeId={employeeId} onClose={() => { setShowModal(false); fetchReminders(); }} />}
       <h2 className="text-xl font-semibold mt-6">Reminder History</h2>
       <ul>
         {reminders.map((r) => (
@@ -48,6 +41,4 @@ const Dashboard = () => {
       </ul>
     </div>
   );
-};
-
-export default Dashboard;
+}

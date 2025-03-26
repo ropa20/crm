@@ -5,6 +5,7 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { initializeOneSignal } from "../lib/oneSignal";
+import OneSignalSetUp from "../components/oneSignalSetUp";
 
 const Profile = () => {
 
@@ -57,12 +58,7 @@ const Profile = () => {
     fetchEmployeeDetails();
 
   }, [router]);
-  useEffect(() => {
-    if (employeeId) {
-      console.log("profile", employeeId);
-      initializeOneSignal(employeeId);
-    }
-  }, [employeeId]);
+
   if (loading) {
     return <div>Loading...</div>;
   }
