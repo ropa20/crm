@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDatabase, faEye, faFilter, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faBell, faDatabase, faEye, faFilter, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import CourseModal from "../components/courseModal";
 import DbStatusModal from "../components/dbStatusModal";
 import RemarkModal from "../components/remarkModal";
@@ -16,6 +16,7 @@ import Pagination from "../components/pagination";
 import TransferModal from "../components/transferModal";
 import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import ReminderModal from "../components/reminderModal";
 
 const options = [
   { value: "LEADS", label: "LEADS" },
@@ -78,6 +79,8 @@ const DatabaseContentPage = () => {
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
   const [totalStatus, setTotalStatus] = useState(1);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [reminders, setReminders] = useState<{ title: string; date: string }[]>([]);
 
   // Fetch leads for a given status and page
   const fetchLeads = async (status: string, currentPage: number) => {
@@ -235,6 +238,9 @@ const DatabaseContentPage = () => {
       }
     }
   };
+  const handleSaveReminder = (reminder: { title: string; date: string }) => {
+    setReminders([...reminders, reminder]);
+  };
   const handleView = (item: any) => {
     router.push(`/mydatabaseleads/myleads/${item._id}`);
   };
@@ -288,6 +294,9 @@ const DatabaseContentPage = () => {
     <>
       <button className="h-5 w-5" onClick={() => openCallModal(item)}>
         <FontAwesomeIcon icon={faPhone} />
+      </button>
+      <button className="h-5 w-5" onClick={() => setIsModalOpen(!isModalOpen)}>
+        <FontAwesomeIcon icon={faBell} />
       </button>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
@@ -463,6 +472,8 @@ const DatabaseContentPage = () => {
         onClose={() => setShowTransferModal(false)}
         onTransferClient={handleTransfer}
       />
+      {/* @ts-ignore */}
+      {isModalOpen && <ReminderModal playerId={employeeId} onClose={() => setIsModalOpen(false)} />}
     </div>
   );
 };
@@ -474,5 +485,3 @@ const DatabasePage = () => {
   );
 };
 export default DatabasePage
-
-
