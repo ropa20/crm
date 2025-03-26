@@ -1,3 +1,4 @@
+
 "use client";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { faDownload, faTrashCan, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
@@ -12,6 +13,8 @@ import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";  // Import DatePicker CSS
 
 const columns = [
     { header: "Bill to", accessor: "to", type: "text" },
@@ -19,15 +22,18 @@ const columns = [
     { header: "Date", accessor: "date", type: "date" },
     { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
     { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
-    { header: "Paid Amount", accessor: "paidAmount", type: "number" },  // New column for Paid Amount
-    { header: "Balance Amount", accessor: "balanceAmount", type: "number" }, // New column for Balance Amount
+    { header: "Total Amount", accessor: "totalAmount", type: "number" },
+    { header: "Paid Amount", accessor: "paidAmount", type: "number" },
+    { header: "Balance Amount", accessor: "balanceAmount", type: "number" },
 ];
 
 const InvoiceContentPage = () => {
     const router = useRouter();
     const { permissions } = usePermissions();
     const [searchQuery, setSearchQuery] = useState<string>("");
-    const [selectedDate, setSelectedDate] = useState<string>("");
+    const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null]); // State for date range
+    const [startDate, endDate] = dateRange;
+
     const [invoiceForFilter, setInvoiceForFilter] = useState<string>("");
     const [countryApplyingForFilter, setCountryApplyingForFilter] = useState<string>("");
 
@@ -88,9 +94,16 @@ const InvoiceContentPage = () => {
             if (searchQuery) {
                 apiUrl += `&search=${searchQuery}`;
             }
-            if (selectedDate) {
-                apiUrl += `&date=${selectedDate}`;
+
+            // Conditionally add dateRange as a JSON string
+            if (startDate && endDate) {
+                const dateRangeObj = {
+                    startDate: startDate.toISOString(),
+                    endDate: endDate.toISOString()
+                };
+                apiUrl += `&dateRange=${JSON.stringify(dateRangeObj)}`;
             }
+
             if (invoiceForFilter) {
                 apiUrl += `&invoiceFor=${invoiceForFilter}`;
             }
@@ -105,20 +118,28 @@ const InvoiceContentPage = () => {
                 const processedInvoices = response.data.invoices.map((invoice:any) => {
                     let paidAmount = 0;
                     let balanceAmount = 0;
+                    let totalAmount = 0; // Initialize totalAmount
+
                     if (invoice.items && Array.isArray(invoice.items)) {
                         invoice.items.forEach((item: any) => {
                             const packageAmount = Number(item.packageamount) || 0;
                             const gstPercentage = Number(item.gst) || 0;
                             const gstAmount = (packageAmount * gstPercentage) / 100;
-                            const totalAmount = packageAmount + gstAmount;
+                            const itemTotalAmount = packageAmount + gstAmount;
                             const itemPaidAmount = Number(item.paidamount) || 0;
-                            const itemBalanceAmount = totalAmount - itemPaidAmount;
+                            const itemBalanceAmount = itemTotalAmount - itemPaidAmount;
 
                             paidAmount += itemPaidAmount;
                             balanceAmount += itemBalanceAmount;
+                            totalAmount += itemTotalAmount; // Accumulate totalAmount
                         });
                     }
-                    return { ...invoice, paidAmount: paidAmount.toFixed(2), balanceAmount: balanceAmount.toFixed(2) };
+                    return {
+                        ...invoice,
+                        totalAmount: totalAmount.toFixed(2), // Add totalAmount to the invoice
+                        paidAmount: paidAmount.toFixed(2),
+                        balanceAmount: balanceAmount.toFixed(2),
+                    };
                 });
 
                 setInvoices(processedInvoices);
@@ -134,14 +155,15 @@ const InvoiceContentPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [currentPage, pageLimit, searchQuery, selectedDate, invoiceForFilter, countryApplyingForFilter]);
+    }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
 
     useEffect(() => {
+
         const timeoutId = setTimeout(() => {
             fetchInvoices();
         }, 300);
         return () => clearTimeout(timeoutId);
-    }, [fetchInvoices, searchQuery, selectedDate, invoiceForFilter, countryApplyingForFilter]);
+    }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
 
     const handleDelete = async () => {
         if (selectedItem) {
@@ -165,37 +187,37 @@ const InvoiceContentPage = () => {
             const now = new Date();
             const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
             const createdAt = new Date(now.getTime() + istOffset);
-            
-        try {
-            const response = await axios.get(`/api/invoice?id=${item?._id}`);
-            const invoice = response.data;
 
-            const res = await fetch("/api/invoice/generate-pdf", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ content: JSON.stringify(invoice) }),
-            });
+            try {
+                const response = await axios.get(`/api/invoice?id=${item?._id}`);
+                const invoice = response.data;
 
-            if (res.ok) {
-                const blob = await res.blob();
-                const link = document.createElement("a");
-                link.href = URL.createObjectURL(blob);
-                link.download = "invoice.pdf";
-                link.click();
-                await axios.put(`/api/invoice?id=${item?._id}`, {
-                    pdfDownloadedAt: createdAt,
+                const res = await fetch("/api/invoice/generate-pdf", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ content: JSON.stringify(invoice) }),
                 });
-            } else {
-                setUserError("Failed to generate PDF.");
-            }
-        } catch (err) {
-            setUserError("An error occurred while generating the PDF.");
-        } finally {
-            setIsGeneratingPDF(false);
-            await fetchInvoices()
 
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const link = document.createElement("a");
+                    link.href = URL.createObjectURL(blob);
+                    link.download = "invoice.pdf";
+                    link.click();
+                    await axios.put(`/api/invoice?id=${item?._id}`, {
+                        pdfDownloadedAt: createdAt,
+                    });
+                } else {
+                    setUserError("Failed to generate PDF.");
+                }
+            } catch (err) {
+                setUserError("An error occurred while generating the PDF.");
+            } finally {
+                setIsGeneratingPDF(false);
+                await fetchInvoices()
+
+            }
         }
-    }
     };
 
     const handleSearch = (searchString: string) => {
@@ -203,9 +225,9 @@ const InvoiceContentPage = () => {
         changePage(1);
     };
 
-    const handleDateChange = (dateString: string) => {
-        setSelectedDate(dateString);
-        changePage(1);
+    const handleDateRangeChange = (dates: [Date | null, Date | null]) => {
+        setDateRange(dates);
+        changePage(1); // Reset to page 1 after date change
     };
 
     const handleInvoiceForChange = (filterString: string) => {
@@ -293,11 +315,18 @@ const InvoiceContentPage = () => {
                         placeholder="Search by name or email"
                         className="border p-2 w-full lg:w-1/4 rounded-lg"
                     />
-                    <input
-                        type="date"
-                        value={selectedDate}
-                        onChange={(e) => handleDateChange(e.target.value)}
-                        className="border p-1 w-full lg:w-1/6 rounded-lg"
+
+                    {/* Date Range Picker */}
+                    <DatePicker
+                        selectsRange={true}
+                        startDate={startDate}
+                        endDate={endDate}
+                        onChange={(update: [Date | null, Date | null]) => {
+                            handleDateRangeChange(update);
+                        }}
+                        isClearable={true}
+                        placeholderText="Select Date Range"
+                        className="border p-2 w-full lg:w-42 rounded-lg" // Adjust width as needed
                     />
 
                     <div className="relative w-full lg:w-1/6">
