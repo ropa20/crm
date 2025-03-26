@@ -3,11 +3,16 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
+import { useEmployeeContext } from "../contexts/employeeContext";
+import { initializeOneSignal } from "../lib/oneSignal";
 
 const Profile = () => {
+
+  const { employeeId } = useEmployeeContext();
+  
   const [userDetails, setUserDetails] = useState<any | null>(null);
-  const [loading, setLoading] = useState<boolean>(true); // To manage loading state
-  const [error, setError] = useState<string | null>(null); // To manage error state
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -15,13 +20,10 @@ const Profile = () => {
     const email = localStorage.getItem("email");
     const role = localStorage.getItem("role");
     const fetchEmployeeDetails = async () => {
-      if (!token) {
-        console.log("log in bug1");
-        
+      if (!token) {        
         router.push("/");
         return;
       }
-
       try {
         if (email && role === "EMPLOYEE") {          
           const response = await axios.get(`/api/employees?email=${email}`, {
@@ -29,7 +31,6 @@ const Profile = () => {
               Authorization: `Bearer ${token}`,
             },
           });
-
           setUserDetails(response.data);
         } else if (email && role === "ADMIN") {
           const response = await axios.get(
@@ -54,18 +55,21 @@ const Profile = () => {
     };
 
     fetchEmployeeDetails();
-  }, [router]);
 
-  // Show loading state while data is being fetched
+  }, [router]);
+  useEffect(() => {
+    if (employeeId) {
+      console.log("profile", employeeId);
+      initializeOneSignal(employeeId);
+    }
+  }, [employeeId]);
   if (loading) {
     return <div>Loading...</div>;
   }
 
-  // Show error message if there was an issue fetching data
   if (error) {
     return <div>{error}</div>;
   }
-  // Render the profile details once they are fetched successfully
   return (
     <div className="container">
       <div className="bg-white shadow-md rounded-lg md:p-8 p-2 w-full my-8 mx-1">
