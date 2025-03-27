@@ -386,6 +386,8 @@ const InvoiceContentPage = () => {
                         handleView={(item) => router.push(`/invoice/${item._id}`)}
                         pagination="manual"
                         itemsPerPage={pageLimit}
+                        db={currentPage - 1}
+
                     />
                 </div>
 
