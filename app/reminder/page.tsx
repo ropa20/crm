@@ -1,29 +1,54 @@
 // @ts-nocheck
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit, faTrash, faCheckCircle, faTimesCircle, faSave, faTimes } from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faTrash, faCheckCircle, faTimesCircle, faSave, faTimes, faUser } from "@fortawesome/free-solid-svg-icons";
 
 export default function EmployeeDashboard() {
   const [reminders, setReminders] = useState([]);
-  const { employeeId } = useEmployeeContext();
+  const { employeeId, role } = useEmployeeContext();
   const [editingReminder, setEditingReminder] = useState(null);
   const [editData, setEditData] = useState({ message: "", time: "" });
+  const [employeeNames, setEmployeeNames] = useState({}); // Store employee names
 
   const fetchReminders = async () => {
     try {
-      const response = await fetch(`/api/reminders/get?employeeId=${employeeId}`);
+      const queryParam = role === "ADMIN" ? "" : `?employeeId=${employeeId}`;
+      const response = await fetch(`/api/reminders/get${queryParam}`);
+      
       const data = await response.json();
       if (data.success) {
         setReminders(data.reminders);
+        fetchEmployeeNames(data.reminders);
       }
     } catch (error) {
       console.error("Error fetching reminders:", error);
     }
-  };
+  };  
+
+  const fetchEmployeeNames = async (remindersList) => {
+    const uniqueEmployeeIds = [...new Set(remindersList.map(reminder => reminder.employeeId))];
+    const namesMap = {};
+  
+    await Promise.all(
+      uniqueEmployeeIds.map(async (id) => {
+        try {
+          const response = await fetch(`/api/employees?id=${id}`);
+          const data = await response.json();
+  
+          if (data.success && data.basicField) {
+            namesMap[id] = data.basicField.name;
+          }
+        } catch (error) {
+          console.error(`Error fetching employee name for ${id}:`, error);
+        }
+      })
+    );
+  
+    setEmployeeNames(namesMap);
+  };  
 
   useEffect(() => {
     fetchReminders(); // Initial fetch
@@ -69,7 +94,7 @@ export default function EmployeeDashboard() {
 
   return (
     <div className="container mt-10 p-6">
-      <h2 className="text-3xl font-bold mb-6 text-gray-800">📌 My Reminders</h2>
+      <h2 className="text-3xl font-bold mb-6 text-gray-800">📌 Reminders</h2>
 
       {reminders.length === 0 ? (
         <p className="text-gray-500">No reminders found.</p>
@@ -112,6 +137,9 @@ export default function EmployeeDashboard() {
                       </span>
                     )}
                   </p>
+                  <p className="text-sm text-blue-600 font-semibold mt-2">
+                    <FontAwesomeIcon icon={faUser} className="h-5 w-5 text-deepblue" /> {employeeNames[reminder.employeeId] || "Loading Employee Name..."}
+                  </p>
                 </div>
               )}
 
@@ -120,7 +148,7 @@ export default function EmployeeDashboard() {
                   <>
                     <button
                       onClick={() => handleSaveEdit(reminder._id)}
-                      className="px-3 py-2 bg-parrotgreen text-white rounded-lg hover:bg-green-700 transition flex items-center gap-1"
+                      className="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-1"
                     >
                       <FontAwesomeIcon icon={faSave} />
                     </button>
