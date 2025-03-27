@@ -162,7 +162,7 @@ const SidebarContent = () => {
         });
   
         if (response.ok) {
-          fetchReminders(); // Refresh the list after updating
+          fetchReminders();
         }
       } catch (error) {
         console.error("Error updating reminder:", error);
@@ -186,7 +186,12 @@ const SidebarContent = () => {
   const handleNotificationClose = () => {
     setShowNotificationModal(false);
   };
-
+  const handleViewReminders = () => {
+    router.push(`/reminder`);
+  };
+  const handleViewtasks = () => {
+    router.push(`/mytask`);
+  };
   const isAdminSpecific = (nav: any) =>
     nav.permission === "mydatabase" || nav.permission === "transfer" || nav.permission === "mytask";
   const filteredNavigations = adminNavigations.filter((nav) => {
@@ -228,15 +233,15 @@ const SidebarContent = () => {
           markTasksAsSeen={markTasksAsSeen}
         />
       )}
-      <Link href={'/mytask'}>
         <InfoCard
           name={employeeName || "Employee loading..."}
           email={employeeEmail || "Email loading..."}
           role={role}
           //@ts-ignore
           tasksAssigned={tasks?.length || 0 }
+          onClickReminder={handleViewReminders}
+          onClickTask={handleViewtasks}
         />
-      </Link>
       <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
         <div className="bg-white flex flex-col items-center">
           <img

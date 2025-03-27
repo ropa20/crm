@@ -59,10 +59,6 @@ const DatabaseContentPage = () => {
   const { employeeId, employeeName } = useEmployeeContext();
 
   const [leads, setLeads] = useState<any[]>();
-  const [clientsByStatus, setClientsByStatus] = useState({
-    INTERESTED: { clients: [], total: 0 },
-    "FOLLOW UP": { clients: [], total: 0 },
-  });
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -80,7 +76,6 @@ const DatabaseContentPage = () => {
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
   const [totalStatus, setTotalStatus] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [reminders, setReminders] = useState<{ title: string; date: string }[]>([]);
 
   // Fetch leads for a given status and page
   const fetchLeads = async (status: string, currentPage: number) => {
@@ -111,7 +106,6 @@ const DatabaseContentPage = () => {
       setLoading(false);
     }
   };
-
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     changePage(1)
@@ -238,9 +232,30 @@ const DatabaseContentPage = () => {
       }
     }
   };
-  const handleSaveReminder = (reminder: { title: string; date: string }) => {
-    setReminders([...reminders, reminder]);
-  };
+  const handleSaveReminder = async (newReminder: any) => {
+    if (selectedItem) {
+      const updatedReminders = [...(selectedItem.reminder || []), newReminder]; // Append new reminder
+  
+      const payload = {
+        ...selectedItem,
+        reminder: updatedReminders,
+      };
+  
+      try {
+        const response = await axios.put(
+          `/api/leads/student-leads?id=${selectedItem._id}`,
+          payload
+        );
+  
+        if (response.status === 200) {
+          fetchLeads(statusFilter, currentPage);
+          setIsModalOpen(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };  
   const handleView = (item: any) => {
     router.push(`/mydatabaseleads/myleads/${item._id}`);
   };
@@ -255,6 +270,12 @@ const DatabaseContentPage = () => {
       fetchLeads("ALL", 1)
     }
   };
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      changePage(page);
+      // fetchClientsByStatus(statusFilter, searchQuery, page);
+    }
+  }; 
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
@@ -275,6 +296,10 @@ const DatabaseContentPage = () => {
     setSelectedItem(item);
     setShowTransferModal(true);
   };
+  const openReminderModal = (item: any) => {
+    setSelectedItem(item);
+    setIsModalOpen(true);
+  };
   useEffect(() => {
     const timer = setTimeout(() => {
       if (employeeId) {
@@ -284,18 +309,12 @@ const DatabaseContentPage = () => {
     return () => clearTimeout(timer);
   }, [employeeId, activeTab, statusFilter, currentPage, limit,showCourseModal, searchQuery]);
 
-  const handlePageChange = (page: number) => {
-    if (page !== currentPage) {
-      changePage(page);
-      // fetchClientsByStatus(statusFilter, searchQuery, page);
-    }
-  }; 
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => openCallModal(item)}>
         <FontAwesomeIcon icon={faPhone} />
       </button>
-      <button className="h-5 w-5" onClick={() => setIsModalOpen(!isModalOpen)}>
+      <button className="h-5 w-5" onClick={() => openReminderModal(item)}>
         <FontAwesomeIcon icon={faBell} />
       </button>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -472,7 +491,7 @@ const DatabaseContentPage = () => {
         onTransferClient={handleTransfer}
       />
       {/* @ts-ignore */}
-      {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} />}
+      {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} onSave={handleSaveReminder} />}
     </div>
   );
 };

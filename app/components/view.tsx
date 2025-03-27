@@ -11,8 +11,8 @@ import {
 
 interface Field {
   label: string;
-  value: string; // Should match the field name in `item`, e.g., "basic.name"
-  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop"| "textarea"| "dateTime"| "dateArray" ;
+  value: string;
+  type?: "text" | "number" | "file" | "select" | "boolean" | "array" | "link" | "semester" | "invoice" | "lor" | "lom" | "sop"| "textarea"| "dateTime"| "dateArray"| "objArray" ;
 }
 
 interface ViewProps {
@@ -34,6 +34,7 @@ const getNestedObjectValue = (obj: any, path: string) => {
 };
 
 const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
+ 
   const handleDownload = async (url: string, label: string) => {
     try {
       const response = await fetch(url);
@@ -67,8 +68,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
   const formatDateTime = (dateTime: string) => {
     if (!isValidDate(dateTime)) {
       return dateTime; // Return original string if it's NOT a valid date
-    }
-  
+    }  
     const date = new Date(dateTime);
     const options: Intl.DateTimeFormatOptions = {
       weekday: "short",  // e.g., "Fri"
@@ -84,7 +84,6 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
     return date.toLocaleString("en-IN", options);
   };
   
-  console.log(formatDateTime("2025-01-15T11:36:19.523Z"));
   
   return (
     <div className="mt-4 p-6 bg-white rounded-lg shadow-lg border border-gray-200">
@@ -99,7 +98,6 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
           </button>
         )}
       </div>
-
       <div className="grid md:grid-cols-3 grid-cols-1 gap-2 md:mb-6">
         {fields
           .filter(
@@ -117,6 +115,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
                 <label className="text-gray-400 md:font-medium font-[10px] md:my-2 my-1">
                   {field.label}
                 </label>
+
                 {field.type === "boolean" ? (
                   <p className="text-deepblue md:font-medium">
                     {fieldValue ? (
@@ -129,6 +128,33 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
                   <p className="text-deepblue md:font-medium font-xs">
                     {Array.isArray(fieldValue) ? fieldValue.join(", ") : "N/A"}
                   </p>
+                ) : field.type === "objArray" ? (
+                  <div className="text-deepblue md:font-medium space-y-2">
+                    {Array.isArray(fieldValue) && fieldValue.length > 0 ? (
+                      fieldValue.map((reminder, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50"
+                        >
+                          <p className="font-semibold">🔔 Reminder {idx + 1}</p>
+                          <p>
+                            <span className="font-semibold">Message:</span>{" "}
+                            {reminder.message || "N/A"}
+                          </p>
+                          <p>
+                            <span className="font-semibold">Time:</span>{" "}
+                            {reminder.time ? formatDateTime(reminder.time) : "N/A"}
+                          </p>
+                          <p>
+                            <span className="font-semibold">Employee ID:</span>{" "}
+                            {reminder.employeeId || "N/A"}
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-gray-500">No reminders available.</p>
+                    )}
+                  </div>
                 ) : field.type === "link" ? (
                   <a
                     href={fieldValue}
@@ -145,29 +171,32 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
                 ) : field.type === "dateArray" ? (
                   <div className="text-deepblue md:font-medium">
                     {Array.isArray(fieldValue) && fieldValue.length > 0 ? (
-                    (() => {
-                      const reversedRemarks = [...fieldValue].reverse();
-                      const remarkUpdatedAtArr = getNestedObjectValue(item, "remarkUpdatedAt");
-                      const reversedRemarkUpdatedAt = Array.isArray(remarkUpdatedAtArr)
-                        ? [...remarkUpdatedAtArr].reverse()
-                        : [];
-                      return reversedRemarks.map((remark, idx) => {
-                        const remarkUpdatedDate =
-                          reversedRemarkUpdatedAt.length > idx
-                            ? formatDateTime(reversedRemarkUpdatedAt[idx])
-                            : "";
-                        return (
-                          <p key={idx}>
-                            <span className="font-bold">{idx + 1}.</span>{" "}
-                            {formatDateTime(remark)}
-                            <span className="ml-2 text-gray-500">
-                              {field.value === "remark" && remarkUpdatedDate}
-                            </span>
-                          </p>
+                      (() => {
+                        const reversedRemarks = [...fieldValue].reverse();
+                        const remarkUpdatedAtArr = getNestedObjectValue(
+                          item,
+                          "remarkUpdatedAt"
                         );
-                      });
-                    })()
-                  ) : null}
+                        const reversedRemarkUpdatedAt = Array.isArray(remarkUpdatedAtArr)
+                          ? [...remarkUpdatedAtArr].reverse()
+                          : [];
+                        return reversedRemarks.map((remark, idx) => {
+                          const remarkUpdatedDate =
+                            reversedRemarkUpdatedAt.length > idx
+                              ? formatDateTime(reversedRemarkUpdatedAt[idx])
+                              : "";
+                          return (
+                            <p key={idx}>
+                              <span className="font-bold">{idx + 1}.</span>{" "}
+                              {formatDateTime(remark)}
+                              <span className="ml-2 text-gray-500">
+                                {field.value === "remark" && remarkUpdatedDate}
+                              </span>
+                            </p>
+                          );
+                        });
+                      })()
+                    ) : null}
                   </div>
                 ) : field.type === "semester" ? (
                   <div className="text-deepblue md:font-medium">
@@ -178,7 +207,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
                           <p key={semesterIndex} className="font-xs my-1">
                             <span className="font-semibold">
                               Semester {semesterIndex + 1}:
-                            </span>
+                            </span>{" "}
                             {item[semesterKey] || "N/A"}
                           </p>
                         ))}
@@ -196,74 +225,73 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
             );
           })}
       </div>
-
-    <div className="grid md:grid-cols-3 grid-cols-1 gap-2 mt-6">
-      {/* General file fields */}
-      {fields
-        .filter((field) => field.type === "file") // Filter for file type fields
-        .map((field, index) => {
-          const fileUrl = getNestedObjectValue(item, field.value);
-          return (
-            fileUrl?.length > 0 && (
-              <div className="flex flex-col my-2" key={index}>
-                <label className="text-gray-400 md:font-medium font-sm my-2">
-                  {field.label}
-                </label>
-                {fileUrl.endsWith(".pdf") ? (
-                  <div className="flex flex-col items-center">
-                    <img
-                      src="\dummy.png" // Replace with actual dummy image path
-                      alt="Dummy PDF Thumbnail"
-                      className="h-auto md:w-[100px] w-[100px] mb-2"
-                    />
-                    <div className="flex space-x-4 mt-2">
-                      <button
-                        onClick={() => openPDF(fileUrl)}
-                        className="text-blue-500 hover:text-blue-700 flex items-center"
-                      >
-                        <FontAwesomeIcon icon={faEye} className="mr-2" />
-                        View PDF
-                      </button>
-                      <button
-                        onClick={() => handleDownload(fileUrl, field.label)}
-                        className="text-blue-500 hover:text-blue-700 flex items-center"
-                      >
-                        <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                        Download
-                      </button>
+      <div className="grid md:grid-cols-3 grid-cols-1 gap-2 mt-6">
+        {/* General file fields */}
+        {fields
+          .filter((field) => field.type === "file") // Filter for file type fields
+          .map((field, index) => {
+            const fileUrl = getNestedObjectValue(item, field.value);
+            return (
+              fileUrl?.length > 0 && (
+                <div className="flex flex-col my-2" key={index}>
+                  <label className="text-gray-400 md:font-medium font-sm my-2">
+                    {field.label}
+                  </label>
+                  {fileUrl.endsWith(".pdf") ? (
+                    <div className="flex flex-col items-center">
+                      <img
+                        src="\dummy.png" // Replace with actual dummy image path
+                        alt="Dummy PDF Thumbnail"
+                        className="h-auto md:w-[100px] w-[100px] mb-2"
+                      />
+                      <div className="flex space-x-4 mt-2">
+                        <button
+                          onClick={() => openPDF(fileUrl)}
+                          className="text-blue-500 hover:text-blue-700 flex items-center"
+                        >
+                          <FontAwesomeIcon icon={faEye} className="mr-2" />
+                          View PDF
+                        </button>
+                        <button
+                          onClick={() => handleDownload(fileUrl, field.label)}
+                          className="text-blue-500 hover:text-blue-700 flex items-center"
+                        >
+                          <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                          Download
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <>
-                    <img
-                      src={fileUrl}
-                      alt={field.label}
-                      className="w-[200px] md:h-auto h-auto mb-2"
-                    />
-                    <div className="flex space-x-4 mt-2">
-                      <button
-                        onClick={() => openPDF(fileUrl)}
-                        className="text-blue-500 hover:text-blue-700 flex items-center"
-                      >
-                        <FontAwesomeIcon icon={faEye} className="mr-2" />
-                        View File
-                      </button>
-                      <button
-                        onClick={() => handleDownload(fileUrl, field.label)}
-                        className="text-blue-500 hover:text-blue-700 flex items-center"
-                      >
-                        <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                        Download
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            )
-          );
-      })}
+                  ) : (
+                    <>
+                      <img
+                        src={fileUrl}
+                        alt={field.label}
+                        className="w-[200px] md:h-auto h-auto mb-2"
+                      />
+                      <div className="flex space-x-4 mt-2">
+                        <button
+                          onClick={() => openPDF(fileUrl)}
+                          className="text-blue-500 hover:text-blue-700 flex items-center"
+                        >
+                          <FontAwesomeIcon icon={faEye} className="mr-2" />
+                          View File
+                        </button>
+                        <button
+                          onClick={() => handleDownload(fileUrl, field.label)}
+                          className="text-blue-500 hover:text-blue-700 flex items-center"
+                        >
+                          <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                          Download
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )
+            );
+        })}
+      </div>
     </div>
-  </div>
   );
 };
 

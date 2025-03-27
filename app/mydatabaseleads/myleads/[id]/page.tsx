@@ -108,6 +108,11 @@ const ContactViewPage = () => {
       type: "dateTime"
     },
     {
+      label: "Reminders",
+      value: "reminder",
+      type: "objArray"
+    },
+    {
       label: "Profile picture",
       value: "profilePic",
       type: "file",

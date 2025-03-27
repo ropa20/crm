@@ -297,6 +297,7 @@ export async function PUT(request: Request) {
       gender,
       counsellorName,
       address,
+      reminder,
       profilePic,
       leadCategory,
       transferTo,
@@ -324,6 +325,7 @@ export async function PUT(request: Request) {
       country: string;
       gender: string;
       counsellorName: string;
+      reminder: any;
       address: string;
       profilePic: string;
       leadCategory: string;
@@ -340,6 +342,7 @@ export async function PUT(request: Request) {
     if (status) updates.status = status;
     if (course) updates.course = course;
     if (remark) updates.remark = remark;
+    if (reminder) updates.reminder = reminder;
     if (remarkUpdatedAt) updates.remarkUpdatedAt = remarkUpdatedAt;
     if (statusUpdatedAt) updates.statusUpdatedAt = statusUpdatedAt;
     if (date) updates.date = date;
