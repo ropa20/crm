@@ -108,7 +108,7 @@ const ContactViewPage = () => {
       type: "dateTime"
     },
     {
-      label: "Reminders",
+      label: "Reminder History",
       value: "reminder",
       type: "objArray"
     },
