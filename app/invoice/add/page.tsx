@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -491,15 +490,18 @@ const InvoiceAddPageInvoice = () => {
             </label>
             <select
               id="invoiceFor"
-              {...register("invoiceFor")}
+              {...register("invoiceFor", { required: "Invoice For is required" })} 
               className="w-full border px-4 py-2 rounded-md mt-2"
             >
               {lookingForOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option || "Invoice For"}
+                  {option || "Select Invoice For"}
                 </option>
               ))}
             </select>
+            {errors.invoiceFor && (
+              <p className="text-red-500 text-xs mt-1">{errors.invoiceFor.message}</p>
+            )}
           </div>
 
           <div>
