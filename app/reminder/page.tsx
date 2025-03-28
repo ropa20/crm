@@ -31,25 +31,31 @@ export default function EmployeeDashboard() {
   const fetchEmployeeNames = async (remindersList) => {
     const uniqueEmployeeIds = [...new Set(remindersList.map((reminder) => reminder.employeeId))];
     const namesMap = {};
-
+  
     await Promise.all(
       uniqueEmployeeIds.map(async (id) => {
         try {
-          const response = await fetch(`/api/employees?id=${id}`);
-          const data = await response.json();
-
-          if (data.success && data.basicField) {
+          const response = await axios.get(`/api/employees`, {
+            params: { id },
+          });
+  
+          const data = response.data;
+  
+          // Skip corrupted/missing employee data
+          if (data && data.basicField && data.basicField.name) {
             namesMap[id] = data.basicField.name;
+          } else {
+            console.warn(`Skipping employeeId ${id} due to missing/corrupted data`);
           }
         } catch (error) {
           console.error(`Error fetching employee name for ${id}:`, error);
         }
       })
     );
-
-    setEmployeeNames(namesMap);
+  
+    setEmployeeNames((prevNames) => ({ ...prevNames, ...namesMap }));
   };
-
+   
   useEffect(() => {
     fetchReminders();
   }, [employeeId]);
@@ -95,7 +101,7 @@ export default function EmployeeDashboard() {
                       reminder.notified ? "text-green-500" : "text-yellow-500"
                     }`}
                   />
-                  {reminder.notified ? "Notified" : "Pending"}
+                  {reminder.notified ? "Seen" : "Unseen"}
                 </p>
 
                 <p className="text-sm text-blue-500 font-semibold mt-3 flex items-center gap-2">

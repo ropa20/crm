@@ -144,18 +144,27 @@ const SidebarContent = () => {
   };
 
   const fetchReminders = async () => {
-    if (!employeeId) return;
+    console.log("🚀 fetchReminders function started"); // Ensure function is running
+  
+    if (!employeeId) {
+      console.warn("⚠️ fetchReminders exited: employeeId is missing");
+      return;
+    }
   
     try {
       const response = await axios.get(`/api/reminders/poll`, {
         params: { employeeId },
       });
   
+      console.log("✅ API response received:", response); // Should print the response
+      console.log("📌 Response data:", response.data); // Debugging response data
+  
       if (response.data) {
         setReminders(response.data.reminders);
+        console.log("🆕 Updated reminders state:", response.data.reminders);
       }
     } catch (error) {
-      console.error("Error fetching reminders:", error);
+      console.error("❌ Error fetching reminders:", error);
     }
   };  
   
