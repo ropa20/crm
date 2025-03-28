@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, ChangeEvent } from "react";
+import { useEffect, useState, ChangeEvent, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
 
@@ -38,7 +38,7 @@ const statusOptions = [
     "TOTAL CALLS"
   ];
   const courses = ["BACHELORS","MASTERS","MBA","MBBS", "MEDICAL","SPOKEN ENGLISH","IELTS COURSE","TESTAS COURSE", "GERMAN LANGUAGE COURSE","WORKING VISA","OTHERS"];
-const LeadEditPage = () => {
+const LeadEditPageContent = () => {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const router = useRouter();
@@ -254,6 +254,14 @@ const LeadEditPage = () => {
         </div>
       </div>
     </div>
+  );
+};
+
+const LeadEditPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <LeadEditPageContent />
+    </Suspense>
   );
 };
 
