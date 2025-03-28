@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash, faCheckCircle, faTimesCircle, faUser } from "@fortawesome/free-solid-svg-icons";
+import axios from "axios";
 
 export default function EmployeeDashboard() {
   const router = useRouter();
@@ -16,10 +17,10 @@ export default function EmployeeDashboard() {
   const fetchReminders = async () => {
     try {
       const queryParam = role === "ADMIN" ? "" : `?employeeId=${employeeId}`;
-      const response = await fetch(`/api/reminders/get${queryParam}`);
-      const data = await response.json();
+      const response = await axios.get(`/api/reminders/get${queryParam}`);
+      const data =  response.data;
 
-      if (data.success) {
+      if (data) {
         setReminders(data.reminders);
         fetchEmployeeNames(data.reminders);
       }
@@ -27,6 +28,8 @@ export default function EmployeeDashboard() {
       console.error("Error fetching reminders:", error);
     }
   };
+
+  // useEffect(()=>{fetchEmployeeNames(reminders)}, [])
 
   const fetchEmployeeNames = async (remindersList) => {
     const uniqueEmployeeIds = [...new Set(remindersList.map((reminder) => reminder.employeeId))];
