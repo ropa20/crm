@@ -3,6 +3,7 @@
 import { useEffect, useState, ChangeEvent, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 // Define TypeScript types
 interface Reminder {
@@ -10,6 +11,7 @@ interface Reminder {
   message: string;
   time: string;
   notified: boolean;
+  employeeId: string;
 }
 
 interface Lead {
@@ -41,6 +43,8 @@ const statusOptions = [
 const LeadEditPageContent = () => {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+  const { employeeId } = useEmployeeContext();
+  
   const router = useRouter();
 
   const [lead, setLead] = useState<Lead | null>(null);
@@ -84,10 +88,6 @@ const LeadEditPageContent = () => {
     setReminders(updatedReminders);
   };
 
-  const handleAddReminder = () => {
-    setReminders([...reminders, { message: "", time: "", notified: false }]);
-  };
-
   const handleDeleteReminder = (index: number) => {
     setReminders(reminders.filter((_, i) => i !== index));
   };
@@ -95,25 +95,51 @@ const LeadEditPageContent = () => {
   const handleSave = async () => {
     if (!lead) return;
     try {
+      // Process new reminders (without _id)
+      const processedReminders = await Promise.all(
+        reminders.map(async (reminder) => {
+          if (reminder._id) {
+            const payload= reminder
+            const res = await axios.put(`/api/reminders?id=${reminder._id}`, payload);
+            if (res.data && res.data.reminder) {
+              return res.data.reminder;
+            } else {
+              // If creation fails, return the original reminder (or handle error accordingly)
+              return reminder;
+            }
+          }
+          return reminder;
+        })
+      );
+  
+      // Update the lead document with the processed reminders
       await axios.put(`/api/leads/student-leads?id=${id}`, {
         ...lead,
-        reminders,
+        reminders: processedReminders,
       });
-
+  
       alert("Lead updated successfully!");
       router.push(`/reminder/${id}`);
     } catch (error) {
       console.error("Error updating lead:", error);
       alert("Failed to update lead.");
     }
-  };
+  };  
 
   if (loading) return <p className="text-gray-500 text-center text-lg">Loading...</p>;
   if (error) return <p className="text-red-500 text-center text-lg">{error}</p>;
 
   return (
     <div className="container mx-auto p-8">
-      <div className="bg-white shadow-lg rounded-lg p-6">
+      <button
+        className="text-blue-500 underline hover:text-deepblue cursor-pointer"
+        onClick={() => {
+        router.back();
+        }}
+      >
+        Back
+      </button>
+      <div className="bg-white shadow-lg rounded-lg p-6 mt-10">
         <h2 className="text-3xl font-bold text-gray-800 mb-4">Edit Lead</h2>
 
         <div className="space-y-4">
@@ -237,14 +263,6 @@ const LeadEditPageContent = () => {
               </div>
             ))
           )}
-
-          <button
-            className="mt-4 bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700"
-            onClick={handleAddReminder}
-          >
-            Add Reminder
-          </button>
-
           <button
             className="mt-6 w-full bg-deepblue text-white py-2 rounded-lg hover:bg-blue-700 transition"
             onClick={handleSave}

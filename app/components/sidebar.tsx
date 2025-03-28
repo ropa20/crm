@@ -26,7 +26,9 @@ import {
   faListCheck,
   faTableList,
   faUserFriends,
-  faBell
+  faBell,
+  faCheckCircle,
+  faEye
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -141,19 +143,21 @@ const SidebarContent = () => {
     }
   };
 
-    const fetchReminders = async () => {
-      if (employeeId) {
-        try {
-          const response = await fetch(`/api/reminders/poll?employeeId=${employeeId}`);
-          if (response.ok) {
-            const data = await response.json();
-            setReminders(data);
-          }
-        } catch (error) {
-          console.error("Error fetching reminders:", error);
-        }
+  const fetchReminders = async () => {
+    if (!employeeId) return;
+  
+    try {
+      const response = await axios.get(`/api/reminders/poll`, {
+        params: { employeeId },
+      });
+  
+      if (response.data) {
+        setReminders(response.data.reminders);
       }
-    };
+    } catch (error) {
+      console.error("Error fetching reminders:", error);
+    }
+  };  
   
     const markAsRead = async (reminderId: string) => {
       try {
@@ -290,24 +294,38 @@ const SidebarContent = () => {
         </Link>
       </div>
       {/* Notification Panel */}
-      {reminders.length > 0 && (
-        <div className="absolute top-10 right-10 bg-white shadow-lg rounded-lg p-4">
-          <h2 className="text-lg font-semibold">You have new reminders:</h2>
-            <ul>
-              {reminders.map((reminder: any) => (
-                <li key={reminder._id} className="mt-2 border p-2 rounded">
-                  <p>{reminder.message}</p>
-                    <button
-                      onClick={() => markAsRead(reminder._id)}
-                      className="bg-blue-500 text-white px-3 py-1 rounded mt-2"
-                    >
-                      Mark as Read
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-         )}
+      {reminders?.length > 0 && (
+        <div className="fixed top-10 right-10 z-50 w-80 bg-white shadow-xl rounded-lg p-6">
+        <h2 className="text-2xl font-bold text-gray-800 mb-4">New Reminders</h2>
+        <ul className="space-y-4">
+          {reminders?.map((reminder) => (
+            //@ts-ignore
+            <li key={reminder._id} className="border rounded-lg bg-gray-50 p-4">
+              {/* @ts-ignore */}
+              <p className="text-gray-700">{reminder.message}</p>
+              <div className="mt-3 flex justify-end space-x-3">
+                <button
+                  //@ts-ignore
+                  onClick={() => markAsRead(reminder._id)}
+                  className="flex items-center gap-1 px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
+                >
+                  <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
+                  <span className="text-sm">Mark as Read</span>
+                </button>
+                <button
+                  //@ts-ignore
+                  onClick={() => router.push(`/reminder/${reminder.leadId}`)}
+                  className="flex items-center gap-1 px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
+                >
+                  <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
+                  <span className="text-sm">View</span>
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      )}
     </>
   );
 };

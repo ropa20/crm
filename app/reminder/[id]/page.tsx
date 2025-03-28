@@ -78,7 +78,7 @@ const LeadViewPage = () => {
         <button
             className="text-blue-500 underline hover:text-deepblue cursor-pointer"
             onClick={() => {
-            router.back();
+            router.push("/reminder");
             }}
         >
             Back
