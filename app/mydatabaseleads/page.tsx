@@ -232,30 +232,6 @@ const DatabaseContentPage = () => {
       }
     }
   };
-  const handleSaveReminder = async (newReminder: any) => {
-    if (selectedItem) {
-      const updatedReminders = [...(selectedItem.reminder || []), newReminder]; // Append new reminder
-  
-      const payload = {
-        ...selectedItem,
-        reminder: updatedReminders,
-      };
-  
-      try {
-        const response = await axios.put(
-          `/api/leads/student-leads?id=${selectedItem._id}`,
-          payload
-        );
-  
-        if (response.status === 200) {
-          fetchLeads(statusFilter, currentPage);
-          setIsModalOpen(false);
-        }
-      } catch (error) {
-        console.error("Error updating status:", error);
-      }
-    }
-  };  
   const handleView = (item: any) => {
     router.push(`/mydatabaseleads/myleads/${item._id}`);
   };
@@ -491,7 +467,7 @@ const DatabaseContentPage = () => {
         onTransferClient={handleTransfer}
       />
       {/* @ts-ignore */}
-      {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} onSave={handleSaveReminder} />}
+      {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} selectedItem={selectedItem} />}
     </div>
   );
 };

@@ -109,7 +109,7 @@ const ContactViewPage = () => {
     },
     {
       label: "Reminder History",
-      value: "reminder",
+      value: "reminders",
       type: "objArray"
     },
     {

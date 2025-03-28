@@ -25,17 +25,31 @@ export async function PUT(req: Request) {
     }
 
     const dbClient = await clientPromise;
-    const db = dbClient.db("mydatabase"); // Change this to your actual database name
+    const db = dbClient.db("mydatabase");
     const remindersCollection = db.collection("reminders");
+    const leadsCollection = db.collection("student-leads");
 
+    // Find the reminder to get leadId
+    const existingReminder = await remindersCollection.findOne({ _id: new ObjectId(id) });
+    if (!existingReminder) {
+      return NextResponse.json({ error: "Reminder not found" }, { status: 404 });
+    }
+
+    // Update the reminder
     const result = await remindersCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updateFields }
     );
 
     if (result.modifiedCount === 0) {
-      return NextResponse.json({ error: "Reminder not found or no changes made" }, { status: 404 });
+      return NextResponse.json({ error: "No changes made" }, { status: 404 });
     }
+
+    // Reflect the changes in the student-leads collection
+    await leadsCollection.updateOne(
+      { "reminders._id": new ObjectId(id) },
+      { $set: { "reminders.$": { ...existingReminder, ...updateFields } } }
+    );
 
     return NextResponse.json({ message: "Reminder updated successfully" }, { status: 200 });
   } catch (error) {
@@ -54,14 +68,23 @@ export async function DELETE(req: Request) {
     }
 
     const dbClient = await clientPromise;
-    const db = dbClient.db("mydatabase"); // Change this to your actual database name
+    const db = dbClient.db("mydatabase");
     const remindersCollection = db.collection("reminders");
+    const leadsCollection = db.collection("student-leads");
 
+    // Delete the reminder
     const result = await remindersCollection.deleteOne({ _id: new ObjectId(id) });
 
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: "Reminder not found" }, { status: 404 });
     }
+
+    // Remove the reminder from any leads that contain it
+    await leadsCollection.updateMany(
+      { "reminders._id": new ObjectId(id) },
+      //@ts-ignore
+      { $pull: { reminders: { _id: new ObjectId(id) } } }
+    );
 
     return NextResponse.json({ message: "Reminder deleted successfully" }, { status: 200 });
   } catch (error) {

@@ -189,12 +189,10 @@ const ContactAddPageContent = () => {
       >
         Back
       </button>
-
-      {/* Form component (AddEdit) */}
       <AddEdit
         fields={contactFields}
         initialData={initialData}
-        onSubmit={handleFormSubmit} // handleSubmit from react-hook-form
+        onSubmit={handleFormSubmit}
       />
     </div>
   );

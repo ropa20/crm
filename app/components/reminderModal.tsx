@@ -1,42 +1,43 @@
 "use client";
 import { useState } from "react";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import axios from "axios";
 
 interface ReminderModalProps {
   onClose: () => void;
-  onSave: (reminder: any) => void;
+  selectedItem: any;
 }
 
-const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, onSave }) => {
+const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, selectedItem }) => {
   const [message, setMessage] = useState("");
   const [time, setTime] = useState("");
   const { employeeId } = useEmployeeContext();
 
   const handleSetReminder = async () => {
-    if(employeeId)
-    {
+    if (employeeId) {
       if (!message.trim() || !time) {
         alert("Please fill in all fields.");
         return;
       }
-      console.log(time);
-      
-      const res = await fetch("/api/reminders/set", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ employeeId, message, time }),
-      });
-      let reminder= {employeeId, message, time}
-      onSave(reminder)
-      const data = await res.json();
-      if (data.success) {
-        console.log("✅ Reminder set!", data.reminderId);
-      } else {
-        console.error("❌ Error setting reminder:", data.error);
+  
+      try {
+        const { data } = await axios.post("/api/reminders/set", {
+          employeeId,
+          message,
+          time,
+          leadId: selectedItem?._id,
+        });  
+        if (data.success) {
+          console.log("✅ Reminder set!", data.reminderId);
+        } else {
+          console.error("❌ Error setting reminder:", data.error);
+        }
+      } catch (error : any) {
+        console.error("❌ Error setting reminder:", error.response?.data || error.message);
       }
     }
     onClose();
-  };
+  };  
 
   return (
   <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
@@ -49,12 +50,12 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, onSave }) => {
         {/* Message Input */}
         <div>
           <label className="block text-gray-700 font-medium">Reminder Message</label>
-          <input
-            type="text"
-            placeholder="Enter reminder message..."
-            className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none"
+          <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            className="border px-3 py-2 rounded-lg w-full text-gray-800 resize-none"
+            rows={4}
+            placeholder="Enter your reminder message..."
           />
         </div>
 

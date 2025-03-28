@@ -143,12 +143,12 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
                           </p>
                           <p>
                             <span className="font-semibold">Time:</span>{" "}
-                            {reminder.time ? formatDateTime(reminder.time) : "N/A"}
+                            🕒 {reminder.time ? reminder.time.replace("T", ", ") : "N/A"}
                           </p>
-                          <p>
+                          {/* <p>
                             <span className="font-semibold">Employee ID:</span>{" "}
                             {reminder.employeeId || "N/A"}
-                          </p>
+                          </p> */}
                         </div>
                       ))
                     ) : (
