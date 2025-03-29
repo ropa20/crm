@@ -65,7 +65,7 @@ const Profile = () => {
     return <div>{error}</div>;
   }
   return (
-    <div className="container">
+    <div className="container flex flex-col items-center">
       <div className="bg-white shadow-md rounded-lg md:p-8 p-2 w-full my-8 mx-1">
         <div className="flex items-center gap-5">
           <img
@@ -166,6 +166,7 @@ const Profile = () => {
           <div className="">All</div>
         )}
       </div>
+      <img className="w-1/2 h-auto" src="/qr.png"/>
     </div>
   );
 };
