@@ -143,25 +143,16 @@ const SidebarContent = () => {
     }
   };
 
-  const fetchReminders = async () => {
-    console.log("🚀 fetchReminders function started"); // Ensure function is running
-  
+  const fetchReminders = async () => {  
     if (!employeeId) {
-      console.warn("⚠️ fetchReminders exited: employeeId is missing");
       return;
     }
-  
     try {
       const response = await axios.get(`/api/reminders/poll`, {
         params: { employeeId },
       });
-  
-      console.log("✅ API response received:", response); // Should print the response
-      console.log("📌 Response data:", response.data); // Debugging response data
-  
       if (response.data) {
         setReminders(response.data.reminders);
-        console.log("🆕 Updated reminders state:", response.data.reminders);
       }
     } catch (error) {
       console.error("❌ Error fetching reminders:", error);
@@ -323,7 +314,7 @@ const SidebarContent = () => {
                 </button>
                 <button
                   //@ts-ignore
-                  onClick={() => router.push(`/reminder/${reminder.leadId}`)}
+                  onClick={() => {markAsRead(reminder._id); router.push(`/reminder/${reminder.leadId}`)}}
                   className="flex items-center gap-1 px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
                 >
                   <FontAwesomeIcon icon={faEye} className="h-5 w-5" />

@@ -21,7 +21,7 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
   if (!show) return null;
 
   // Ensure initialValues is an array with valid strings
-  const cleanInitialValues = initialValues ? initialValues.filter(Boolean) : [];
+  const cleanInitialValues = Array.isArray(initialValues) ? initialValues.filter(Boolean) : [];
   
   // Ensure remarkUpdatedAt exists and matches remarks' length
   let cleanInitialDates = initialDates && initialDates.length
@@ -99,7 +99,7 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-96">
+      <div className="bg-white rounded-lg p-6 w-96 h-96 overflow-y-auto">
         <h2 className="text-lg font-semibold text-center mb-4">Remark</h2>
         <Formik
           initialValues={{ name: "" }}
@@ -121,12 +121,12 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
           {() => (
             <Form>
               {remarks.length > 0 ? (
-                <ul className="mb-4">
+                <ul className="mb-4 overflow-y-auto">
                   {remarks.map((rem, index) => (
                     <li key={index} className="flex items-center justify-between border-b py-2">
                       <div className="flex flex-col flex-grow">
-                        <input
-                          type="text"
+                        <textarea
+                          rows={4}
                           value={rem}
                           onChange={(e) => handleEdit(index, e.target.value)}
                           className="border border-gray-300 rounded-lg px-2 py-1 focus:ring focus:ring-deepblue focus:outline-none"
@@ -148,8 +148,8 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
               ) : (
                 <div className="flex flex-col mb-4">
                   <label className="text-sm font-semibold text-deepblue">Remark</label>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={4}
                     value={remark}
                     onChange={(e) => setRemark(e.target.value)}
                     placeholder="Remark"

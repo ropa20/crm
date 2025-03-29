@@ -29,7 +29,7 @@ const columns = [
   },
   { header: "Status", accessor: "action", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Remark", accessor: "remark[0]", type: "remark" },
+  { header: "Remark", accessor: "remark", type: "remark" },
 ];
 const options = [
   { value: "FREE COUNSELLING", label: "FREE COUNSELLING", url: "contact" },

@@ -347,7 +347,7 @@ const Table: React.FC<TableProps> = ({
                                   onRemarkChangeClick(item);
                                 }}
                               >
-                                {col.type === "remark" ? "Add Another Remark" : "Add Another Comment"}
+                                {col.type === "remark" ? "Add Another/Edit Remark" : "Add Another/Edit Comment"}
                               </button>
                             </>
                           ) : (
@@ -501,7 +501,7 @@ const Table: React.FC<TableProps> = ({
                                   onRemarkChangeClick(item);
                                 }}
                               >
-                                {col.type === "remark" ? "Add Another Remark" : "Add Another Comment"}
+                                {col.type === "remark" ? "Add Another/Edit Remark" : "Add Another/Edit Comment"}
                               </button>
                             </>
                           ) : (
@@ -518,7 +518,7 @@ const Table: React.FC<TableProps> = ({
                           )}
                         </div>
                       );
-                    }  
+                    }   
                     if (col.type === "link") {
                       return (
                         <a

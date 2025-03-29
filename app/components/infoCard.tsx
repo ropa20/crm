@@ -15,7 +15,7 @@ interface EmployeeInfoProps {
 const InfoCard: React.FC<EmployeeInfoProps> = ({ name, email, role, tasksAssigned, onClickReminder, onClickTask }) => {
   const pathname = usePathname();
 
-  const bellColor = pathname === "/reminder" ? "text-parrotgreen" : "text-deepblue";
+  const bellColor = pathname.includes("reminder") ? "text-parrotgreen" : "text-deepblue";
 
   return (
     <div className="flex absolute lg:mt-2 mt-1 right-4 bg-transparent w-50 gap-5">
