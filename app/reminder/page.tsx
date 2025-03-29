@@ -5,46 +5,87 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrash, faCheckCircle, faTimesCircle, faUser } from "@fortawesome/free-solid-svg-icons";
+import {
+  faTrash,
+  faCheckCircle,
+  faTimesCircle,
+  faUser,
+  faTimes,
+} from "@fortawesome/free-solid-svg-icons";
 import axios from "axios";
+import Loader from "../components/loader";
 
 export default function EmployeeDashboard() {
   const router = useRouter();
   const [reminders, setReminders] = useState([]);
   const { employeeId, role } = useEmployeeContext();
   const [employeeNames, setEmployeeNames] = useState({});
+  const [employees, setEmployees] = useState([]); // List of employees for dropdown
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [employeeFilter, setEmployeeFilter] = useState<string>("");
+  const [dateFilter, setDateFilter] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(false);
 
   const fetchReminders = async () => {
+    setLoading(true);
     try {
-      const queryParam = role === "ADMIN" ? "" : `?employeeId=${employeeId}`;
-      const response = await axios.get(`/api/reminders/get${queryParam}`);
-      const data =  response.data;
+      const params: Record<string, string> = {};
+      if (role !== "ADMIN" && employeeId) {
+        params.employeeId = employeeId;
+      }
+      if (searchTerm.trim()) {
+        params.searchTerm = searchTerm.trim();
+      }
+      if (employeeFilter.trim()) {
+        params.employeeId = employeeFilter.trim();
+      }
+      if (dateFilter.trim()) {
+        params.date = dateFilter.trim();
+      }
 
-      if (data) {
-        setReminders(data.reminders);
-        fetchEmployeeNames(data.reminders);
+      const response = await axios.get("/api/reminders/get", { params });
+      if (response.data) {
+        setReminders(response.data.reminders);
       }
     } catch (error) {
       console.error("Error fetching reminders:", error);
     }
+    setLoading(false);
   };
 
-  // useEffect(()=>{fetchEmployeeNames(reminders)}, [])
+  const fetchEmployees = async () => {
+    try {
+      const response = await axios.get("/api/employees");
+      if (response.data) {
+        setEmployees(response.data);
+      }
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchReminders();
+    fetchEmployees();
+  }, [employeeId, role, searchTerm, employeeFilter, dateFilter]);
+
+  useEffect(() => {
+    fetchEmployeeNames(reminders);
+  }, [reminders]);
 
   const fetchEmployeeNames = async (remindersList) => {
     const uniqueEmployeeIds = [...new Set(remindersList.map((reminder) => reminder.employeeId))];
     const namesMap = {};
-  
+
     await Promise.all(
       uniqueEmployeeIds.map(async (id) => {
         try {
           const response = await axios.get(`/api/employees`, {
             params: { id },
           });
-  
+
           const data = response.data;
-  
-          // Skip corrupted/missing employee data
+
           if (data && data.basicField && data.basicField.name) {
             namesMap[id] = data.basicField.name;
           } else {
@@ -55,13 +96,9 @@ export default function EmployeeDashboard() {
         }
       })
     );
-  
+
     setEmployeeNames((prevNames) => ({ ...prevNames, ...namesMap }));
   };
-   
-  useEffect(() => {
-    fetchReminders();
-  }, [employeeId]);
 
   const handleDelete = async (id) => {
     try {
@@ -73,13 +110,92 @@ export default function EmployeeDashboard() {
       console.error("Error deleting reminder:", error);
     }
   };
-  const handleView = (id: any) => {
+
+  const handleClearFilters = () => {
+    setSearchTerm("");
+    setEmployeeFilter("");
+    setDateFilter("");
+  };
+
+  const handleView = (id) => {
     router.push(`/reminder/${id}`);
   };
+
+  if (loading && !searchTerm) return <Loader />;
+
   return (
     <div className="container mx-auto mt-10 p-6">
       <h2 className="text-3xl font-bold mb-6 text-gray-800">📌 Reminders</h2>
 
+      {/* Filters */}
+      <div className="flex flex-wrap gap-4 mb-6">
+        <div className="relative flex flex-col w-64">
+          <label className="text-gray-700 mb-1">Search by Name or Number</label>
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Enter name or number"
+            className="border p-2 rounded-lg pr-10"
+          />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm("")}
+              className="absolute right-3 top-9 text-gray-500 hover:text-black"
+            >
+              <FontAwesomeIcon icon={faTimes} />
+            </button>
+          )}
+        </div>
+
+        {role === "ADMIN" && <div className="relative flex flex-col w-64">
+          <label className="text-gray-700 mb-1">Filter by Employee</label>
+          <div className="relative">
+            <select
+              value={employeeFilter}
+              onChange={(e) => setEmployeeFilter(e.target.value)}
+              className="border p-2 rounded-lg w-full"
+            >
+              <option value="">All Employees</option>
+              {employees.map((employee) => (
+                <option key={employee._id} value={employee._id}>
+                  {employee.basicField.name}
+                </option>
+              ))}
+            </select>
+            {employeeFilter && (
+              <button
+                onClick={() => setEmployeeFilter("")}
+                className="absolute right-5 top-2 text-gray-500 hover:text-bloodred"
+              >
+                <FontAwesomeIcon icon={faTimes} />
+              </button>
+            )}
+          </div>
+        </div>}
+
+        <div className="relative flex flex-col w-64">
+          <label className="text-gray-700 mb-1">Filter by Date</label>
+          <div className="relative">
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="border p-2 rounded-lg pr-10 w-full"
+            />
+            {dateFilter && (
+              <button
+                onClick={() => setDateFilter("")}
+                className="absolute right-2 top-2 text-gray-500 hover:text-bloodred"
+              >
+                <FontAwesomeIcon icon={faTimes} />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Reminders List */}
       {reminders.length === 0 ? (
         <p className="text-gray-500 text-center">No reminders found.</p>
       ) : (
@@ -89,36 +205,25 @@ export default function EmployeeDashboard() {
               key={reminder._id}
               className="p-5 border rounded-xl shadow-lg bg-white flex justify-between items-center transition-transform hover:scale-[1.02]"
             >
-              <div onClick={()=>handleView(reminder.leadId)}>
+              <div onClick={() => handleView(reminder.leadId)} className="cursor-pointer">
                 <p className="font-semibold text-lg text-gray-900">{reminder.message}</p>
                 <p className="text-sm text-gray-500 mt-1">🕒 {reminder.time.replace("T", ", ")}</p>
-
                 <p
                   className={`text-sm mt-2 font-semibold flex items-center gap-1 ${
                     reminder.notified ? "text-green-600" : "text-yellow-600"
                   }`}
                 >
-                  <FontAwesomeIcon
-                    icon={reminder.notified ? faCheckCircle : faTimesCircle}
-                    className={`h-4 w-4 ${
-                      reminder.notified ? "text-green-500" : "text-yellow-500"
-                    }`}
-                  />
+                  <FontAwesomeIcon icon={reminder.notified ? faCheckCircle : faTimesCircle} />
                   {reminder.notified ? "Seen" : "Unseen"}
                 </p>
-
                 <p className="text-sm text-blue-500 font-semibold mt-3 flex items-center gap-2">
-                  <FontAwesomeIcon icon={faUser} className="h-5 w-5 text-blue-400" />
+                  <FontAwesomeIcon icon={faUser} />
                   {employeeNames[reminder.employeeId] || "Loading Employee Name..."}
                 </p>
               </div>
 
-              <button
-                onClick={() => handleDelete(reminder._id)}
-                className="p-3 bg-red-500 text-white rounded-full hover:bg-red-600 transition"
-                title="Delete Reminder"
-              >
-                <FontAwesomeIcon icon={faTrash} className="h-5 w-5" />
+              <button onClick={() => handleDelete(reminder._id)} className="p-3 bg-red-500 text-white rounded-full hover:bg-red-600 transition">
+                <FontAwesomeIcon icon={faTrash} />
               </button>
             </li>
           ))}
