@@ -21,25 +21,39 @@ interface Lead {
   leadCategory: string;
   address: string;
   reminders: Reminder[];
-  status?:any;
-  course?:any;
+  remark?: string[]; // remark is a string array
+  status?: any;
+  course?: any;
 }
 
 // Predefined lead categories
 const leadCategories = ["GROUND", "WALKING"];
 const statusOptions = [
-    "CONVERTED",
-    "PAYMENT MODE",
-    "INTERESTED",
-    "NOT INTERESTED",
-    "DNP",
-    "FOLLOW UP",
-    "SWITCH OFF",
-    "CALL DISCONNECTED",
-    "OTHERS",
-    "TOTAL CALLS"
-  ];
-  const courses = ["BACHELORS","MASTERS","MBA","MBBS", "MEDICAL","SPOKEN ENGLISH","IELTS COURSE","TESTAS COURSE", "GERMAN LANGUAGE COURSE","WORKING VISA","OTHERS"];
+  "CONVERTED",
+  "PAYMENT MODE",
+  "INTERESTED",
+  "NOT INTERESTED",
+  "DNP",
+  "FOLLOW UP",
+  "SWITCH OFF",
+  "CALL DISCONNECTED",
+  "OTHERS",
+  "TOTAL CALLS"
+];
+const courses = [
+  "BACHELORS",
+  "MASTERS",
+  "MBA",
+  "MBBS",
+  "MEDICAL",
+  "SPOKEN ENGLISH",
+  "IELTS COURSE",
+  "TESTAS COURSE",
+  "GERMAN LANGUAGE COURSE",
+  "WORKING VISA",
+  "OTHERS"
+];
+
 const LeadEditPageContent = () => {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
@@ -51,6 +65,7 @@ const LeadEditPageContent = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [remarks, setRemarks] = useState<string[]>([]);
 
   useEffect(() => {
     if (!id) return;
@@ -63,6 +78,9 @@ const LeadEditPageContent = () => {
           setLead(response?.data);
           //@ts-ignore
           setReminders(response.data.reminders || []);
+          //@ts-ignore
+          // Use "remark" from the API response so that already existing remarks are shown
+          setRemarks(response.data.remark || []);
         } else {
           setError("Lead not found");
         }
@@ -92,39 +110,35 @@ const LeadEditPageContent = () => {
     setReminders(reminders.filter((_, i) => i !== index));
   };
 
+  const handleAddRemark = () => {
+    setRemarks([...remarks, ""]);
+  };
+
+  const handleRemarkChange = (index: number, value: string) => {
+    const updatedRemarks = remarks.map((remark, i) => (i === index ? value : remark));
+    setRemarks(updatedRemarks);
+  };
+
+  const handleDeleteRemark = (index: number) => {
+    setRemarks(remarks.filter((_, i) => i !== index));
+  };
+
   const handleSave = async () => {
     if (!lead) return;
     try {
-      // Process new reminders (without _id)
-      const processedReminders = await Promise.all(
-        reminders.map(async (reminder) => {
-          if (reminder._id) {
-            const payload= reminder
-            const res = await axios.put(`/api/reminders?id=${reminder._id}`, payload);
-            if (res.data && res.data.reminder) {
-              return res.data.reminder;
-            } else {
-              // If creation fails, return the original reminder (or handle error accordingly)
-              return reminder;
-            }
-          }
-          return reminder;
-        })
-      );
-  
-      // Update the lead document with the processed reminders
       await axios.put(`/api/leads/student-leads?id=${id}`, {
         ...lead,
-        reminders: processedReminders,
+        reminders: reminders,
+        remark: remarks // Send remarks under "remark" as required
       });
-  
+
       alert("Lead updated successfully!");
       router.push(`/reminder/${id}`);
     } catch (error) {
       console.error("Error updating lead:", error);
       alert("Failed to update lead.");
     }
-  };  
+  };
 
   if (loading) return <p className="text-gray-500 text-center text-lg">Loading...</p>;
   if (error) return <p className="text-red-500 text-center text-lg">{error}</p>;
@@ -134,7 +148,7 @@ const LeadEditPageContent = () => {
       <button
         className="text-blue-500 underline hover:text-deepblue cursor-pointer"
         onClick={() => {
-        router.back();
+          router.back();
         }}
       >
         Back
@@ -184,7 +198,7 @@ const LeadEditPageContent = () => {
               onChange={handleChange}
               className="w-full p-2 border rounded-lg"
             >
-            <option value="">Select a category</option>
+              <option value="">Select a category</option>
               {leadCategories.map((category) => (
                 <option key={category} value={category}>
                   {category}
@@ -215,8 +229,8 @@ const LeadEditPageContent = () => {
               value={lead?.course || ""}
               onChange={handleChange}
               className="w-full p-2 border rounded-lg"
-            >            
-            <option value="">Select a course</option>
+            >
+              <option value="">Select a course</option>
               {courses.map((course) => (
                 <option key={course} value={course}>
                   {course}
@@ -234,7 +248,23 @@ const LeadEditPageContent = () => {
               className="w-full p-2 border rounded-lg"
             />
           </div>
-
+          <h3>Remarks</h3>
+          {remarks.map((remark, index) => (
+            <div key={index} className="flex space-x-2">
+              <input
+                type="text"
+                value={remark}
+                onChange={(e) => handleRemarkChange(index, e.target.value)}
+                className="border p-2 w-full"
+              />
+              <button className="bg-red-500 text-white p-2 rounded-lg" onClick={() => handleDeleteRemark(index)}>
+                Delete
+              </button>
+            </div>
+          ))}
+          <button className="bg-deepblue text-white p-2 mt-2 rounded-lg" onClick={handleAddRemark}>
+            Add Remark
+          </button>
           <h3 className="text-xl font-semibold mt-6">Reminders</h3>
           {reminders.length === 0 ? (
             <p className="text-gray-500">No reminders found.</p>
