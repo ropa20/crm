@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Loader from "../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBell, faDatabase, faEye, faFilter, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faBell, faDatabase, faEye, faFilter, faPhone, faTimes, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import CourseModal from "../components/courseModal";
 import DbStatusModal from "../components/dbStatusModal";
 import RemarkModal from "../components/remarkModal";
@@ -39,6 +39,19 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
+const courseOptions = [
+  { label: "BACHELORS", value: "BACHELORS" },
+  { label: "MASTERS", value: "MASTERS" },
+  { label: "MBA", value: "MBA" },
+  { label: "MBBS", value: "MBBS" },
+  { label: "MEDICAL", value: "MEDICAL" },
+  { label: "SPOKEN ENGLISH", value: "SPOKEN ENGLISH" },
+  { label: "IELTS COURSE", value: "IELTS COURSE" },
+  { label: "TESTAS COURSE", value: "TESTAS COURSE" },
+  { label: "GERMAN LANGUAGE COURSE", value: "GERMAN LANGUAGE COURSE" },
+  { label: "WORKING VISA", value: "WORKING VISA" },
+  { label: "OTHERS", value: "OTHERS" },
+]
 const leadsColumns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -76,14 +89,14 @@ const DatabaseContentPage = () => {
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
   const [totalStatus, setTotalStatus] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
+  const [lookingFor, setLookingFor] = useState<string>("")
   // Fetch leads for a given status and page
   const fetchLeads = async (status: string, currentPage: number) => {
     setLoading(true);
     try {
       if (!employeeId) return;
       // Build the base URL with common query parameters
-      let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${limit}&searchTerm=${searchQuery}&sort=sort`;
+      let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${limit}&searchTerm=${searchQuery}&course=${lookingFor}&sort=sort`;
       // Append category based on the activeTab
       if (activeTab === "GROUND LEADS") {
         url += "&category=GROUND";
@@ -283,7 +296,7 @@ const DatabaseContentPage = () => {
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [employeeId, activeTab, statusFilter, currentPage, limit,showCourseModal, searchQuery]);
+  }, [employeeId, activeTab, statusFilter, currentPage, limit,showCourseModal, searchQuery, lookingFor]);
 
   const renderActions = (item: any) => (
     <>
@@ -404,12 +417,39 @@ const DatabaseContentPage = () => {
             );
           })}
       </div>
+      <div className="flex flex-wrap gap-4 my-6">
       <input
         type="text"
         value={searchQuery}
         onChange={(e) => handleSearch(e.target.value)}
         placeholder="Search by name or mobile"
         className="mx-5 border p-2 w-full md:w-1/2 rounded-lg" />
+      {/* Filters */}
+        <div className="relative flex flex-col w-64">
+          <div className="relative">
+            <select
+              value={lookingFor}
+              onChange={(e) => setLookingFor(e.target.value)}
+              className="border p-2 rounded-lg w-full"
+            >
+              <option value="">All Courses</option>
+              {courseOptions.map((course, index) => (
+                <option key={index} value={course.value}>
+                  {course.value}
+                </option>
+                ))}
+            </select>
+            {lookingFor && (
+            <button
+              onClick={() => setLookingFor("")}
+              className="absolute right-5 top-2 text-gray-500 hover:text-bloodred"
+              >
+                <FontAwesomeIcon icon={faTimes} />
+              </button>
+              )}
+          </div>
+       </div>
+      </div>
       <div className="my-2 px-2">
         {/* @ts-ignore */}
         <Table data={leads?.data}

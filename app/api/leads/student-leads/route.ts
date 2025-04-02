@@ -115,6 +115,7 @@ export async function GET(request: Request) {
     const assigned = url.searchParams.get("assigned");
     const sort = url.searchParams.get("sort"); // e.g. "ascending" or "descending"
     const transferId = url.searchParams.get("transferId");
+    const course = url.searchParams.get("course");
 
     // If an ID is provided, return that document only.
     if (id) {
@@ -152,6 +153,9 @@ export async function GET(request: Request) {
     }
     if (category) {
       query.leadCategory = category;
+    }
+    if (course) {
+      query.course = course;
     }
     if (searchTerm) {
       const searchString = searchTerm.toString();

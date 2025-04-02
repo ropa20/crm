@@ -11,6 +11,7 @@ import {
   faTimesCircle,
   faUser,
   faTimes,
+  faPhone,
 } from "@fortawesome/free-solid-svg-icons";
 import axios from "axios";
 import Loader from "../components/loader";
@@ -207,7 +208,9 @@ export default function EmployeeDashboard() {
             >
               <div onClick={() => handleView(reminder.leadId)} className="cursor-pointer">
                 <p className="font-semibold text-lg text-gray-900">{reminder.message}</p>
-                <p className="text-sm text-gray-500 mt-1">🕒 {reminder.time.replace("T", ", ")}</p>
+                <p className="text-sm text-gray-500 mt-1">
+                  🕒 {reminder.time.replace("T", ", ")}
+                </p>
                 <p
                   className={`text-sm mt-2 font-semibold flex items-center gap-1 ${
                     reminder.notified ? "text-green-600" : "text-yellow-600"
@@ -220,9 +223,23 @@ export default function EmployeeDashboard() {
                   <FontAwesomeIcon icon={faUser} />
                   {employeeNames[reminder.employeeId] || "Loading Employee Name..."}
                 </p>
+                {reminder.lead && (
+                  <div className="mt-3 space-y-1">
+                    <p className="text-sm text-gray-700 flex items-center gap-2">
+                      <FontAwesomeIcon icon={faUser} className="text-gray-500" />
+                      <span className="font-medium">Lead Name:</span> {reminder.lead.name}
+                    </p>
+                    <p className="text-sm text-gray-700 flex items-center gap-2">
+                      <FontAwesomeIcon icon={faPhone} className="text-gray-500" />
+                      <span className="font-medium">Phone:</span> {reminder.lead.phoneNumber}
+                    </p>
+                  </div>
+                )}
               </div>
-
-              <button onClick={() => handleDelete(reminder._id)} className="p-3 bg-red-500 text-white rounded-full hover:bg-red-600 transition">
+              <button
+                onClick={() => handleDelete(reminder._id)}
+                className="p-3 bg-red-500 text-white rounded-full hover:bg-red-600 transition"
+              >
                 <FontAwesomeIcon icon={faTrash} />
               </button>
             </li>

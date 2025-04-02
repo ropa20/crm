@@ -67,6 +67,11 @@ const LeadEditPageContent = () => {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [remarks, setRemarks] = useState<string[]>([]);
 
+  // New state for reminder modal (for adding a new reminder)
+  const [showReminderModal, setShowReminderModal] = useState<boolean>(false);
+  const [newReminderMessage, setNewReminderMessage] = useState<string>("");
+  const [newReminderTime, setNewReminderTime] = useState<string>("");
+
   useEffect(() => {
     if (!id) return;
 
@@ -94,11 +99,37 @@ const LeadEditPageContent = () => {
     fetchLead();
   }, [id]);
 
+  const updateStudentLeads = async (updatedReminders: Reminder[]) => {
+    if (!lead) return;
+    try {
+      await axios.put(`/api/leads/student-leads?id=${id}`, {
+        ...lead,
+        reminders: updatedReminders,
+        remark: remarks
+      });
+    } catch (error) {
+      console.error("Error updating student-leads:", error);
+    }
+  };
+
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     if (!lead) return;
     setLead({ ...lead, [e.target.name]: e.target.value });
   };
 
+  // For inline editing, update the reminder in the reminders collection and student-leads
+  const handleEditReminder = async (index: number) => {
+    const reminder = reminders[index];
+    if (!reminder._id) return; // Only update if it exists already
+    try {
+      await axios.put(`/api/reminders?id=${reminder._id}`, reminder);
+      await updateStudentLeads(reminders);
+    } catch (error) {
+      console.error("Error updating reminder:", error);
+    }
+  };
+
+  // Updated inline change handler for reminders
   const handleReminderChange = (index: number, field: keyof Reminder, value: string | boolean) => {
     const updatedReminders = reminders.map((reminder, i) =>
       i === index ? { ...reminder, [field]: value } : reminder
@@ -106,8 +137,54 @@ const LeadEditPageContent = () => {
     setReminders(updatedReminders);
   };
 
-  const handleDeleteReminder = (index: number) => {
-    setReminders(reminders.filter((_, i) => i !== index));
+  const handleDeleteReminder = async (index: number) => {
+    const reminder = reminders[index];
+    try {
+      if (reminder._id) {
+        await axios.delete(`/api/reminders?id=${reminder._id}`);
+      }
+      const updatedReminders = reminders.filter((_, i) => i !== index);
+      setReminders(updatedReminders);
+      await updateStudentLeads(updatedReminders);
+    } catch (error) {
+      console.error("Error deleting reminder:", error);
+    }
+  };
+
+  // Modal functions for adding a new reminder
+  const openReminderModal = () => {
+    setNewReminderMessage("");
+    setNewReminderTime("");
+    setShowReminderModal(true);
+  };
+
+  const closeReminderModal = () => {
+    setShowReminderModal(false);
+  };
+
+  const handleModalSaveReminder = async () => {
+    try {
+      // Call the set reminder API to create a new reminder
+      const response = await axios.post(`/api/reminders/set`, {
+        message: newReminderMessage,
+        time: newReminderTime,
+        employeeId: employeeId,
+        notified: false,
+        leadId: id
+      });
+      if (response.data && response.data.reminder) {
+        const newReminder = response.data.reminder;
+        const updatedReminders = [...reminders, newReminder];
+        setReminders(updatedReminders);
+        await updateStudentLeads(updatedReminders);
+        closeReminderModal();
+      } else {
+        alert("Failed to create reminder");
+      }
+    } catch (error) {
+      console.error("Error creating reminder:", error);
+      alert("Error creating reminder");
+    }
   };
 
   const handleAddRemark = () => {
@@ -123,13 +200,14 @@ const LeadEditPageContent = () => {
     setRemarks(remarks.filter((_, i) => i !== index));
   };
 
+  // Final save updates student-leads (in case other changes exist)
   const handleSave = async () => {
     if (!lead) return;
     try {
       await axios.put(`/api/leads/student-leads?id=${id}`, {
         ...lead,
         reminders: reminders,
-        remark: remarks // Send remarks under "remark" as required
+        remark: remarks
       });
 
       alert("Lead updated successfully!");
@@ -266,6 +344,10 @@ const LeadEditPageContent = () => {
             Add Remark
           </button>
           <h3 className="text-xl font-semibold mt-6">Reminders</h3>
+          {/* Button to add a new reminder via modal */}
+          <button className="bg-green-500 text-white p-2 rounded-lg" onClick={openReminderModal}>
+            Add Reminder
+          </button>
           {reminders.length === 0 ? (
             <p className="text-gray-500">No reminders found.</p>
           ) : (
@@ -275,6 +357,7 @@ const LeadEditPageContent = () => {
                   type="text"
                   value={reminder.message}
                   onChange={(e) => handleReminderChange(index, "message", e.target.value)}
+                  onBlur={() => handleEditReminder(index)}
                   placeholder="Reminder message"
                   className="w-full p-2 border rounded-lg"
                 />
@@ -282,6 +365,7 @@ const LeadEditPageContent = () => {
                   type="datetime-local"
                   value={reminder.time}
                   onChange={(e) => handleReminderChange(index, "time", e.target.value)}
+                  onBlur={() => handleEditReminder(index)}
                   className="w-full p-2 border rounded-lg"
                 />
                 <button
@@ -301,6 +385,40 @@ const LeadEditPageContent = () => {
           </button>
         </div>
       </div>
+      {/* Modal for adding a new reminder */}
+      {showReminderModal && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="bg-white p-6 rounded-lg">
+            <h3 className="text-xl font-bold mb-4">Add New Reminder</h3>
+            <div className="mb-4">
+              <label className="block text-gray-700">Message</label>
+              <input
+                type="text"
+                value={newReminderMessage}
+                onChange={(e) => setNewReminderMessage(e.target.value)}
+                className="w-full p-2 border rounded-lg"
+              />
+            </div>
+            <div className="mb-4">
+              <label className="block text-gray-700">Time</label>
+              <input
+                type="datetime-local"
+                value={newReminderTime}
+                onChange={(e) => setNewReminderTime(e.target.value)}
+                className="w-full p-2 border rounded-lg"
+              />
+            </div>
+            <div className="flex justify-end space-x-4">
+              <button className="bg-gray-500 text-white p-2 rounded-lg" onClick={closeReminderModal}>
+                Cancel
+              </button>
+              <button className="bg-green-500 text-white p-2 rounded-lg" onClick={handleModalSaveReminder}>
+                Save Reminder
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
