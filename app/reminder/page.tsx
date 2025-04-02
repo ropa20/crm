@@ -1,7 +1,8 @@
 // @ts-nocheck
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -18,7 +19,7 @@ import Loader from "../components/loader";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 
-export default function EmployeeDashboard() {
+const ReminderPageContent = () => {
   const router = useRouter();
   const [reminders, setReminders] = useState([]);
   const { employeeId, role } = useEmployeeContext();
@@ -268,3 +269,11 @@ export default function EmployeeDashboard() {
     </div>
   );
 }
+const ReminderPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ReminderPageContent />
+    </Suspense>
+  );
+};
+export default ReminderPage;
