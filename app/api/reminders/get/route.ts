@@ -7,6 +7,13 @@ export async function GET(req: Request) {
   const searchTerm = url.searchParams.get("searchTerm");
   const dateFilter = url.searchParams.get("date");
   const employeeId = url.searchParams.get("employeeId");
+  const pageParam = url.searchParams.get("page");
+  const limitParam = url.searchParams.get("limit");
+
+  // Default pagination values
+  const page = pageParam ? parseInt(pageParam, 10) : 1;
+  const limit = limitParam ? parseInt(limitParam, 10) : 10;
+  const skip = (page - 1) * limit;
 
   try {
     const client = await clientPromise;
@@ -29,7 +36,7 @@ export async function GET(req: Request) {
       if (matchingLeadIds.length > 0) {
         query.leadId = { $in: matchingLeadIds.map((id) => id.toString()) };
       } else {
-        return NextResponse.json({ success: true, reminders: [] }); // No matches
+        return NextResponse.json({ success: true, reminders: [], totalReminders: 0, totalPages: 0 });
       }
     }
 
@@ -40,8 +47,8 @@ export async function GET(req: Request) {
       query.employeeId = employeeId;
     }
 
-    // Use aggregation to join reminders with student-leads and extract the lead object
-    const reminders = await db.collection("reminders").aggregate([
+    // Aggregation pipeline with $facet for pagination and total count
+    const pipeline = [
       { $match: query },
       {
         $lookup: {
@@ -54,12 +61,29 @@ export async function GET(req: Request) {
         }
       },
       { $unwind: { path: "$lead", preserveNullAndEmptyArrays: true } },
-      { $sort: { time: 1 } }
-    ]).toArray();
+      // Reverse order: sort by time descending
+      { $sort: { time: -1 } },
+      {
+        $facet: {
+          totalCount: [{ $count: "count" }],
+          data: [
+            { $skip: skip },
+            { $limit: limit }
+          ]
+        }
+      }
+    ];
+
+    const results = await db.collection("reminders").aggregate(pipeline).toArray();
+    const facetResult = results[0] || { totalCount: [], data: [] };
+    const totalReminders = facetResult.totalCount[0] ? facetResult.totalCount[0].count : 0;
+    const reminders = facetResult.data;
+
+    const totalPages = Math.ceil(totalReminders / limit);
 
     console.log("Filtered Reminders:", reminders);
 
-    return NextResponse.json({ success: true, reminders });
+    return NextResponse.json({ success: true, reminders, totalReminders, totalPages });
   } catch (error) {
     console.error("Error fetching reminders:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

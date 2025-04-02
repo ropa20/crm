@@ -15,6 +15,8 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import axios from "axios";
 import Loader from "../components/loader";
+import Pagination from "../components/pagination";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 
 export default function EmployeeDashboard() {
   const router = useRouter();
@@ -26,8 +28,11 @@ export default function EmployeeDashboard() {
   const [employeeFilter, setEmployeeFilter] = useState<string>("");
   const [dateFilter, setDateFilter] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
+  const { currentPage, changePage } = usePersistentPage(1);
+  const [pageLimit, setPageLimit] = useState<number>(10);
+  const [totalPages, setTotalPages] = useState<number>(1);
 
-  const fetchReminders = async () => {
+  const fetchReminders = async (page = currentPage, limit = pageLimit) => {
     setLoading(true);
     try {
       const params: Record<string, string> = {};
@@ -43,10 +48,10 @@ export default function EmployeeDashboard() {
       if (dateFilter.trim()) {
         params.date = dateFilter.trim();
       }
-
-      const response = await axios.get("/api/reminders/get", { params });
+      const response = await axios.get(`/api/reminders/get?page=${page}&limit=${limit}`, { params });
       if (response.data) {
         setReminders(response.data.reminders);
+        setTotalPages(response?.data?.totalPages)
       }
     } catch (error) {
       console.error("Error fetching reminders:", error);
@@ -66,9 +71,12 @@ export default function EmployeeDashboard() {
   };
 
   useEffect(() => {
-    fetchReminders();
-    fetchEmployees();
-  }, [employeeId, role, searchTerm, employeeFilter, dateFilter]);
+    const timeoutId = setTimeout(() => {
+      fetchReminders(currentPage, pageLimit);
+      fetchEmployees();
+    }, 500);
+    return () => clearTimeout(timeoutId);
+  }, [employeeId, role, searchTerm, employeeFilter, dateFilter, currentPage, pageLimit]);
 
   useEffect(() => {
     fetchEmployeeNames(reminders);
@@ -112,10 +120,11 @@ export default function EmployeeDashboard() {
     }
   };
 
-  const handleClearFilters = () => {
-    setSearchTerm("");
-    setEmployeeFilter("");
-    setDateFilter("");
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      changePage(page);
+      fetchReminders(page, pageLimit);
+    }
   };
 
   const handleView = (id) => {
@@ -244,6 +253,16 @@ export default function EmployeeDashboard() {
               </button>
             </li>
           ))}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onPageLimitChange={(limit: number) => {
+            setPageLimit(limit);
+            changePage(1);
+            }}
+            pageLimit={pageLimit}
+          />
         </ul>
       )}
     </div>

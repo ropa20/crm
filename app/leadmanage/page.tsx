@@ -17,6 +17,7 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import EmployeeListModal from "../components/employeeModal";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import { usePersistentView } from "../hooks/usePersistentView";
 
 interface Counts {
   [key: string]: number;
@@ -102,7 +103,7 @@ const LeadsPageContent = () => {
   const [totalPages, setTotalPages] = useState<number>(1);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
-  const [detailedView, setDetailedView] = useState<boolean>(false);
+  const { activeView, changeView } = usePersistentView("leadView");
 
   // Filter States
   const [assigned, setAssigned] = useState<string>("");
@@ -481,11 +482,17 @@ const LeadsPageContent = () => {
         </button>
         <button
           className="mx-4 py-2 px-4 rounded-lg bg-purple-500 text-white hover:bg-purple-800"
-          onClick={() => setDetailedView((prev) => !prev)}
+          onClick={() => {
+            if (activeView === "leadView") {
+              changeView("employeeView");
+            } else {
+              changeView("leadView");
+            }
+          }}
         >
-          {detailedView ? "Leads view" : "Employee detailed view"}
+          {activeView === "leadView" ? "Employee detailed view" : "Leads view"}
         </button>
-        {detailedView && (
+        {activeView === "employeeView" && (
           <div className="relative w-1/6">
             <span className="text-sm">Called At Date</span>
             <input
@@ -511,7 +518,7 @@ const LeadsPageContent = () => {
         <Table
           data={interestedFollowClients}
           //@ts-ignore
-          columns={detailedView ? detailedColumns : columnsModal}
+          columns={activeView ==="employeeView" ? detailedColumns : columnsModal}
           actions={renderActions}
           handleView={handleView}
           pagination="manual"
