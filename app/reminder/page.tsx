@@ -19,6 +19,10 @@ import Loader from "../components/loader";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 
+const types = [
+  { value: true, label: "SEEN" },
+  { value: false, label: "UNSEEN" },
+];
 const ReminderPageContent = () => {
   const router = useRouter();
   const [reminders, setReminders] = useState([]);
@@ -32,6 +36,7 @@ const ReminderPageContent = () => {
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState<number>(10);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [notified, setNotified] = useState(null);
 
   const fetchReminders = async (page = currentPage, limit = pageLimit) => {
     setLoading(true);
@@ -49,16 +54,23 @@ const ReminderPageContent = () => {
       if (dateFilter.trim()) {
         params.date = dateFilter.trim();
       }
-      const response = await axios.get(`/api/reminders/get?page=${page}&limit=${limit}`, { params });
+      // Check if notified is not null before using .trim()
+      if (notified !== null && notified.toString().trim()) {
+        params.notified = notified.toString().trim();
+      }
+      const response = await axios.get(
+        `/api/reminders/get?page=${page}&limit=${limit}`,
+        { params }
+      );
       if (response.data) {
         setReminders(response.data.reminders);
-        setTotalPages(response?.data?.totalPages)
+        setTotalPages(response.data.totalPages);
       }
     } catch (error) {
       console.error("Error fetching reminders:", error);
     }
     setLoading(false);
-  };
+  };  
 
   const fetchEmployees = async () => {
     try {
@@ -77,7 +89,7 @@ const ReminderPageContent = () => {
       fetchEmployees();
     }, 500);
     return () => clearTimeout(timeoutId);
-  }, [employeeId, role, searchTerm, employeeFilter, dateFilter, currentPage, pageLimit]);
+  }, [employeeId, role, searchTerm, employeeFilter, dateFilter, currentPage, pageLimit, notified]);
 
   useEffect(() => {
     fetchEmployeeNames(reminders);
@@ -158,7 +170,23 @@ const ReminderPageContent = () => {
             </button>
           )}
         </div>
-
+        <div className="relative flex flex-col w-64">
+          <label className="text-gray-700 mb-1">Seen/Unseen</label>
+          <div className="relative">
+            <select
+              value={notified}
+              onChange={(e) => setNotified(e.target.value)}
+              className="border p-2 rounded-lg w-full"
+            >
+              <option value="">All</option>
+              {types.map((type, index) => (
+                <option key={index} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
         {role === "ADMIN" && <div className="relative flex flex-col w-64">
           <label className="text-gray-700 mb-1">Filter by Employee</label>
           <div className="relative">

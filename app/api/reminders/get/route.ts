@@ -4,9 +4,11 @@ import { ObjectId } from "mongodb";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const searchTerm = url.searchParams.get("searchTerm");
+  // Get search parameters; note that searchTerm will be used against the joined lead object.
+  const searchTerm = url.searchParams.get("searchTerm")?.trim();
   const dateFilter = url.searchParams.get("date");
   const employeeId = url.searchParams.get("employeeId");
+  const notifiedParam = url.searchParams.get("notified");
   const pageParam = url.searchParams.get("page");
   const limitParam = url.searchParams.get("limit");
 
@@ -19,36 +21,20 @@ export async function GET(req: Request) {
     const client = await clientPromise;
     const db = client.db("mydatabase");
 
+    // Build the query for reminders (excluding searchTerm which will be applied on the joined lead)
     let query: any = {};
-
-    let matchingLeadIds: ObjectId[] = [];
-
-    // Search by Lead Name or Phone Number in student-leads
-    if (searchTerm) {
-      const leads = await db.collection("student-leads").find({
-        $or: [
-          { name: { $regex: searchTerm, $options: "i" } },
-          { phoneNumber: { $regex: searchTerm, $options: "i" } },
-        ],
-      }).toArray();
-
-      matchingLeadIds = leads.map((lead) => new ObjectId(lead._id));
-      if (matchingLeadIds.length > 0) {
-        query.leadId = { $in: matchingLeadIds.map((id) => id.toString()) };
-      } else {
-        return NextResponse.json({ success: true, reminders: [], totalReminders: 0, totalPages: 0 });
-      }
-    }
-
     if (dateFilter) {
       query.time = { $regex: `^${dateFilter}T`, $options: "i" };
     }
     if (employeeId) {
       query.employeeId = employeeId;
     }
+    if (notifiedParam !== null) {
+      query.notified = notifiedParam === "true";
+    }
 
-    // Aggregation pipeline with $facet for pagination and total count
-    const pipeline = [
+    // Build the aggregation pipeline
+    const pipeline: any[] = [
       { $match: query },
       {
         $lookup: {
@@ -60,7 +46,23 @@ export async function GET(req: Request) {
           as: "lead"
         }
       },
-      { $unwind: { path: "$lead", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$lead", preserveNullAndEmptyArrays: true } }
+    ];
+
+    // If a search term is provided, add a $match stage to filter based on the joined lead object's name or phoneNumber
+    if (searchTerm && searchTerm !== "") {
+      pipeline.push({
+        $match: {
+          $or: [
+            { "lead.name": { $regex: searchTerm, $options: "i" } },
+            { "lead.phoneNumber": { $regex: searchTerm, $options: "i" } }
+          ]
+        }
+      });
+    }
+
+    // Continue with sort, facet for pagination and total count
+    pipeline.push(
       // Reverse order: sort by time descending
       { $sort: { time: -1 } },
       {
@@ -72,7 +74,7 @@ export async function GET(req: Request) {
           ]
         }
       }
-    ];
+    );
 
     const results = await db.collection("reminders").aggregate(pipeline).toArray();
     const facetResult = results[0] || { totalCount: [], data: [] };
