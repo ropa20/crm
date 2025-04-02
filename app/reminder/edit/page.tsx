@@ -122,6 +122,9 @@ const LeadEditPageContent = () => {
     const reminder = reminders[index];
     if (!reminder._id) return; // Only update if it exists already
     try {
+      reminder.notified = false;
+      console.log("notified", reminder);
+      
       await axios.put(`/api/reminders?id=${reminder._id}`, reminder);
       await updateStudentLeads(reminders);
     } catch (error) {

@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { usePermissions } from "../contexts/permissionContext";
 import {
@@ -28,7 +28,8 @@ import {
   faUserFriends,
   faBell,
   faCheckCircle,
-  faEye
+  faEye,
+  faTimes,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -40,50 +41,48 @@ import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const POLLING_INTERVAL = 60 * 1000; // Poll every 60 seconds
 
+const types = [
+  { value: true, label: "SEEN" },
+  { value: false, label: "UNSEEN" },
+];
+
 const SidebarContent = () => {
   const pathname = usePathname();
   const router = useRouter();
   const [reminders, setReminders] = useState([]);
-  
   const { currentPage, changePage } = usePersistentPage(1);
-  
   const { permissions, role, loading, error, resetPermissions, fetchPermissions, email } = usePermissions();
   const [hasRedirected, setHasRedirected] = useState(false);
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
   const [tasks, setTasks] = useState<any[]>([]);
-  const [newTaskNotification, setNewTaskNotification] = useState<string | null>(null);  // Notification state
+  const [newTaskNotification, setNewTaskNotification] = useState<string | null>(null);
   const [unseenTasks, setUnseenTasks] = useState<any[]>([]);
   const [errorapi, setError] = useState<string | null>(null);
   const [showNotificationModal, setShowNotificationModal] = useState(false);
 
+  const prevRemindersRef = useRef(new Set());
+  const prevUnseenTasksRef = useRef(new Set());
+  const audioRef = useRef(null);
+
   const adminNavigations = [
     { icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" },
     { icon: faTv, label: "Dashboard", link: "/dashboard", permission: "dashboard", showFor: "ALL" },
-
     { icon: faTableList, label: "Tasks Management", link: "/taskmanage", permission: "taskmanage", showFor: "ALL" },
     { icon: faDatabase, label: "Database Management", link: "/database", permission: "database", showFor: "ALL" },
     { icon: faBook, label: "Ground Leads Management", link: "/leadmanage", permission: "leadmanage", showFor: "ALL" },
     { icon: faBell, label: "Reminder Management", link: "/reminder", permission: "reminder", showFor: "ALL" },
-
     { icon: faListCheck, label: "My Tasks", link: "/mytask", permission: "mytask", showFor: "EMPLOYEE" },
     { icon: faTable, label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase", showFor: "EMPLOYEE" },
-
-
     { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee", showFor: "ALL" },
     { icon: faStore, label: "Clients", link: "/client", permission: "client", showFor: "ALL" },
-
     { icon: faPlantWilt, label: "Ground Leads", link: "/leads", permission: "lead", showFor: "ALL" },
-
-
     { icon: faExchangeAlt, label: "Transferred Leads", link: "/transfer", permission: "transfer", showFor: "EMPLOYEE" },
-
     { icon: faUserFriends, label: "Users", link: "/user", permission: "user", showFor: "ALL" },
-
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
     { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice", showFor: "ALL" },
     { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },
-    { icon: faFileAlt, label: "Salary Slip", link: "/salary", permission: "salary", showFor: "ALL" }, 
+    { icon: faFileAlt, label: "Salary Slip", link: "/salary", permission: "salary", showFor: "ALL" },
     { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer", showFor: "ALL" },
     { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job", showFor: "ALL" },
     { icon: faSync, label: "Forex", link: "/forex", permission: "forex", showFor: "ALL" },
@@ -106,20 +105,31 @@ const SidebarContent = () => {
       router.push("/");
     }
   }, [error, router]);
+
   useEffect(() => {
     setShowNotificationModal(unseenTasks.length > 0);
   }, [unseenTasks]);
-  
+
+  // Initialize the audio instance only on the client side.
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const audio = new Audio("/notify.mp3");
+      audio.crossOrigin = "anonymous";
+      //@ts-ignore
+      audioRef.current = audio;
+      audio.load();
+    }
+  }, []);
+
   const fetchTasks = async () => {
     if (!employeeId) {
       console.error("Employee ID is not available.");
       return;
-    }  
+    }
     try {
       const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=PENDING`);
-  
       const tasks = response.data.tasks;
-      console.log("Fetched tasks:", tasks); // Debugging log
+      console.log("Fetched tasks:", tasks);
       const unseen = tasks.filter((task: any) => !task.seen);
       setTasks(tasks);
       setUnseenTasks(unseen);
@@ -127,23 +137,21 @@ const SidebarContent = () => {
       console.error("Error fetching tasks:", error.message);
     }
   };
-  
-  
+
   const markTasksAsSeen = async () => {
     try {
-      // Corrected syntax: moved the payload to the second argument of axios.put
       await Promise.all(
         unseenTasks.map((task) =>
-          axios.put(`/api/tasks?id=${task._id}`, { seen: true }) // Make sure the payload is passed correctly
+          axios.put(`/api/tasks?id=${task._id}`, { seen: true })
         )
       );
-      setUnseenTasks([]); // Clear unseen tasks after marking them as seen
+      setUnseenTasks([]);
     } catch (error: any) {
       console.error("Error marking tasks as seen:", error.message);
     }
   };
 
-  const fetchReminders = async () => {  
+  const fetchReminders = async () => {
     if (!employeeId) {
       return;
     }
@@ -157,37 +165,62 @@ const SidebarContent = () => {
     } catch (error) {
       console.error("❌ Error fetching reminders:", error);
     }
-  };  
-  
-    const markAsRead = async (reminderId: string) => {
-      try {
-        const response = await fetch(`/api/reminders?id=${reminderId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ notified: true }),
-        });
-  
-        if (response.ok) {
-          fetchReminders();
-        }
-      } catch (error) {
-        console.error("Error updating reminder:", error);
+  };
+
+  const markAsRead = async (reminderId: string) => {
+    try {
+      const response = await fetch(`/api/reminders?id=${reminderId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notified: true }),
+      });
+      if (response.ok) {
+        fetchReminders();
       }
-    };
-  
-    useEffect(() => {
-      fetchReminders();
-      const interval = setInterval(fetchReminders, POLLING_INTERVAL);
-      return () => clearInterval(interval);
-    }, [employeeId]);
-  
+    } catch (error) {
+      console.error("Error updating reminder:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchReminders();
+    const interval = setInterval(fetchReminders, POLLING_INTERVAL);
+    return () => clearInterval(interval);
+  }, [employeeId]);
+
   useEffect(() => {
     if (role === "EMPLOYEE") {
       fetchTasks();
-      const interval = setInterval(fetchTasks, 30000); // Adjusted to 30 seconds
+      const interval = setInterval(fetchTasks, 30000);
       return () => clearInterval(interval);
     }
-  }, [employeeId, role]);  
+  }, [employeeId, role]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      const prevIds = prevRemindersRef.current;
+      const newReminderExists = reminders.some((r : any) => !prevIds.has(r._id));
+      if (newReminderExists) {
+        console.log("Playing notification tone for new reminders");
+        //@ts-ignore
+        audioRef.current.play().catch((err : any) => console.error("Audio play error:", err));
+      }
+      prevRemindersRef.current = new Set(reminders.map((r : any) => r._id));
+    }
+  }, [reminders]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      const prevTaskIds = prevUnseenTasksRef.current;
+      const newTaskExists = unseenTasks.some((t) => !prevTaskIds.has(t._id));
+      if (newTaskExists) {
+        console.log("Playing notification tone for new tasks");
+        //@ts-ignore
+        audioRef.current.play().catch((err : any) => console.error("Audio play error:", err));
+      }
+      prevUnseenTasksRef.current = new Set(unseenTasks.map((t) => t._id));
+    }
+  }, [unseenTasks]);
 
   const handleNotificationClose = () => {
     setShowNotificationModal(false);
@@ -203,32 +236,25 @@ const SidebarContent = () => {
   const filteredNavigations = adminNavigations.filter((nav) => {
     const isEmployee = role === "EMPLOYEE";
     const isAdmin = role === "ADMIN";
-  
     const isProfile = nav.permission === "profile";
-  
     const isEmployeeSpecific =
       (nav.permission === "mydatabase" || nav.permission === "transfer" || nav.permission === "mytask") && isEmployee;
-  
     const isGroundLeads = nav.permission === "lead";
-  
     const hasGeneralPermission =
       permissions === "all" || permissions[nav.permission]?.includes("view");
-  
-    // Exclude "Ground Leads" for admin users
     if (isAdmin && isGroundLeads) return false;
-  
     return (
       isProfile ||
       isEmployeeSpecific ||
       (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav))
     );
   });
-  const handleClick = (link : any) => {
+  const handleClick = (link: any) => {
     changePage(1);
     console.log("clicked");
     router.push(link);
   };
-  
+
   return (
     <>
       {showNotificationModal && (
@@ -239,15 +265,15 @@ const SidebarContent = () => {
           markTasksAsSeen={markTasksAsSeen}
         />
       )}
-        <InfoCard
-          name={employeeName || "Employee loading..."}
-          email={employeeEmail || "Email loading..."}
-          role={role}
-          //@ts-ignore
-          tasksAssigned={tasks?.length || 0 }
-          onClickReminder={handleViewReminders}
-          onClickTask={handleViewtasks}
-        />
+      <InfoCard
+        name={employeeName || "Employee loading..."}
+        email={employeeEmail || "Email loading..."}
+        role={role}
+        //@ts-ignore
+        tasksAssigned={tasks?.length || 0}
+        onClickReminder={handleViewReminders}
+        onClickTask={handleViewtasks}
+      />
       <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
         <div className="bg-white flex flex-col items-center">
           <img
@@ -267,17 +293,20 @@ const SidebarContent = () => {
                 pathname?.includes(nav.link)
                   ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
                   : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
-              }`}            >
-                <button
-                  className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
-                  onClick={()=>{handleClick(nav.link)}}
-                >
-                  <div className="md:pr-5 flex">
-                    <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
-                  </div>
-                  <div className="text-m font-semibold hidden md:block">{nav.label}</div>
-                </button>
-              </div>
+              }`}
+            >
+              <button
+                className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
+                onClick={() => {
+                  handleClick(nav.link);
+                }}
+              >
+                <div className="md:pr-5 flex">
+                  <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
+                </div>
+                <div className="text-m font-semibold hidden md:block">{nav.label}</div>
+              </button>
+            </div>
           ))}
         </div>
         <Link
@@ -293,42 +322,45 @@ const SidebarContent = () => {
           </div>
         </Link>
       </div>
-      {/* Notification Panel */}
+      {/* Notification Panel for Reminders */}
       {reminders?.length > 0 && (
         <div className="fixed top-10 right-10 z-50 w-80 bg-white shadow-xl rounded-lg p-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">New Reminders</h2>
-        <ul className="space-y-4">
-          {reminders?.map((reminder) => (
-            //@ts-ignore
-            <li key={reminder._id} className="border rounded-lg bg-gray-50 p-4">
-              {/* @ts-ignore */}
-              <p className="text-gray-700">{reminder.message}</p>
-              <div className="mt-3 flex justify-end space-x-3">
-                <button
-                  //@ts-ignore
-                  onClick={() => markAsRead(reminder._id)}
-                  className="flex items-center gap-1 px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
-                >
-                  <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
-                  <span className="text-sm">Mark as Read</span>
-                </button>
-                <button
-                  //@ts-ignore
-                  onClick={() => {markAsRead(reminder._id); router.push(`/reminder/${reminder.leadId}`)}}
-                  className="flex items-center gap-1 px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
-                >
-                  <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
-                  <span className="text-sm">View</span>
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">New Reminders</h2>
+          <ul className="space-y-4">
+            {reminders?.map((reminder) => (
+              //@ts-ignore
+              <li key={reminder._id} className="border rounded-lg bg-gray-50 p-4">
+                {/* @ts-ignore */}
+                <p className="text-gray-700">{reminder.message}</p>
+                <div className="mt-3 flex justify-end space-x-3">
+                  <button
+                    //@ts-ignore
+                    onClick={() => markAsRead(reminder._id)}
+                    className="flex items-center gap-1 px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
+                    <span className="text-sm">Mark as Read</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      //@ts-ignore
+                      markAsRead(reminder?._id); router.push(`/reminder/${reminder?.leadId}`);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
+                    <span className="text-sm">View</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </>
   );
 };
+
 const Sidebar = () => {
   return (
     <Suspense fallback={<div>Loading...</div>}>
@@ -336,4 +368,5 @@ const Sidebar = () => {
     </Suspense>
   );
 };
+
 export default Sidebar;
