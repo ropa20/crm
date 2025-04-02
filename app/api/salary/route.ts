@@ -40,7 +40,8 @@ export async function GET(request: Request) {
 
   const id = url.searchParams.get("id");
   const email = url.searchParams.get("email");
-  const search = searchParams.get("search"); // Get the search term
+  const search = searchParams.get("search");
+  const date = searchParams.get("date");
 
   try {
     const salaryCollection = await getSalaryCollection();
@@ -67,25 +68,29 @@ export async function GET(request: Request) {
       return NextResponse.json(salary, { status: 200 });
     } else {
       // If neither id nor email is provided, return all employees
-      let filter: any = {};
+    let filter: any = {};
 
-      if (search) {
-        const searchRegex = new RegExp(search, "i"); // 'i' for case-insensitive
-        filter = {
-          $or: [
-            { employeeName: { $regex: searchRegex } },
-            { designation: { $regex: searchRegex } },
-            { employeeId: { $regex: searchRegex } },
-           
-          ],
-        };
+    if (search) {
+      const searchRegex = new RegExp(search, "i");// 'i' for case-insensitive
+      filter = {
+        $or: [
+          { employeeName: { $regex: searchRegex } },
+          { designation: { $regex: searchRegex } },
+          { employeeId: { $regex: searchRegex } },
+        ],
+      };
+    }
+
+    if (date) {
+        filter.salaryDate = date; //Exact match if salaryDate is "YYYY-MM-DD" string
       }
 
-      const salary = await salaryCollection.find(filter).toArray();
-      salary.reverse();
-      return NextResponse.json(salary, { status: 200 });
-    }
-  } catch (error) {
+    // Fetch the salaries based on the filter
+    const salaries = await salaryCollection.find(filter).toArray();
+
+    salaries.reverse();
+    return NextResponse.json(salaries, { status: 200 });
+}} catch (error) {
     console.error("Error fetching salary slip:", error);
     return NextResponse.json(
       { error: "Failed to fetch salary slip" },
@@ -128,7 +133,10 @@ export async function PUT(request: Request) {
       );
     }
 
-    return NextResponse.json({ message: "Salary slip updated successfully", id });
+    return NextResponse.json({
+      message: "Salary slip updated successfully",
+      id,
+    });
   } catch (error) {
     console.error("Failed to update salary slip:", error);
     return NextResponse.json(

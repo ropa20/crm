@@ -20,28 +20,43 @@ const columns = [
 const SalaryPage = () => {
     const router = useRouter();
     const [salary, setSalary] = useState<any[]>([]);
-    const [loading, setLoading] = useState<boolean>(false); // Initialized to false
+    const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [selectedItem, setSelectedItem] = useState<any>(null);
     const [showModal, setShowModal] = useState<boolean>(false);
     const [searchQuery, setSearchQuery] = useState<string>("");
-    const [currentPage, setCurrentPage] = useState(1);
-    const [searchTerm, setSearchTerm] = useState<string>(""); // State to hold the search term
+    const [searchTerm, setSearchTerm] = useState<string>("");
+    const [selectedDate, setSelectedDate] = useState<string>("");
+    const [isTyping, setIsTyping] = useState<boolean>(false); // New state to track typing
 
-    const fetchSalary = async (search: string = "") => {
+    const fetchSalary = async (search: string = "", date: string = "") => {
         setError(null);
-        //setLoading(true); // Start loading before fetching  // Removed this line so loading start while calling api
+        if (!isTyping) {  // Only show loader if not typing
+            setLoading(true);
+        }
         try {
-            let url = "/api/salary";
+            let url = "/api/salary?";
+            const params = new URLSearchParams();
             if (search) {
-                url += `?search=${search}`;
+                params.append("search", search);
             }
+            if (date) {
+                params.append("date", date);
+            }
+
+            if (params.toString()) {
+                url += params.toString();
+            }
+
             const response = await axios.get(url);
             setSalary(response.data);
         } catch (err) {
+            console.error("Fetch Salary Error:", err);
             setError("Failed to load salary.");
         } finally {
-           // setLoading(false); // End loading after fetching (success or error) // Removed this line so loading start while calling api
+            if (!isTyping) { // Only hide loader if not typing
+                setLoading(false);
+            }
         }
     };
 
@@ -55,19 +70,17 @@ const SalaryPage = () => {
         initialLoad();
     }, []);
 
-    // useEffect to handle the delayed search
     useEffect(() => {
         const timeoutId = setTimeout(() => {
-            if (searchTerm !== searchQuery) { // Only fetch if the search term has changed
-              setSearchQuery(searchTerm)
-               setLoading(true) // Start loading before fetching
-                fetchSalary(searchTerm);
-                 setLoading(false); // End loading after fetching (success or error)
-            }
-        }, 300); // Delay in milliseconds (300ms is a good starting point)
+            setIsTyping(false);  // Set typing to false after delay
+            fetchSalary(searchTerm, selectedDate);
+        }, 300);
 
-        return () => clearTimeout(timeoutId); // Cleanup the timeout on unmount or when searchTerm changes
-    }, [searchTerm]);
+        return () => {
+            clearTimeout(timeoutId);
+        };
+    }, [searchTerm, selectedDate]);
+
 
     const handleView = (item: any) => {
         router.push(`/salary/${item._id}`);
@@ -85,10 +98,11 @@ const SalaryPage = () => {
                 console.error("Error deleting salary:", error);
                 setError("Failed to delete salary.");
             } finally {
-                await fetchSalary();
+                await fetchSalary(searchTerm, selectedDate);
             }
         }
     };
+
     const handlePdf = async (item: any) => {
         const now = new Date();
         const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
@@ -104,14 +118,13 @@ const SalaryPage = () => {
                 payload
             );
             if (response.status === 200) {
-                fetchSalary(); // Fetch data for previous page
+                fetchSalary(searchTerm, selectedDate);// Fetch data for previous page
                 handleDownload(item);
             }
         } catch (error) {
             console.error("Error updating status:", error);
         }
     };
-
 
     const handleDownload = async (item: any) => {
         try {
@@ -136,7 +149,13 @@ const SalaryPage = () => {
 
 
     const handleSearch = (searchString: string) => {
-        setSearchTerm(searchString); // Set the search term in state
+        setIsTyping(true); // Set typing to true on input change
+        setSearchTerm(searchString);
+    };
+
+    const handleDateChange = (dateString: string) => {
+        setIsTyping(true); // Set typing to true on date change
+        setSelectedDate(dateString);
     };
 
     const openDeleteModal = (item: any) => {
@@ -159,7 +178,7 @@ const SalaryPage = () => {
     );
 
     if (loading) {
-        return <Loader />; // Show full-screen loader when loading is true
+        return <Loader />;
     }
 
     return (
@@ -183,6 +202,13 @@ const SalaryPage = () => {
                     onChange={(e) => handleSearch(e.target.value)}
                     placeholder="Search by name email employeeid"
                     className="border p-2 w-full lg:w-1/4 rounded-lg"
+                />
+
+                <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => handleDateChange(e.target.value)}
+                    className="border p-1 w-full lg:w-1/6 rounded-lg"
                 />
             </div>
             <div className="my-10 px-2">
