@@ -55,12 +55,20 @@ export async function GET(req: Request) {
         $match: {
           $or: [
             { "lead.name": { $regex: searchTerm, $options: "i" } },
-            { "lead.phoneNumber": { $regex: searchTerm, $options: "i" } }
-          ]
-        }
+            {
+              $expr: {
+                $regexMatch: {
+                  input: { $toString: "$lead.phoneNumber" }, // Convert to string
+                  regex: searchTerm,
+                  options: "i",
+                },
+              },
+            },
+          ],
+        },
       });
     }
-
+    
     // Continue with sort, facet for pagination and total count
     pipeline.push(
       // Reverse order: sort by time descending
