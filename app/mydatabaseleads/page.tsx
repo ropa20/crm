@@ -17,6 +17,7 @@ import TransferModal from "../components/transferModal";
 import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import ReminderModal from "../components/reminderModal";
+import EmployeeListModal from "../components/employeeModal";
 
 const options = [
   { value: "LEADS", label: "LEADS" },
@@ -90,6 +91,9 @@ const DatabaseContentPage = () => {
   const [totalStatus, setTotalStatus] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [lookingFor, setLookingFor] = useState<string>("")
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
+
   // Fetch leads for a given status and page
   const fetchLeads = async (status: string, currentPage: number) => {
     setLoading(true);
@@ -245,6 +249,16 @@ const DatabaseContentPage = () => {
       }
     }
   };
+  const handleSelectAll = (isChecked: boolean) => {
+    //@ts-ignore
+    const allIds = isChecked ? leads?.data?.map((item : any) => item._id) : [];
+    setSelectedRows(allIds);
+  };
+  const handleRowSelect = (isChecked: boolean, rowId: string) => {
+    setSelectedRows((prev) =>
+      isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId)
+    );
+  };
   const handleView = (item: any) => {
     router.push(`/mydatabaseleads/myleads/${item._id}`);
   };
@@ -264,7 +278,27 @@ const DatabaseContentPage = () => {
       changePage(page);
       // fetchClientsByStatus(statusFilter, searchQuery, page);
     }
-  }; 
+  };
+  const handleEmployee = async (empId: string, empName: string) => {
+    if (!selectedRows.length) {
+      console.warn("No selected rows to assign.");
+      return;
+    }
+    const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const payload = { transferTo: { id: empId, name: empName }, transferFrom: { id: employeeId, name: employeeName }, transferAt: istDate, ids: selectedRows };
+    try {
+      const response = await axios.post(`/api/leads/student-leads/transfer`, payload);
+      if (response.status === 200) {
+        fetchLeads(statusFilter, currentPage)
+        setShowEmployeeModal(false);
+        setSelectedRows([]);
+      } else {
+        console.error("Failed to assign employee:", response.statusText);
+      }
+    } catch (error) {
+      console.error("Error updating status:", error);
+    }
+  };  
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
@@ -288,6 +322,10 @@ const DatabaseContentPage = () => {
   const openReminderModal = (item: any) => {
     setSelectedItem(item);
     setIsModalOpen(true);
+  };
+  const openEmployeeSelectModal = (item: any) => {
+    setSelectedItem(item);
+    setShowEmployeeModal(true);
   };
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -315,200 +353,225 @@ const DatabaseContentPage = () => {
     return <Loader />;
   }
   return (
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <h1 className="md:text-3xl text-lg text-deepblue w-full">My Database & Ground Leads</h1>
-      </div>
-      
-      <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
-        {options.map((location) => (
-          <div
-            key={location.value}
-            onClick={() => handleNavigation(location.value)}
-            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-5 rounded-lg shadow-md transition-colors duration-200 ${
-              location.value === "LEADS"
-                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-            }`}
-          >
-            <div className="flex items-center justify-start gap-2">
-              <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
-                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
-              </div>
-              <div className="lg:text-sm text-[10px] font-semibold text-center">
-                {location.label}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex w-1/2 mt-5 mx-5 gap-4">
-      {leadsOptions.map((lead, index) => (
-        <div
-          key={index}
-          onClick={() => handleNavigation(lead.value)}
-          className={`px-5 py-2 rounded-lg ${
-            lead.value === "GROUND LEADS"
-              ? "bg-green-400 hover:bg-green-900"
-              : "bg-red-400 hover:bg-red-500"
-          } text-white text-sm font-medium shadow-md cursor-pointer ${
-            activeTab === lead.value ? "outline outline-2 outline-deepblue" : ""
-          }`}
-        >
-          {lead.value}
-        </div>
-      ))}
-      </div>
-      <div className="flex space-x-4 overflow-x-auto p-2 mt-4 mx-4">
-          {statusOptions.map((status) => {
-            // Determine the color for each status
-            let statusColor = "bg-gray-300"; // Default color
-            if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-            if (status === "CONVERTED")
-              statusColor =
-                "rounded-lg bg-parrotgreen text-deepblue text-sm font-medium hover:bg-green-100 hover:text-white";
-            if (status === "PAYMENT MODE")
-              statusColor =
-                "rounded-lg bg-green-800 text-green-900 text-sm font-medium hover:bg-green-400 hover:text-white";
-            if (status === "INTERESTED")
-              statusColor =
-                "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-            if (status === "NOT INTERESTED")
-              statusColor =
-                "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-            if (status === "DNP")
-              statusColor =
-                "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-            if (status === "FOLLOW UP")
-              statusColor =
-                "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-            if (status === "SWITCH OFF")
-              statusColor =
-                "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-            if (status === "CALL DISCONNECTED")
-              statusColor =
-                "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-            if (status === "OTHERS")
-              statusColor =
-                "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-            if (status === "TOTAL CALLS")
-              statusColor =
-                "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
-            //@ts-ignore
-            const statusCount = totalStatus?.[status] || 0;
-            let countToShow = 0;
-            if (status === "ALL") {
-              //@ts-ignore
-              countToShow = leads?.totalCount || 0;
-            } 
-            else {
-              { /* @ts-ignore */ }
-              countToShow = leads?.totalStatusCount?.[status || 0];
-            }
-            return (
-              <button
-                key={status}
-                className={`px-1 py-1 rounded-lg text-white ${statusColor} ${statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""}`}
-                onClick={() => handleStatusFilter(status)}
-              >
+<div className="container mx-auto">
+  <div className="flex items-center justify-between px-2 mt-5">
+    <h1 className="md:text-2xl text-base text-deepblue w-full">
+      My Database & Ground Leads
+    </h1>
+  </div>
 
-                {status} ({countToShow})
-              </button>
-            );
-          })}
-      </div>
-      <div className="flex flex-wrap gap-4 my-6">
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => handleSearch(e.target.value)}
-        placeholder="Search by name or mobile"
-        className="mx-5 border p-2 w-full md:w-1/2 rounded-lg" />
-      {/* Filters */}
-        <div className="relative flex flex-col w-64">
-          <div className="relative">
-            <select
-              value={lookingFor}
-              onChange={(e) => setLookingFor(e.target.value)}
-              className="border p-2 rounded-lg w-full"
-            >
-              <option value="">All Courses</option>
-              {courseOptions.map((course, index) => (
-                <option key={index} value={course.value}>
-                  {course.value}
-                </option>
-                ))}
-            </select>
-            {lookingFor && (
-            <button
-              onClick={() => setLookingFor("")}
-              className="absolute right-5 top-2 text-gray-500 hover:text-bloodred"
-              >
-                <FontAwesomeIcon icon={faTimes} />
-              </button>
-              )}
+  <div className="flex space-x-2 mt-5 px-2 md:gap-3 items-center">
+    {options.map((location) => (
+      <div
+        key={location.value}
+        onClick={() => handleNavigation(location.value)}
+        className={`cursor-pointer px-1 py-1 md:px-2 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
+          location.value === "LEADS"
+            ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+            : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+        }`}
+      >
+        <div className="flex items-center justify-start gap-1">
+          <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+            <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-4 w-4" />
           </div>
-       </div>
+          <div className="lg:text-xs text-[8px] font-semibold text-center">
+            {location.label}
+          </div>
+        </div>
       </div>
-      <div className="my-2 px-2">
-        {/* @ts-ignore */}
-        <Table data={leads?.data}
-         //@ts-ignore 
-         columns={leadsColumns } 
-        //  handleView={handleView}
-         onStatusChangeClick={openStatusModal}
-         onCourseChangeClick={openCourseModal}
-         onRemarkChangeClick={openRemarkModal}
-         actions={renderActions}
-         pagination="manual"
-         itemsPerPage={limit}
-         onEmployeeSelect={openTransferModal}
-         db={currentPage - 1}
-         />
-       <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={handlePageChange}
-        onPageLimitChange={(limit) => {
-            setPageLimit(limit); 
-            changePage(1);    
-        }}
-        pageLimit={limit}
-      />
+    ))}
+  </div>
+
+  <div className="flex w-full mt-3 mx-2 gap-2">
+    {leadsOptions.map((lead, index) => (
+      <div
+        key={index}
+        onClick={() => handleNavigation(lead.value)}
+        className={`px-3 py-1 rounded-lg ${
+          lead.value === "GROUND LEADS"
+            ? "bg-green-400 hover:bg-green-900"
+            : "bg-red-400 hover:bg-red-500"
+        } text-white text-xs font-medium shadow-sm cursor-pointer ${
+          activeTab === lead.value ? "outline outline-1 outline-deepblue" : ""
+        }`}
+      >
+        {lead.value}
       </div>
-      <CourseModal
-        show={showCourseModal}
-        onClose={() => setShowCourseModal(false)}
+    ))}
+  </div>
+
+  <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
+    {statusOptions.map((status) => {
+      let statusColor = "bg-gray-300";
+      if (status === "ALL") statusColor = "text-xs bg-yellow-500";
+      if (status === "CONVERTED")
+        statusColor =
+          "rounded-lg bg-parrotgreen text-deepblue text-xs font-medium hover:bg-green-100 hover:text-white";
+      if (status === "PAYMENT MODE")
+        statusColor =
+          "rounded-lg bg-green-800 text-green-900 text-xs font-medium hover:bg-green-400 hover:text-white";
+      if (status === "INTERESTED")
+        statusColor =
+          "rounded-lg bg-green-500 text-green-900 text-xs font-medium hover:bg-green-900 hover:text-white";
+      if (status === "NOT INTERESTED")
+        statusColor =
+          "rounded-lg bg-red-500 text-red-900 text-xs font-medium hover:bg-red-900 hover:text-white";
+      if (status === "DNP")
+        statusColor =
+          "rounded-lg bg-orange-600 text-orange-900 text-xs font-medium hover:bg-orange-700 hover:text-white";
+      if (status === "FOLLOW UP")
+        statusColor =
+          "rounded-lg bg-red-400 text-deepblue text-xs font-medium hover:bg-red-500 hover:text-white";
+      if (status === "SWITCH OFF")
+        statusColor =
+          "rounded-lg bg-blue-400 text-deepblue text-xs font-medium hover:bg-blue-600 hover:text-white";
+      if (status === "CALL DISCONNECTED")
+        statusColor =
+          "rounded-lg bg-purple-400 text-purple-700 text-xs font-medium hover:bg-purple-600 hover:text-white";
+      if (status === "OTHERS")
+        statusColor =
+          "rounded-lg bg-teal-500 text-teal-800 text-xs font-medium hover:bg-teal-700 hover:text-white";
+      if (status === "TOTAL CALLS")
+        statusColor =
+          "rounded-lg bg-green-900 text-white text-xs font-medium hover:bg-green-800 hover:text-white";
+      //@ts-ignore
+      const statusCount = totalStatus?.[status] || 0;
+      let countToShow = 0;
+      if (status === "ALL") {
         //@ts-ignore
-        onCourseChange={handleCourse}
-      />
-      <DbStatusModal
-        show={showStatusModal}
-        onClose={() => setShowStatusModal(false)}
+        countToShow = leads?.totalCount || 0;
+      } else {
         //@ts-ignore
-        onStatusChange={handleStatus}
-      />
-      <RemarkModal
-        show={showRemarkModal}
-        onClose={() => setShowRemarkModal(false)}
-        onSave={handleRemark}
-        initialValues={selectedItem?.remark}
-        initialDates={selectedItem?.remarkUpdatedAt}
-      />
-      <CallModal
-        show={showCallModal}
-        onClose={() => setShowCallModal(false)}
-        onCall={handleCalling}
-        contact={selectedItem}
-      />
-      <TransferModal
-        show={showTransferModal}
-        onClose={() => setShowTransferModal(false)}
-        onTransferClient={handleTransfer}
-      />
-      {/* @ts-ignore */}
-      {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} selectedItem={selectedItem} />}
+        countToShow = leads?.totalStatusCount?.[status || 0];
+      }
+      return (
+        <button
+          key={status}
+          className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+            statusFilter === status ? "ring-1 ring-offset-1 ring-deepblue" : ""
+          }`}
+          onClick={() => handleStatusFilter(status)}
+        >
+          {status} ({countToShow || 0})
+        </button>
+      );
+    })}
+  </div>
+
+  <div className="flex flex-wrap gap-2 my-3">
+    <input
+      type="text"
+      value={searchQuery}
+      onChange={(e) => handleSearch(e.target.value)}
+      placeholder="Search by name or mobile"
+      className="mx-2 border p-1 w-full md:w-1/2 rounded-lg text-xs"
+    />
+    <div className="relative flex flex-col w-48">
+      <div className="relative">
+        <select
+          value={lookingFor}
+          onChange={(e) => setLookingFor(e.target.value)}
+          className="border p-1 rounded-lg w-full text-xs"
+        >
+          <option value="">All Courses</option>
+          {courseOptions.map((course, index) => (
+            <option key={index} value={course.value}>
+              {course.value}
+            </option>
+          ))}
+        </select>
+        {lookingFor && (
+          <button
+            onClick={() => setLookingFor("")}
+            className="absolute right-3 top-1 text-gray-500 hover:text-bloodred text-xs"
+          >
+            <FontAwesomeIcon icon={faTimes} />
+          </button>
+        )}
+      </div>
     </div>
+  </div>
+  {/* Action Buttons */}
+  <div className="flex space-x-4 items-center mb-5">
+    <button
+      disabled={selectedRows.length <= 0}
+      className={`mx-4 py-2 px-4 rounded-lg ${
+      selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
+      }`}
+      onClick={openEmployeeSelectModal}
+      >
+        Transfer to Employee
+    </button>
+  </div>  
+  <div className="my-1 px-2">
+    <Table
+      //@ts-ignore
+      data={leads?.data}
+      //@ts-ignore
+      columns={leadsColumns}
+      onStatusChangeClick={openStatusModal}
+      onCourseChangeClick={openCourseModal}
+      onRemarkChangeClick={openRemarkModal}
+      actions={renderActions}
+      pagination="manual"
+      itemsPerPage={limit}
+      onEmployeeSelect={openTransferModal}
+      db={currentPage - 1}
+      checkboxEnabled={true}
+      //@ts-ignore
+      handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
+    />
+    <Pagination
+      currentPage={currentPage}
+      totalPages={totalPages}
+      onPageChange={handlePageChange}
+      onPageLimitChange={(limit) => {
+        setPageLimit(limit);
+        changePage(1);
+      }}
+      pageLimit={limit}
+    />
+  </div>
+  <EmployeeListModal
+    show={showEmployeeModal}
+    onClose={() => setShowEmployeeModal(false)}
+    handleEmployee={handleEmployee}
+  />
+  <CourseModal
+    show={showCourseModal}
+    onClose={() => setShowCourseModal(false)}
+    //@ts-ignore
+    onCourseChange={handleCourse}
+  />
+  <DbStatusModal
+    show={showStatusModal}
+    onClose={() => setShowStatusModal(false)}
+    //@ts-ignore
+    onStatusChange={handleStatus}
+  />
+  <RemarkModal
+    show={showRemarkModal}
+    onClose={() => setShowRemarkModal(false)}
+    onSave={handleRemark}
+    initialValues={selectedItem?.remark}
+    initialDates={selectedItem?.remarkUpdatedAt}
+  />
+  <CallModal
+    show={showCallModal}
+    onClose={() => setShowCallModal(false)}
+    onCall={handleCalling}
+    contact={selectedItem}
+  />
+  <TransferModal
+    show={showTransferModal}
+    onClose={() => setShowTransferModal(false)}
+    onTransferClient={handleTransfer}
+  />
+  {/* @ts-ignore */}
+  {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} selectedItem={selectedItem} />}
+</div>
+
   );
 };
 const DatabasePage = () => {

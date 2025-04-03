@@ -274,8 +274,8 @@ const SidebarContent = () => {
         onClickReminder={handleViewReminders}
         onClickTask={handleViewtasks}
       />
-      <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg">
-        <div className="bg-white flex flex-col items-center">
+      <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg items-center md:items-start">
+        <div className="flex-grow md:px-2 px-1 flex flex-col bg-white items-center lg:items-start">
           <img
             src="/europass.logo.png"
             alt="App Logo"
@@ -284,15 +284,13 @@ const SidebarContent = () => {
             width={200}
           />
           <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
-        </div>
-        <div className="flex-grow bg-white md:px-2 px-1 flex flex-col">
           {filteredNavigations.map((nav) => (
             <div
               key={nav.label}
               className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
                 pathname?.includes(nav.link)
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white"
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white p-2"
+                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white p-2"
               }`}
             >
               <button
