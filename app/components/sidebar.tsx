@@ -336,7 +336,7 @@ const SidebarContent = () => {
                   <button
                     //@ts-ignore
                     onClick={() => markAsRead(reminder._id)}
-                    className="flex items-center gap-1 px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
+                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
                   >
                     <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
                     <span className="text-sm">Mark as Read</span>
@@ -346,7 +346,7 @@ const SidebarContent = () => {
                       //@ts-ignore
                       markAsRead(reminder?._id); router.push(`/reminder/${reminder?.leadId}`);
                     }}
-                    className="flex items-center gap-1 px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
+                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
                   >
                     <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
                     <span className="text-sm">View</span>

@@ -239,13 +239,13 @@ const ReminderPageContent = () => {
         <p className="text-gray-500 text-center">No reminders found.</p>
       ) : (
         <ul className="space-y-4">
-          {reminders.map((reminder) => (
+          {reminders.map((reminder, index) => (
             <li
               key={reminder._id}
               className="p-5 border rounded-xl shadow-lg bg-white flex justify-between items-center transition-transform hover:scale-[1.02]"
             >
               <div onClick={() => handleView(reminder.leadId)} className="cursor-pointer">
-                <p className="font-semibold text-lg text-gray-900">{reminder.message}</p>
+                <p className="font-semibold text-lg text-gray-900">{(currentPage -1) * 10 + (index + 1)}. {reminder.message}</p>
                 <p className="text-sm text-gray-500 mt-1">
                   🕒 {reminder.time.replace("T", ", ")}
                 </p>

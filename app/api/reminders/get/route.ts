@@ -72,7 +72,7 @@ export async function GET(req: Request) {
     // Continue with sort, facet for pagination and total count
     pipeline.push(
       // Reverse order: sort by time descending
-      { $sort: { time: -1 } },
+      { $sort: { _id: -1 } },
       {
         $facet: {
           totalCount: [{ $count: "count" }],
