@@ -20,7 +20,7 @@ import ReminderModal from "../components/reminderModal";
 import EmployeeListModal from "../components/employeeModal";
 
 const options = [
-  { value: "LEADS", label: "LEADS" },
+  { value: "LEADS", label: "GROUND LEADS" },
   { value: "DATABASE LEADS", label: "DATABASE" },
 ];
 const leadsOptions = [
@@ -353,14 +353,14 @@ const DatabaseContentPage = () => {
     return <Loader />;
   }
   return (
-<div className="container mx-auto">
-  <div className="flex items-center justify-between px-2 mt-5">
+<div className="container my-10">
+  <div className="flex items-center justify-between mt-5 mx-2">
     <h1 className="md:text-2xl text-base text-deepblue w-full">
       My Database & Ground Leads
     </h1>
   </div>
 
-  <div className="flex space-x-2 mt-5 px-2 md:gap-3 items-center">
+  <div className="flex space-x-2 mt-5 md:gap-3 items-center mx-2">
     {options.map((location) => (
       <div
         key={location.value}
@@ -459,13 +459,13 @@ const DatabaseContentPage = () => {
     })}
   </div>
 
-  <div className="flex flex-wrap gap-2 my-3">
+  <div className="flex flex-wrap gap-2 my-3 mx-2">
     <input
       type="text"
       value={searchQuery}
       onChange={(e) => handleSearch(e.target.value)}
       placeholder="Search by name or mobile"
-      className="mx-2 border p-1 w-full md:w-1/2 rounded-lg text-xs"
+      className="border p-1 w-full md:w-1/2 rounded-lg text-xs"
     />
     <div className="relative flex flex-col w-48">
       <div className="relative">
@@ -493,10 +493,10 @@ const DatabaseContentPage = () => {
     </div>
   </div>
   {/* Action Buttons */}
-  <div className="flex space-x-4 items-center mb-5">
+  <div className="flex mx-2 items-center mb-5">
     <button
       disabled={selectedRows.length <= 0}
-      className={`mx-4 py-2 px-4 rounded-lg ${
+      className={`py-2 px-4 rounded-lg ${
       selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
       }`}
       onClick={openEmployeeSelectModal}
@@ -504,7 +504,7 @@ const DatabaseContentPage = () => {
         Transfer to Employee
     </button>
   </div>  
-  <div className="my-1 px-2">
+  <div className="my-1 mx-2">
     <Table
       //@ts-ignore
       data={leads?.data}

@@ -326,75 +326,84 @@ const DatabaseContentPage = () => {
     return <Loader />;
   }
   return (
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <h1 className="md:text-3xl text-lg text-deepblue w-full">My Database & Ground Leads</h1>
-      </div>   
-      <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
-        {options.map((location) => (
-          <div
-            key={location.value}
-            onClick={() => handleNavigation(location.value)}
-            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
-              activeTab === location.value
-                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-            }`}
-          >
-            <div className="flex items-center justify-start gap-2">
-              <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
-                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
-              </div>
-              <div className="lg:text-sm text-[10px] font-semibold text-center">
-                {location.label}
-              </div>
+  <div className="container mx-auto p-2">
+    <div className="flex items-center justify-between px-2 mt-5">
+      <h1 className="md:text-2xl text-base text-deepblue w-full">
+        My Database & Ground Leads
+      </h1>
+    </div>
+    
+    <div className="flex space-x-2 mt-4 px-2 md:gap-3 items-center">
+      {options.map((location) => (
+        <div
+          key={location.value}
+          onClick={() => handleNavigation(location.value)}
+          className={`cursor-pointer px-1 py-1 md:px-2 md:pr-3 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
+            activeTab === location.value
+              ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+              : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+          }`}
+        >
+          <div className="flex items-center justify-start gap-1">
+            <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+              <FontAwesomeIcon
+                icon={faDatabase}
+                className="text-green-800 h-4 w-4"
+              />
+            </div>
+            <div className="lg:text-xs text-[8px] font-semibold text-center">
+              {location.label}
             </div>
           </div>
-        ))}
-      </div>
-        <div className="flex w-1/2 mt-5 mx-5 gap-4">
-          {["INTERESTED", "FOLLOW UP"].map((status) => (
-            <div
-              key={status}
-              onClick={() => handleStatusClick(status)}
-              className={`px-5 py-2 rounded-lg ${
-                status === "INTERESTED"
-                  ? "bg-green-400 hover:bg-green-900"
-                  : status === "FOLLOW UP"
-                  ? "bg-red-400 hover:bg-red-500"
-                  : "bg-purple-400 hover:bg-purple-500"
-              } text-white text-sm font-medium shadow-md cursor-pointer`}
-            >
-              {/* @ts-ignore */}
-              Total {status} ({clientsByStatus[status]?.total || 0})
-            </div>
-          ))}
-          
         </div>
-      <div className="my-2 px-2">
-        {/* @ts-ignore */}
-        <Table data={database}
-         //@ts-ignore 
-         columns={columns} 
+      ))}
+    </div>
+
+    <div className="flex w-full mt-3 mx-2 gap-2">
+      {["INTERESTED", "FOLLOW UP"].map((status) => (
+        <div
+          key={status}
+          onClick={() => handleStatusClick(status)}
+          className={`px-4 py-1 rounded-lg ${
+            status === "INTERESTED"
+              ? "bg-green-400 hover:bg-green-900"
+              : status === "FOLLOW UP"
+              ? "bg-red-400 hover:bg-red-500"
+              : "bg-purple-400 hover:bg-purple-500"
+          } text-white text-xs font-medium shadow-sm cursor-pointer`}
+        > 
+          {/* @ts-ignore */}
+          Total {status} ({clientsByStatus[status]?.total || 0})
+        </div>
+      ))}
+    </div>
+
+    <div className="my-2 px-2">
+      {/* @ts-ignore */}
+      <Table
+        data={database}
+        //@ts-ignore 
+        columns={columns}
         //  handleView={handleView}
-         actions={renderActions}
-         pagination="manual"
-         itemsPerPage={limit}
-         db={currentPage - 1}
-         />
-       <Pagination
+        actions={renderActions}
+        pagination="manual"
+        itemsPerPage={limit}
+        db={currentPage - 1}
+      />
+      <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={handlePageChange}
         onPageLimitChange={(limit) => {
-            setPageLimit(limit);  // Set the limit for DATABASE LEADS tab
-            changePage(1);     // Reset to first page for DATABASE LEADS
+          setPageLimit(limit); // Set the limit for DATABASE LEADS tab
+          changePage(1); // Reset to first page for DATABASE LEADS
         }}
         pageLimit={limit}
       />
-      </div>
-      {showClientsModal && (
-        <InterestedClientsModal
+    </div>
+
+    {showClientsModal && (
+      <InterestedClientsModal
         isVisible={showClientsModal}
         onClose={handleCloseModal}
         searchQuery={searchQuery}
@@ -415,10 +424,11 @@ const DatabaseContentPage = () => {
         onPageChange={handlePageChange}
         currentPage={currentPage}
         //@ts-ignore
-        totalPages={(clientsByStatus[statusFilter]?.totalPages)}
-        pageLimit={limit}/>
-      )}
-    </div>
+        totalPages={clientsByStatus[statusFilter]?.totalPages}
+        pageLimit={limit}
+      />
+    )}
+  </div>
   );
 };
 const DatabasePage = () => {
