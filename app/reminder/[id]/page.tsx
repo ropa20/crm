@@ -154,7 +154,7 @@ const LeadViewPage = () => {
               <li key={reminder._id} className="p-4 border rounded-lg bg-gray-50">
                 <p className="font-medium">{reminder.message}</p>
                 <p className="text-sm text-gray-600">
-                  Time: {reminder.time.replace("T", ", ")}
+                  Time: {reminder.time.split("T")[0].split("-").reverse().join("-")}
                 </p>
                 <p
                   className={`text-sm font-semibold ${

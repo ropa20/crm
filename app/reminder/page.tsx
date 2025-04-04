@@ -252,7 +252,7 @@ const ReminderPageContent = () => {
               <p className="font-semibold text-gray-900">
                 {(currentPage - 1) * 10 + (index + 1)}. {reminder.message}
               </p>
-              <p className="text-gray-500 mt-1">🕒 {reminder.time.replace("T", ", ")}</p>
+              <p className="text-gray-500 mt-1">🕒 {reminder.time.split("T")[0].split("-").reverse().join("-")}</p>
               <p
                 className={`text-sm font-semibold flex items-center gap-1 ${
                   reminder.notified ? "text-green-600" : "text-yellow-600"
