@@ -15,7 +15,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-96">
+      <div className="bg-white rounded-lg p-6 w-80">
         <h2 className="text-lg font-semibold text-center mb-4">
           Are you sure you want to delete this?
         </h2>

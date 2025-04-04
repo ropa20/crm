@@ -10,7 +10,7 @@ interface StatusTabProps {
 const StatusTab: React.FC<StatusTabProps> = ({ label, onClick, bgColor, hoverColor }) => {
   return (
     <div
-      className={`w-full text-center text-sm font-medium text-white rounded-lg py-2 shadow-md cursor-pointer ${bgColor} ${hoverColor}`}
+      className={`w-full text-center md:text-sm text-xs font-medium text-white rounded-lg p-1 shadow-md cursor-pointer ${bgColor} ${hoverColor}`}
       onClick={onClick}
     >
       {label}

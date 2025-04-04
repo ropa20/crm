@@ -274,35 +274,41 @@ const SidebarContent = () => {
         onClickReminder={handleViewReminders}
         onClickTask={handleViewtasks}
       />
-      <div className="h-full p-0 absolute md:w-[20%] w-[12%] flex flex-col shadow-lg items-center md:items-start">
-        <div className="flex-grow md:px-2 px-1 flex flex-col bg-white items-center lg:items-start">
+      <div className="h-full absolute md:w-[20%] w-[12%] flex flex-col items-center md:items-start">
+        <div className="flex-grow bg-white md:p-2 p-0.5 flex flex-col items-center md:items-start w-full shadow-lg ">
           <img
             src="/europass.logo.png"
             alt="App Logo"
-            className="object-contain my-5 mx-2 hidden md:flex"
+            className="object-contain my-2 mx-2 hidden md:flex"
             height={100}
             width={200}
           />
-          <img src="/logo.png" alt="App Logo" className="h-8 w-auto md:hidden my-1" />
+          <img
+            src="/logo.png"
+            alt="App Logo"
+            className="h-6 w-auto md:hidden m-1"
+          />
           {filteredNavigations.map((nav) => (
             <div
               key={nav.label}
-              className={`my-1 rounded-lg cursor-pointer text-gray-600 ${
-                pathname?.includes(nav.link)
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white p-2"
-                  : "hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white p-2"
-              }`}
+              className="my-2 rounded-lg cursor-pointer transition-colors duration-200 w-full"
             >
               <button
-                className="flex items-center md:justify-start justify-center md:h-16 h-10 lg:px-8 md:px-4"
-                onClick={() => {
-                  handleClick(nav.link);
-                }}
+                onClick={() => handleClick(nav.link)}
+                className={`flex items-center w-full h-14 px-2 rounded-lg ${
+                  pathname?.includes(nav.link)
+                    ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                    : "md:bg-gray-50 text-gray-700 hover:bg-gradient-to-r hover:from-blue-900 hover:to-deepblue hover:text-white"
+                }`}
               >
-                <div className="md:pr-5 flex">
-                  <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-m" />
+                <div className="flex items-center gap-1 w-full justify-center md:justify-start">
+                  <div className="flex items-center justify-center w-8 h-8 p-1">
+                    <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-base" />
+                  </div>
+                  <span className="hidden md:block text-base font-semibold truncate">
+                    {nav.label}
+                  </span>
                 </div>
-                <div className="text-m font-semibold hidden md:block">{nav.label}</div>
               </button>
             </div>
           ))}
@@ -310,12 +316,14 @@ const SidebarContent = () => {
         <Link
           href={`/`}
           onClick={logout}
-          className="my-1 rounded-lg cursor-pointer text-gray-600 hover:text-white mt-auto bg-white"
+          className="my-2 rounded-lg cursor-pointer w-full"
         >
-          <div className="text-gray-600 hover:bg-gradient-to-r from-blue-900 to-deepblue flex items-center md:h-16 h-10 justify-center hover:text-white rounded-md">
-            <div className="flex w-full gap-2 justify-center items-center">
-              <span className="text-lg font-semibold hidden md:block">Logout</span>
-              <FontAwesomeIcon icon={faSignOut} className="h-5 w-5 text-base md:text-lg" />
+          <div className="text-gray-200 hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white bg-gray-800 flex items-center justify-center w-full h-14 rounded-md">
+            <div className="flex gap-2 items-center">
+              <span className="hidden md:block text-base font-semibold">
+                Logout
+              </span>
+              <FontAwesomeIcon icon={faSignOut} className="h-5 w-5 md:text-lg" />
             </div>
           </div>
         </Link>

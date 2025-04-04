@@ -272,22 +272,22 @@ const LeadsPage = () => {
         <div className="lg:text-3xl text-deepblue w-full">Leads Management</div>
       </div>
       {/* Lead Type Tabs */}
-      <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
+      <div className="flex space-x-2 mt-5 md:gap-3 items-center mx-2">
         {options.map((location) => (
           <div
             key={location.value}
             onClick={() => handleNavigation(location.value)}
-            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
+            className={`cursor-pointer px-1 py-1 md:px-2 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
               location.value === "EMPLOYEE LEADS"
                 ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
             }`}
           >
-            <div className="flex items-center justify-start gap-2">
-              <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
-                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
+            <div className="flex items-center justify-start gap-1">
+              <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-4 w-4" />
               </div>
-              <div className="lg:text-sm text-[10px] font-semibold text-center">
+              <div className="lg:text-xs text-[8px] font-semibold text-center">
                 {location.label}
               </div>
             </div>
@@ -305,7 +305,7 @@ const LeadsPage = () => {
               />
             ))}
           </div>
-          <div className="my-5">
+          <div className="my-5 mx-2">
             <Table
               data={contacts}
               //@ts-ignore

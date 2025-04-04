@@ -26,33 +26,35 @@ const CourseModal: React.FC<CourseModalProps> = ({ show, onClose, onCourseChange
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg max-h-[90vh] overflow-y-auto">
-        <h2 className="text-lg font-semibold text-center mb-6 text-gray-800">
-          Course looking for:
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-          {courseOptions.map((option, index) => (
-            <button
-              key={index}
-              className={`w-full py-2 px-4 rounded-lg text-white text-lg font-medium focus:outline-none focus:ring-2 transition-all duration-200 ${option.className}`}
-              onClick={() => onCourseChange(option.value)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex justify-center">
+  <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center p-4">
+    <div className="bg-white rounded-lg p-4 w-full max-w-xs md:max-w-md shadow-lg max-h-[80vh] overflow-y-auto">
+      <h2 className="text-base font-semibold text-center mb-4 text-gray-800">
+        Course looking for:
+      </h2>
+
+      {/* Course Options - 1 Column on Mobile, 2 Columns on Desktop */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
+        {courseOptions.map((option, index) => (
           <button
-            type="button"
-            className="w-full py-2 px-4 rounded-lg bg-gray-300 text-gray-700 text-lg font-medium hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 transition-all duration-200"
-            onClick={onClose}
+            key={index}
+            className={`w-full py-2 rounded-md text-white text-sm font-medium focus:outline-none focus:ring-2 transition-all duration-200 ${option.className}`}
+            onClick={() => onCourseChange(option.value)}
           >
-            Cancel
+            {option.label}
           </button>
-        </div>
+        ))}
       </div>
+
+      {/* Cancel Button */}
+      <button
+        type="button"
+        className="w-full py-2 rounded-md bg-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-400 focus:outline-none focus:ring-2 transition-all duration-200"
+        onClick={onClose}
+      >
+        Cancel
+      </button>
     </div>
+  </div>
   );
 };
 

@@ -351,177 +351,184 @@ const LeadsContentPage = () => {
     return <Loader />;
   }
   return (
-    <RouteGuard requiredPermission="lead">
-    <div className="container">
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="lg:text-3xl text-deepblue w-full">Ground leads</div>
-        {checkButtonVisibility(permissions, "lead", "add") && ( <div className="flex items-center w-full justify-end pr-4">
-          <Link
-            href={`/leads/add`}
-            className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
-          >
-            + Add Lead
-          </Link>
-          <label className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer">
-            + {isImporting ? "Importing..." : "Import"}
-            <input
-              type="file"
-              accept=".csv,.xlsx"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
-          <label
-            className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer"
-            onClick={handleDownload}
-          >
-            <FontAwesomeIcon icon={faDownload} className="h-5 w-5 text-xl pr-2" />
-            Sample excel sheet
-          </label>
-        </div>)}
-      </div>
-      <div className="my-4 flex flex-col md:flex-row gap-2">
-          {/* Search Input */}
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search by name or mobile"
-            className="border p-2 w-full md:w-1/3 rounded-lg"
-          />
+  <RouteGuard requiredPermission="lead">
+    <div className="container mx-auto px-4">
+      
+      {/* Header: Title + Buttons */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mt-5">
+        <h2 className="text-xl lg:text-3xl text-deepblue font-bold mx-2">Ground Leads</h2>
 
-          {/* Lead Category Filter */}
-          <div className="relative w-full md:w-1/3">
-            <select
-              className="border border-gray-300 rounded-lg px-3 py-4 w-full focus:ring focus:ring-deepblue focus:outline-none"
-              value={selectedLeadCategory || ""}
-              onChange={(e) => setSelectedLeadCategory(e.target.value)}
+        {checkButtonVisibility(permissions, "lead", "add") && (
+          <div className="flex flex-wrap justify-end gap-3">
+            <Link
+              href="/leads/add"
+              className="bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 lg:px-6 py-2 lg:py-4 rounded-lg hover:bg-parrotgreen transition"
             >
-              <option value="" label="Lead Category" />
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            {selectedLeadCategory && (
-              <button
-                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
-                onClick={() => setSelectedLeadCategory("")}
-              >
-                ✕
-              </button>
-            )}
-          </div>
+              + Add Lead
+            </Link>
 
-          {/* Date Filter */}
-          <input
-            type="date"
-            value={selectedDate || ""}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="border p-2 w-full md:w-1/3 rounded-lg"
-          />
-        </div>
+            {/* Import CSV/XLSX */}
+            <label className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-2 lg:px-6 py-2 lg:py-4 rounded-lg cursor-pointer">
+              + {isImporting ? "Importing..." : "Import"}
+              <input
+                type="file"
+                accept=".csv,.xlsx"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
 
-          {/* Status Filter */}
-           {<div className="flex space-x-4 overflow-x-auto px-4 py-2">
-              {statusOptions.map((status) => {
-                let statusColor = "bg-gray-300";
-                if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-                if (status === "CONVERTED")
-                  statusColor =
-                    "rounded-lg bg-parrotgreen text-deepblue text-sm font-medium hover:bg-green-100 hover:text-white";
-                if (status === "PAYMENT MODE")
-                  statusColor =
-                    "rounded-lg bg-green-800 text-green-900 text-sm font-medium hover:bg-green-400 hover:text-white";
-                if (status === "INTERESTED")
-                  statusColor =
-                    "rounded-lg bg-green-500 text-green-900 text-sm font-medium";
-                if (status === "NOT INTERESTED")
-                  statusColor =
-                    "rounded-lg bg-red-500 text-red-900 text-sm font-medium";
-                if (status === "DNP")
-                  statusColor =
-                    "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium";
-                if (status === "FOLLOW UP")
-                  statusColor =
-                    "rounded-lg bg-red-400 text-deepblue text-sm font-medium";
-                if (status === "SWITCH OFF")
-                  statusColor =
-                    "rounded-lg bg-blue-400 text-deepblue text-sm font-medium";
-                if (status === "CALL DISCONNECTED")
-                  statusColor =
-                    "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium";
-                if (status === "OTHERS")
-                  statusColor =
-                    "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium";
-                if (status === "TOTAL CALLS")
-                  statusColor =
-                    "rounded-lg bg-green-900 text-white text-sm font-medium";
-                //@ts-ignore
-                const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
-                let countToShow = 0;
-                if (status === "ALL") {
-                  countToShow = totalAllCount;
-                } else {
-                  countToShow = statusCount;
-                }
-                return (
-                  <button
-                    key={status}
-                    className={`px-1 py-1 rounded-lg ${statusColor} ${statusFilter === status? `text-deepblue font-semibold` : `text-white`}`}
-                    onClick={()=>{setStatusFilter(status); changePage(currentPage)}}
-                  >
-                    {status} ({countToShow})
-                  </button>
-                );
-              })}
-            </div>}
-        <div className="my-5">
-        <button className={`mx-4 py-2 px-4 rounded-lg ${selectedRows?.length > 0 ?`bg-purple-500 text-white`:`bg-gray-200 text-gray-300 disable`}`}
-          onClick={openEmployeeSelectModal}>
-          Delete Selected
-        </button>
-          <Table
-            data={contacts}
-            //@ts-ignore
-            columns={columns}
-            actions={renderActions}
-            //@ts-ignore
-            db={currentPage - 1}
-            pagination="manual"
-            itemsPerPage={limit}
-            checkboxEnabled={true}
-            //@ts-ignore
-            handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
-          />
-        </div>
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-          onPageLimitChange={(limit) => {
-          setPageLimit(limit);
-          changePage(currentPage);
-          }}
-          pageLimit={limit}
-        />
-        {isImporting && (
-          <div className="mt-4 w-full bg-gray-200 rounded">
-            <div
-              className="bg-blue-500 text-xs font-medium text-white text-center p-1 leading-none rounded"
-              style={{ width: `${progress}%` }}
+            {/* Download Sample Sheet */}
+            <button
+              onClick={handleDownload}
+              className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-2 lg:px-6 py-2 lg:py-4 rounded-lg flex items-center"
             >
-              {progress}%
-            </div>
+              <FontAwesomeIcon icon={faDownload} className="text-xl pr-2" />
+              Sample Excel Sheet
+            </button>
           </div>
         )}
+      </div>
+
+      {/* Filters: Search, Category, Date */}
+      <div className="my-4 flex flex-wrap gap-3 mx-2">
+        
+        {/* Search Input */}
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => handleSearch(e.target.value)}
+          placeholder="Search by name or mobile"
+          className="border p-1 w-full md:w-1/3 rounded-lg shadow-sm"
+        />
+
+        {/* Lead Category Filter */}
+        <div className="relative w-full md:w-1/3">
+          <select
+            className="border border-gray-300 rounded-lg p-1 w-full focus:ring focus:ring-deepblue focus:outline-none"
+            value={selectedLeadCategory || ""}
+            onChange={(e) => setSelectedLeadCategory(e.target.value)}
+          >
+            <option value="">Lead Category</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          {selectedLeadCategory && (
+            <button
+              className="absolute right-3 top-3 text-gray-500 hover:text-red-500"
+              onClick={() => setSelectedLeadCategory("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* Date Filter */}
+        <input
+          type="date"
+          value={selectedDate || ""}
+          onChange={(e) => setSelectedDate(e.target.value)}
+          className="border p-1 w-full md:w-1/3 rounded-lg shadow-sm"
+        />
+      </div>
+
+      {/* Status Filter */}
+      <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
+      {statusOptions.map((status) => {
+          const statusColorMap = {
+            ALL: "bg-yellow-500",
+            CONVERTED: "bg-parrotgreen text-deepblue hover:bg-green-100",
+            "PAYMENT MODE": "bg-green-800 text-green-900 hover:bg-green-400",
+            INTERESTED: "bg-green-500 text-green-900",
+            "NOT INTERESTED": "bg-red-500 text-red-900",
+            DNP: "bg-orange-600 text-orange-900",
+            "FOLLOW UP": "bg-red-400 text-deepblue",
+            "SWITCH OFF": "bg-blue-400 text-deepblue",
+            "CALL DISCONNECTED": "bg-purple-400 text-purple-700",
+            OTHERS: "bg-teal-500 text-teal-800",
+            "TOTAL CALLS": "bg-green-900 text-white",
+          };
+          //@ts-ignore
+          const count = status === "ALL" ? totalAllCount : totalStatus?.[status] || 0;
+
+          return (
+            <button
+              key={status}
+              //@ts-ignore
+              className={`px-1 py-1 rounded-lg text-sm transition ${statusColorMap[status] || "bg-gray-300"} ${statusFilter === status ? "border-2 border-black" : "text-white"}`}
+              onClick={() => {
+                setStatusFilter(status);
+                changePage(currentPage);
+              }}
+            >
+              {status} ({count})
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Table + Pagination */}
+      <section className="my-5 mx-2">
+        
+        {/* Delete Selected Button */}
+        <button
+          className={`p-1 mb-2 rounded-lg ${selectedRows?.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300 cursor-not-allowed"}`}
+          onClick={openEmployeeSelectModal}
+          disabled={selectedRows?.length === 0}
+        >
+          Delete Selected
+        </button>
+
+        {/* Leads Table */}
+        <Table
+          data={contacts}
+          //@ts-ignore
+          columns={columns}
+          actions={renderActions}
+          db={currentPage - 1}
+          pagination="manual"
+          itemsPerPage={limit}
+          checkboxEnabled={true}
+          //@ts-ignore
+          handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
+        />
+      </section>
+
+      {/* Pagination Component */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={handlePageChange}
+        onPageLimitChange={(limit) => {
+          setPageLimit(limit);
+          changePage(currentPage);
+        }}
+        pageLimit={limit}
+      />
+
+      {/* Import Progress Bar */}
+      {isImporting && (
+        <div className="mt-4 w-full bg-gray-200 rounded">
+          <div
+            className="bg-blue-500 text-xs font-medium text-white text-center p-1 leading-none rounded"
+            style={{ width: `${progress}%` }}
+          >
+            {progress}%
+          </div>
+        </div>
+      )}
+
       {/* Delete Modal */}
       <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}
         onDelete={handleDelete}
       />
+
+      {/* Import Success Modal */}
       {isModalOpen && modalMessage && (
         <Modal
           title={`Success importing! Skipped(${skipCount})`}
@@ -529,8 +536,9 @@ const LeadsContentPage = () => {
           onClose={closeModal}
         />
       )}
+
     </div>
-    </RouteGuard>
+  </RouteGuard>
   );
 };
 const LeadsPage = () => {

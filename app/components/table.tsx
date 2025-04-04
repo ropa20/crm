@@ -436,6 +436,19 @@ const Table: React.FC<TableProps> = ({
         </table>
           {/* Mobile View Box Structure */}
           <div className="sm:hidden">
+            {checkboxEnabled && (
+                <th className="py-2 px-2 sm:px-4 text-sm sm:text-base flex items-center">
+                  <input
+                    type="checkbox"
+                    //@ts-ignore
+                    onChange={(e : any) => handleSelectAll(e.target.checked)}
+                    checked={
+                      paginatedData.length > 0 &&
+                      selectedRows?.length === paginatedData.length
+                    }
+                  />Select All
+                </th>
+              )}
             {paginatedData.map((item, index) => (
               <div
                 key={item.id}
@@ -443,8 +456,21 @@ const Table: React.FC<TableProps> = ({
                 onClick={() => handleView && handleView(item)}
               >
                 <div className="mb-2">
-                  <strong>Sl No.: </strong>
-                  {startIndex + index + 1}
+                {checkboxEnabled && (
+                  <td className="py-2 text-sm">
+                    {/* Individual Row Checkbox */}
+                    <input
+                      type="checkbox"
+                      onChange={(e) =>
+                        //@ts-ignore
+                        handleRowSelect(e.target.checked, item._id)
+                      }
+                      //@ts-ignore
+                      checked={selectedRows.includes(item?._id)}
+                    /><strong>Sl No.: </strong>
+                      {startIndex + index + 1}
+                  </td>
+                 )}
                 </div>
                 {columns.map((col) => {
                   const value = getNestedValue(item, col.accessor, col.type);
@@ -477,10 +503,10 @@ const Table: React.FC<TableProps> = ({
                     if (col.type === "employee" && onEmployeeSelect) {
                       return (
                         <button
-                          className="px-2 py-1 rounded-md text-deepblue text-[12px]"
+                          className="px-2 py-1 bg-gradient-to-r from-green-500 to-green-700 rounded-md text-white text-[12px]"
                           onClick={() => onEmployeeSelect(item)}
                         >
-                          {value ? "UPDATE" : value}
+                          {value.length > 2 ? value : "Assign"}
                         </button>
                       );
                     }

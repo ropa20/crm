@@ -432,41 +432,40 @@ const fetchTotalByStatus = async () => {
     <RouteGuard requiredPermission="database">
       <div className="container">
         {/* Header Section */}
-        <div className="flex items-center justify-between px-4 mt-10">
-          <h1 className="md:text-3xl text-lg text-deepblue">Student Database</h1>
+        <div className="flex items-center justify-between px-2 mt-5">
+          <h1 className="md:text-2xl text-base text-deepblue">Student Database</h1>
           {checkButtonVisibility(permissions, "database", "add") && (
             <button
-              className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-4 text-white px-6 py-2 rounded-lg"
+              className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-2 text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3"
               onClick={() => setShowDatabaseModal(true)}
             >
               + Add Database
             </button>
           )}
         </div>
-        <div className="my-5 px-4">
+        <div className="my-3 px-2">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => handleSearchGlobal(e.target.value)}
             placeholder="Search by name or mobile"
-            className="border p-2 w-full lg:w-1/3 rounded-lg"
+            className="border p-1 w-full md:w-1/2 rounded-lg text-xs md:text-sm"
           />
         </div>
         {/* Status Tabs */}
-        <div className="flex gap-4 mt-5 mx-5 w-1/2">
+        <div className="flex gap-2 mt-4 mx-2 w-full w-2/3 lg:w-1/2">
           {statusTabs.map((tab) => (
             <StatusTab
               key={tab.status}
               label={`${tab.label} (${counts[tab.countKey as keyof typeof counts] || 0})`}
-              onClick={() => {handleInterestedClick(tab.status)}}
+              onClick={() => handleInterestedClick(tab.status)}
               bgColor={tab.bgColor}
               hoverColor={tab.hoverColor}
             />
           ))}
         </div>
-
         {/* Main Data Table */}
-        {searchQuery?.length <= 0 ? <div className="my-5 px-2">
+        {searchQuery?.length <= 0 ? <div className="my-5">
           <Table
             data={filteredDatabase}
             //@ts-ignore
@@ -605,7 +604,6 @@ const fetchTotalByStatus = async () => {
         />
       </div>
     </RouteGuard>
-
   );
 };
 export default DatabasePage;

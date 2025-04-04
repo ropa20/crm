@@ -9,9 +9,10 @@ import Loader from "../../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDatabase, faEye } from "@fortawesome/free-solid-svg-icons";
 import InterestedClientsModal from "../../components/interestedClientModal";
-import { contactFields } from "../../dummy/database";
+import { contactFields, statusTabs } from "../../dummy/database";
 import Pagination from "../../components/pagination";
 import { usePersistentPage } from "@/app/hooks/usePersistentPage";
+import StatusTab from "@/app/components/statusTab";
 
 interface DatabaseItem {
   _id: string;
@@ -359,12 +360,12 @@ const DatabaseContentPage = () => {
       ))}
     </div>
 
-    <div className="flex w-full mt-3 mx-2 gap-2">
-      {["INTERESTED", "FOLLOW UP"].map((status) => (
+    <div className="flex gap-4 mt-5 mx-4 w-1/2">
+    {["INTERESTED", "FOLLOW UP"].map((status) => (
         <div
           key={status}
           onClick={() => handleStatusClick(status)}
-          className={`px-4 py-1 rounded-lg ${
+          className={`px-2 py-1 rounded-lg ${
             status === "INTERESTED"
               ? "bg-green-400 hover:bg-green-900"
               : status === "FOLLOW UP"
@@ -377,7 +378,6 @@ const DatabaseContentPage = () => {
         </div>
       ))}
     </div>
-
     <div className="my-2 px-2">
       {/* @ts-ignore */}
       <Table

@@ -65,14 +65,15 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white w-4/5 max-w-5xl p-8 rounded-lg shadow-2xl">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-deepblue">
-            {selectedItem ? "View Student" : "Students Table"}
-          </h2>
-          <button
-           onClick={() => {
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div className="bg-white w-full md:w-full max-w-5xl p-4 md:p-8 rounded-lg shadow-2xl h-auto m-1">
+      {/* Header Section */}
+      <div className="flex items-center justify-between px-2 md:px-4 mt-5">
+        <h1 className="md:text-2xl text-xl text-deepblue">
+          {selectedItem ? "View Student" : "Students Table"}
+        </h1>
+        <button
+          onClick={() => {
             if (!selectedItem && !isEditing) {
               onClose(); // Go back to the table view
             } else if (selectedItem && !isEditing) {
@@ -80,76 +81,82 @@ const InterestedClientsModal: React.FC<InterestedClientsModalProps> = ({
             } else {
               onEditToggle(false); // Close modal entirely when isEditing is true
             }
-          }}          
-            className="text-bloodred hover:text-red-700 transition"
-          >
-            {!selectedItem && !isEditing ? "Close" : "Back"}
-          </button>
-        </div>
+          }}
+          className="text-bloodred hover:text-red-700 transition text-sm md:text-base"
+        >
+          {!selectedItem && !isEditing ? "Close" : "Back"}
+        </button>
+      </div>
 
-        {!selectedItem && (
-          <div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearch(e.target.value)}
-              placeholder="Search by name"
-              className="border p-2 w-full lg:w-1/2 rounded-lg"
+      {!selectedItem && (
+        <div>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Search by name"
+            className="border p-1 md:p-2 w-full md:w-1/2 rounded-lg text-xs md:text-sm mx-2"
+          />
+          <div className="h-[300px] md:h-[400px] overflow-y-auto my-3 mx-2">
+            <Table
+              data={data}
+              //@ts-ignore
+              columns={columns || columnsFields}
+              actions={(item) => (
+                <button
+                  className="h-4 w-4 text-purple-500"
+                  onClick={() => setSelectedItem(item)}
+                >
+                  <FontAwesomeIcon icon={faEye} className="text-xs md:text-sm" />
+                </button>
+              )}
+              pagination="manual"
+              itemsPerPage={pageLimit}
             />
-            <div className="h-[400px] overflow-y-auto my-4">
-              <Table
-                data={data}
-                //@ts-ignore
-                columns={columns || columnsFields}
-                actions={(item) => (
-                  <button
-                    className="h-5 w-5 text-purple-500"
-                    onClick={() => setSelectedItem(item)}
-                  >
-                    <FontAwesomeIcon icon={faEye} />
-                  </button>
-                )}
-                pagination="manual"
-                itemsPerPage={pageLimit}
-              />
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={onPageChange}
-                onPageLimitChange={(limit) => {
-                  setPageLimit(limit);
-                  setCurrentPage(1); // Reset to first page when limit changes
-                }}
-                pageLimit={pageLimit}
-              />
-            </div>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
+              onPageLimitChange={(limit) => {
+                setPageLimit(limit);
+                setCurrentPage(1); // Reset to first page when limit changes
+              }}
+              pageLimit={pageLimit}
+            />
           </div>
-        )}
+        </div>
+      )}
 
-        {selectedItem && !isEditing && (
-          <div>
-            <h3 className="text-xl font-semibold">
-              Details for {initialData?.name}
-            </h3>
+      {selectedItem && !isEditing && (
+        <div className="px-2 md:px-4">
+          <div className="w-full md:w-full max-w-5xl">
+          <h3 className="text-lg md:text-xl font-semibold">
+            Details for {initialData?.name}
+          </h3>
+          <div className="overflow-y-auto md:h-auto h-[300px]">
             <FontAwesomeIcon
               icon={faEdit}
-              className="mt-4 bg-deepblue text-white px-4 py-2 rounded-lg float-right"
+              className="mt-4 bg-deepblue text-white px-3 py-1 md:px-4 md:py-2 rounded-lg float-right text-xs md:text-sm"
               onClick={() => onEditToggle(true)} // Toggle to AddEdit component
             />
             <View item={initialData} fields={contactFields} />
           </div>
-        )}
+          </div>
+        </div>
+      )}
 
-        {isEditing && (
+      {isEditing && (
+        <div className="overflow-y-auto md:h-auto h-[300px]">
           <AddEdit
             //@ts-ignore
             fields={contactFieldsEdit}
             initialData={initialData}
             onSubmit={onSubmit}
           />
-        )}
-      </div>
+        </div>
+      )}
     </div>
+  </div>
   );
 };
 

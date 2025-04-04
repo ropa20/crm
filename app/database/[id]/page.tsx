@@ -427,30 +427,40 @@ const DatabasePageContent = () => {
   return (
     <div className="container">
       <button
-        className="text-blue-500 underline hover:text-deepblue cursor-pointer"
+        className="text-blue-500 underline hover:text-deepblue cursor-pointer mx-2"
         onClick={() => router.back()}
       >
         Back
       </button>
       <div className="flex items-center justify-between px-4 mt-10">
         <div className="lg:text-3xl text-deepblue w-full">{database?.name}</div>
-        <div className="flex items-center w-full justify-end pr-4">
-          <label className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer">
-            + Import
-            <input
-              type="file"
-              accept=".csv,.xlsx"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
-          <label
-            className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white p-2 lg:px-6 lg:py-4 rounded-xl cursor-pointer"
-            onClick={handleDownload}
-          >
-            <FontAwesomeIcon icon={faDownload} className="text-xl pr-2" />
-            Sample excel sheet
-          </label>
+        <div className="flex w-full justify-end pr-2 sm:pr-4 gap-2 sm:gap-3">
+  
+  {/* Import Button */}
+  <label className="relative cursor-pointer bg-gradient-to-r from-blue-900 to-deepblue 
+    hover:from-green-900 hover:to-parrotgreen text-white rounded-lg 
+    text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5 transition">
+    + Import
+    <input
+      type="file"
+      accept=".csv,.xlsx"
+      onChange={handleFileChange}
+      className="hidden"
+    />
+  </label>
+
+  {/* Sample Sheet Download Button */}
+  <button
+    className="flex items-center bg-gradient-to-r from-blue-900 to-deepblue 
+      hover:from-green-900 hover:to-parrotgreen text-white rounded-lg 
+      text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5 
+      transition"
+    onClick={handleDownload}
+  >
+    <FontAwesomeIcon icon={faDownload} className="text-sm sm:text-base md:text-lg pr-1" />
+    Sample Sheet
+  </button>
+
         </div>
       </div>
       <div className="my-4 flex gap-1">
@@ -463,7 +473,7 @@ const DatabasePageContent = () => {
         />
       </div>
       {/* Status Filter */}
-      <div className="flex space-x-4 overflow-x-auto p-2">
+      <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
       {statusOptions.map((status) => {
         // Determine the color for each status
         let statusColor = "bg-gray-300"; // Default color
@@ -523,7 +533,7 @@ const DatabasePageContent = () => {
       })}
       </div>
 
-      <div className="my-10">
+      <div className="my-10 mx-2">
         <Table
           data={filteredContacts}
           //@ts-ignore

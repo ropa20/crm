@@ -281,271 +281,206 @@ const LeadsPageContent = () => {
   if (loading && !searchQuery) return <Loader />;
 
   return (
-    <div className="container">
-      {/* Heading */}
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="lg:text-3xl text-deepblue w-full">Leads Management</div>
-      </div>
-      {/* Lead Type Tabs */}
-      <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
-        {options.map((location) => (
-          <div
-            key={location.value}
-            onClick={() => handleNavigation(location.value)}
-            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
-              location.value === "ALL LEADS"
-                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-            }`}
-          >
-            <div className="flex items-center justify-start gap-2">
-              <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
-                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
-              </div>
-              <div className="lg:text-sm text-[10px] font-semibold text-center">
-                {location.label}
-              </div>
+  <div className="container mx-auto px-4">
+    {/* Heading */}
+    <div className="flex flex-col md:flex-row items-center justify-between px-4 mt-6 md:mt-10">
+      <h1 className="text-lg md:text-3xl text-deepblue w-full">Leads Management</h1>
+    </div>
+
+    {/* Lead Type Tabs */}
+    <div className="flex space-x-2 mt-5 md:gap-3 items-center mx-2">
+      {options.map((location) => (
+        <div
+          key={location.value}
+          onClick={() => handleNavigation(location.value)}
+          className={`cursor-pointer px-1 py-1 md:px-2 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
+            location.value === "ALL LEADS"
+              ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+              : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+          }`}
+        >
+          <div className="flex items-center justify-start gap-1">
+            <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+              <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-4 w-4" />
+            </div>
+            <div className="lg:text-xs text-[8px] font-semibold text-center">
+              {location.label}
             </div>
           </div>
-        ))}
-      </div>
-      {/* Status Filter Buttons */}
-      <div className="flex space-x-4 overflow-x-auto p-2 mt-5 mx-4">
-        {statusOptions.map((status) => {
-          let statusColor = "bg-gray-300";
-          if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-          if (status === "CONVERTED")
-            statusColor = "rounded-lg bg-parrotgreen text-deepblue text-sm font-medium hover:bg-green-100 hover:text-white";
-          if (status === "PAYMENT MODE")
-            statusColor = "rounded-lg bg-green-800 text-green-900 text-sm font-medium hover:bg-green-400 hover:text-white";
-          if (status === "INTERESTED")
-            statusColor = "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-          if (status === "NOT INTERESTED")
-            statusColor = "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-          if (status === "DNP")
-            statusColor = "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-          if (status === "FOLLOW UP")
-            statusColor = "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-          if (status === "SWITCH OFF")
-            statusColor = "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-          if (status === "CALL DISCONNECTED")
-            statusColor = "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-          if (status === "OTHERS")
-            statusColor = "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-          if (status === "TOTAL CALLS")
-            statusColor = "rounded-lg bg-green-800 text-green-200 text-sm font-medium hover:bg-green-700 hover:text-white";
-          const countToShow = counts?.[status] || 0;
-          return (
-            <button
-              key={status}
-              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-                statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-              }`}
-              onClick={() => handleStatusFilter(status)}
-            >
-              {status} ({countToShow})
-            </button>
-          );
-        })}
-      </div>
-      {/* Filters */}
-      <div className="my-4 flex flex-nowrap items-center gap-2">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Name or Mobile or Employee"
-          className="border p-1 w-1/6 rounded-lg text-sm"
-        />
-        <div className="relative w-1/6">
-          <select
-            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
-            value={assigned || ""}
-            onChange={(e) => {setAssigned(e.target.value); changePage(1)}}
-          >
-            <option value="" label="Assigned/Unassigned" />
-            {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
-          {assigned && (
-            <button
-              onClick={() => {setAssigned(""); changePage(1)}}
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
-              type="button"
-            >
-              ✕
-            </button>
-          )}
         </div>
-        <div className="relative w-1/6">
+      ))}
+    </div>
+    {/* Status Filter Buttons */}
+    <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
+    {statusOptions.map((status) => {
+      let statusColor = "bg-gray-300";
+      if (status === "ALL") statusColor = "text-xs bg-yellow-500";
+      if (status === "CONVERTED")
+        statusColor =
+          "rounded-lg bg-parrotgreen text-deepblue text-xs font-medium hover:bg-green-100 hover:text-white";
+      if (status === "PAYMENT MODE")
+        statusColor =
+          "rounded-lg bg-green-800 text-green-900 text-xs font-medium hover:bg-green-400 hover:text-white";
+      if (status === "INTERESTED")
+        statusColor =
+          "rounded-lg bg-green-500 text-green-900 text-xs font-medium hover:bg-green-900 hover:text-white";
+      if (status === "NOT INTERESTED")
+        statusColor =
+          "rounded-lg bg-red-500 text-red-900 text-xs font-medium hover:bg-red-900 hover:text-white";
+      if (status === "DNP")
+        statusColor =
+          "rounded-lg bg-orange-600 text-orange-900 text-xs font-medium hover:bg-orange-700 hover:text-white";
+      if (status === "FOLLOW UP")
+        statusColor =
+          "rounded-lg bg-red-400 text-deepblue text-xs font-medium hover:bg-red-500 hover:text-white";
+      if (status === "SWITCH OFF")
+        statusColor =
+          "rounded-lg bg-blue-400 text-deepblue text-xs font-medium hover:bg-blue-600 hover:text-white";
+      if (status === "CALL DISCONNECTED")
+        statusColor =
+          "rounded-lg bg-purple-400 text-purple-700 text-xs font-medium hover:bg-purple-600 hover:text-white";
+      if (status === "OTHERS")
+        statusColor =
+          "rounded-lg bg-teal-500 text-teal-800 text-xs font-medium hover:bg-teal-700 hover:text-white";
+      if (status === "TOTAL CALLS")
+        statusColor =
+          "rounded-lg bg-green-900 text-white text-xs font-medium hover:bg-green-800 hover:text-white";
+        return (
+          <button
+            key={status}
+            className={`px-3 py-1 rounded-lg text-xs md:text-sm font-medium ${statusColor} ${
+              statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+            }`}
+            onClick={() => handleStatusFilter(status)}
+          >
+            {status} ({counts?.[status] || 0})
+          </button>
+        );
+      })}
+    </div>
+
+    {/* Filters */}
+    <div className="mx-2 my-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
+      {/* Search Input */}
+      <input
+        type="text"
+        value={searchQuery}
+        onChange={(e) => handleSearch(e.target.value)}
+        placeholder="Search..."
+        className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
+      />
+      {/* Assigned Filter */}
+      <div className="relative w-full md:w-1/6">
+        <select
+          className="border rounded-md px-2 py-1 w-full text-xs md:text-sm"
+          value={assigned || ""}
+          onChange={(e) => { setAssigned(e.target.value); changePage(1); }}
+        >
+          <option value="">Assigned/Unassigned</option>
+          {categories.map((category) => (
+            <option key={category} value={category}>{category}</option>
+          ))}
+        </select>
+        {assigned && (
+          <button
+            onClick={() => { setAssigned(""); changePage(1); }}
+            className="absolute right-8 top-1 text-gray-400 hover:text-red-500 text-sm"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      {/* Date Filter */}
+      <div className="relative w-full md:w-1/6">
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => { setDate(e.target.value); changePage(1); }}
+          className="px-2 py-1 border rounded-md w-full text-xs md:text-sm"
+        />
+        {date && (
+          <button
+            onClick={() => { setDate(""); changePage(1); }}
+            className="absolute right-8 top-2 text-gray-400 hover:text-red-500 text-sm"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+    </div>
+    {/* Action Buttons */}
+    <div className="flex flex-wrap gap-2 md:gap-4 items-center mb-5 mx-2">
+      <button
+        disabled={selectedRows.length <= 0}
+        className={`px-4 py-2 rounded-lg text-sm ${
+          selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-500"
+        }`}
+        onClick={openEmployeeSelectModal}
+      >
+        Assign to Employee
+      </button>
+      <button
+        className="px-4 py-2 rounded-lg bg-purple-500 text-white text-sm hover:bg-purple-700"
+        onClick={() => changeView(activeView === "leadView" ? "employeeView" : "leadView")}
+      >
+        {activeView === "leadView" ? "Employee Detailed View" : "Leads View"}
+      </button>
+      {activeView === "employeeView" && (
+        <div className="relative w-full md:w-1/6">
+          <span className="text-sm">Called At Date</span>
           <input
             type="date"
-            value={date}
-            onChange={(e) => {setDate(e.target.value); changePage(1)}}
-            className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-          />
-          {date && (
+            value={calledAtDate}
+            onChange={(e) => { setCalledAtDate(e.target.value); changePage(1); }}
+            className="px-2 py-1 border rounded-md w-full text-xs md:text-sm"
+            />
+          {calledAtDate && (
             <button
-              onClick={() => {setDate(""); changePage(1)}}
-              className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
-              type="button"
-            >
+              onClick={() => { setCalledAtDate(""); changePage(1); }}
+              className="absolute right-8 top-8 text-gray-400 hover:text-red-500 text-sm"
+              >
               ×
             </button>
           )}
         </div>
-        <div className="relative w-1/6">
-          <select
-            className={`border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none ${
-              selectedEmployee ? "pr-8 appearance-none" : "pr-4"
-            } text-sm`}
-            value={selectedEmployee || ""}
-            onChange={(e) => {setSelectedEmployee(e.target.value); changePage(1)}}
-          >
-            <option value="" label="Select Employee" />
-            {employees?.map((employee) => (
-              <option key={employee.value} value={employee.value}>
-                {employee.label}
-              </option>
-            ))}
-          </select>
-          {selectedEmployee && (
-            <button
-              onClick={() =>{ setSelectedEmployee(""); changePage(1)}}
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
-              type="button"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-        <div className="relative w-1/6">
-          <select
-            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
-            value={course || ""}
-            onChange={(e) => {setCourse(e.target.value); changePage(1)}}
-          >
-            <option value="" label="Looking For" />
-            {courses.map((course) => (
-              <option key={course.value} value={course.value}>
-                {course.value}
-              </option>
-            ))}
-          </select>
-          {course && (
-            <button
-              onClick={() => {setCourse(""); changePage(1)}}
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
-              type="button"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-        <div className="relative w-1/6">
-          <select
-            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
-            value={selectedLeadCategory || ""}
-            onChange={(e) => {setSelectedLeadCategory(e.target.value); changePage(1)}}
-          >
-            <option value="" label="Lead Category" />
-            {types.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
-          {selectedLeadCategory && (
-            <button
-              onClick={() => {setSelectedLeadCategory(""); changePage(1)}}
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
-              type="button"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-      </div>
-      {/* Action Buttons */}
-      <div className="flex space-x-4 items-center mb-5">
-        <button
-          disabled={selectedRows.length <= 0}
-          className={`mx-4 py-2 px-4 rounded-lg ${
-            selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
-          }`}
-          onClick={openEmployeeSelectModal}
-        >
-          Assign to Employee
-        </button>
-        <button
-          className="mx-4 py-2 px-4 rounded-lg bg-purple-500 text-white hover:bg-purple-800"
-          onClick={() => {
-            if (activeView === "leadView") {
-              changeView("employeeView");
-            } else {
-              changeView("leadView");
-            }
-          }}
-        >
-          {activeView === "leadView" ? "Employee detailed view" : "Leads view"}
-        </button>
-        {activeView === "employeeView" && (
-          <div className="relative w-1/6">
-            <span className="text-sm">Called At Date</span>
-            <input
-              type="date"
-              value={calledAtDate}
-              onChange={(e) => {setCalledAtDate(e.target.value); changePage(1)}}
-              className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-            />
-            {calledAtDate && (
-              <button
-                onClick={() => {setCalledAtDate(""); changePage(1)}}
-                className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
-                type="button"
-              >
-                ×
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-      {/* Table & Pagination */}
-      <div className="my-5">
-        <Table
-          data={interestedFollowClients}
-          //@ts-ignore
-          columns={activeView ==="employeeView" ? detailedColumns : columnsModal}
-          actions={renderActions}
-          handleView={handleView}
-          pagination="manual"
-          itemsPerPage={pageLimit}
-          checkboxEnabled={true}
-          db={currentPage - 1}
-          //@ts-ignore
-          handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
-        />
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-          onPageLimitChange={(limit: number) => {
-            setPageLimit(limit);
-            changePage(1);
-          }}
-          pageLimit={pageLimit}
-        />
-      </div>
-      <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
-      <EmployeeListModal
-        show={showEmployeeModal}
-        onClose={() => setShowEmployeeModal(false)}
-        handleEmployee={handleEmployee}
+      )}
+    </div>
+
+    {/* Table & Pagination */}
+    <div className="my-5 mx-2">
+      <Table
+        data={interestedFollowClients}
+        //@ts-ignore
+        columns={activeView === "employeeView" ? detailedColumns : columnsModal}
+        actions={renderActions}
+        handleView={handleView}
+        pagination="manual"
+        itemsPerPage={pageLimit}
+        checkboxEnabled={true}
+        db={currentPage - 1}
+        //@ts-ignore
+        handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
+      />
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={handlePageChange}
+        onPageLimitChange={(limit) => {
+          setPageLimit(limit);
+          changePage(1);
+        }}
+        pageLimit={pageLimit}
       />
     </div>
+
+    <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
+    <EmployeeListModal
+      show={showEmployeeModal}
+      onClose={() => setShowEmployeeModal(false)}
+      handleEmployee={handleEmployee}
+    />
+  </div>
   );
 };
 const LeadsPage = () => {

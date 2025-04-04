@@ -41,7 +41,7 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, selectedItem }) 
 
   return (
   <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-    <div className="bg-white p-6 rounded-lg w-96 shadow-lg">
+    <div className="bg-white p-6 rounded-lg md:w-96 w-50 shadow-lg">
       <h2 className="text-2xl font-semibold text-gray-800 mb-4 flex items-center justify-center">
         📝 Set Reminder
       </h2>

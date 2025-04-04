@@ -147,17 +147,17 @@ const EmployeePageContent = () => {
           </div>
         </div>
         {/* Search */}
-        <div className="my-4 flex gap-1">
+        <div className="my-2 flex gap-1 mx-2">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search by name or email"
-            className="border p-2 w-full lg:w-1/3 rounded-lg"
+            className="border p-1 w-full lg:w-1/3 w-2/3 rounded-lg"
           />
         </div>
         {/* Tabs */}
-        <div className="flex space-x-4 mt-10 px-4 md:gap-5">
+        <div className="flex space-x-4 mt-5 px-4 md:gap-4">
           {options.map((location) => (
             <div
               key={location.value}

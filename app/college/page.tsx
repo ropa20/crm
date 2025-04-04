@@ -384,7 +384,7 @@ const CollegePageContent = () => {
       />
     </div>
     {/* Tabs */}
-    <div className="flex space-x-4 mt-10 px-4 md:gap-5">
+    <div className="flex space-x-4 mt-5 px-4 md:gap-5">
       {options.map((location) => (
         <div
           key={location.value}
@@ -410,7 +410,7 @@ const CollegePageContent = () => {
     {/* Filters */}
     <div className="flex mx-4 my-4 gap-2 flex-wrap">
       {activeTab !== "INDIA" && (
-        <div className="flex flex-col mb-4 relative w-48">
+        <div className="flex flex-col mb-2 relative w-48">
           <select
             className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCountry ? 'pr-8 appearance-none' : 'pr-4'}`}
             value={selectedCountry || ""}
@@ -437,7 +437,7 @@ const CollegePageContent = () => {
       {activeTab === "INDIA" || activeTab === "ALL" && (
         <>
           {/* State Dropdown */}
-          <div className="flex flex-col mb-4 relative w-48">
+          <div className="flex flex-col mb-2 relative w-48">
             <select
               name="state"
               className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedState ? 'pr-8 appearance-none' : 'pr-4'}`}
@@ -466,7 +466,7 @@ const CollegePageContent = () => {
 
           {/* City Dropdown */}
           {selectedState && (
-            <div className="flex flex-col mb-4 relative w-48">
+            <div className="flex flex-col mb-2 relative w-48">
               <select
                 name="city"
                 className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCity ? 'pr-8 appearance-none' : 'pr-4'}`}
@@ -494,7 +494,7 @@ const CollegePageContent = () => {
       )}
 
   {/* Course Dropdown */}
-  <div className="flex flex-col mb-4 relative w-48">
+  <div className="flex flex-col mb-2 relative w-48">
     <select
       className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedCourse ? 'pr-8 appearance-none' : 'pr-4'}`}
       value={selectedCourse || ""}
@@ -521,7 +521,7 @@ const CollegePageContent = () => {
 
   {/* Stream Dropdown */}
   {selectedCourse && (
-    <div className="flex flex-col mb-4 relative w-48">
+    <div className="flex flex-col mb-2 relative w-48">
       <select
         className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedStream ? 'pr-8 appearance-none' : 'pr-4'}`}
         value={selectedStream || ""}

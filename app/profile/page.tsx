@@ -58,116 +58,117 @@ const Profile = () => {
   }, [router]);
 
   if (loading) {
-    return <div>Loading...</div>;
+    return <div className="container">Loading...</div>;
   }
 
   if (error) {
-    return <div>{error}</div>;
+    return <div className="container">{error}</div>;
   }
   return (
-    <div className="container flex flex-col items-center">
-      <div className="bg-white shadow-md rounded-lg md:p-8 p-2 w-full my-8 mx-1">
-        <div className="flex items-center gap-5">
-          <img
-            src={userDetails?.basicField?.profilePic || "/profilepic.png"}
-            alt="Profile Picture"
-            className="md:w-32 md:h-32 w-12 h-12 rounded-full mb-4"
-          />
-          <div>
-            <h2 className="md:text-2xl font-semibold md:mb-2">
-              {userDetails?.basicField?.name || userDetails?.email}
-            </h2>
-            <p className="text-gray-600 md:text-lg text-[12px]">
-              {userDetails?.basicField?.role || "ADMIN"}
-            </p>
+<div className="container flex flex-col items-center">
+  <div className="bg-white shadow-md rounded-lg md:p-6 p-2 w-full mx-2">
+    <div className="flex items-center gap-2">
+      <img
+        src={userDetails?.basicField?.profilePic || "/profilepic.png"}
+        alt="Profile Picture"
+        className="md:w-20 md:h-20 w-10 h-10 rounded-full"
+      />
+      <div>
+        <h2 className="md:text-xl text-base font-semibold md:mb-1">
+          {userDetails?.basicField?.name || userDetails?.email}
+        </h2>
+        <p className="text-gray-600 md:text-base text-[10px]">
+          {userDetails?.basicField?.role || "ADMIN"}
+        </p>
+      </div>
+    </div>
+    <div className="border border-gray-300 my-2"></div>
+
+    {userDetails?.basicField?.role === "EMPLOYEE" && (
+      <div className="mt-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <div className="flex flex-col">
+            <strong className="text-xs md:text-sm">Email</strong>
+            <span className="text-gray-600 text-xs md:text-sm">
+              {userDetails?.basicField?.email}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <strong className="text-xs md:text-sm">Mobile</strong>
+            <span className="text-gray-600 text-xs md:text-sm">
+              {userDetails?.basicField?.phoneNumber}
+            </span>
           </div>
         </div>
-        <div className="border border-1-gray"></div>
-
-        {userDetails?.basicField?.role === "EMPLOYEE" && (
-          <div className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col">
-                <strong>Email</strong>
-                <span className="text-gray-600">
-                  {userDetails?.basicField?.email}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <strong>Mobile</strong>
-                <span className="text-gray-600">
-                  {userDetails?.basicField?.phoneNumber}
-                </span>
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-4">
-              <div className="flex flex-col">
-                <strong>Job Role</strong>
-                <span className="text-gray-600">
-                  {userDetails?.basicField?.jobRole}
-                </span>
-              </div>
-            </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="flex flex-col">
+            <strong className="text-xs md:text-sm">Job Role</strong>
+            <span className="text-gray-600 text-xs md:text-sm">
+              {userDetails?.basicField?.jobRole}
+            </span>
           </div>
-        )}
-        <strong>Permissions</strong>
-
-        {userDetails?.permissions !== "all" ? (
-          <div className="overflow-x-auto my-5">
-            <table className="table-auto border-collapse border border-gray-300 w-full text-left mt-5">
-              <thead>
-                <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
-                  <th className="border border-gray-300 px-4 py-2">Tab</th>
-                  <th className="border border-gray-300 px-4 py-2 text-center">
-                    View
-                  </th>
-                  <th className="border border-gray-300 px-4 py-2 text-center">
-                    Add
-                  </th>
-                  <th className="border border-gray-300 px-4 py-2 text-center">
-                    Edit
-                  </th>
-                  <th className="border border-gray-300 px-4 py-2 text-center">
-                    Delete
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {userDetails?.permissions &&
-                  Object.entries(userDetails.permissions).map(
-                    ([tab, actions]) => (
-                      <tr key={tab}>
-                        <td className="border border-gray-300 px-4 py-2 capitalize">
-                          {tab === "database" ? "Database Management" : tab}
-                        </td>
-                        <td className="border border-gray-300 px-4 py-2 text-center">
-                          {/* @ts-ignore */}
-                          {actions.includes("view") ? "✔️" : "❌"}
-                        </td>
-                        <td className="border border-gray-300 px-4 py-2 text-center">
-                          {/* @ts-ignore */}
-                          {actions.includes("add") ? "✔️" : "❌"}
-                        </td>
-                        <td className="border border-gray-300 px-4 py-2 text-center">
-                          {/* @ts-ignore */}
-                          {actions.includes("edit") ? "✔️" : "❌"}
-                        </td>
-                        <td className="border border-gray-300 px-4 py-2 text-center">
-                          {/* @ts-ignore */}
-                          {actions.includes("delete") ? "✔️" : "❌"}
-                        </td>
-                      </tr>
-                    )
-                  )}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="">All</div>
-        )}
+        </div>
       </div>
-      <img className="w-1/2 h-auto" src="/qr.png"/>
-    </div>
+    )}
+    <strong className="block mt-4 text-xs md:text-sm">Permissions</strong>
+
+    {userDetails?.permissions !== "all" ? (
+      <div className="overflow-x-auto my-3">
+        <table className="table-auto border-collapse border border-gray-300 w-full text-left mt-3 text-xs md:text-sm">
+          <thead>
+            <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
+              <th className="border border-gray-300 px-2 py-1">Tab</th>
+              <th className="border border-gray-300 px-2 py-1 text-center">
+                View
+              </th>
+              <th className="border border-gray-300 px-2 py-1 text-center">
+                Add
+              </th>
+              <th className="border border-gray-300 px-2 py-1 text-center">
+                Edit
+              </th>
+              <th className="border border-gray-300 px-2 py-1 text-center">
+                Delete
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {userDetails?.permissions &&
+              Object.entries(userDetails.permissions).map(
+                ([tab, actions]) => (
+                  <tr key={tab}>
+                    <td className="border border-gray-300 px-2 py-1 capitalize text-xs md:text-sm">
+                      {tab === "database" ? "Database Management" : tab}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 text-center">
+                      {/* @ts-ignore */}
+                      {actions.includes("view") ? "✔️" : "❌"}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 text-center">
+                      {/* @ts-ignore */}
+                      {actions.includes("add") ? "✔️" : "❌"}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 text-center">
+                      {/* @ts-ignore */}
+                      {actions.includes("edit") ? "✔️" : "❌"}
+                    </td>
+                    <td className="border border-gray-300 px-2 py-1 text-center">
+                      {/* @ts-ignore */}
+                      {actions.includes("delete") ? "✔️" : "❌"}
+                    </td>
+                  </tr>
+                )
+              )}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <div className="mt-3 text-xs md:text-sm">All</div>
+    )}
+  </div>
+  <img className="w-1/2 h-auto shadow-lg my-3 rounded-lg" src="/qr.png" />
+</div>
+
   );
 };
 

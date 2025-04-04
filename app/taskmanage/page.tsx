@@ -270,59 +270,64 @@ const TaskManagePageContent = () => {
   if (loading && !searchQuery) return <Loader />;
 
   return (
-    <RouteGuard requiredPermission="taskmanage">
-      <div className="container">
-        {/* Header Section */}
-        <div className="flex items-center justify-between px-4 mt-10">
-          <h1 className="md:text-3xl text-lg text-deepblue">Task Manager</h1>
-          {checkButtonVisibility(permissions, "taskmanage", "add") && (
-            <button
-              className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-4 text-white px-6 py-2 rounded-lg"
-              onClick={() => setShowTaskManageModal(true)}
-            >
-              + Add Task
-            </button>
-          )}
-        </div>
-        <div className="my-4 flex gap-1 mx-2">
+  <RouteGuard requiredPermission="taskmanage">
+    <div className="container mx-auto px-2">
+      {/* Header Section */}
+      <div className="flex items-center justify-between px-2 mt-5">
+        <h1 className="md:text-2xl text-base text-deepblue">Task Manager</h1>
+        {checkButtonVisibility(permissions, "taskmanage", "add") && (
+        <button
+          className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-2 text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3"
+          onClick={() => setShowTaskManageModal(true)}
+        >
+          + Add Task
+        </button>
+      )}
+      </div>
+      <div className="my-2 flex gap-1 mx-2">
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)} 
+          onChange={(e) => handleSearch(e.target.value)}
           placeholder="Search by task name, employee name and email"
-          className="border p-2 w-full lg:w-1/2 rounded-lg"
+          className="border p-1 w-full lg:w-1/2 rounded-lg text-xs md:text-sm"
         />
-        </div>
-        {/* Filters */}
-        <div className="flex mx-4 my-4 gap-2 flex-wrap">
-          <div className="flex flex-col mb-4 relative w-48">
-            <select
-              className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedEmployee ? 'pr-8 appearance-none' : 'pr-4'}`}
-              value={selectedEmployee || ""}
-              onChange={(e: any) => setSelectedEmployee(e.target.value)}
-            >
-              <option value="" label="Select Employee" />
-              {employees.map((employee) => (
-                <option key={employee.value} value={employee.value}>
-                  {employee.label}
-                </option>
-              ))}
-            </select>
-            {selectedEmployee && (
-              <button
-                className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
-                //@ts-ignore
-                onClick={() => setSelectedEmployee("")}
-              >
-                ✕
-              </button>
-            )}
-          </div>
-          <div className="flex flex-col mb-4 relative w-48">
+      </div>
+      {/* Filters */}
+      <div className="flex flex-wrap gap-2 mx-2 my-2">
+        <div className="flex flex-col relative w-40">
           <select
-            className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedStatus ? 'pr-8 appearance-none' : 'pr-4'}`}
+            className={`border border-gray-300 rounded-lg px-2 py-1 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${
+              selectedEmployee ? "pr-8" : "pr-4"
+            } text-xs md:text-sm`}
+            value={selectedEmployee || ""}
+            //@ts-ignore
+            onChange={(e) => setSelectedEmployee(e.target.value)}
+          >
+            <option value="" label="Select Employee" />
+            {employees.map((employee) => (
+              <option key={employee.value} value={employee.value}>
+                {employee.label}
+              </option>
+            ))}
+          </select>
+          {selectedEmployee && (
+            <button
+              className="absolute right-6 top-2 text-gray-500 hover:text-red-500 text-xs"
+              //@ts-ignore
+              onClick={() => setSelectedEmployee("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
+        <div className="flex flex-col relative w-40">
+          <select
+            className={`border border-gray-300 rounded-lg px-2 py-1 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${
+              selectedStatus ? "pr-8" : "pr-4"
+            } text-xs md:text-sm`}
             value={selectedStatus || ""}
-            onChange={(e : any) => setSelectedStatus(e.target.value)}
+            onChange={(e) => setSelectedStatus(e.target.value)}
           >
             <option value="" label="Status" />
             {statuses.map((status) => (
@@ -333,93 +338,93 @@ const TaskManagePageContent = () => {
           </select>
           {selectedStatus && (
             <button
-              className="absolute right-4 top-3 text-gray-500 hover:text-red-500"
+              className="absolute right-6 top-2 text-gray-500 hover:text-red-500 text-xs"
               onClick={() => setSelectedStatus("")}
             >
               ✕
             </button>
           )}
         </div>
-        </div>
-        {/* Main Data Table */}
-        <div className="my-5 px-2">
-          <Table
-            data={taskManage}
-            //@ts-ignore
-            columns={columns}
-            onEmployeeSelect={openEmployeeSelectModal}
-            onRemarkChangeClick={openRemarkModal}
-            itemsPerPage={pageLimit}
-            pagination="manual"
-            db={currentPage - 1}
-            actions={(item) => (
-              <div className="flex gap-2">
-                <button className="h-5 w-5" onClick={() => handleView(item)}>
-                  <FontAwesomeIcon icon={faEye} />
+      </div>
+      {/* Main Data Table */}
+      <div className="my-3 px-2">
+        <Table
+          data={taskManage}
+          //@ts-ignore
+          columns={columns}
+          onEmployeeSelect={openEmployeeSelectModal}
+          onRemarkChangeClick={openRemarkModal}
+          itemsPerPage={pageLimit}
+          pagination="manual"
+          db={currentPage - 1}
+          actions={(item) => (
+            <div className="flex gap-2">
+              <button className="h-4 w-4" onClick={() => handleView(item)}>
+                <FontAwesomeIcon icon={faEye} className="text-xs md:text-sm" />
+              </button>
+              {checkButtonVisibility(permissions, "taskmanage", "edit") && (
+                <button
+                  className="h-4 w-4 text-purple-400"
+                  onClick={() => {
+                    setShowTaskManageModal(true);
+                    handleEdit(item);
+                  }}
+                >
+                  <FontAwesomeIcon icon={faEdit} className="text-xs md:text-sm" />
                 </button>
-                {checkButtonVisibility(permissions, "taskmanage", "edit") && (
-                  <button
-                    className="h-5 w-5 text-purple-400"
-                    onClick={() => {
-                      setShowTaskManageModal(true);
-                      handleEdit(item);
-                    }}
-                  >
-                    <FontAwesomeIcon icon={faEdit} />
-                  </button>
-                )}
-                {checkButtonVisibility(permissions, "taskmanage", "delete") && (
-                  <button
-                    className="h-5 w-5 text-bloodred"
-                    onClick={() => openDeleteModal(item)}
-                  >
-                    <FontAwesomeIcon icon={faTrashCan} />
-                  </button>
-                )}
-              </div>
-            )}
-          />
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-            onPageLimitChange={(limit) => {
-              setPageLimit(limit);
-              changePage(1);
-            }}
-            pageLimit={pageLimit}
-          />
-        </div>
-        {/* Modals */}
-        <DeleteModal
-          show={showDeleteModal}
-          onClose={() => setShowDeleteModal(false)}
-          onDelete={handleDelete}
+              )}
+              {checkButtonVisibility(permissions, "taskmanage", "delete") && (
+                <button
+                  className="h-4 w-4 text-bloodred"
+                  onClick={() => openDeleteModal(item)}
+                >
+                  <FontAwesomeIcon icon={faTrashCan} className="text-xs md:text-sm" />
+                </button>
+              )}
+            </div>
+          )}
         />
-        <RemarkModal
-          show={showRemarkModal}
-          onClose={() => setShowRemarkModal(false)}
-          onSave={handleRemark}
-          initialDates={selectedItem?.remarkUpdatedAt}
-          initialValues={selectedItem?.remark}
-        />
-        <TaskModal
-          show={showTaskManageModal}
-          onClose={() => setShowTaskManageModal(false)}
-          //@ts-ignore
-          onSave={handleAddTaskManage}
-          name="Task"
-          //@ts-ignore
-          defaultValue={taskManageName?.name} defaultDesc={taskManageName?.desc} defaultPriority={taskManageName?.priority}
-        />
-        <EmployeeListModal
-          show={showEmployeeModal}
-          onClose={() => setShowEmployeeModal(false)}
-          //@ts-ignore
-          handleEmployee={handleEmployee}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={(limit) => {
+            setPageLimit(limit);
+            changePage(1);
+          }}
+          pageLimit={pageLimit}
         />
       </div>
-    </RouteGuard>
+      {/* Modals */}
+      <DeleteModal
+        show={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onDelete={handleDelete}
+      />
+      <RemarkModal
+        show={showRemarkModal}
+        onClose={() => setShowRemarkModal(false)}
+        onSave={handleRemark}
+        initialDates={selectedItem?.remarkUpdatedAt}
+        initialValues={selectedItem?.remark}
+      />
+      <TaskModal
+        show={showTaskManageModal}
+        onClose={() => setShowTaskManageModal(false)}
+        //@ts-ignore
+        onSave={handleAddTaskManage}
+        name="Task"
+        //@ts-ignore
+        defaultValue={taskManageName?.name} defaultDesc={taskManageName?.desc} defaultPriority={taskManageName?.priority}
+      />
+      <EmployeeListModal
+        show={showEmployeeModal}
+        onClose={() => setShowEmployeeModal(false)}
+        //@ts-ignore
+        handleEmployee={handleEmployee}
+      />
+    </div>
+  </RouteGuard>
   );
 };
 const TaskManagePage = () => {

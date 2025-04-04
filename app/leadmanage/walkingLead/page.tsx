@@ -314,22 +314,22 @@ const LeadsPage = () => {
         <div className="lg:text-3xl text-deepblue w-full">Leads Management</div>
       </div>
       {/* Lead Type Tabs */}
-      <div className="flex space-x-4 mt-10 px-4 md:gap-5 items-center">
+      <div className="flex space-x-2 mt-5 md:gap-3 items-center mx-2">
         {options.map((location) => (
           <div
             key={location.value}
             onClick={() => handleNavigation(location.value)}
-            className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
+            className={`cursor-pointer px-1 py-1 md:px-2 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
               location.value === "WALKING LEADS"
                 ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
             }`}
           >
-            <div className="flex items-center justify-start gap-2">
-              <div className="flex items-center justify-center w-8 h-8 bg-white rounded-full p-1">
-                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-5 w-5" />
+            <div className="flex items-center justify-start gap-1">
+              <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-4 w-4" />
               </div>
-              <div className="lg:text-sm text-[10px] font-semibold text-center">
+              <div className="lg:text-xs text-[8px] font-semibold text-center">
                 {location.label}
               </div>
             </div>
@@ -337,8 +337,8 @@ const LeadsPage = () => {
         ))}
       </div>
       {/* Status Filter Buttons */}
-      <div className="flex space-x-4 overflow-x-auto p-2 mt-5 mx-4">
-        {statusOptions.map((status) => {
+      <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
+      {statusOptions.map((status) => {
           let statusColor = "bg-gray-300";
           if (status === "ALL") statusColor = "text-sm bg-yellow-500";
           if (status === "CONVERTED")
@@ -376,63 +376,64 @@ const LeadsPage = () => {
         })}
       </div>
       {/* Filters */}
-      <div className="my-4 flex flex-nowrap items-center gap-2">
+      <div className="my-4 grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-nowrap items-center gap-2 mx-2">
+        {/* Search Input */}
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Name or Mobile or Employee"
-          className="border p-1 w-1/6 rounded-lg text-sm"
+          placeholder="Search Name, Mobile, or Employee"
+          className="border p-2 w-full rounded-md text-xs md:text-sm"
         />
-        <div className="relative w-1/6">
+
+        {/* Assigned Filter */}
+        <div className="relative w-full">
           <select
-            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
+            className="border rounded-md px-2 py-2 w-full text-xs md:text-sm"
             value={assigned || ""}
             onChange={(e) => setAssigned(e.target.value)}
           >
-            <option value="" label="Assigned/Unassigned" />
+            <option value="">Assigned/Unassigned</option>
             {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
+              <option key={category} value={category}>{category}</option>
             ))}
           </select>
           {assigned && (
             <button
               onClick={() => setAssigned("")}
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
-              type="button"
+              className="absolute right-8 top-2 text-gray-400 hover:text-red-500 text-xs"
             >
               ✕
             </button>
           )}
         </div>
-        <div className="relative w-1/6">
+
+        {/* Date Filter */}
+        <div className="relative w-full">
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            className="px-2 py-2 border rounded-md w-full text-xs md:text-sm"
           />
           {date && (
             <button
               onClick={() => setDate("")}
-              className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
-              type="button"
+              className="absolute right-8 top-3 text-gray-400 hover:text-red-500 text-sm"
             >
-              ×
+              ✕
             </button>
           )}
         </div>
-        <div className="relative w-1/6">
+
+        {/* Employee Selection */}
+        <div className="relative w-full">
           <select
-            className={`border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none ${
-              selectedEmployee ? "pr-8 appearance-none" : "pr-4"
-            } text-sm`}
+            className="border rounded-md px-2 py-2 w-full text-xs md:text-sm"
             value={selectedEmployee || ""}
             onChange={(e) => setSelectedEmployee(e.target.value)}
           >
-            <option value="" label="Select Employee" />
+            <option value="">Select Employee</option>
             {employees?.map((employee) => (
               <option key={employee.value} value={employee.value}>
                 {employee.label}
@@ -442,20 +443,21 @@ const LeadsPage = () => {
           {selectedEmployee && (
             <button
               onClick={() => setSelectedEmployee("")}
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
-              type="button"
+              className="absolute right-4 top-2 text-gray-400 hover:text-red-500 text-xs"
             >
               ✕
             </button>
           )}
         </div>
-        <div className="relative w-1/6">
+
+        {/* Course Filter */}
+        <div className="relative w-full">
           <select
-            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
+            className="border rounded-md px-2 py-2 w-full text-xs md:text-sm"
             value={course || ""}
             onChange={(e) => setCourse(e.target.value)}
           >
-            <option value="" label="Looking For" />
+            <option value="">Looking For</option>
             {courses.map((course) => (
               <option key={course.value} value={course.value}>
                 {course.value}
@@ -465,54 +467,56 @@ const LeadsPage = () => {
           {course && (
             <button
               onClick={() => setCourse("")}
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
-              type="button"
+              className="absolute right-5 top-2 text-gray-400 hover:text-red-500 text-sm"
             >
               ✕
             </button>
           )}
         </div>
       </div>
+
       {/* Action Buttons */}
-      <div className="flex space-x-4 items-center mb-5">
+      <div className="flex flex-wrap space-x-2 sm:space-x-4 items-center mb-3 mx-2">
         <button
           disabled={selectedRows.length <= 0}
-          className={`mx-4 py-2 px-4 rounded-lg ${
+          className={`py-2 px-3 rounded-md text-xs md:text-sm ${
             selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
           }`}
           onClick={openEmployeeSelectModal}
         >
           Assign to Employee
         </button>
+
         <button
-          className="mx-4 py-2 px-4 rounded-lg bg-purple-500 text-white hover:bg-purple-800"
+          className="py-2 px-3 rounded-md bg-purple-500 text-white hover:bg-purple-800 text-xs md:text-sm"
           onClick={() => setDetailedView((prev) => !prev)}
         >
-          {detailedView ? "Leads view" : "Employee detailed view"}
+          {detailedView ? "Leads View" : "Employee Detailed View"}
         </button>
+
         {detailedView && (
-          <div className="relative w-1/6">
-            <span className="text-sm">Called At Date</span>
+          <div className="relative w-full md:w-1/6">
+            <span className="text-xs md:text-sm">Called At Date</span>
             <input
               type="date"
               value={calledAtDate}
               onChange={(e) => setCalledAtDate(e.target.value)}
-              className="px-2 py-2 pr-8 border rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              className="px-2 py-2 border rounded-md w-full text-xs md:text-sm"
             />
             {calledAtDate && (
               <button
                 onClick={() => setCalledAtDate("")}
-                className="absolute top-1/2 right-2 transform -translate-y-1/2 text-gray-500 text-lg"
-                type="button"
+                className="absolute right-2 top-1 text-gray-400 hover:text-red-500 text-xs"
               >
-                ×
+                ✕
               </button>
             )}
           </div>
         )}
       </div>
+
       {/* Table & Pagination */}
-      <div className="my-5">
+      <div className="my-5 mx-2">
         <Table
           data={interestedFollowClients}
           //@ts-ignore

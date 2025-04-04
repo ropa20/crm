@@ -139,86 +139,93 @@ const ClientPageContent = () => {
   }
 
   return (
-    <RouteGuard requiredPermission="client">
-      <div className="container">
-        <div className="flex items-center justify-between px-4 mt-10">
-          <div className="md:text-3xl text-lg text-deepblue">Clients</div>
-          <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-            {checkButtonVisibility(permissions, "client", "add") && (
-               <div className="flex items-center">
-               {/* Dropdown and label */}
-               <div className="bg-gradient-to-r from-blue-900 to-deepblue ml-2 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center">
-                 <select
-                   className="mx-2 bg-white text-black px-2 py-1 rounded-md text-sm md:text-base"
-                   value={selectedTab} // Use local state for the dropdown value
-                   onChange={handleDropdownChange} // Update state on change
-                 >
-                   {options.map((option) => (
-                     <option key={option.value} value={option.value}>
-                       {option.label}
-                     </option>
-                   ))}
-                 </select>
-                 Client
-               </div>
-         
-               {/* ADD button */}
-               <Link
-                 href={addpageNav || '#'}
-                 className="bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen ml-2 md:ml-4 text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200 flex items-center"
-               >
-                 ADD
-               </Link>
-             </div>       
-            )}
-          </div>
-        </div>
-        <div className="my-5 px-4">
-          <input
-            type="text"
-            placeholder="Search by name, email, or contact"
-            value={searchTerm}
-            onChange={(e) => handleSearch(e.target.value)}
-            className="w-full md:w-1/2 p-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-deepblue"
-          />
-        </div>
-        <div className="flex space-x-4 md:mt-10 mt-5 px-4 md:gap-5">
-          {options.map((location) => (
-            <div
-              key={location.value}
-              onClick={() => handleTabChange(location.value)}
-              className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
-                activeTab === location.value
-                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-              }`}
-            >
-              <div className="flex items-center justify-start gap-2">
-                <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
-                  <FontAwesomeIcon icon={faHome} className="text-green-800" />
-                </div>
-                <div className="lg:text-sm text-[10px] font-semibold text-center">
-                  {location.label}
-                </div>
+  <RouteGuard requiredPermission="client">
+    <div className="container">
+      {/* Header: Title + Dropdown + Add Button */}
+      <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-4 px-4 mt-10">
+        <div className="text-lg md:text-3xl text-deepblue">Clients</div>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-end w-full md:w-auto gap-2">
+          {checkButtonVisibility(permissions, "client", "add") && (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+              {/* Dropdown with label */}
+              <div className="flex items-center bg-gradient-to-r from-blue-900 to-deepblue text-white px-3 py-2 rounded-lg text-sm md:text-base transition duration-200">
+                <select
+                  className="bg-white text-black px-2 py-1 rounded-md text-sm md:text-base"
+                  value={selectedTab}
+                  onChange={handleDropdownChange}
+                >
+                  {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="ml-2">Client</span>
               </div>
+
+              {/* ADD Button */}
+              <Link
+                href={addpageNav || '#'}
+                className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-3 py-2 rounded-lg text-sm md:text-base transition"
+              >
+                ADD
+              </Link>
             </div>
-          ))}
+          )}
         </div>
-        <div className="md:my-10 my-10 px-2">
-          <Table
-            data={clients}
-            columns={columns}
-            actions={renderActions}
-            handleView={handleView}
-          />
-        </div>
-        <DeleteModal
-          show={showModal}
-          onClose={() => setShowModal(false)}
-          onDelete={handleDelete}
+      </div>
+
+      {/* Search Bar */}
+      <div className="my-5 px-4">
+        <input
+          type="text"
+          placeholder="Search by name, email, or contact"
+          value={searchTerm}
+          onChange={(e) => handleSearch(e.target.value)}
+          className="w-full md:w-1/2 p-2 border rounded-lg shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-deepblue"
         />
       </div>
-    </RouteGuard>
+
+      {/* Tab Navigation */}
+      <div className="flex flex-wrap gap-2 md:gap-5 md:mt-10 mt-5 px-4">
+        {options.map((location) => (
+          <div
+            key={location.value}
+            onClick={() => handleTabChange(location.value)}
+            className={`cursor-pointer px-3 py-2 md:px-4 md:py-3 rounded-lg shadow-md transition-colors duration-200 text-xs md:text-sm ${
+              activeTab === location.value
+                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                <FontAwesomeIcon icon={faHome} className="text-green-800 text-sm" />
+              </div>
+              <span className="font-semibold">{location.label}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Table */}
+      <div className="my-10 px-2 md:px-4">
+        <Table
+          data={clients}
+          columns={columns}
+          actions={renderActions}
+          handleView={handleView}
+        />
+      </div>
+
+      {/* Delete Modal */}
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      />
+    </div>
+  </RouteGuard>
   );
 };
 const ClientPage = () => {

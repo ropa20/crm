@@ -256,6 +256,10 @@ const EnquiryPageContent = () => {
       fetchEnquiries(page); 
     }
   }; 
+  const handleTabChange = (tab: string) => {
+    changeTab(tab); 
+    changePage(1);
+  }; 
   const handlePreviousPage = () => {
     if (currentPage > 1) {
       changePage(currentPage - 1);
@@ -319,169 +323,123 @@ const EnquiryPageContent = () => {
   }
 
   return (
-    <RouteGuard requiredPermission="enquiry">
-      <div className="container">
-        <div className="flex items-center justify-between px-4 mt-10">
-          <div className="md:text-3xl text-lg text-deepblue">Enquiries</div>
-        </div>
-        <div className="flex overflow-x-auto space-x-4 mt-5 px-2 md:px-4 gap-3 md:gap-5 scrollbar-hide">
-          {options.map((tab) => (
-            <div
-              key={tab.value}
-              onClick={() => {changeTab(tab.value); changePage(1)}}
-              className={`flex-shrink-0 w-38 md:w-auto my-1 rounded-lg cursor-pointer text-gray-600 p-2 ${
-                (activeTab === tab.value)
-                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-                  : "bg-gray-200 hover:bg-gray-300"
-              }`}
-            >
-              <div className="flex gap-2 items-center px-2">
-                <div className="flex border border-white rounded-full p-2 md:p-5">
-                  <FontAwesomeIcon icon={faStore} />
-                </div>
-                <div className="text-xs md:text-sm font-semibold">
-                  {tab?.value}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-        {/* Status Filter */}
-        {<div className="flex space-x-4 overflow-x-auto px-4 p-2">
-              {statusOptions.map((status) => {
-                // Determine the color for each status
-                let statusColor = "bg-gray-300"; // Default color
-                if (status === "ALL") statusColor = "text-sm bg-yellow-500";
-                if (status === "CONVERTED")
-                  statusColor =
-                    "rounded-lg bg-parrotgreen text-deepblue text-sm font-medium hover:bg-green-100 hover:text-white";
-                if (status === "PAYMENT MODE")
-                  statusColor =
-                    "rounded-lg bg-green-800 text-green-900 text-sm font-medium hover:bg-green-400 hover:text-white";
-                if (status === "INTERESTED")
-                  statusColor =
-                    "rounded-lg bg-green-500 text-green-900 text-sm font-medium hover:bg-green-900 hover:text-white";
-                if (status === "NOT INTERESTED")
-                  statusColor =
-                    "rounded-lg bg-red-500 text-red-900 text-sm font-medium hover:bg-red-900 hover:text-white";
-                if (status === "DNP")
-                  statusColor =
-                    "rounded-lg bg-orange-600 text-orange-900 text-sm font-medium hover:bg-orange-700 hover:text-white";
-                if (status === "FOLLOW UP")
-                  statusColor =
-                    "rounded-lg bg-red-400 text-deepblue text-sm font-medium hover:bg-red-500 hover:text-white";
-                if (status === "SWITCH OFF")
-                  statusColor =
-                    "rounded-lg bg-blue-400 text-deepblue text-sm font-medium hover:bg-blue-600 hover:text-white";
-                if (status === "CALL DISCONNECTED")
-                  statusColor =
-                    "rounded-lg bg-purple-400 text-purple-700 text-sm font-medium hover:bg-purple-600 hover:text-white";
-                if (status === "OTHERS")
-                  statusColor =
-                    "rounded-lg bg-teal-500 text-teal-800 text-sm font-medium hover:bg-teal-700 hover:text-white";
-                if (status === "TOTAL CALLS")
-                  statusColor =
-                    "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
-      
-                //@ts-ignore
-                const filteredItem = totalStatus?.find(item => item.status === status);
-                const statusCount= filteredItem?.count;
-                let countToShow = 0;
-      
-                // Determine which count to display based on the status
-                if (status === "ALL") {
-                  countToShow = totalAllCount;
-                } else if (status === "TOTAL CALLS") {
-                  countToShow = totalCalls; // Assuming totalCalls is a variable holding the total call count
-                } else {
-                  countToShow = statusCount;
-                }
-                return (
-                  <button
-                    key={status}
-                    className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-                      statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-                    }`}
-                    onClick={() => {handleStatusFilter(status)}}
-                  >
-                    {status} ({countToShow})
-                  </button>
-                );
-              })}
-        </div>}
-        <div className="my-5 px-2">
-          <Table
-            data={filteredEnquiries}
-            //@ts-ignore
-            columns={columns}
-            actions={renderActions}
-            onStatusChangeClick={openStatusModal}
-            onRemarkChangeClick={openRemarkModal}
-            onCourseChangeClick={openCourseModal}
-            //@ts-ignore
-            db={currentPage - 1}
-          />
-        </div>
-        {totalPages > 1 &&<div className="flex items-center justify-center py-4">
-        <button
-          onClick={handlePreviousPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          disabled={currentPage === 1} // Disable when on the first page
-        >
-          Previous
-        </button>
-        {/* Page number buttons */}
-        <div className="flex space-x-2 mx-4 overflow-x-auto">
-          {Array.from({ length: totalPages }, (_, index) => (
-            <button
-              key={index}
-              onClick={() => handlePageChange(index + 1)}
-              className={`py-1 px-3 rounded ${currentPage === index + 1 ? 'bg-deepblue text-white' : 'bg-gray-200 text-gray-800'} hover:bg-blue-500`}
-            >
-              {index + 1}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={handleNextPage}
-          className="bg-gradient-to-r from-green-900 to-parrotgreen text-white py-1 px-3 rounded hover:bg-blue-700"
-          disabled={currentPage === totalPages} // Disable when on the last page
-        >
-          Next
-        </button>
-        </div>}
-        <DeleteModal
-          show={showModal}
-          onClose={() => setShowModal(false)}
-          onDelete={handleDelete}
-        />
-        <CallModal
-        show={showCallModal}
-        onClose={() => setShowCallModal(false)}
-        onCall={handleCalling}
-        contact={selectedItem}
-        />
-        <RemarkModal
-        show={showRemarkModal}
-        onClose={() => setShowRemarkModal(false)}
-        onSave={handleRemark}
-        initialDates={selectedItem?.remarkUpdatedAt}
-        initialValues={selectedItem?.remark}
-        />
-        <CourseModal
-        show={showCourseModal}
-        onClose={() => setShowCourseModal(false)}
-        //@ts-ignore
-        onCourseChange={handleCourse}
-        />
-        <DbStatusModal
-        show={showStatusModal}
-        onClose={() => setShowStatusModal(false)}
-        //@ts-ignore
-        onStatusChange={handleStatus}
-      />
+  <RouteGuard requiredPermission="enquiry">
+    <div className="container">
+      {/* Heading */}
+      <div className="flex items-center justify-between px-2 mt-6 md:px-4 md:mt-10">
+        <div className="text-sm md:text-3xl text-deepblue">Enquiries</div>
       </div>
-    </RouteGuard>
+
+      {/* Tab Navigation */}
+      <div className="flex overflow-x-auto space-x-2 mt-3 px-2 scrollbar-hide my-4">
+        {options.map((tab) => (
+          <div
+            key={tab.value}
+            onClick={() => handleTabChange(tab.value)}
+            className={`flex-shrink-0 px-3 py-1 text-xs md:text-sm rounded-lg cursor-pointer ${
+              activeTab === tab.value
+                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white"
+                : "bg-gray-200 hover:bg-gray-300"
+            }`}
+          >
+            <div className="flex gap-2 items-center">
+              <div className="border border-white rounded-full p-1">
+                <FontAwesomeIcon icon={faStore} className="text-xs" />
+              </div>
+              <div>{tab.value}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Status Filter */}
+      <div className="flex space-x-2 overflow-x-auto px-2 py-2">
+        {statusOptions.map((status) => {
+          let statusColor = "bg-gray-300";
+          if (status === "ALL") statusColor = "bg-yellow-500";
+          if (status === "CONVERTED") statusColor = "bg-parrotgreen text-deepblue";
+          if (status === "PAYMENT MODE") statusColor = "bg-green-800 text-green-900";
+          if (status === "INTERESTED") statusColor = "bg-green-500 text-green-900";
+          if (status === "NOT INTERESTED") statusColor = "bg-red-500 text-red-900";
+          if (status === "DNP") statusColor = "bg-orange-600 text-orange-900";
+          if (status === "FOLLOW UP") statusColor = "bg-red-400 text-deepblue";
+          if (status === "SWITCH OFF") statusColor = "bg-blue-400 text-deepblue";
+          if (status === "CALL DISCONNECTED") statusColor = "bg-purple-400 text-purple-700";
+          if (status === "OTHERS") statusColor = "bg-teal-500 text-teal-800";
+          if (status === "TOTAL CALLS") statusColor = "bg-green-900 text-white";
+          //@ts-ignore
+          const filteredItem = totalStatus?.find((item) => item.status === status);
+          const countToShow = status === "ALL" ? totalAllCount : filteredItem?.count || 0;
+
+          return (
+            <button
+              key={status}
+              className={`px-2 py-1 text-xs rounded-lg ${statusColor} ${
+                statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+              }`}
+              onClick={() => handleStatusFilter(status)}
+            >
+              {status} ({countToShow})
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Data Table */}
+      <div className="my-4 px-2">
+        <Table
+          data={filteredEnquiries}
+          //@ts-ignore
+          columns={columns}
+          actions={renderActions}
+          onStatusChangeClick={openStatusModal}
+          onRemarkChangeClick={openRemarkModal}
+          onCourseChangeClick={openCourseModal}
+          db={currentPage - 1}
+        />
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center py-2">
+          <button
+            onClick={handlePreviousPage}
+            className="px-3 py-1 text-xs bg-gradient-to-r from-green-900 to-parrotgreen text-white rounded hover:bg-blue-700"
+            disabled={currentPage === 1}
+          >
+            Prev
+          </button>
+          <div className="flex space-x-2 mx-2 overflow-x-auto">
+            {Array.from({ length: totalPages }, (_, index) => (
+              <button
+                key={index}
+                onClick={() => handlePageChange(index + 1)}
+                className={`px-3 py-1 text-xs rounded ${
+                  currentPage === index + 1 ? "bg-deepblue text-white" : "bg-gray-200 text-gray-800 hover:bg-blue-500"
+                }`}
+              >
+                {index + 1}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={handleNextPage}
+            className="px-3 py-1 text-xs bg-gradient-to-r from-green-900 to-parrotgreen text-white rounded hover:bg-blue-700"
+            disabled={currentPage === totalPages}
+          >
+            Next
+          </button>
+        </div>
+      )}
+
+      {/* Modals */}
+      <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
+      <CallModal show={showCallModal} onClose={() => setShowCallModal(false)} onCall={handleCalling} contact={selectedItem} />
+      <RemarkModal show={showRemarkModal} onClose={() => setShowRemarkModal(false)} onSave={handleRemark} initialDates={selectedItem?.remarkUpdatedAt} initialValues={selectedItem?.remark} />
+      <CourseModal show={showCourseModal} onClose={() => setShowCourseModal(false)} onCourseChange={handleCourse} />
+      <DbStatusModal show={showStatusModal} onClose={() => setShowStatusModal(false)} onStatusChange={handleStatus} />
+    </div>
+  </RouteGuard>
   );
 };
 const EnquiryPage = () => {

@@ -322,27 +322,25 @@ const DatabaseContentPage = () => {
   return (
     <div className="container">
       <button
-        className="text-blue-500 underline hover:text-deepblue cursor-pointer"
+        className="text-blue-500 underline hover:text-deepblue cursor-pointer mx-2"
         onClick={() => router.back()}
       >
         Back
       </button>
-      <div className="flex items-center justify-between px-4 mt-10">
+      <div className="flex items-center justify-between mx-2 mt-5">
         <div className="lg:text-3xl text-deepblue w-full">{database?.name}</div>
-        <div className="flex items-center w-full justify-end pr-4">
-        </div>
       </div>
-      <div className="my-4 flex gap-1">
+      <div className="my-4 flex gap-1 mx-2">
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)} 
           placeholder="Search by name"
-          className="border p-2 w-full lg:w-1/3 rounded-lg"
-        />
+          className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
+          />
       </div>
       {/* Status Filter */}
-      <div className="flex space-x-4 overflow-x-auto p-2">
+      <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
         {statusOptions.map((status) => {
           // Determine the color for each status
           let statusColor = "bg-gray-300"; // Default color
@@ -399,7 +397,7 @@ const DatabaseContentPage = () => {
           );
         })}
       </div>
-      <div className="my-10">
+      <div className="my-10 mx-2">
         <Table
           data={filteredContacts}
           //@ts-ignore

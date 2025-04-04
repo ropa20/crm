@@ -19,20 +19,20 @@ const CallModal: React.FC<CallModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg md:p-6 p-2 w-96">
+      <div className="bg-white rounded-lg md:p-6 p-2 w-70">
         <h2 className="md:text-lg font-semibold text-center md:mb-4">
           Do you want to call {contact?.name} ?
           <div className="md:text-2xl mt-2">{contact?.phoneNumber}</div>
         </h2>
         <div className="flex justify-between">
           <button
-            className="bg-bloodred text-white py-2 px-4 rounded-lg"
+            className="bg-bloodred text-white py-1 px-2 rounded-lg"
             onClick={onClose}
           >
             <FontAwesomeIcon icon={faTimes} />
           </button>
           <button
-            className="bg-parrotgreen text-deepblue py-3 px-4 rounded-full"
+            className="bg-parrotgreen text-deepblue py-1 px-2 rounded-full"
             onClick={onCall}
           >
             <FontAwesomeIcon icon={faPhone} />

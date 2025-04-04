@@ -31,6 +31,7 @@ body {
   padding: 1.5rem;
   float: right;
   background-color: #f7fafc;
+  margin-top: 3rem;
 }
 
 /* Apply padding 0 on screens smaller than 768px */
