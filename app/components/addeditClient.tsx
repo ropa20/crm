@@ -130,22 +130,24 @@ const AddEditClient: React.FC<AddEditProps> = ({
     }
   };
   
-  const handleDownload = async (url: string, label: string) => {
+  const handleDownload = async (fileUrl: string, filename: string) => {
     try {
-      const response = await fetch(url);
+      const proxyUrl = `/api/download?url=${encodeURIComponent(fileUrl)}&filename=${encodeURIComponent(filename)}`;
+      const response = await fetch(proxyUrl);
+  
+      if (!response.ok) throw new Error("Failed to download");
+  
       const blob = await response.blob();
       const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = label;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = filename;
+      a.click();
       window.URL.revokeObjectURL(blobUrl);
-    } catch (error) {
-      console.error("Error downloading the file", error);
+    } catch (err) {
+      console.error("Download failed", err);
     }
-  };
+  };   
   const openPDF = (url: string) => {
     const pdfWindow = window.open(url, "_blank");
     if (!pdfWindow) {
