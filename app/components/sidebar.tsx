@@ -330,7 +330,7 @@ const SidebarContent = () => {
       </div>
       {/* Notification Panel for Reminders */}
       {reminders?.length > 0 && (
-        <div className="fixed top-10 right-10 z-50 w-80 bg-white shadow-xl rounded-lg p-6">
+        <div className="fixed top-10 right-2 z-50 w-80 bg-white shadow-xl rounded-lg p-6">
           <h2 className="text-2xl font-bold text-gray-800 mb-4">New Reminders</h2>
           <ul className="space-y-4">
             {reminders?.map((reminder) => (
@@ -338,7 +338,7 @@ const SidebarContent = () => {
               <li key={reminder._id} className="border rounded-lg bg-gray-50 p-4">
                 {/* @ts-ignore */}
                 <p className="text-gray-700">{reminder.message}</p>
-                <div className="mt-3 flex justify-end space-x-3">
+                <div className="mt-3 flex space-x-3">
                   <button
                     //@ts-ignore
                     onClick={() => markAsRead(reminder._id)}

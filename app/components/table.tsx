@@ -571,7 +571,7 @@ const Table: React.FC<TableProps> = ({
                   );
                 })}
                 {actions && (
-                  <div className="mt-4 flex gap-5">{actions(item)}</div>
+                  <div className="mt-4 flex gap-5 py-2">{actions(item)}</div>
                 )}
               </div>
             ))}
