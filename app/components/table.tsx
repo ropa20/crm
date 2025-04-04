@@ -453,7 +453,6 @@ const Table: React.FC<TableProps> = ({
               <div
                 key={item.id}
                 className={`bg-white shadow-md rounded-lg p-4 mb-4`}
-                onClick={() => handleView && handleView(item)}
               >
                 <div className="mb-2">
                 {checkboxEnabled && (
@@ -564,6 +563,7 @@ const Table: React.FC<TableProps> = ({
                     <div
                       key={col.accessor}
                       className={`mb-2 ${col?.hideOnMobile ? "hidden" : ""}`}
+                      onClick={() => handleView && handleView(item)}
                     >
                       <strong>{col.header}: </strong>
                       {renderContent()}
