@@ -268,11 +268,12 @@ const fetchTotalByStatus = async () => {
   // Handle actions
   const handleView = (item: any) => router.push(`/database/${item._id}`);
   const handleEdit = (item: any) => {fetchDatabaseId(item._id)};
+
   const handleDelete = async () => {
     if (selectedItem) {
       try {
         await axios.delete(`/api/database?id=${selectedItem._id}`);
-        setDatabase((prev) => prev.filter((db) => db._id !== selectedItem._id));
+        setDatabase((prev) => (Array.isArray(prev) ? prev.filter((db) => db._id !== selectedItem._id) : []));
         setShowDeleteModal(false);
         fetchDatabase();
       } catch (error) {
@@ -281,6 +282,7 @@ const fetchTotalByStatus = async () => {
       }
     }
   };
+  
   const handleAddDatabase = async (name: string) => {
     try {
       //@ts-ignore

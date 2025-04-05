@@ -104,7 +104,7 @@ const MapWithPins: React.FC = () => {
         const response = await fetch("/api/client");
         const data = await response.json();
         console.log("Fetched students data:", data); // Debugging
-        setStudents(data);
+        setStudents(data?.clients);
       } catch (error) {
         console.error("Error loading student data:", error);
       }

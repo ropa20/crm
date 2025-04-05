@@ -17,6 +17,7 @@ import DbStatusModal from "../components/dbStatusModal";
 import Loader from "../components/loader";
 import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import Pagination from "../components/pagination";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -73,21 +74,21 @@ const EnquiryPageContent = () => {
   const [totalPages, setTotalPages] = useState(1);
 
   const [totalAllCount, setTotalAllCount] = useState(1);
-  const [totalCalls, setTotalCalls] = useState(1);
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<string>("");
   const [totalStatus, setTotalStatus] = useState<any>([]); 
+  const [pageLimit, setPageLimit] = useState(10);
 
   function getUrlByValue(value: string): string | undefined {
     const option = options.find(opt => opt.value === value);
     return option?.url;
   }
-  const fetchEnquiries = async (page= currentPage) => {
+  const fetchEnquiries = async (page= currentPage, status = statusFilter) => {
     setLoading(true);
     setError(null);    
     const activeurl = getUrlByValue(activeTab)
     try {
       // Build the API URL based on the tab
-      let url = `/api/${activeurl}?page=${page}`;
+      let url = `/api/${activeurl}?page=${page}&status=${status}&limit=${pageLimit}`;
       if (activeurl === "contact") {
         url += `&flag=${activeTab}`;
       }
@@ -118,10 +119,8 @@ const EnquiryPageContent = () => {
     const timer = setTimeout(() => {
       fetchEnquiries(currentPage);
     }, 500); // Delay of 500 milliseconds
-  
-    // Clear the timeout if the effect is re-run or the component unmounts
-    return () => clearTimeout(timer);
-  }, [activeTab, currentPage]);
+      return () => clearTimeout(timer);
+  }, [activeTab, currentPage, pageLimit]);
   
   useEffect(() => {
     if (filterDate) {      
@@ -248,7 +247,7 @@ const EnquiryPageContent = () => {
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     changePage(1)
-    fetchEnquiries(currentPage);
+    fetchEnquiries(currentPage, status);
   };
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
@@ -259,19 +258,8 @@ const EnquiryPageContent = () => {
   const handleTabChange = (tab: string) => {
     changeTab(tab); 
     changePage(1);
+    setPageLimit(10);
   }; 
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      changePage(currentPage - 1);
-      fetchEnquiries(currentPage - 1);
-    }
-  }; 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      changePage(currentPage + 1);
-      fetchEnquiries(currentPage + 1);
-    }
-  };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -396,42 +384,20 @@ const EnquiryPageContent = () => {
           onRemarkChangeClick={openRemarkModal}
           onCourseChangeClick={openCourseModal}
           db={currentPage - 1}
+          pagination="manual"
+          itemsPerPage={pageLimit}
+        />
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={(limit) => {
+          setPageLimit(limit);
+            changePage(1);
+          }}
+          pageLimit={pageLimit}
         />
       </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center py-2">
-          <button
-            onClick={handlePreviousPage}
-            className="px-3 py-1 text-xs bg-gradient-to-r from-green-900 to-parrotgreen text-white rounded hover:bg-blue-700"
-            disabled={currentPage === 1}
-          >
-            Prev
-          </button>
-          <div className="flex space-x-2 mx-2 overflow-x-auto">
-            {Array.from({ length: totalPages }, (_, index) => (
-              <button
-                key={index}
-                onClick={() => handlePageChange(index + 1)}
-                className={`px-3 py-1 text-xs rounded ${
-                  currentPage === index + 1 ? "bg-deepblue text-white" : "bg-gray-200 text-gray-800 hover:bg-blue-500"
-                }`}
-              >
-                {index + 1}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={handleNextPage}
-            className="px-3 py-1 text-xs bg-gradient-to-r from-green-900 to-parrotgreen text-white rounded hover:bg-blue-700"
-            disabled={currentPage === totalPages}
-          >
-            Next
-          </button>
-        </div>
-      )}
-
       {/* Modals */}
       <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
       <CallModal show={showCallModal} onClose={() => setShowCallModal(false)} onCall={handleCalling} contact={selectedItem} />

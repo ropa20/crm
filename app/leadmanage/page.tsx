@@ -408,6 +408,53 @@ const LeadsPageContent = () => {
           </button>
         )}
       </div>
+      {/* Employee Selection */}
+      <div className="relative w-full md:w-1/6">
+          <select
+            className="border rounded-md px-2 py-2 w-full text-xs md:text-sm"
+            value={selectedEmployee || ""}
+            onChange={(e) => setSelectedEmployee(e.target.value)}
+          >
+            <option value="">Select Employee</option>
+            {employees?.map((employee) => (
+              <option key={employee.value} value={employee.value}>
+                {employee.label}
+              </option>
+            ))}
+          </select>
+          {selectedEmployee && (
+            <button
+              onClick={() => setSelectedEmployee("")}
+              className="absolute right-4 top-2 text-gray-400 hover:text-red-500 text-xs"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* Course Filter */}
+        <div className="relative w-full md:w-1/6">
+          <select
+            className="border rounded-md px-2 py-2 w-full text-xs md:text-sm"
+            value={course || ""}
+            onChange={(e) => setCourse(e.target.value)}
+          >
+            <option value="">Looking For</option>
+            {courses.map((course) => (
+              <option key={course.value} value={course.value}>
+                {course.value}
+              </option>
+            ))}
+          </select>
+          {course && (
+            <button
+              onClick={() => setCourse("")}
+              className="absolute right-5 top-2 text-gray-400 hover:text-red-500 text-sm"
+            >
+              ✕
+            </button>
+          )}
+        </div>
     </div>
     {/* Action Buttons */}
     <div className="flex flex-wrap gap-2 md:gap-4 items-center mb-5 mx-2">

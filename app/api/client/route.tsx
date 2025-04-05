@@ -39,29 +39,24 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
   const clientType = url.searchParams.get("clientType");
-  const search = url.searchParams.get("search"); // Search query
+  const search = url.searchParams.get("search");
+  const page = parseInt(url.searchParams.get("page") || "1", 10);
+  const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
   try {
     const clientsCollection = await getclientsCollection();
 
     if (id) {
-      // Fetch a specific client by ID
       if (!ObjectId.isValid(id)) {
-        return NextResponse.json(
-          { error: "Invalid client ID" },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: "Invalid client ID" }, { status: 400 });
       }
 
-      const client = await clientsCollection.findOne({
-        _id: new ObjectId(id),
-      });
+      const client = await clientsCollection.findOne({ _id: new ObjectId(id) });
+
       if (!client) {
-        return NextResponse.json(
-          { error: "Client not found" },
-          { status: 200 }
-        );
+        return NextResponse.json({ error: "Client not found" }, { status: 404 });
       }
+
       return NextResponse.json(client, { status: 200 });
     }
 
@@ -79,17 +74,37 @@ export async function GET(request: Request) {
           { "studentInfo.contact": { $regex: search, $options: "i" } },
         ],
       };
-
       query = { $and: [query, searchQuery] };
     }
 
-    // Fetch clients based on the query
-    const clients = await clientsCollection.find(query).toArray();
-    
-    // Reverse the array before returning
-    clients.reverse();
+    // Get total document count before pagination
+    const totalCount = await clientsCollection.countDocuments(query);
+    const totalPages = Math.ceil(totalCount / limit);
+    const skip = (page - 1) * limit;
 
-    return NextResponse.json(clients, { status: 200 });
+    if (page > totalPages && totalPages > 0) {
+      return NextResponse.json(
+        { error: "Page number exceeds total pages", totalPages },
+        { status: 400 }
+      );
+    }
+
+    const clients = await clientsCollection
+      .find(query)
+      .sort({ _id: -1 }) // Sort newest first
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+
+    return NextResponse.json(
+      {
+        clients,
+        totalPages,
+        currentPage: page,
+        totalCount,
+      },
+      { status: 200 }
+    );
   } catch (error) {
     console.error("Error fetching client:", error);
     return NextResponse.json(
@@ -98,7 +113,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 
 // PUT API - Update client by ID
 export async function PUT(request: Request) {

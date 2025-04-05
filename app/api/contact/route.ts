@@ -42,6 +42,7 @@ export async function POST(request: Request) {
     );
   }
 }
+
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -55,12 +56,12 @@ export async function GET(request: Request) {
     const flag = url.searchParams.get("flag"); // Add flag filter
     const page = parseInt(url.searchParams.get("page") || "1", 10); // Default page is 1
     const date = url.searchParams.get("date"); // Specific date for createdAt filter
-    const limit = 10; // Number of documents per page
+    const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Number of documents per page
 
     // Construct the base query object
     const query: any = {};
 
-    // Add filters based on query parameters
+    // If an id is provided, fetch that specific contact
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
@@ -76,7 +77,6 @@ export async function GET(request: Request) {
           { status: 404 }
         );
       }
-
       return NextResponse.json(contact);
     }
 
@@ -85,9 +85,11 @@ export async function GET(request: Request) {
       query.flag = flag;
     }
 
-    if (status) {
-      query.status = status;
+    // For contacts query: if status is provided and it's not "ALL", filter by action
+    if (status && status !== "ALL") {
+      query.action = status;
     }
+    // If status === "ALL" or not provided, do not filter by action for contacts.
 
     if (date) {
       const parsedDate = new Date(date);
@@ -97,15 +99,14 @@ export async function GET(request: Request) {
           { status: 400 }
         );
       }
-
       // Match the date (ignoring time)
       query.createdAt = {
-        $gte: new Date(parsedDate.setUTCHours(0, 0, 0, 0)), // Start of the day
-        $lt: new Date(parsedDate.setUTCHours(23, 59, 59, 999)), // End of the day
+        $gte: new Date(parsedDate.setUTCHours(0, 0, 0, 0)),
+        $lt: new Date(parsedDate.setUTCHours(23, 59, 59, 999)),
       };
     }
 
-    // Handle pagination
+    // Handle pagination for contacts query
     const totalDocuments = await collection.countDocuments(query);
     const totalPages = Math.ceil(totalDocuments / limit);
     const skip = (page - 1) * limit;
@@ -119,41 +120,50 @@ export async function GET(request: Request) {
 
     const contacts = await collection
       .find(query)
-      .sort({ _id: -1 }) // Sort by _id in descending order
+      .sort({ _id: -1 })
       .skip(skip)
       .limit(limit)
       .toArray();
 
-    const reversedContacts = contacts; // not Reversing
+    // For status counts aggregation, ignore the status filter.
+    const aggregationQuery = { ...query };
+    delete aggregationQuery.action;
 
-    // Calculate individual status counts after filtering by flag
     const statusCountsAggregation = await collection
       .aggregate([
-        { $match: query }, // Match with the filters (including flag, status, etc.)
-        { $group: { _id: "$action", count: { $sum: 1 } } }, // Group by status and count
-        { $project: { status: "$_id", count: 1, _id: 0 } }, // Format the output
+        { $match: aggregationQuery },
+        { $group: { _id: "$action", count: { $sum: 1 } } },
+        { $project: { status: "$_id", count: 1, _id: 0 } },
       ])
       .toArray();
 
-    // Calculate total status count after filtering by flag
     const totalStatusCount = statusCountsAggregation.reduce(
-      (sum, status) => sum + status.count,
+      (sum, statusObj) => sum + statusObj.count,
       0
     );
 
+    // Calculate total calls (documents with the calledAt key)
+    const totalCallsCount = await collection.countDocuments({
+      ...aggregationQuery,
+      calledAt: { $exists: true },
+    });
+
+    // Add "TOTAL CALLS" to the statusCounts array
+    const extendedStatusCounts = [
+      ...statusCountsAggregation,
+      { status: "TOTAL CALLS", count: totalCallsCount },
+    ];
+
     return NextResponse.json({
-      contacts: reversedContacts,
+      contacts,
       totalPages,
       currentPage: page,
-      statusCounts: statusCountsAggregation, // Array of individual status counts after flag filter
-      totalStatusCount, // Total of all statuses after flag filter
+      statusCounts: extendedStatusCounts,
+      totalStatusCount,
     });
   } catch (e) {
     console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 

@@ -52,24 +52,28 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
-  const page = parseInt(url.searchParams.get("page") || "1", 10); // Default page is 1
-  const limit = 10; // Number of documents per page
+  const page = parseInt(url.searchParams.get("page") || "1", 10);
+  const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Make limit dynamic
 
   try {
     const visitsCollection = await getVisitsCollection();
 
     if (id) {
-      // Fetch a specific visit by ID
+      if (!ObjectId.isValid(id)) {
+        return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
+      }
+
       const visit = await visitsCollection.findOne({ _id: new ObjectId(id) });
+
       if (!visit) {
         return NextResponse.json({ error: "Visit not found" }, { status: 404 });
       }
+
       return NextResponse.json(visit, { status: 200 });
     } else {
-      // Fetch all visits with pagination
-      const totalDocuments = await visitsCollection.countDocuments(); // Count total visits
-      const totalPages = Math.ceil(totalDocuments / limit); // Calculate total pages
-      const skip = (page - 1) * limit; // Calculate documents to skip
+      const totalDocuments = await visitsCollection.countDocuments();
+      const totalPages = Math.ceil(totalDocuments / limit);
+      const skip = (page - 1) * limit;
 
       if (page > totalPages && totalPages > 0) {
         return NextResponse.json(
@@ -78,14 +82,13 @@ export async function GET(request: Request) {
         );
       }
 
-      const contacts = await visitsCollection
+      const visits = await visitsCollection
         .find()
-        .sort({ _id: -1 }) // Sort by _id in descending order
+        .sort({ _id: -1 })
         .skip(skip)
         .limit(limit)
         .toArray();
 
-      // Calculate statusCounts using aggregation
       const statusCounts = await visitsCollection
         .aggregate([
           {
@@ -103,15 +106,16 @@ export async function GET(request: Request) {
           },
         ])
         .toArray();
-        const totalCount = await visitsCollection.countDocuments();
+
+      const totalStatusCount = await visitsCollection.countDocuments();
 
       return NextResponse.json(
         {
-          contacts, // Return visits as "contacts" or simply "visits"
+          contacts: visits,
           totalPages,
           currentPage: page,
           statusCounts,
-          totalStatusCount: totalCount
+          totalStatusCount,
         },
         { status: 200 }
       );

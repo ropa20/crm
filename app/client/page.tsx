@@ -12,6 +12,8 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import Loader from "../components/loader";
 import { usePersistentTab } from "../hooks/usePersistentTab";
+import Pagination from "../components/pagination";
+import { usePersistentPage } from "../hooks/usePersistentPage";
 
 const columns = [
   { header: "Name", accessor: "studentInfo.name" },
@@ -41,8 +43,11 @@ const ClientPageContent = () => {
   const { activeTab, changeTab } = usePersistentTab("ABROAD");
 
   const [selectedTab, setSelectedTab] = useState(activeTab || ''); // Local state for dropdown value
+  const { currentPage, changePage } = usePersistentPage(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [pageLimit, setPageLimit] = useState(10);
 
-  const fetchContacts = useCallback(async (clientType:any, search:any) => {
+  const fetchContacts = useCallback(async (clientType:any, search:any, page= currentPage, limit= pageLimit) => {
     setLoading(true);
     setError(null);
     try {
@@ -50,8 +55,9 @@ const ClientPageContent = () => {
       if (clientType) params.append('clientType', clientType);
       if (search) params.append('search', search);
 
-      const response = await axios.get(`/api/client?${params.toString()}`);
-      const data = response.data;
+      const response = await axios.get(`/api/client?${params.toString()}&page=${page}&limit=${limit}`);
+      const data = response.data?.clients;
+      setTotalPages(response?.data?.totalPages)
       setClients(data);
     } catch (err) {
       setError("Failed to load clients.");
@@ -61,8 +67,8 @@ const ClientPageContent = () => {
   }, [activeTab]);
 
   useEffect(() => {
-    fetchContacts(activeTab, searchTerm);
-  }, [fetchContacts]);
+    fetchContacts(activeTab, searchTerm, currentPage, pageLimit);
+  }, [fetchContacts, currentPage, pageLimit]);
 
   // Initialize the dropdown and navigation link based on activeTab
   useEffect(() => {
@@ -86,7 +92,7 @@ const ClientPageContent = () => {
   // }, [searchTerm]);
   const handleSearch = (term: string) => {
     setSearchTerm(term);
-    fetchContacts(activeTab, term);
+    fetchContacts(activeTab, term, 1);
     console.log("term", term);
     
   };
@@ -114,6 +120,12 @@ const ClientPageContent = () => {
       }
     }
   };
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      changePage(page);
+      fetchContacts(activeTab, searchTerm, page);
+    }
+  }; 
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -215,6 +227,18 @@ const ClientPageContent = () => {
           columns={columns}
           actions={renderActions}
           handleView={handleView}
+          pagination="manual"
+          itemsPerPage={pageLimit}
+        />
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={(limit) => {
+          setPageLimit(limit);
+            changePage(1);
+          }}
+          pageLimit={pageLimit}
         />
       </div>
 

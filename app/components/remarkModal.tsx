@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Formik, Form } from "formik";
 import * as Yup from "yup";
 import { formatDateTime } from "../utils/helperFunc";
@@ -20,51 +20,53 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
 }) => {
   if (!show) return null;
 
-  // Ensure initialValues is an array with valid strings
-  const cleanInitialValues = Array.isArray(initialValues) ? initialValues.filter(Boolean) : [];
-  
-  // Ensure remarkUpdatedAt exists and matches remarks' length
-  let cleanInitialDates = initialDates && initialDates.length
-    ? [...initialDates]
-    : new Array(cleanInitialValues.length).fill("");
-
-  while (cleanInitialDates.length < cleanInitialValues.length) {
-    cleanInitialDates.push("");
-  }
-
-  // State variables
-  const [remarks, setRemarks] = useState<string[]>(cleanInitialValues);
-  const [remarkUpdatedAt, setRemarkUpdatedAt] = useState<string[]>(cleanInitialDates);
+  // State variables for remarks and their update timestamps.
+  const [remarks, setRemarks] = useState<string[]>([]);
+  const [remarkUpdatedAt, setRemarkUpdatedAt] = useState<string[]>([]);
   const [remark, setRemark] = useState("");
 
-  // Ensure state is reset when modal opens
+  // A ref to avoid resetting state repeatedly while the modal is open.
+  const initialized = useRef(false);
+
+  // Reset state when modal opens (only once per open).
   useEffect(() => {
-    let updatedDates = initialDates && initialDates.length
-      ? [...initialDates]
-      : new Array(cleanInitialValues.length).fill("");
+    if (show && !initialized.current) {
+      // Compute clean initial values from props
+      const cleanInitialValues = Array.isArray(initialValues)
+        ? initialValues.filter(Boolean)
+        : [];
+      
+      let updatedDates = initialDates && initialDates.length
+        ? [...initialDates]
+        : new Array(cleanInitialValues.length).fill("");
 
-    while (updatedDates.length < cleanInitialValues.length) {
-      updatedDates.push("");
+      while (updatedDates.length < cleanInitialValues.length) {
+        updatedDates.push("");
+      }
+
+      setRemarks(cleanInitialValues);
+      setRemarkUpdatedAt(updatedDates);
+      initialized.current = true;
     }
-
-    setRemarks(cleanInitialValues);
-    setRemarkUpdatedAt(updatedDates);
+    if (!show) {
+      // Reset the flag when modal closes so that next open will reinitialize
+      initialized.current = false;
+    }
   }, [initialValues, initialDates, show]);
 
-  // Function to get the current timestamp in IST
+  // Function to get the current timestamp in IST.
   const getCurrentISTTime = () => {
     const now = new Date();
     return new Date(now.getTime() + 5.5 * 60 * 60 * 1000).toISOString();
   };
 
-  // Handle Editing
+  // Handle editing a remark.
   const handleEdit = (index: number, newValue: string) => {
     setRemarks((prev) => {
       const updated = [...prev];
       updated[index] = newValue;
       return updated;
     });
-
     setRemarkUpdatedAt((prev) => {
       const updatedDates = [...prev];
       updatedDates[index] = getCurrentISTTime();
@@ -72,19 +74,19 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
     });
   };
 
-  // Handle Deleting
+  // Handle deleting a remark.
   const handleDelete = (index: number) => {
     setRemarks((prev) => prev.filter((_, i) => i !== index));
     setRemarkUpdatedAt((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Handle Adding New Remark
+  // Handle adding a new remark.
   const handleAddAnother = () => {
     setRemarks((prev) => ["", ...prev]);
     setRemarkUpdatedAt((prev) => ["", ...prev]);
   };
 
-  // Handle Save
+  // Handle saving remarks.
   const handleSave = () => {
     let finalRemarks = remarks;
     let finalDates = remarkUpdatedAt;
@@ -100,7 +102,9 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 w-96 h-80 overflow-y-auto mx-2">
-        <h2 className="text-lg font-semibold text-center mb-4">Remark</h2>
+        <h2 className="text-lg font-semibold text-center mb-4 text-gray-800">
+          Remark
+        </h2>
         <Formik
           initialValues={{ name: "" }}
           validationSchema={Yup.object({
@@ -108,13 +112,10 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
           })}
           onSubmit={(values, { resetForm }) => {
             if (!values.name.trim()) return;
-
             const newRemark = values.name.trim();
             const newDateStr = getCurrentISTTime();
-
             setRemarks((prev) => [newRemark, ...prev]);
             setRemarkUpdatedAt((prev) => [newDateStr, ...prev]);
-
             resetForm();
           }}
         >

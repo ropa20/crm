@@ -168,7 +168,7 @@ const fetchContact = async (id: any) => {
   setLoading(true);
     try {
       const response = await axios.get(`/api/client?id=${id}`);
-      setSelectedItem(response.data);
+      setSelectedItem(response.data?.clients);
     } catch (error) {
       console.error("Error fetching client data:", error);
     } finally {

@@ -19,34 +19,26 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
-    const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1 if not provided
-    const limit = 10; // Number of documents per page
+    const page = parseInt(url.searchParams.get("page") || "1", 10);
+    const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
     if (id) {
-      // Validate the ID format
       if (!ObjectId.isValid(id)) {
-        return NextResponse.json(
-          { error: "Invalid ID format" },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
       }
 
-      // Fetch a single payment by ID
       const payment = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!payment) {
-        return NextResponse.json(
-          { error: "No document found with that ID" },
-          { status: 404 }
-        );
+        return NextResponse.json({ error: "No document found with that ID" }, { status: 404 });
       }
 
       return NextResponse.json(payment, { status: 200 });
     } else {
-      // Fetch all payments with pagination
-      const totalDocuments = await collection.countDocuments(); // Count total documents
-      const totalPages = Math.ceil(totalDocuments / limit); // Calculate total pages
-      const skip = (page - 1) * limit; // Calculate documents to skip for the current page
+      // Calculate pagination
+      const totalDocuments = await collection.countDocuments();
+      const totalPages = Math.ceil(totalDocuments / limit);
+      const skip = (page - 1) * limit;
 
       if (page > totalPages && totalPages > 0) {
         return NextResponse.json(
@@ -57,12 +49,12 @@ export async function GET(request: Request) {
 
       const payments = await collection
         .find()
-        .sort({ _id: -1 }) // Sort by _id in descending order
+        .sort({ _id: -1 })
         .skip(skip)
         .limit(limit)
         .toArray();
 
-      // Calculate statusCounts using aggregation
+      // Aggregate payment status counts
       const statusCounts = await collection
         .aggregate([
           {
@@ -80,29 +72,26 @@ export async function GET(request: Request) {
           },
         ])
         .toArray();
-        const totalCount = await contactCollection.countDocuments();
+
+      // Get total from contact collection
+      const totalCount = await contactCollection.countDocuments();
 
       return NextResponse.json(
         {
-          contacts: payments, // Payments returned as "contacts" for consistency
+          contacts: payments,
           totalPages,
           currentPage: page,
           statusCounts,
-          totalStatusCount: totalCount
+          totalStatusCount: totalCount,
         },
         { status: 200 }
       );
     }
   } catch (e) {
     console.error("Error fetching payments:", e);
-    return NextResponse.json(
-      { error: "Failed to fetch payments" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to fetch payments" }, { status: 500 });
   }
 }
-
-
 
 export async function POST(request: Request) {
   try {
