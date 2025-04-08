@@ -67,7 +67,10 @@ const ClientPageContent = () => {
   }, [activeTab]);
 
   useEffect(() => {
-    fetchContacts(activeTab, searchTerm, currentPage, pageLimit);
+    const timer = setTimeout(() => {
+      fetchContacts(activeTab, searchTerm, currentPage, pageLimit);
+    }, 500);
+      return () => clearTimeout(timer);
   }, [fetchContacts, currentPage, pageLimit]);
 
   // Initialize the dropdown and navigation link based on activeTab

@@ -168,7 +168,7 @@ const fetchContact = async (id: any) => {
   setLoading(true);
     try {
       const response = await axios.get(`/api/client?id=${id}`);
-      setSelectedItem(response.data?.clients);
+      setSelectedItem(response.data);
     } catch (error) {
       console.error("Error fetching client data:", error);
     } finally {
@@ -209,7 +209,7 @@ if (loading) {
         />
         <div className="text-white">
           <h2 className="md:text-2xl font-semibold md:mb-2">
-            {selectedItem?.studentReg?.studentName}
+          {selectedItem?.studentInfo?.name || "Name not available"}
           </h2>
           <p className="md:text-lg text-[12px]">
             Balance Amount = ₹
