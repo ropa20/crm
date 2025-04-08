@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan, faStore, faPhone } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
-import StatusModal from "../components/statusModal";
 import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
@@ -82,7 +81,7 @@ const EnquiryPageContent = () => {
     const option = options.find(opt => opt.value === value);
     return option?.url;
   }
-  const fetchEnquiries = async (page= currentPage, status = statusFilter) => {
+  const fetchEnquiries = async (page = currentPage, status = statusFilter) => {
     setLoading(true);
     setError(null);    
     const activeurl = getUrlByValue(activeTab)
@@ -256,8 +255,8 @@ const EnquiryPageContent = () => {
     }
   }; 
   const handleTabChange = (tab: string) => {
-    changeTab(tab); 
     changePage(1);
+    changeTab(tab); 
     setPageLimit(10);
   }; 
   const openDeleteModal = (item: any) => {

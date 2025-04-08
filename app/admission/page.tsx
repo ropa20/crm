@@ -1,0 +1,318 @@
+"use client";
+import { Suspense, useEffect, useState } from "react";
+import axios from "axios";
+import Table from "../components/table";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import DeleteModal from "../components/deletemodel";
+import RouteGuard from "../components/routegaurd";
+import { usePersistentPage } from "../hooks/usePersistentPage";
+import CallModal from "../components/callModal";
+import RemarkModal from "../components/remarkModal";
+import CourseModal from "../components/courseModal";
+import DbStatusModal from "../components/dbStatusModal";
+import { checkButtonVisibility } from "../utils/helperFunc";
+import { usePermissions } from "../contexts/permissionContext";
+import Pagination from "../components/pagination";
+import Loader from "../components/loader";
+
+const columns = [
+  { header: "Name", accessor: "name", type: "text" },
+  { header: "College", accessor: "collegeName", type: "text" },
+  { header: "Looking for", accessor: "courseName", type: "text" },
+  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  { header: "Email", accessor: "email", type: "text" },
+  {
+    header: "Called at",
+    accessor: "calledAt[0]",
+    type: "dateTime",
+  },
+  { header: "Status", accessor: "status", type: "status" },
+  { header: "Remark", accessor: "remark", type: "remark" },
+];
+const statusOptions = [
+  "ALL",
+  "CONVERTED",
+  "PAYMENT MODE",
+  "INTERESTED",
+  "NOT INTERESTED",
+  "DNP",
+  "FOLLOW UP",
+  "SWITCH OFF",
+  "CALL DISCONNECTED",
+  "OTHERS",
+  "TOTAL CALLS"
+];
+const AdmissionPageContent = () => {
+
+  const router = useRouter();
+  const { permissions } = usePermissions();
+  
+  const [admissions, setAdmissions] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [showModal, setShowModal] = useState<boolean>(false);
+  const [filterDate, setFilterDate] = useState<string>("");
+  const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
+  const [showCallModal, setShowCallModal] = useState<boolean>(false);
+  const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
+  const [totalAllCount, setTotalAllCount] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const { currentPage, changePage } = usePersistentPage(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const [totalStatus, setTotalStatus] = useState<any>([]); 
+  const [pageLimit, setPageLimit] = useState(10);
+
+  const fetchAdmissions = async (status= statusFilter, page= currentPage) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get(`/api/admission?status=${status}&page=${page}&limit=${pageLimit}`);
+      setAdmissions(response?.data?.admissions);
+      setTotalPages(totalPages);
+      setTotalStatus(response?.data?.statusCounts)      
+      setTotalAllCount(response?.data?.totalStatusCount)
+    } catch (err) {
+      setError("Failed to load admissions.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchAdmissions(statusFilter, currentPage);
+    }, 500);
+    return () => clearTimeout(timer);  
+  }, [statusFilter, currentPage, pageLimit]);
+
+  const handleView = (item: any) => {
+    router.push(`/admission/${item._id}`);
+  };
+  const handleStatus = async (status: string) => {
+    if (selectedItem) {
+      const payload = { ...selectedItem, status: status };
+      delete payload._id
+      const url = 'admission'
+      try {
+        const response = await axios.put(
+          `/api/${url}?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchAdmissions(statusFilter);
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleCalling = async () => {
+    if (selectedItem) {
+      const now = new Date();
+      const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const updatedCalledAt = Array.isArray(selectedItem.calledAt)
+        ? [istDate.toISOString(),...selectedItem.calledAt]
+        : [istDate.toISOString()];
+      const payload = {
+        ...selectedItem,
+        calledAt: updatedCalledAt,
+      };
+      delete payload._id
+      const url = 'admission'
+      try {
+        const response = await axios.put(
+          `/api/${url}?id=${selectedItem._id}`,
+          payload
+        );
+        const phoneNumber = selectedItem.phoneNumber;
+        console.log("Dialing:", phoneNumber);
+        window.open(`tel:${phoneNumber}`);
+        if (response.status === 200) {
+          fetchAdmissions(statusFilter);
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {    
+    if (selectedItem) {
+      const payload = {
+        ...selectedItem,
+        remark: remark,
+        remarkUpdatedAt: remarkUpdatedAt
+      };
+      delete payload._id
+      const url = 'admission'
+      try {
+        const response = await axios.put(
+          `/api/${url}?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchAdmissions(statusFilter);
+          setShowRemarkModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+  const handleStatusFilter = (status: string) => {
+    changePage(1)
+    setStatusFilter(status);
+    fetchAdmissions(status);
+  };
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await axios.delete(`/api/admission?id=${selectedItem._id}`);
+        setAdmissions((prevAdmissions) =>
+          prevAdmissions.filter((admission) => admission._id !== selectedItem._id)
+        );
+        setShowModal(false);
+      } catch (error) {
+        console.error("Error deleting admission:", error);
+        setError("Failed to delete admission.");
+      } finally {
+        await fetchAdmissions();
+      }
+    }
+  };
+  const handlePageChange = (page: number) => {
+    if (page !== currentPage) {
+      changePage(page);
+      fetchAdmissions(statusFilter, page); 
+    }
+  }; 
+  const openDeleteModal = (item: any) => {
+    setSelectedItem(item);
+    setShowModal(true);
+  };
+  const openRemarkModal = (item: any) => {
+    setSelectedItem(item);
+    setShowRemarkModal(true);
+  };
+  const openStatusModal = (item: any) => {
+    setSelectedItem(item);
+    setShowStatusModal(true);
+  };
+  const openCallModal = (item: any) => {
+    setSelectedItem(item);
+    setShowCallModal(true);
+  };
+  const renderActions = (item: any) => (
+    <>
+      <button className="h-5 w-5" onClick={() => openCallModal(item)}>
+        <FontAwesomeIcon icon={faPhone} />
+      </button>
+      <button className="h-5 w-5" onClick={() => handleView(item)}>
+        <FontAwesomeIcon icon={faEye} />
+      </button>
+      {checkButtonVisibility(permissions, "admission", "delete") && (
+        <button
+          className="h-5 w-5 text-bloodred"
+          onClick={(e) => {
+            e.stopPropagation(); 
+            openDeleteModal(item);
+          }}
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
+    </>
+  );
+
+  if (loading) {
+    return <Loader/>;
+  }
+
+  return (
+    <RouteGuard requiredPermission="admission">
+      <div className="container">
+        <div className="flex items-center justify-between px-4 mt-10">
+          <div className="text-3xl text-deepblue">Admission Enquiries</div>
+        </div>
+      {/* Status Filter */}
+      <div className="flex space-x-2 overflow-x-auto px-2 md:py-5">
+        {statusOptions.map((status) => {
+          let statusColor = "bg-gray-300";
+          if (status === "ALL") statusColor = "bg-yellow-500";
+          if (status === "CONVERTED") statusColor = "bg-parrotgreen text-deepblue";
+          if (status === "PAYMENT MODE") statusColor = "bg-green-800 text-green-900";
+          if (status === "INTERESTED") statusColor = "bg-green-500 text-green-900";
+          if (status === "NOT INTERESTED") statusColor = "bg-red-500 text-red-900";
+          if (status === "DNP") statusColor = "bg-orange-600 text-orange-900";
+          if (status === "FOLLOW UP") statusColor = "bg-red-400 text-deepblue";
+          if (status === "SWITCH OFF") statusColor = "bg-blue-400 text-deepblue";
+          if (status === "CALL DISCONNECTED") statusColor = "bg-purple-400 text-purple-700";
+          if (status === "OTHERS") statusColor = "bg-teal-500 text-teal-800";
+          if (status === "TOTAL CALLS") statusColor = "bg-green-900 text-white";
+          //@ts-ignore
+          const filteredItem = totalStatus?.find((item) => item.status === status);
+          const countToShow = status === "ALL" ? totalAllCount : filteredItem?.count || 0;
+
+          return (
+            <button
+              key={status}
+              className={`px-2 py-1 text-xs rounded-lg ${statusColor} ${
+                statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
+              }`}
+              onClick={() => handleStatusFilter(status)}
+            >
+              {status} ({countToShow})
+            </button>
+          );
+        })}
+      </div>
+        <div className="md:my-10 px-2">
+          <Table
+            data={admissions}
+            //@ts-ignore
+            columns={columns}
+            actions={renderActions}
+            handleView={handleView}
+            onStatusChangeClick={openStatusModal}
+            onRemarkChangeClick={openRemarkModal}
+          />
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onPageLimitChange={(limit) => {
+            setPageLimit(limit);
+              changePage(1);
+            }}
+            pageLimit={pageLimit}
+          />
+        </div>
+
+        {/* Delete Modal */}
+        <DeleteModal
+          show={showModal}
+          onClose={() => setShowModal(false)}
+          onDelete={handleDelete}
+        />
+      <CallModal show={showCallModal} onClose={() => setShowCallModal(false)} onCall={handleCalling} contact={selectedItem} />
+      <RemarkModal show={showRemarkModal} onClose={() => setShowRemarkModal(false)} onSave={handleRemark} initialDates={selectedItem?.remarkUpdatedAt} initialValues={selectedItem?.remark} />
+      <DbStatusModal show={showStatusModal} onClose={() => setShowStatusModal(false)} onStatusChange={handleStatus} />
+      </div>
+    </RouteGuard>
+  );
+};
+
+const AdmissionPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <AdmissionPageContent />
+    </Suspense>
+  );
+};
+export default AdmissionPage;

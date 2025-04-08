@@ -74,9 +74,8 @@ const EmployeePageContent = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchEmployees(searchQuery, currentPage);
-    }, 500); // Adjust the delay time as needed (e.g., 500ms)
-  
-    return () => clearTimeout(timer); // Cleanup function to prevent multiple API calls
+    }, 500);
+    return () => clearTimeout(timer); 
   }, [employeeId, activeTab, pageLimit, currentPage]);  
 
   const handleSearch = (query: string) => {

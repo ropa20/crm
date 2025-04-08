@@ -27,13 +27,15 @@ const CheckoutViewPage = () => {
     },
     {
       label: "Action taken",
-      value: "action",
-      options: [
-        { value: "CONTACTED", label: "Contacted" },
-        { value: "PENDING", label: "Pending" },
-        { value: "SPAM", label: "Spam" },
-      ],
+      value: "string",
     },
+    {
+      label: "Called at",
+      value: "calledAt",
+      type: "dateArray",
+    },
+    { label: "Looking for", value: "course", type: "text" },
+    { label: "Remark", value: "remark", type: "dateArray" },
   ];
 
   const fetchCheckout = async (id: any) => {
@@ -68,6 +70,7 @@ const CheckoutViewPage = () => {
         Back
       </button>
       {selectedItem ? (
+        //@ts-ignore
         <View item={selectedItem} fields={checkoutFields} />
       ) : (
         <p>No checkout found</p>

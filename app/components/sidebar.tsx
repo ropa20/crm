@@ -30,6 +30,7 @@ import {
   faCheckCircle,
   faEye,
   faTimes,
+  faGraduationCap,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -79,6 +80,7 @@ const SidebarContent = () => {
     { icon: faExchangeAlt, label: "Transferred Leads", link: "/transfer", permission: "transfer", showFor: "EMPLOYEE" },
     { icon: faUserFriends, label: "Users", link: "/user", permission: "user", showFor: "ALL" },
     { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
+    { icon: faGraduationCap, label: "Admission Enquiries", link: "/admission", permission: "admission", showFor: "ALL" },
     { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
     { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice", showFor: "ALL" },
     { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },

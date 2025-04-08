@@ -32,10 +32,10 @@ const ContactViewPage = () => {
     {
       label: "Called at",
       value: "calledAt",
-      type: "dateTime",
+      type: "dateArray",
     },
     { label: "Looking for", value: "course", type: "text" },
-    { label: "Remark", value: "remark", type: "text" },
+    { label: "Remark", value: "remark", type: "dateArray" },
   ];
 
   const fetchContact = async (id: any) => {

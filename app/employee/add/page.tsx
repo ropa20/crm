@@ -294,6 +294,16 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
+      label: "Admission enquiries",
+      name: "permissions.admission",
+      type: "multiselect",
+      options: [
+        { value: "view", label: "view" },
+        { value: "delete", label: "delete" },
+      ],
+      required: true,
+    },
+    {
       label: "Enquiry",
       name: "permissions.enquiry",
       type: "multiselect",

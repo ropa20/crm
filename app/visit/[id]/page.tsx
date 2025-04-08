@@ -46,12 +46,14 @@ const VisitViewPage = () => {
     {
       label: "Action taken",
       value: "action",
-      options: [
-        { value: "CONTACTED", label: "Contacted" },
-        { value: "PENDING", label: "Pending" },
-        { value: "SPAM", label: "Spam" },
-      ],
     },
+    {
+      label: "Called at",
+      value: "calledAt",
+      type: "dateArray",
+    },
+    { label: "Looking for", value: "course", type: "text" },
+    { label: "Remark", value: "remark", type: "dateArray" },
   ];
 
   // Function to fetch visit data by ID
@@ -89,6 +91,7 @@ const VisitViewPage = () => {
         Back
       </button>
       {selectedItem ? (
+        //@ts-ignore
         <View item={selectedItem} fields={fields} />
       ) : (
         <p>No visit found</p>
