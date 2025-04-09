@@ -32,6 +32,17 @@ const CollegeAddPageContent = () => {
       required: true,
     },
     {
+      label: "Criteria",
+      name: "criteria",
+      type: "select",
+      options: [
+        { value: "UG", label: "BACHAELOR" },
+        { value: "PG", label: "MASTERS" },
+        { value: "MBA", label: "MBA" },
+        { value: "MEDICINE", label: "MEDICINE" },
+      ],
+    },
+    {
       label: "Eligibility",
       name: "eligibility",
       type: "text",
@@ -122,7 +133,7 @@ const CollegeAddPageContent = () => {
       type: "number",
       placeholder: "Total Course Fee",
     },
-    { label: "Degree Applying for (UG/PG/PHD)", name: "degree", type: "select",  options: [
+    { label: "Degree (UG/PG/PHD)", name: "degree", type: "select",  options: [
       { value: "UG", label: "UG" },
       { value: "PG", label: "PG" },
       { value: "PHD", label: "PHD" },

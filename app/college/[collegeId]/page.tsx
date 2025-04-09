@@ -143,7 +143,7 @@ const CollegePage = () => {
     <div className="container mx-auto p-4">
       <button
         className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-        onClick={() => router.back()}
+        onClick={() => router.push(`/college`)}
       >
         Back
       </button>
