@@ -9,8 +9,9 @@ import Loader from "@/app/components/loader";
 
 // Define the type for Invoice fields
 interface InvoiceItem {
+  itemDate: string;  // NEW: Date for each item
   description: string;
-  packageamount: string; // Renamed quantity to packageamount
+  packageamount: string;
   gst: string;
   totalamount: string;
   paidamount: string;
@@ -25,7 +26,7 @@ interface InvoiceFields {
   gstNumber: string;
   invoiceNumber: string;
   description: string;
-  packageamount: number; // Renamed quantity to packageamount
+  packageamount: number;
   paidamount: number;
   gst: string;
   from: string;
@@ -115,11 +116,13 @@ const InvoiceAddPageInvoice = () => {
     reset,
     setValue,
     watch,
+    getValues, // getValues
     formState: { errors },
   } = useForm<InvoiceFields>({
     defaultValues: {
       items: [
         {
+          itemDate: new Date().toISOString().split('T')[0],
           description: "",
           packageamount: "",
           paidamount: "",
@@ -197,6 +200,7 @@ const InvoiceAddPageInvoice = () => {
             items:
               data.items || [
                 {
+                   itemDate: new Date().toISOString().split('T')[0],
                   description: "",
                   packageamount: "",
                   paidamount: "",
@@ -269,6 +273,18 @@ const InvoiceAddPageInvoice = () => {
       console.error("Error submitting form:", error);
     }
   };
+
+    const handleAddItem = () => {
+        append({
+            itemDate: new Date().toISOString().split('T')[0], // Set the itemDate
+            description: "",
+            packageamount: "",
+            gst: "",
+            totalamount: "",
+            paidamount: "",
+            balanceamount: "",
+        });
+    };
 
   return (
     <div className="container">
@@ -490,7 +506,7 @@ const InvoiceAddPageInvoice = () => {
             </label>
             <select
               id="invoiceFor"
-              {...register("invoiceFor", { required: "Invoice For is required" })} 
+              {...register("invoiceFor", { required: "Invoice For is required" })}
               className="w-full border px-4 py-2 rounded-md mt-2"
             >
               {lookingForOptions.map((option) => (
@@ -540,6 +556,7 @@ const InvoiceAddPageInvoice = () => {
           <table className="w-full text-sm text-left border-collapse border border-gray-200">
             <thead>
               <tr className="bg-deepblue text-white">
+                <th className="border px-4 py-2">Date</th>
                 <th className="border px-4 py-2">Description</th>
                 <th className="border px-4 py-2">Package Amount</th>
                 <th className="border px-4 py-2">GST %</th>
@@ -552,6 +569,14 @@ const InvoiceAddPageInvoice = () => {
             <tbody>
               {fields.map((item, index) => (
                 <tr key={item.id}>
+                  <td>
+                    <input
+                        type="date"
+                        {...register(`items.${index}.itemDate`)}
+                        className="w-full border px-4 py-2"
+                        placeholder="Date"
+                    />
+                  </td>
                   <td>
                     <input
                       {...register(`items.${index}.description`)}
@@ -654,16 +679,7 @@ const InvoiceAddPageInvoice = () => {
 
           <button
             type="button"
-            onClick={() => {
-              append({
-                description: "",
-                packageamount: "",
-                gst: "",
-                totalamount: "",
-                paidamount: "",
-                balanceamount: "",
-              });
-            }}
+            onClick={handleAddItem}
             className="mt-4 text-blue-500 hover:text-blue-700"
           >
             Add Item
