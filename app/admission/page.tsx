@@ -5,7 +5,7 @@ import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faDatabase, faEye, faPhone, faTrashCan, faUser } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import { usePersistentPage } from "../hooks/usePersistentPage";
@@ -44,6 +44,10 @@ const statusOptions = [
   "CALL DISCONNECTED",
   "OTHERS",
   "TOTAL CALLS"
+];
+const options = [
+  { value: "USER", label: "USERS" },
+  { value: "ADMISSION", label: "ADMISSION ENQUIRIES" },
 ];
 const AdmissionPageContent = () => {
 
@@ -192,6 +196,12 @@ const AdmissionPageContent = () => {
       fetchAdmissions(statusFilter, page); 
     }
   }; 
+  const handleNavigation = (tab: string) => {
+    // changePage(1)
+    if (tab === "USER"){
+      router.push("/userAdmission");
+    }
+  };  
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -238,7 +248,29 @@ const AdmissionPageContent = () => {
     <RouteGuard requiredPermission="admission">
       <div className="container">
         <div className="flex items-center justify-between px-4 mt-10">
-          <div className="text-3xl text-deepblue">Admission Enquiries</div>
+          <h1 className="md:text-3xl text-lg text-deepblue">Users & Admission Enquiries</h1>
+        </div>
+        <div className="flex space-x-2 mt-5 md:gap-3 items-center mx-2">
+            {options.map((location) => (
+            <div
+                key={location.value}
+                onClick={() => handleNavigation(location.value)}
+                className={`cursor-pointer px-1 py-1 md:px-2 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
+                location.value === "ADMISSION"
+                    ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+                }`}
+            >
+                <div className="flex items-center justify-start gap-1">
+                <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                    <FontAwesomeIcon icon={faUser} className="text-green-800 h-4 w-4" />
+                </div>
+                <div className="lg:text-xs text-[8px] font-semibold text-center">
+                    {location.label}
+                </div>
+                </div>
+            </div>
+            ))}
         </div>
       {/* Status Filter */}
       <div className="flex space-x-2 overflow-x-auto px-2 md:py-5">

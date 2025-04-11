@@ -259,12 +259,10 @@ const EmployeeAddPage = () => {
     },
     {
       label: "Users",
-      name: "permissions.user",
+      name: "permissions.userAdmission",
       type: "multiselect",
       options: [
         { value: "view", label: "view" },
-        { value: "add", label: "add" },
-        { value: "edit", label: "edit" },
         { value: "delete", label: "delete" },
       ],
       required: true,
@@ -289,16 +287,6 @@ const EmployeeAddPage = () => {
         { value: "view", label: "view" },
         { value: "add", label: "add" },
         { value: "edit", label: "edit" },
-        { value: "delete", label: "delete" },
-      ],
-      required: true,
-    },
-    {
-      label: "Admission enquiries",
-      name: "permissions.admission",
-      type: "multiselect",
-      options: [
-        { value: "view", label: "view" },
         { value: "delete", label: "delete" },
       ],
       required: true,
