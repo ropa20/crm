@@ -93,6 +93,7 @@ const ClientPageContent = () => {
   // useEffect(() => {
   //   fetchContacts(activeTab, searchTerm);
   // }, [searchTerm]);
+
   const handleSearch = (term: string) => {
     setSearchTerm(term);
     fetchContacts(activeTab, term, 1);
@@ -101,6 +102,7 @@ const ClientPageContent = () => {
   };
   const handleTabChange = (tab: string) => {
     changeTab(tab);
+    changePage(1);
   };
   const handleView = (item: any) => {
     const lowerTab = activeTab.toLowerCase(); // Convert activeTab to lowercase
