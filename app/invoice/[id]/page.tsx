@@ -64,6 +64,27 @@ const InvoiceViewPage = () => {
     }
   };
 
+  // Function to format itemDate
+  const formatItemDate = (dateString: string | undefined): string => {
+    if (!dateString) {
+      return 'N/A';
+    }
+
+    try {
+      const date = new Date(dateString);
+
+      if (!isValid(date)) {
+        console.warn("Invalid itemDate:", dateString);
+        return "Invalid Date";
+      }
+
+      return format(date, 'dd/MM/yyyy');
+    } catch (error) {
+      console.error("Error formatting itemDate:", error);
+      return "Invalid Date";
+    }
+  };
+
   // Fetch the invoice data from the server
   const fetchInvoice = async (id: string) => {
     setLoading(true);
@@ -291,6 +312,7 @@ const InvoiceViewPage = () => {
         <table className="w-full text-sm text-left text-gray-600 border-collapse border border-gray-200 mb-4">
           <thead>
             <tr className="bg-deepblue text-white">
+              <th className="border border-gray-300 px-4 py-2">Date</th>  {/* Item Date */}
               <th className="border border-gray-300 px-4 py-2">Description</th>
               <th className="border border-gray-300 px-4 py-2">Package Amount</th>
               {showGstColumn && (
@@ -314,6 +336,7 @@ const InvoiceViewPage = () => {
 
               return (
                 <tr key={index}>
+                  <td className="border border-gray-300 px-4 py-2">{formatItemDate(item.itemDate)}</td>  {/* Display Item Date */}
                   <td className="border border-gray-300 px-4 py-2">
                     {item.description}
                   </td>
@@ -336,7 +359,7 @@ const InvoiceViewPage = () => {
                   </td>
                 </tr>
               );
-            }) : <tr><td colSpan={showGstColumn ? 6 : 5}>No items found</td></tr>}
+            }) : <tr><td colSpan={showGstColumn ? 7 : 6}>No items found</td></tr>}
           </tbody>
         </table>
 
