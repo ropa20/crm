@@ -210,38 +210,40 @@ export async function GET(request: Request) {
     }
 }
 
-
 export async function PUT(request: Request) {
-    try {
-        const client = await clientPromise;
-        const db = client.db("mydatabase");
-        const collection = db.collection("invoices");
+  try {
+      const client = await clientPromise;
+      const db = client.db("mydatabase");
+      const collection = db.collection("invoices");
 
-        const { searchParams } = new URL(request.url);
-        const id = searchParams.get("id");
+      const { searchParams } = new URL(request.url);
+      const id = searchParams.get("id");
 
-        if (!id || !ObjectId.isValid(id)) {
-            return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
-        }
+      if (!id || !ObjectId.isValid(id)) {
 
-        const { ...updates } = await request.json();
+          return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
+      }
 
-    delete updates._id; // Prevent _id from being updated
+      const { ...updates } = await request.json();
 
-        const result = await collection.updateOne(
-            { _id: new ObjectId(id) },
-            { $set: updates }
-        );
+      delete updates._id; // Prevent _id from being updated
+     //Remove from createdAt updates
+  delete updates.createdAt;
 
-        if (result.matchedCount === 0) {
-            return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
-        }
+      const result = await collection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updates }
+      );
 
-        return NextResponse.json({ message: "Invoice updated successfully", id });
-    } catch (error) {
-        console.error("Error updating invoice:", error);
-        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-    }
+      if (result.matchedCount === 0) {
+          return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+      }
+
+      return NextResponse.json({ message: "Invoice updated successfully", id });
+  } catch (error) {
+      console.error("Error updating invoice:", error);
+      return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }
 
 export async function DELETE(request: Request) {
