@@ -165,7 +165,7 @@ const SalarySlipPage = () => {
     };
 
     if (loading) {
-        return < Loader / > ;
+        return < Loader /> ;
     }
 
 
