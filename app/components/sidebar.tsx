@@ -168,7 +168,6 @@ const SidebarContent = () => {
       });
       if (response?.data) {
         setPollData(response?.data?.data);
-        console.log(response?.data?.data);
       }
     } catch (error) {
       console.error("❌ Error fetching poll data:", error);
@@ -212,30 +211,33 @@ const SidebarContent = () => {
   }, [employeeId, role]);
 
   useEffect(() => {
-    if (audioRef.current && pollData) {
-      // Create an array of all notification items from each type
-      const types = ["reminders", "contacts", "visit", "payments", "admissions", "users"];
-      const allItems = types.reduce((acc: any[], type: string) => {
-        //@ts-ignore
-        if (Array.isArray(pollData[type])) {
-          //@ts-ignore
-          acc = acc.concat(pollData[type]);
-        }
-        return acc;
-      }, []);
+    // if (!audioRef.current || !pollData) return;
   
-      // Determine if any new item exists (new _id not present before)
-      const prevIds = prevRemindersRef.current; // prevRemindersRef.current is expected to be a Set
-      const newItemExists = allItems.some((item: any) => !prevIds.has(item._id));
-      if (newItemExists) {
-        console.log("Playing notification tone for new items");
-        //@ts-ignore
-        audioRef.current.play().catch((err: any) => console.error("Audio play error:", err));
+    const types = ["reminders", "contacts", "visit", "payments", "admissions", "users"];
+    const allItems = types.reduce((acc: any[], type: string) => {
+      //@ts-ignore
+      const items = pollData[type];
+      if (Array.isArray(items)) {
+        acc = acc.concat(items);
       }
-      // Update the Set with the current _ids
-      prevRemindersRef.current = new Set(allItems.map((item: any) => item._id));
+      return acc;
+    }, []);
+  
+    const prevIds = prevRemindersRef.current;
+    const currentIds = new Set(allItems.map((item: any) => item._id));
+    const hasNewItem = allItems.some((item: any) => !prevIds.has(item._id));
+  
+    if (hasNewItem) {
+      console.log("🔔 New item detected, attempting sound");
+      //@ts-ignore
+      audioRef.current
+        .play()
+        .then(() => console.log("Audio played"))
+        .catch((err: any) => console.error("Audio play error:", err));
     }
-  }, [pollData]);
+  
+    prevRemindersRef.current = currentIds;
+  }, [pollData]);   
 
   useEffect(() => {
     if (audioRef.current) {
@@ -355,6 +357,8 @@ const SidebarContent = () => {
             </div>
           </div>
         </Link>
+        {/* @ts-ignore */}
+        <button className="text-transparent" onClick={() => audioRef.current?.play()}>Play Sound</button>
       </div>
       {/* Notification Panel for Reminders */}
       {pollData && 
@@ -478,7 +482,7 @@ const SidebarContent = () => {
                 <br/>
                 <p className="text-sm text-gray-600">Email: {item.email}</p>
                 <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
-                <p className="text-sm text-gray-600">Date & Time: {item.date}</p>
+                <p className="text-sm text-gray-600">Date & Time: {item.date} ,{item.time}</p>
                 <div className="mt-3 flex space-x-3">
                   <button
                     onClick={() => markAsRead({
