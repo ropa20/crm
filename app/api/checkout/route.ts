@@ -116,6 +116,7 @@ export async function POST(request: Request) {
       phoneNumber,
       duration,
       type: "payment", // Default value
+      notified: false
     });
 
     return NextResponse.json({ message: "Proceed to checkout page", result });

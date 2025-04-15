@@ -221,7 +221,7 @@ const UserPage = () => {
   if (loading && !searchQuery) return <Loader />;
 
   return (
-    <RouteGuard requiredPermission="user">
+    <RouteGuard requiredPermission="userAdmission">
       <div className="container">
         {/* Header Section */}
         <div className="flex items-center justify-between px-4 mt-10">
@@ -276,7 +276,7 @@ const UserPage = () => {
             pagination="manual"
             actions={(item) => (
               <div className="flex gap-2">
-                {checkButtonVisibility(permissions, "user", "delete") && (
+                {checkButtonVisibility(permissions, "userAdmission", "delete") && (
                   <button
                     className="h-5 w-5 text-bloodred"
                     onClick={() => openDeleteModal(item)}

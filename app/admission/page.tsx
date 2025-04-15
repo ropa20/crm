@@ -17,19 +17,21 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import Pagination from "../components/pagination";
 import Loader from "../components/loader";
+import { useEmployeeContext } from "../contexts/employeeContext";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "College", accessor: "collegeName", type: "text" },
   { header: "Looking for", accessor: "courseName", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  { header: "Email", accessor: "email", type: "text" },
+  // { header: "Email", accessor: "email", type: "text" },
   {
     header: "Called at",
     accessor: "calledAt[0]",
     type: "dateTime",
   },
   { header: "Status", accessor: "status", type: "status" },
+  { header: "Status Updated By", accessor: "statusUpdatedBy.employeeName", type: "text" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
 const statusOptions = [
@@ -53,6 +55,7 @@ const AdmissionPageContent = () => {
 
   const router = useRouter();
   const { permissions } = usePermissions();
+  const { employeeId, employeeName } = useEmployeeContext();
   
   const [admissions, setAdmissions] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -99,7 +102,7 @@ const AdmissionPageContent = () => {
   };
   const handleStatus = async (status: string) => {
     if (selectedItem) {
-      const payload = { ...selectedItem, status: status };
+      const payload = { ...selectedItem, status: status, statusUpdatedBy: {employeeName: employeeName, employeeId: employeeId} };
       delete payload._id
       const url = 'admission'
       try {
@@ -226,7 +229,7 @@ const AdmissionPageContent = () => {
       <button className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
-      {checkButtonVisibility(permissions, "admission", "delete") && (
+      {checkButtonVisibility(permissions, "userAdmission", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"
           onClick={(e) => {
@@ -245,7 +248,7 @@ const AdmissionPageContent = () => {
   }
 
   return (
-    <RouteGuard requiredPermission="admission">
+    <RouteGuard requiredPermission="userAdmission">
       <div className="container">
         <div className="flex items-center justify-between px-4 mt-10">
           <h1 className="md:text-3xl text-lg text-deepblue">Users & Admission Enquiries</h1>

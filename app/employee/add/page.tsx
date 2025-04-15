@@ -258,7 +258,7 @@ const EmployeeAddPage = () => {
       required: true,
     },
     {
-      label: "Users",
+      label: "Users & Admission Enquiries",
       name: "permissions.userAdmission",
       type: "multiselect",
       options: [

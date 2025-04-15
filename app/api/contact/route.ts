@@ -28,6 +28,7 @@ export async function POST(request: Request) {
       type: "general", // Default value
       action,
       createdAt,
+      notified: false
     });
 
     return NextResponse.json({
@@ -184,7 +185,7 @@ export async function PUT(request: Request) {
       );
     }
 
-    const { name, email, phoneNumber, action, calledAt, remark, course, remarkUpdatedAt } = await request.json();
+    const { name, email, phoneNumber, action, calledAt, remark, course, remarkUpdatedAt, notified, statusUpdatedBy } = await request.json();
 
     // Create updates object
     const updates: Partial<{
@@ -196,6 +197,8 @@ export async function PUT(request: Request) {
       remark: any;
       remarkUpdatedAt: any;
       course: string;
+      notified : boolean,
+      statusUpdatedBy: string
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
@@ -204,7 +207,9 @@ export async function PUT(request: Request) {
     if (calledAt) updates.calledAt = calledAt;
     if (remark) updates.remark = remark;
     if (course) updates.course = course;
+    if (notified) updates.notified = notified;
     if (remarkUpdatedAt) updates.remarkUpdatedAt = remarkUpdatedAt;
+    if (statusUpdatedBy) updates.statusUpdatedBy = statusUpdatedBy;
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(

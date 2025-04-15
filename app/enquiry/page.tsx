@@ -17,6 +17,7 @@ import Loader from "../components/loader";
 import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import Pagination from "../components/pagination";
+import { useEmployeeContext } from "../contexts/employeeContext";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -28,6 +29,7 @@ const columns = [
     type: "dateTime",
   },
   { header: "Status", accessor: "action", type: "status" },
+  { header: "Status Updated By", accessor: "statusUpdatedBy.employeeName", type: "text" },
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
@@ -53,6 +55,8 @@ const statusOptions = [
 const EnquiryPageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
+
+  const { employeeId, employeeName } = useEmployeeContext();
 
   const [enquiries, setEnquiries] = useState<any[]>([]);
   const [filteredEnquiries, setFilteredEnquiries] = useState<any[]>([]);
@@ -158,7 +162,7 @@ const EnquiryPageContent = () => {
   };
   const handleStatus = async (status: string) => {
     if (selectedItem) {
-      const payload = { ...selectedItem, action: status };
+      const payload = { ...selectedItem, action: status, statusUpdatedBy: {employeeName: employeeName, employeeId: employeeId} };
       const url = getUrlByValue(activeTab)
       try {
         const response = await axios.put(
@@ -166,8 +170,8 @@ const EnquiryPageContent = () => {
           payload
         );
         if (response.status === 200) {
-          fetchEnquiries(currentPage); // Refresh the list after successful update
-          setShowStatusModal(false); // Close the modal
+          fetchEnquiries(currentPage);
+          setShowStatusModal(false);
         }
       } catch (error) {
         console.error("Error updating status:", error);

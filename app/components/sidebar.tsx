@@ -40,6 +40,12 @@ import axios from "axios";
 import Notification from "./notification";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 
+type MarkAsReadOptions = {
+  endpoint: string; // e.g., "/api/reminders"
+  id: string;
+  payload?: Record<string, any>; // e.g., { notified: true }
+  onSuccess?: () => void; // e.g., fetchReminders
+};
 const POLLING_INTERVAL = 60 * 1000; // Poll every 60 seconds
 
 const types = [
@@ -50,7 +56,7 @@ const types = [
 const SidebarContent = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const [reminders, setReminders] = useState([]);
+  const [pollData, setPollData] = useState([]);
   const { currentPage, changePage } = usePersistentPage(1);
   const { permissions, role, loading, error, resetPermissions, fetchPermissions, email } = usePermissions();
   const [hasRedirected, setHasRedirected] = useState(false);
@@ -151,37 +157,45 @@ const SidebarContent = () => {
       console.error("Error marking tasks as seen:", error.message);
     }
   };
-
+  
   const fetchReminders = async () => {
     if (!employeeId) {
       return;
     }
     try {
-      const response = await axios.get(`/api/reminders/poll`, {
+      const response = await axios.get(`/api/poll`, {
         params: { employeeId },
       });
-      if (response.data) {
-        setReminders(response.data.reminders);
+      if (response?.data) {
+        setPollData(response?.data?.data);
+        console.log(response?.data?.data);
       }
     } catch (error) {
-      console.error("❌ Error fetching reminders:", error);
+      console.error("❌ Error fetching poll data:", error);
     }
   };
-
-  const markAsRead = async (reminderId: string) => {
+  
+  const markAsRead = async ({
+    endpoint,
+    id,
+    payload = { notified: true },
+    onSuccess,
+  }: MarkAsReadOptions) => {
     try {
-      const response = await fetch(`/api/reminders?id=${reminderId}`, {
+      const response = await fetch(`${endpoint}?id=${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notified: true }),
+        body: JSON.stringify(payload),
       });
-      if (response.ok) {
-        fetchReminders();
+  
+      if (response.ok && onSuccess) {
+        onSuccess();
       }
     } catch (error) {
-      console.error("Error updating reminder:", error);
+      console.error(`Error marking as read for ${endpoint}:`, error);
     }
   };
+  
 
   useEffect(() => {
     fetchReminders();
@@ -198,17 +212,30 @@ const SidebarContent = () => {
   }, [employeeId, role]);
 
   useEffect(() => {
-    if (audioRef.current) {
-      const prevIds = prevRemindersRef.current;
-      const newReminderExists = reminders.some((r : any) => !prevIds.has(r._id));
-      if (newReminderExists) {
-        console.log("Playing notification tone for new reminders");
+    if (audioRef.current && pollData) {
+      // Create an array of all notification items from each type
+      const types = ["reminders", "contacts", "visit", "payments", "admissions", "users"];
+      const allItems = types.reduce((acc: any[], type: string) => {
         //@ts-ignore
-        audioRef.current.play().catch((err : any) => console.error("Audio play error:", err));
+        if (Array.isArray(pollData[type])) {
+          //@ts-ignore
+          acc = acc.concat(pollData[type]);
+        }
+        return acc;
+      }, []);
+  
+      // Determine if any new item exists (new _id not present before)
+      const prevIds = prevRemindersRef.current; // prevRemindersRef.current is expected to be a Set
+      const newItemExists = allItems.some((item: any) => !prevIds.has(item._id));
+      if (newItemExists) {
+        console.log("Playing notification tone for new items");
+        //@ts-ignore
+        audioRef.current.play().catch((err: any) => console.error("Audio play error:", err));
       }
-      prevRemindersRef.current = new Set(reminders.map((r : any) => r._id));
+      // Update the Set with the current _ids
+      prevRemindersRef.current = new Set(allItems.map((item: any) => item._id));
     }
-  }, [reminders]);
+  }, [pollData]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -330,19 +357,24 @@ const SidebarContent = () => {
         </Link>
       </div>
       {/* Notification Panel for Reminders */}
-      {reminders?.length > 0 && (
-        <div className="fixed top-10 right-2 z-50 w-80 bg-white shadow-xl rounded-lg p-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">New Reminders</h2>
+      {pollData && 
+      //@ts-ignore
+      Object.values(pollData).some(arr => Array.isArray(arr) && arr?.length > 0) && (
+        <div className="fixed top-10 right-2 z-50 w-80 max-h-[90vh] overflow-y-auto bg-white shadow-xl rounded-lg p-6">
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">New Notifications</h2>
           <ul className="space-y-4">
-            {reminders?.map((reminder) => (
-              //@ts-ignore
-              <li key={reminder._id} className="border rounded-lg bg-gray-50 p-4">
-                {/* @ts-ignore */}
-                <p className="text-gray-700">{reminder.message}</p>
+            {/* @ts-ignore */}
+            {pollData.reminders?.map((item: any) => (
+              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
+                <p className="text-gray-700">{item.message}</p>
                 <div className="mt-3 flex space-x-3">
                   <button
-                    //@ts-ignore
-                    onClick={() => markAsRead(reminder._id)}
+                    onClick={() => 
+                      markAsRead({
+                      endpoint: "/api/reminders",
+                      id: item._id,
+                      onSuccess: fetchReminders,
+                    })}
                     className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
                   >
                     <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
@@ -350,8 +382,158 @@ const SidebarContent = () => {
                   </button>
                   <button
                     onClick={() => {
-                      //@ts-ignore
-                      markAsRead(reminder?._id); router.push(`/reminder/${reminder?.leadId}`);
+                      markAsRead({
+                        endpoint: "/api/reminders",
+                        id: item._id,
+                        onSuccess: fetchReminders,
+                      });
+                      router.push(`/reminder/${item.leadId}`);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
+                    <span className="text-sm">View</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+            {/* @ts-ignore */}
+            {pollData?.admissions?.map((item: any) => (
+              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
+                <p className="text-gray-700 font-semibold">Admission Enquiry: {item.name}</p>
+                <br/>
+                <p className="text-sm text-gray-600">{item.collegeName} - {item.courseName}</p>
+                <p className="text-sm text-gray-600">Email: {item.email}</p>
+                <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
+                <p className="text-sm text-gray-600">Msg: {item.message}</p>
+                <div className="mt-3 flex space-x-3">
+                  <button
+                    onClick={() => markAsRead({
+                      endpoint: "/api/admission",
+                      id: item._id,
+                      onSuccess: fetchReminders,
+                    })}
+                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
+                    <span className="text-sm">Mark as Read</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      markAsRead({
+                        endpoint: "/api/admission",
+                        id: item._id,
+                        onSuccess: fetchReminders,
+                      });
+                      router.push(`/admission/${item._id}`);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
+                    <span className="text-sm">View</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+            {/* @ts-ignore */}
+            {pollData?.contacts?.map((item: any) => (
+              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
+                <p className="text-gray-700 font-semibold">Contacted Us: {item.name}</p>
+                <br/>
+                <p className="text-sm text-gray-600">Email: {item.email}</p>
+                <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
+                <div className="mt-3 flex space-x-3">
+                  <button
+                    onClick={() =>markAsRead({
+                      endpoint: "/api/contact",
+                      id: item._id,
+                      onSuccess: fetchReminders,
+                    })}
+                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
+                    <span className="text-sm">Mark as Read</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      markAsRead({
+                        endpoint: "/api/contact",
+                        id: item._id,
+                        onSuccess: fetchReminders,
+                      });
+                      router.push(`/contact/${item._id}`);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
+                    <span className="text-sm">View</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+            {/* @ts-ignore */}
+            {pollData?.visit?.map((item: any) => (
+              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
+                <p className="text-gray-700 font-semibold">Visit Enquiries: {item.name}</p>
+                <br/>
+                <p className="text-sm text-gray-600">Email: {item.email}</p>
+                <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
+                <p className="text-sm text-gray-600">Date & Time: {item.date}</p>
+                <div className="mt-3 flex space-x-3">
+                  <button
+                    onClick={() => markAsRead({
+                      endpoint: "/api/visit",
+                      id: item._id,
+                      onSuccess: fetchReminders,
+                    })}
+                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
+                    <span className="text-sm">Mark as Read</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      markAsRead({
+                        endpoint: "/api/visit",
+                        id: item._id,
+                        onSuccess: fetchReminders,
+                      });
+                      router.push(`/visit/${item._id}`);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
+                    <span className="text-sm">View</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+            {/* @ts-ignore */}
+            {pollData?.users?.map((item: any) => (
+              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
+                <p className="text-gray-700 font-semibold">Users: {item.name}</p>
+                <br/>
+                <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
+                <div className="mt-3 flex space-x-3">
+                  <button
+                    onClick={() => markAsRead({
+                      endpoint: "/api/users",
+                      id: item._id,
+                      onSuccess: fetchReminders,
+                    })}
+                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
+                  >
+                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
+                    <span className="text-sm">Mark as Read</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      markAsRead({
+                        endpoint: "/api/users",
+                        id: item._id,
+                        onSuccess: fetchReminders,
+                      });
+                      router.push(`/user/${item._id}`);
                     }}
                     className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
                   >

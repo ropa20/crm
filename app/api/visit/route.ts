@@ -153,7 +153,9 @@ export async function PUT(request: Request) {
     calledAt,
     remark,
     course,
+    notified,
     remarkUpdatedAt,
+    statusUpdatedBy,
   }: Partial<{
     name: string;
     email: string;
@@ -166,6 +168,8 @@ export async function PUT(request: Request) {
     remark: any;
     remarkUpdatedAt: any;
     course: string;
+    notified: boolean;
+    statusUpdatedBy: any;
   }> = await request.json();
 
   try {
@@ -182,6 +186,8 @@ export async function PUT(request: Request) {
       remark: any;
       remarkUpdatedAt: any;
       course: string;
+      notified: boolean;
+      statusUpdatedBy: any;
     }> = {};
 
     if (name) updates.name = name;
@@ -194,7 +200,10 @@ export async function PUT(request: Request) {
     if (calledAt) updates.calledAt = calledAt;
     if (remark) updates.remark = remark;
     if (course) updates.course = course;
+    if (notified) updates.notified = notified;
     if (remarkUpdatedAt) updates.remarkUpdatedAt = remarkUpdatedAt;
+    if (statusUpdatedBy) updates.statusUpdatedBy = statusUpdatedBy;
+
     const result = await visitsCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updates }

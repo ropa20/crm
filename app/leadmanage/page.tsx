@@ -430,7 +430,7 @@ const LeadsPageContent = () => {
               ✕
             </button>
           )}
-        </div>
+      </div>
 
         {/* Course Filter */}
         <div className="relative w-full md:w-1/6">
@@ -450,6 +450,30 @@ const LeadsPageContent = () => {
             <button
               onClick={() => setCourse("")}
               className="absolute right-5 top-2 text-gray-400 hover:text-red-500 text-sm"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+        {/* Category Filter */}
+        <div className="relative w-full md:w-1/6">
+          <select
+            className="border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none text-sm"
+            value={selectedLeadCategory || ""}
+            onChange={(e) => setSelectedLeadCategory(e.target.value)}
+          >
+            <option value="" label="Lead Category" />
+            {types.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          {selectedLeadCategory && (
+            <button
+              onClick={() => setSelectedLeadCategory("")}
+              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
+              type="button"
             >
               ✕
             </button>

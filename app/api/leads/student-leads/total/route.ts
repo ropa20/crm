@@ -52,8 +52,13 @@ export async function GET(request: Request) {
           $map: {
             input: {
               $cond: {
-                if: { $or: [{ $eq: ["$calledAt", null] }, { $not: { $isArray: "$calledAt" } }] },
-                then: [], // Convert null or non-array to an empty array
+                if: {
+                  $or: [
+                    { $eq: ["$calledAt", null] },
+                    { $not: { $isArray: "$calledAt" } }
+                  ]
+                },
+                then: [],
                 else: "$calledAt"
               }
             },
@@ -62,7 +67,7 @@ export async function GET(request: Request) {
           }
         }
       };
-    }           
+    }
     if (assigned) {
       query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };
     }
@@ -127,9 +132,7 @@ export async function GET(request: Request) {
     if (url.searchParams.has("page") && url.searchParams.has("limit")) {
       const skip = (page - 1) * limit;
       //@ts-ignore
-      pipeline.push({ $skip: skip });
-      //@ts-ignore
-      pipeline.push({ $limit: limit });
+      pipeline.push({ $skip: skip }); pipeline.push({ $limit: limit });
       totalCount = await collection.countDocuments(query);
       currentPage = page;
       totalPages = Math.ceil(totalCount / limit);
@@ -139,8 +142,20 @@ export async function GET(request: Request) {
       totalCount = students.length;
     }
 
+    // Instead of returning an empty array when no documents found,
+    // we return the complete structure with default values.
     if (students.length === 0) {
-      return NextResponse.json([], { status: 200 });
+      return NextResponse.json(
+        {
+          students: [],
+          totalCount: 0,
+          totalPages: 0,
+          currentPage: page,
+          statusCounts: {},
+          transferCount: 0,
+        },
+        { status: 200 }
+      );
     }
 
     // Aggregation for status counts (ignoring status filter)
@@ -193,3 +208,4 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
