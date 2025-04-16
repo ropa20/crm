@@ -37,8 +37,8 @@ import Link from "next/link";
 import InfoCard from "./infoCard";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import axios from "axios";
-import Notification from "./notification";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import NotificationPopup from "./NotificationPopup";
 
 type MarkAsReadOptions = {
   endpoint: string; // e.g., "/api/reminders"
@@ -61,14 +61,9 @@ const SidebarContent = () => {
   const { permissions, role, loading, error, resetPermissions, fetchPermissions, email } = usePermissions();
   const [hasRedirected, setHasRedirected] = useState(false);
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
-  const [tasks, setTasks] = useState<any[]>([]);
-  const [newTaskNotification, setNewTaskNotification] = useState<string | null>(null);
-  const [unseenTasks, setUnseenTasks] = useState<any[]>([]);
   const [errorapi, setError] = useState<string | null>(null);
-  const [showNotificationModal, setShowNotificationModal] = useState(false);
 
   const prevRemindersRef = useRef(new Set());
-  const prevUnseenTasksRef = useRef(new Set());
   const audioRef = useRef(null);
 
   const adminNavigations = [
@@ -113,10 +108,6 @@ const SidebarContent = () => {
     }
   }, [error, router]);
 
-  useEffect(() => {
-    setShowNotificationModal(unseenTasks.length > 0);
-  }, [unseenTasks]);
-
   // Initialize the audio instance only on the client side.
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -127,36 +118,6 @@ const SidebarContent = () => {
       audio.load();
     }
   }, []);
-
-  const fetchTasks = async () => {
-    if (!employeeId) {
-      console.error("Employee ID is not available.");
-      return;
-    }
-    try {
-      const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=PENDING`);
-      const tasks = response.data.tasks;
-      console.log("Fetched tasks:", tasks);
-      const unseen = tasks.filter((task: any) => !task.seen);
-      setTasks(tasks);
-      setUnseenTasks(unseen);
-    } catch (error: any) {
-      console.error("Error fetching tasks:", error.message);
-    }
-  };
-
-  const markTasksAsSeen = async () => {
-    try {
-      await Promise.all(
-        unseenTasks.map((task) =>
-          axios.put(`/api/tasks?id=${task._id}`, { seen: true })
-        )
-      );
-      setUnseenTasks([]);
-    } catch (error: any) {
-      console.error("Error marking tasks as seen:", error.message);
-    }
-  };
   
   const fetchReminders = async () => {
     if (!employeeId) {
@@ -195,7 +156,6 @@ const SidebarContent = () => {
     }
   };
   
-
   useEffect(() => {
     fetchReminders();
     const interval = setInterval(fetchReminders, POLLING_INTERVAL);
@@ -204,16 +164,16 @@ const SidebarContent = () => {
 
   useEffect(() => {
     if (role === "EMPLOYEE") {
-      fetchTasks();
-      const interval = setInterval(fetchTasks, 30000);
+      fetchReminders();
+      const interval = setInterval(fetchReminders, 30000);
       return () => clearInterval(interval);
     }
   }, [employeeId, role]);
 
   useEffect(() => {
-    // if (!audioRef.current || !pollData) return;
+    if (!audioRef.current || !pollData) return;
   
-    const types = ["reminders", "contacts", "visit", "payments", "admissions", "users"];
+    const types = ["reminders", "contacts", "visit", "payments", "admissions", "users", "tasks"];
     const allItems = types.reduce((acc: any[], type: string) => {
       //@ts-ignore
       const items = pollData[type];
@@ -231,6 +191,7 @@ const SidebarContent = () => {
       console.log("🔔 New item detected, attempting sound");
       //@ts-ignore
       audioRef.current
+      //@ts-ignore
         .play()
         .then(() => console.log("Audio played"))
         .catch((err: any) => console.error("Audio play error:", err));
@@ -239,22 +200,6 @@ const SidebarContent = () => {
     prevRemindersRef.current = currentIds;
   }, [pollData]);   
 
-  useEffect(() => {
-    if (audioRef.current) {
-      const prevTaskIds = prevUnseenTasksRef.current;
-      const newTaskExists = unseenTasks.some((t) => !prevTaskIds.has(t._id));
-      if (newTaskExists) {
-        console.log("Playing notification tone for new tasks");
-        //@ts-ignore
-        audioRef.current.play().catch((err : any) => console.error("Audio play error:", err));
-      }
-      prevUnseenTasksRef.current = new Set(unseenTasks.map((t) => t._id));
-    }
-  }, [unseenTasks]);
-
-  const handleNotificationClose = () => {
-    setShowNotificationModal(false);
-  };
   const handleViewReminders = () => {
     router.push(`/reminder`);
   };
@@ -287,20 +232,12 @@ const SidebarContent = () => {
 
   return (
     <>
-      {showNotificationModal && (
-        <Notification
-          message="You have new tasks!"
-          onClose={handleNotificationClose}
-          tasks={unseenTasks}
-          markTasksAsSeen={markTasksAsSeen}
-        />
-      )}
       <InfoCard
         name={employeeName || "Employee loading..."}
         email={employeeEmail || "Email loading..."}
         role={role}
         //@ts-ignore
-        tasksAssigned={tasks?.length || 0}
+        tasksAssigned={pollData?.tasks?.length || 0}
         onClickReminder={handleViewReminders}
         onClickTask={handleViewtasks}
       />
@@ -361,195 +298,13 @@ const SidebarContent = () => {
         <button className="text-transparent" onClick={() => audioRef.current?.play()}>Play Sound</button>
       </div>
       {/* Notification Panel for Reminders */}
-      {pollData && 
-      //@ts-ignore
-      Object.values(pollData).some(arr => Array.isArray(arr) && arr?.length > 0) && (
-        <div className="fixed top-10 right-2 z-50 w-80 max-h-[90vh] overflow-y-auto bg-white shadow-xl rounded-lg p-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">New Notifications</h2>
-          <ul className="space-y-4">
-            {/* @ts-ignore */}
-            {pollData.reminders?.map((item: any) => (
-              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
-                <p className="text-gray-700">{item.message}</p>
-                <div className="mt-3 flex space-x-3">
-                  <button
-                    onClick={() => 
-                      markAsRead({
-                      endpoint: "/api/reminders",
-                      id: item._id,
-                      onSuccess: fetchReminders,
-                    })}
-                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
-                    <span className="text-sm">Mark as Read</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      markAsRead({
-                        endpoint: "/api/reminders",
-                        id: item._id,
-                        onSuccess: fetchReminders,
-                      });
-                      router.push(`/reminder/${item.leadId}`);
-                    }}
-                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
-                    <span className="text-sm">View</span>
-                  </button>
-                </div>
-              </li>
-            ))}
-            {/* @ts-ignore */}
-            {pollData?.admissions?.map((item: any) => (
-              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
-                <p className="text-gray-700 font-semibold">Admission Enquiry: {item.name}</p>
-                <br/>
-                <p className="text-sm text-gray-600">{item.collegeName} - {item.courseName}</p>
-                <p className="text-sm text-gray-600">Email: {item.email}</p>
-                <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
-                <p className="text-sm text-gray-600">Msg: {item.message}</p>
-                <div className="mt-3 flex space-x-3">
-                  <button
-                    onClick={() => markAsRead({
-                      endpoint: "/api/admission",
-                      id: item._id,
-                      onSuccess: fetchReminders,
-                    })}
-                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
-                    <span className="text-sm">Mark as Read</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      markAsRead({
-                        endpoint: "/api/admission",
-                        id: item._id,
-                        onSuccess: fetchReminders,
-                      });
-                      router.push(`/admission/${item._id}`);
-                    }}
-                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
-                    <span className="text-sm">View</span>
-                  </button>
-                </div>
-              </li>
-            ))}
-            {/* @ts-ignore */}
-            {pollData?.contacts?.map((item: any) => (
-              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
-                <p className="text-gray-700 font-semibold">Contacted Us: {item.name}</p>
-                <br/>
-                <p className="text-sm text-gray-600">Email: {item.email}</p>
-                <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
-                <div className="mt-3 flex space-x-3">
-                  <button
-                    onClick={() =>markAsRead({
-                      endpoint: "/api/contact",
-                      id: item._id,
-                      onSuccess: fetchReminders,
-                    })}
-                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
-                    <span className="text-sm">Mark as Read</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      markAsRead({
-                        endpoint: "/api/contact",
-                        id: item._id,
-                        onSuccess: fetchReminders,
-                      });
-                      router.push(`/contact/${item._id}`);
-                    }}
-                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
-                    <span className="text-sm">View</span>
-                  </button>
-                </div>
-              </li>
-            ))}
-            {/* @ts-ignore */}
-            {pollData?.visit?.map((item: any) => (
-              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
-                <p className="text-gray-700 font-semibold">Visit Enquiries: {item.name}</p>
-                <br/>
-                <p className="text-sm text-gray-600">Email: {item.email}</p>
-                <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
-                <p className="text-sm text-gray-600">Date & Time: {item.date} ,{item.time}</p>
-                <div className="mt-3 flex space-x-3">
-                  <button
-                    onClick={() => markAsRead({
-                      endpoint: "/api/visit",
-                      id: item._id,
-                      onSuccess: fetchReminders,
-                    })}
-                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
-                    <span className="text-sm">Mark as Read</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      markAsRead({
-                        endpoint: "/api/visit",
-                        id: item._id,
-                        onSuccess: fetchReminders,
-                      });
-                      router.push(`/visit/${item._id}`);
-                    }}
-                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
-                    <span className="text-sm">View</span>
-                  </button>
-                </div>
-              </li>
-            ))}
-            {/* @ts-ignore */}
-            {pollData?.users?.map((item: any) => (
-              <li key={item._id} className="border rounded-lg bg-gray-50 p-4">
-                <p className="text-gray-700 font-semibold">Users: {item.name}</p>
-                <br/>
-                <p className="text-sm text-gray-600">Phone: {item.phoneNumber}</p>
-                <div className="mt-3 flex space-x-3">
-                  <button
-                    onClick={() => markAsRead({
-                      endpoint: "/api/users",
-                      id: item._id,
-                      onSuccess: fetchReminders,
-                    })}
-                    className="flex items-center gap-1 px-3 py-1 bg-deepblue text-white rounded-lg hover:bg-blue-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faCheckCircle} className="h-5 w-5" />
-                    <span className="text-sm">Mark as Read</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      markAsRead({
-                        endpoint: "/api/users",
-                        id: item._id,
-                        onSuccess: fetchReminders,
-                      });
-                      router.push(`/user/${item._id}`);
-                    }}
-                    className="flex items-center gap-1 px-3 py-1 bg-parrotgreen text-white rounded-lg hover:bg-green-600 transition"
-                  >
-                    <FontAwesomeIcon icon={faEye} className="h-5 w-5" />
-                    <span className="text-sm">View</span>
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {pollData && (
+      <NotificationPopup
+        pollData={pollData}
+        markAsRead={markAsRead}
+        fetchReminders={fetchReminders}
+      />
+    )}
     </>
   );
 };

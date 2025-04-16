@@ -150,7 +150,7 @@ const TaskManagePageContent = () => {
     console.log(role, email, employeeEmail,employeeId)
     let payload
     if (selectedItem) {
-      delete selectedItem.seen;
+      delete selectedItem.notified;
       console.log(selectedItem)
       
       const now = new Date();
@@ -160,7 +160,7 @@ const TaskManagePageContent = () => {
           ...selectedItem,
           employee: { id, name, assignedAt: istDate},
           by: {employeeName: employeeName, employeeId: employeeId, employeeEmail :employeeEmail},
-          seen : false
+          notified : false
         };
       try {
         const response = await axios.put(`/api/tasks?id=${selectedItem._id}`, payload);

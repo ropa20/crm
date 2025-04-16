@@ -41,7 +41,14 @@ export async function GET(req: NextRequest) {
     }).toArray();
 
     results.reminders = reminders;
-    console.log(results?.reminders);
+
+    // Fetch tasks for the employee
+    const tasks = await db.collection("tasks").find({
+      "employee.id": employeeId,
+       notified: false,
+    }).toArray();
+    
+    results.tasks = tasks;
     
     // If the employee has enquiry permissions, fetch other collections filtering by notified: false
     if (canViewEnquiry) {
@@ -54,8 +61,6 @@ export async function GET(req: NextRequest) {
       results.visit = visit;
       results.payments = payments;
     }
-console.log();
-
     // If the employee has userAdmission permissions, fetch admissions and users with notified: false
     if (canViewUserAdmission) {
       const [admissions, users] = await Promise.all([
