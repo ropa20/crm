@@ -6,6 +6,7 @@ import axios from "axios";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 
 import Loader from "@/app/components/loader";
+import EmployeeListModal from "@/app/components/employeeModal";
 
 
 interface SalarySlipFields {
@@ -59,7 +60,8 @@ const SalarySlipPage = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [employees, setEmployees] = useState<Employee[]>([]); // Store employees list
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  
+  const [showEmployeeModal, setShowEmployeeModal] = useState(false);
+
   // React Hook Form setup without validation
   const { register, control, handleSubmit, reset, setValue, formState: { errors }, watch } = useForm<SalarySlipFields>({
     defaultValues: {
@@ -124,8 +126,10 @@ const SalarySlipPage = () => {
     fetchSalarySlipData();
   }, [id]);
 
-  const handleEmployeeChange = (employeeId: string) => {
+  const handleEmployeeChange = (employeeId: string, employeeName: string) => {
     const employee = employees.find((emp) => emp._id === employeeId);
+    console.log(selectedEmployee);
+    
     if (employee) {
       setSelectedEmployee(employee);
       setValue("employeeId", employee.basicField?.empId || ""); // Assign empty string if undefined
@@ -150,12 +154,11 @@ const SalarySlipPage = () => {
             setValue("incomeTax", employee.tax?.incomeTax || "");
             setValue("providentFund", employee.tax?.providentFund || "");
             setValue("professionalTax", employee.tax?.professionalTax || "");
-
         }
     };
 
-      // Date formatting function - moved outside useEffect for reusability
-      const formatDate = (dateString: any) => {
+    // Date formatting function - moved outside useEffect for reusability
+    const formatDate = (dateString: any) => {
         if (!dateString) return '';
         const date = new Date(dateString);
         const day = String(date.getDate()).padStart(2, '0');
@@ -167,7 +170,6 @@ const SalarySlipPage = () => {
     if (loading) {
         return < Loader /> ;
     }
-
 
     const salaryDate = watch("salaryDate"); // Watch the salaryDate field
 
@@ -236,28 +238,16 @@ const SalarySlipPage = () => {
         }
     };
 
-    // Employee Dropdown for selecting by email
-    const employeeEmailOptions = employees.map((employee) => ( <
-        option key = {
-            employee._id
-        }
-        value = {
-            employee._id
-        } > {
-            employee.basicField?.email || "No Email"
-        } </option>
-        ));
-
-        // Format the salary date into a readable "Month Year" format
-        const formatSalaryDate = (dateString: string) => {
-            if (!dateString) return "";
-            const date = new Date(dateString);
-            const month = date.toLocaleString('default', {
-                month: 'long'
-            });
-            const year = date.getFullYear();
-            return `${month} ${year}`;
-        };
+    // Format the salary date into a readable "Month Year" format
+    const formatSalaryDate = (dateString: string) => {
+      if (!dateString) return "";
+      const date = new Date(dateString);
+      const month = date.toLocaleString('default', {
+        month: 'long'
+      });
+      const year = date.getFullYear();
+      return `${month} ${year}`;
+    };
 
     return (
         <div className="container">
@@ -274,8 +264,7 @@ const SalarySlipPage = () => {
             alt="Watermark"
             className="w-4/6 h-auto sm:w-3/4 md:w-2/3 right-2 max-w-full max-h-full object-contain transform -translate-y-3/2 absolute top-1/2"
         />
-    </div>
-
+        </div>
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
             {/* Salary Slip Header */}
             <div className="border-b-2 pb-4">
@@ -308,17 +297,10 @@ const SalarySlipPage = () => {
 
         {/* Employee Dropdown - Employee Details */}
         <div className="flex flex-col mt-2 border-deepblue">
-            <p className="text-md font-bold text-deepblue">Employee Details</p>
-            <div className="w-1/5">
-                <select
-                    id="employeeEmail"
-                    onChange={(e) => handleEmployeeChange(e.target.value)}
-                    className="w-full border px-3 py-2 rounded-md mt-2"
-                >
-                    <option value="">Select Employee by Email</option>
-                    {employeeEmailOptions}
-                </select>
-            </div>
+            <p className="w-1/3 bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-2 text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3" 
+              onClick={()=>setShowEmployeeModal(true)}>
+              {selectedEmployee?.basicField?.name || "Select Employee"}
+            </p>
         </div>
         
             {/* Salary Slip Heading */}
@@ -642,6 +624,12 @@ const SalarySlipPage = () => {
         <p className="italic">This is a system-generated payslip and does not require a signature.</p>
       </div>
     </form>
+    <EmployeeListModal
+      show={showEmployeeModal}
+      onClose={() => setShowEmployeeModal(false)}
+      //@ts-ignore
+      handleEmployee={handleEmployeeChange}
+      />
   </div>
 );
   
