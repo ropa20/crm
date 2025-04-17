@@ -14,6 +14,7 @@ import Loader from "../components/loader";
 import { usePersistentTab } from "../hooks/usePersistentTab";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import SearchableSelect from "../components/searchableSelect";
 
 const columns = [
   { header: "Name", accessor: "studentInfo.name" },
@@ -46,6 +47,8 @@ const ClientPageContent = () => {
   const { currentPage, changePage } = usePersistentPage(1);
   const [totalPages, setTotalPages] = useState(1);
   const [pageLimit, setPageLimit] = useState(10);
+  const [selectedEmployee, setSelectedEmployee] = useState()
+  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
 
   const fetchContacts = useCallback(async (clientType:any, search:any, page= currentPage, limit= pageLimit) => {
     setLoading(true);
@@ -54,7 +57,7 @@ const ClientPageContent = () => {
       const params = new URLSearchParams();
       if (clientType) params.append('clientType', clientType);
       if (search) params.append('search', search);
-
+      if (selectedEmployee) params.append('rm', selectedEmployee);
       const response = await axios.get(`/api/client?${params.toString()}&page=${page}&limit=${limit}`);
       const data = response.data?.clients;
       setTotalPages(response?.data?.totalPages)
@@ -64,14 +67,47 @@ const ClientPageContent = () => {
     } finally{
       setLoading(false);
     }
-  }, [activeTab]);
-
+  }, [activeTab, currentPage, selectedEmployee]);
+  useEffect(() => {
+    fetchEmployees()
+  },[])
+  const fetchEmployees = async () => {
+    setLoading(true); // Start loading state
+    try {
+      // Fetch employees from the API
+      const response = await axios.get(`/api/employees`);
+  
+      // Validate the response data structure
+      if (!response.data || !Array.isArray(response.data)) {
+        throw new Error("Unexpected API response format");
+      }
+  
+      // Map employee data into label-value pairs for the dropdown
+      const employeesData = response.data.map((employee: any) => {
+        if (!employee.basicField?.email || !employee._id) {
+          console.warn("Skipping employee with missing data:", employee);
+          return null;
+        }
+        return {
+          label: employee.basicField.email,
+          value: employee._id,
+        };
+      }).filter(Boolean); // Remove null entries
+  
+      setEmployees(employeesData); // Update state with processed employees      
+    } catch (error: any) {
+      console.error("Error fetching employees:", error.message);
+      setError(error.message || "Failed to fetch employee list.");
+    } finally {
+      setLoading(false); // End loading state
+    }
+  };
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchContacts(activeTab, searchTerm, currentPage, pageLimit);
     }, 500);
       return () => clearTimeout(timer);
-  }, [fetchContacts, currentPage, pageLimit]);
+  }, [fetchContacts, pageLimit]);
 
   // Initialize the dropdown and navigation link based on activeTab
   useEffect(() => {
@@ -224,7 +260,26 @@ const ClientPageContent = () => {
           </div>
         ))}
       </div>
-
+      {/* Filters */}
+      <div className="flex flex-wrap gap-2 mx-3 my-2">
+        <div className="flex flex-col relative w-40">
+        <SearchableSelect
+          options={employees}
+          //@ts-ignore
+          value={selectedEmployee} onChange={setSelectedEmployee}
+          placeholder="Select Employee"
+        />
+          {selectedEmployee && (
+            <button
+              className="absolute right-1 top-3 text-gray-500 hover:text-red-500 text-xs"
+              //@ts-ignore
+              onClick={() => setSelectedEmployee("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
       {/* Table */}
       <div className="my-10 px-2 md:px-4">
         <Table

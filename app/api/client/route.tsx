@@ -9,7 +9,11 @@ async function getclientsCollection() {
   const db = client.db("mydatabase");
   return db.collection("clients");
 }
-
+async function getEmployeesCollection() {
+  const client = await clientPromise;
+  const db = client.db("mydatabase");
+  return db.collection("employees");
+}
 // POST API - Create client
 export async function POST(request: Request) {
   try {
@@ -42,6 +46,7 @@ export async function GET(request: Request) {
   const search = url.searchParams.get("search");
   const page = parseInt(url.searchParams.get("page") || "1", 10);
   const limit = parseInt(url.searchParams.get("limit") || "10", 10);
+  const rm = url.searchParams.get("rm");
 
   try {
     const clientsCollection = await getclientsCollection();
@@ -65,7 +70,22 @@ export async function GET(request: Request) {
     if (clientType) {
       query.clientType = clientType;
     }
-
+    if (rm) {
+      if (!ObjectId.isValid(rm)) {
+        return NextResponse.json({ error: "Invalid employee ID for rm" }, { status: 400 });
+      }
+    
+      const employeesCollection = await getEmployeesCollection();
+      const employee = await employeesCollection.findOne({ _id: new ObjectId(rm) });
+    
+      if (!employee) {
+        return NextResponse.json({ error: "Employee not found for given ID" }, { status: 404 });
+      }
+    
+      // Use the employee's email to match clients
+      query["studentInfo.rm"] = employee.basicField.email;
+    }
+    
     if (search) {
       const searchQuery = {
         $or: [
