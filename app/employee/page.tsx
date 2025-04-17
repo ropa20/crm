@@ -29,7 +29,10 @@ const options = [
   { value: "BIHAR", label: "BIHAR" },
   { value: "DEHRADUN", label: "DEHRADUN" },
 ];
-
+const statuses = [
+  "ACTIVE",
+  "INACTIVE",
+];
 const EmployeePageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
@@ -47,12 +50,13 @@ const EmployeePageContent = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [selectedStatus, setSelectedStatus] = useState("");
 
   const fetchEmployees = async (search = "", page = currentPage) => {
     setLoading(true);
     try {
       const response = await axios.get(
-        `api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}`
+        `api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}&status=${selectedStatus}`
       );
   
       let updatedEmployees = response.data?.employees || [];
@@ -76,7 +80,7 @@ const EmployeePageContent = () => {
       fetchEmployees(searchQuery, currentPage);
     }, 500);
     return () => clearTimeout(timer); 
-  }, [employeeId, activeTab, pageLimit, currentPage]);  
+  }, [employeeId, activeTab, pageLimit, currentPage, selectedStatus]);  
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -177,6 +181,33 @@ const EmployeePageContent = () => {
               </div>
             </div>
           ))}
+        </div>
+        {/* Filters */}
+        <div className="flex flex-wrap gap-2 mx-5 my-2">
+        <div className="flex flex-col relative w-40">
+          <select
+            className={`border border-gray-300 rounded-lg px-2 py-1 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${
+              selectedStatus ? "pr-8" : "pr-4"
+            } text-xs md:text-sm`}
+            value={selectedStatus || ""}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+          >
+            <option value="" label="Status" />
+            {statuses.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+          {selectedStatus && (
+            <button
+              className="absolute right-6 top-2 text-gray-500 hover:text-red-500 text-xs"
+              onClick={() => setSelectedStatus("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
         </div>
         <div className="my-8 px-2">
           <Table
