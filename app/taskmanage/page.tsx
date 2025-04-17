@@ -16,6 +16,7 @@ import RemarkModal from "../components/remarkModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import SearchableSelect from "../components/searchableSelect";
 
 const statuses = [
   "DONE",
@@ -296,24 +297,15 @@ const TaskManagePageContent = () => {
       {/* Filters */}
       <div className="flex flex-wrap gap-2 mx-2 my-2">
         <div className="flex flex-col relative w-40">
-          <select
-            className={`border border-gray-300 rounded-lg px-2 py-1 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${
-              selectedEmployee ? "pr-8" : "pr-4"
-            } text-xs md:text-sm`}
-            value={selectedEmployee || ""}
-            //@ts-ignore
-            onChange={(e) => setSelectedEmployee(e.target.value)}
-          >
-            <option value="" label="Select Employee" />
-            {employees.map((employee) => (
-              <option key={employee.value} value={employee.value}>
-                {employee.label}
-              </option>
-            ))}
-          </select>
+        <SearchableSelect
+          options={employees}
+          //@ts-ignore
+          value={selectedEmployee} onChange={setSelectedEmployee}
+          placeholder="Select Employee"
+        />
           {selectedEmployee && (
             <button
-              className="absolute right-6 top-2 text-gray-500 hover:text-red-500 text-xs"
+              className="absolute right-1 top-3 text-gray-500 hover:text-red-500 text-xs"
               //@ts-ignore
               onClick={() => setSelectedEmployee("")}
             >

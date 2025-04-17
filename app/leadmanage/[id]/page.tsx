@@ -12,6 +12,7 @@ import Table from "../../components/table";
 import DeleteModal from "../../components/deletemodel";
 import EmployeeListModal from "../../components/employeeModal";
 import Pagination from "@/app/components/pagination";
+import SearchableSelect from "@/app/components/searchableSelect";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -432,27 +433,19 @@ const leadsPage = () => {
         </div>
 
         <div className="relative w-1/6">
-          <select
-            className={`border border-gray-300 rounded-lg px-2 py-2 w-full focus:ring focus:ring-deepblue focus:outline-none ${
-              selectedEmployee ? "pr-8 appearance-none" : "pr-4"
-            } text-sm`}
-            value={selectedEmployee || ""}
-            onChange={(e) => setSelectedEmployee(e.target.value)}
-          >
-            <option value="" label="Select Employee" />
-            {employees.map((employee) => (
-              <option key={employee.value} value={employee.value}>
-                {employee.label}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            options={employees}
+            //@ts-ignore
+            value={selectedEmployee} onChange={setSelectedEmployee}
+            placeholder="Select Employee"
+          />
           {selectedEmployee && (
             <button
+              className="absolute right-1 top-3 text-gray-500 hover:text-red-500 text-xs"
+              //@ts-ignore
               onClick={() => setSelectedEmployee("")}
-              className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-base"
-              type="button"
-            >
-              ✕
+              >
+                ✕
             </button>
           )}
         </div>
