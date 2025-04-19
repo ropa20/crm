@@ -1,7 +1,7 @@
 // app/blog/add/page.tsx
 "use client";
 
-import React, { useState, useEffect, ChangeEvent } from "react";
+import React, { useState, useEffect, ChangeEvent, Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import "react-quill/dist/quill.snow.css";
@@ -9,7 +9,7 @@ import axios from "axios";
 
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
-export default function BlogFormPage() {
+const BlogAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const blogId = searchParams.get("id");
@@ -259,3 +259,12 @@ export default function BlogFormPage() {
     </div>
   );
 }
+const BlogAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <BlogAddPageContent />
+    </Suspense>
+  );
+};
+
+export default BlogAddPage;
