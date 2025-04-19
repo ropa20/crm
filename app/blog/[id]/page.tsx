@@ -1,5 +1,4 @@
 "use client";
-import View from "@/app/components/view";
 import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -7,41 +6,8 @@ import axios from "axios";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import Loader from "@/app/components/loader";
-const fields = [
-  {
-    label: "Title",
-    value: "title",
-  },
-  {
-    label: "Author",
-    value: "author",
-  },
-  {
-    label: "Date",
-    value: "date",
-  },
-  {
-    label: "Picture URL",
-    value: "picture",
-    type: "file",
-  },
-  {
-    label: "Meta Description",
-    value: "metaDesc",
-  },
-  {
-    label: "Category",
-    value: "category",
-  },
-  {
-    label: "Description",
-    value: "desc",
-  },
-  {
-    label: "Content",
-    value: "content",
-  },
-];
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEdit } from "@fortawesome/free-solid-svg-icons";
 
 const BlogViewPage = () => {
   const params = useParams();
@@ -52,11 +18,10 @@ const BlogViewPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch the blog data by ID when the component loads
   useEffect(() => {
     const fetchBlogData = async () => {
       try {
-        const response = await axios.get(`/api/blogs?id=${id}`); // Replace with your actual API endpoint
+        const response = await axios.get(`/api/blogs?id=${id}`);
         setSelectedItem(response.data);
         setLoading(false);
       } catch (error) {
@@ -71,44 +36,74 @@ const BlogViewPage = () => {
     }
   }, [id]);
 
-  const handleEdit = (item: any) => {
+  const handleEdit = () => {
+    if (!selectedItem) return;
     setLoading(true);
-    setSelectedItem(item);
-    router.push(`/blog/add?id=${item._id}`);
+    router.push(`/blog/add?id=${selectedItem._id}`);
     setLoading(false);
   };
 
-  if (loading) {
-    return <Loader />;
-  }
-
-  if (error) {
-    return <p>{error}</p>;
-  }
+  if (loading) return <Loader />;
+  if (error) return <p className="text-red-500">{error}</p>;
 
   return (
-    <div className="container">
-      <button
-        className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-        onClick={() => {
-          router.back();
-        }}
-      >
-        Back
-      </button>
-
+    <div className="container mx-auto px-4 py-6">
+      <div className="flex justify-between">
+        <button
+          className="text-blue-500 underline hover:text-deepblue cursor-pointer mb-4"
+          onClick={() => router.back()}
+        >
+          Back
+        </button>
+        {checkButtonVisibility(permissions, "blog", "edit") && (
+          <button
+            onClick={handleEdit}
+            className="text-deepblue px-4 py-2 rounded hover:bg-blue-800 mt-4 underline"
+          >
+            Edit <FontAwesomeIcon icon={faEdit}/>
+          </button>
+        )}
+      </div>
       {selectedItem && (
-        // @ts-ignore
-        <View
-          item={selectedItem}
-          // @ts-ignore
-          fields={fields}
-          handleEdit={
-            checkButtonVisibility(permissions, "blog", "edit")
-              ? handleEdit
-              : undefined
-          }
-        />
+        <div className="bg-white rounded-md shadow-md p-4 space-y-4">
+          <div>
+            <h1 className="text-xl font-bold">{selectedItem.title}</h1>
+            <p className="text-sm text-gray-600">
+              {selectedItem.author} • {selectedItem.date}
+            </p>
+          </div>
+
+          {selectedItem.picture && (
+            <img
+              src={selectedItem.picture}
+              alt="Blog Banner"
+              className="w-full max-w-2xl rounded-md shadow-md"
+            />
+          )}
+
+          <div>
+            <p className="text-sm text-gray-700 font-semibold">Meta Description:</p>
+            <p className="text-sm">{selectedItem.metaDesc}</p>
+          </div>
+
+          <div>
+            <p className="text-sm text-gray-700 font-semibold">Category:</p>
+            <p className="text-sm">{selectedItem.category}</p>
+          </div>
+
+          <div>
+            <p className="text-sm text-gray-700 font-semibold">Description:</p>
+            <p className="text-sm">{selectedItem.desc}</p>
+          </div>
+
+          <div>
+            <p className="text-sm text-gray-700 font-semibold">Content:</p>
+            <div
+              className="prose prose-sm max-w-none"
+              dangerouslySetInnerHTML={{ __html: selectedItem.content }}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

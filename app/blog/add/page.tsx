@@ -1,160 +1,261 @@
+// app/blog/add/page.tsx
 "use client";
-import AddEdit from "@/app/components/addedit";
-import React, { Suspense, useEffect, useState } from "react";
+
+import React, { useState, useEffect, ChangeEvent } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
+import "react-quill/dist/quill.snow.css";
 import axios from "axios";
-import Loader from "@/app/components/loader";
-const BlogAddPageContent = () => {
+
+const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
+
+export default function BlogFormPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const id = searchParams.get("id");
-  const [initialData, setInitialData] = useState(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const blogFields = [
-    {
-      label: "Title",
-      name: "title",
-      type: "text",
-      placeholder: "Blog Title",
-    },
-    {
-      label: "Content",
-      name: "content",
-      type: "editor",
-      placeholder: "Write your blog content here...",
-    },
-    {
-      label: "Author",
-      name: "author",
-      type: "text",
-      placeholder: "Author's Name",
-    },
-    {
-      label: "Date",
-      name: "date",
-      type: "date",
-      placeholder: "Publication Date",
-    },
-    {
-      label: "Picture URL",
-      name: "picture",
-      type: "file",
-      placeholder: "Upload picture",
-    },
-    {
-      label: "Meta Description",
-      name: "metaDesc",
-      type: "text",
-      placeholder: "Meta description for SEO",
-    },
-    {
-      label: "Category",
-      name: "category",
-      type: "select",
-      options: [
-        { value: "Test Prep & Visa", label: "Test Prep & Visa" },
-        { value: "Latest News", label: "Latest News" },
-        { value: "Admission", label: "Admission" },
-        { value: "Loan & Scholarships", label: "Loan & Scholarships" },
-      ],
-    },
-    {
-      label: "Description",
-      name: "desc",
-      type: "textarea",
-      placeholder: "Brief description or excerpt",
-    },
-  ];
+  const blogId = searchParams.get("id");
 
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [date, setDate] = useState("");
+  const [pictureUrl, setPictureUrl] = useState<string>("");
+  const [previewSrc, setPreviewSrc] = useState<string>("");
+  const [metaDesc, setMetaDesc] = useState("");
+  const [category, setCategory] = useState("");
+  const [desc, setDesc] = useState("");
+  const [content, setContent] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(!!blogId);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch existing blog if editing
   useEffect(() => {
-    const fetchBlogData = async () => {
-      if (id) {
-        setLoading(true); // Show loader while fetching
-        try {
-          const response = await axios.get(`/api/blogs?id=${id}`);
-          setInitialData(response.data);
-        } catch (error) {
-          console.error("Error fetching blog data:", error);
-          alert("Error fetching blog data");
-        } finally {
-          setLoading(false); // Hide loader once fetching is done
-        }
-      }
-    };
-    fetchBlogData();
-  }, [id]);
-if(loading){
-  return<Loader />
-}
-  const handleFormSubmit = async (data: { [key: string]: any }) => {
+    if (!blogId) return;
+    setFetching(true);
+    axios
+      .get(`/api/blogs?id=${blogId}`)
+      .then((res) => {
+        const b = res.data;
+        setTitle(b.title);
+        setAuthor(b.author);
+        setDate(b.date.slice(0, 10));
+        setPictureUrl(b.picture);
+        setPreviewSrc(b.picture);
+        setMetaDesc(b.metaDesc);
+        setCategory(b.category);
+        setDesc(b.desc);
+        setContent(b.content);
+      })
+      .catch(() => setError("Failed to load blog."))
+      .finally(() => setFetching(false));
+  }, [blogId]);
+
+  // File picker → S3 sign → upload → URL
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPreviewSrc(URL.createObjectURL(file));
     try {
-      const formData = new FormData();
-      for (const key in data) {
-        if (key === "picture" && data[key]) {
-          formData.append(key, data[key]);
-        } else {
-          formData.append(key, data[key]);
-        }
-      }
-  
-      const method = initialData ? "PUT" : "POST";
-      const url = initialData ? `/api/blogs?id=${id}` : "/api/blogs";
-      const response = await fetch(url, {
-        method,
-        body: formData,
+      const signRes = await axios.post("/api/auth/sign_s3", {
+        fileName: file.name,
+        fileType: file.type,
+        folderName: "blog-images",
       });
-  
-      if (!response.ok) {
-        // Handle non-OK response (e.g., 400 or 500 errors)
-        const errorText = await response.text(); // Read plain text in case of an error
-        console.error("Error submitting form:", errorText);
-        alert("Error submitting form: " + errorText); // Show error to the user
-        return;
-      }
-  
-      // Handle successful response (parse JSON)
-      let result;
-      try {
-        result = await response.json(); // Try parsing the JSON
-      } catch (jsonError) {
-        console.error("Error parsing JSON:", jsonError);
-        alert("Error parsing response from the server.");
-        return;
-      }
-  
-      console.log("Form Data Submitted Successfully:", result);
-      router.push("/blog"); // Redirect after successful submission
-    } catch (error) {
-      console.error("Error submitting form:", error);
-      alert("An error occurred while submitting the form.");
+      const { uploadURL, fileURL } = signRes.data;
+      await fetch(uploadURL, { method: "PUT", body: file });
+      setPictureUrl(fileURL);
+    } catch {
+      setError("Image upload failed.");
     }
   };
-  
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pictureUrl) {
+      setError("Please upload a featured image.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const payload = { title, author, date, picture: pictureUrl, metaDesc, category, desc, content };
+      if (blogId) {
+        await axios.put(`/api/blogs?id=${blogId}`, payload);
+      } else {
+        await axios.post("/api/blogs", payload);
+      }
+      router.push("/blog");
+    } catch {
+      setError("Save failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (fetching) return <div className="text-center py-20">Loading…</div>;
 
   return (
-    <div className="container">
+    <div className="container py-8 px-4">
+      {/* Back */}
       <button
-        className="text-blue-500 underline hover:text-deepblue mb-4 cursor-pointer"
         onClick={() => router.back()}
+        className="flex items-center text-blue-600 mb-6 hover:text-blue-800 underline"
       >
         Back
       </button>
-      <AddEdit
-        //@ts-ignore
-        fields={blogFields}
-        initialData={initialData}
-        onSubmit={handleFormSubmit}
-      />
+
+      {/* Form Panel */}
+      <div className="mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden border-2 border-naranga">
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {error && <p className="text-center text-red-600 font-medium">{error}</p>}
+
+          {/* Title */}
+          <div>
+            <label className="block font-semibold mb-1 text-deepblue">Title</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-deepblue focus:border-deepblue"
+              placeholder="Enter blog title"
+            />
+          </div>
+
+          {/* Author & Date */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold mb-1 text-deepblue">Author</label>
+              <input
+                type="text"
+                value={author}
+                onChange={(e) => setAuthor(e.target.value)}
+                required
+                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-deepblue focus:border-deepblue"
+                placeholder="Author name"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1 text-deepblue">Date</label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-deepblue focus:border-deepblue"
+              />
+            </div>
+          </div>
+
+          {/* Image Upload */}
+          <div>
+            <label className="block font-semibold mb-1 text-deepblue">Featured Image</label>
+            <div className="flex items-center gap-4">
+              {previewSrc ? (
+                <img
+                  src={previewSrc}
+                  alt="Preview"
+                  className="w-24 h-24 object-cover rounded-md border-2 border-gray-200"
+                />
+              ) : (
+                <div className="w-24 h-24 bg-gray-100 rounded-md flex items-center justify-center text-gray-400">
+                  JPG/PNG
+                </div>
+              )}
+              <label className="cursor-pointer bg-deepblue hover:bg-parrotgreen text-white px-4 py-2 rounded-lg transition">
+                Upload…
+                <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+              </label>
+            </div>
+          </div>
+
+          {/* Category */}
+          <div>
+            <label className="block font-semibold mb-1 text-deepblue">
+              Category
+            </label>
+            <select
+              value={category}
+              onChange={e => setCategory(e.target.value)}
+              required
+              className="w-full border-gray-300 rounded-lg px-4 py-2 focus:ring-deepblue focus:border-deepblue bg-white"
+            >
+              <option value="" disabled>
+                Select Category
+              </option>
+              <option value="Test Prep & Visa">Test Prep & Visa</option>
+              <option value="Admissions">Admissions</option>
+              <option value="Scholarships">Scholarships</option>
+              <option value="Destinations">Destinations</option>
+              {/* add any more as needed */}
+            </select>
+          </div>
+          {/* Meta Description */}
+          <div>
+            <label className="block font-semibold mb-1 text-deepblue">Meta Description</label>
+            <textarea
+              value={metaDesc}
+              onChange={(e) => setMetaDesc(e.target.value)}
+              rows={2}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-deepblue focus:border-deepblue"
+            />
+          </div>
+
+          {/* Short Description */}
+          <div>
+            <label className="block font-semibold mb-1 text-deepblue">Short Description</label>
+            <textarea
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              rows={3}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-deepblue focus:border-deepblue"
+            />
+          </div>
+
+          {/* Content */}
+          <div>
+            <label className="block font-semibold mb-1 text-deepblue">Content</label>
+            <ReactQuill
+              value={content}
+              onChange={setContent}
+              modules={{
+                toolbar: [
+                  [{ header: [1, 2, 3, false] }],
+                  ["bold", "italic", "underline", "strike"],
+                  [{ color: [] }, { background: [] }],
+                  [{ list: "ordered" }, { list: "bullet" }],
+                  ["blockquote", "code-block"],
+                  [{ align: [] }],
+                  ["link", "image"],
+                  ["clean"],
+                ],
+              }}
+              formats={[
+                "header",
+                "bold","italic","underline","strike",
+                "color","background",
+                "list","bullet",
+                "blockquote","code-block",
+                "align",
+                "link","image",
+              ]}
+              theme="snow"
+              style={{ minHeight: "300px" }}
+              className="bg-white rounded-lg border border-gray-200"
+            />
+          </div>
+
+          {/* Submit */}
+          <div className="text-center">
+            <button
+              type="submit"
+              disabled={loading}
+              className="inline-block bg-deepblue text-white font-semibold px-8 py-3 rounded-full hover:bg-parrotgreen transition disabled:opacity-50"
+            >
+              {loading ? "Saving…" : blogId ? "Update Blog" : "Create Blog"}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
-};
-
-const BlogAddPage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <BlogAddPageContent />
-    </Suspense>
-  );
-};
-
-export default BlogAddPage;
+}

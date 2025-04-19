@@ -281,68 +281,6 @@ const AddEdit: React.FC<AddEditProps> = ({
                                     </div>
                                     );
                                 }
-                                if (field.type === "editor") {
-                                    return (
-                                        <div key={field.name} className="flex flex-col w-full">
-                                            <label
-                                                htmlFor={field.name}
-                                                className="text-sm font-semibold text-deepblue"
-                                            >
-                                                {field.label}
-                                            </label>
-                                            <ReactQuill
-                                                value={formValues[field.name] || ""}
-                                                onChange={(value) => {
-                                                    setFormValues((prev) => ({
-                                                        ...prev,
-                                                        [field.name]: value,
-                                                    }));
-                                                    setFieldValue(field.name, value);
-                                                }}
-                                                 modules={{
-                                                    toolbar: [
-                                                        [{ font: [] }],
-                                                        [{ header: [1, 2, false] }],
-                                                        ["bold", "italic", "underline", "strike"],
-                                                        [{ color: [] }, { background: [] }],
-                                                        [{ script: "sub" }, { script: "super" }],
-                                                        [{ list: "ordered" }, { list: "bullet" }],
-                                                        ["blockquote", "code-block"],
-                                                        [{ align: [] }],
-                                                        ["link", "image"],
-                                                        ["clean"],
-                                                    ],
-                                                 }}
-                                                formats={[
-                                                    "header",
-                                                    "font",
-                                                    "size",
-                                                    "bold",
-                                          "italic",
-                                                    "underline",
-                                                "strike",
-                                                    "blockquote",
-                                                "list",
-                                                    "bullet",
-                                                    "script",
-                                                    "indent",
-                                                    "align",
-                                                    "color",
-                                                    "background",
-                                                    "link",
-                                                    "image",
-                                                ]}
-                                     className="border border-gray-300 rounded-lg mt-1 w-full h-64 focus:ring focus:ring-deepblue focus:outline-none"
-                                                style={{ minHeight: "400px" }} // Make editor larger
-                                            />
-                                            <ErrorMessage
-                                                name={field.name}
-                                                component="div"
-                                                className="text-red-500 text-xs mt-1"
-                                            />
-                                        </div>
-                                    );
-                                }
                                 if (field.type === "file") {
                                     const getValue = (name: any) => {
                                         const fieldParts = name.split(".");

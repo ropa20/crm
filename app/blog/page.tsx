@@ -105,7 +105,7 @@ const BlogPage = () => {
             )}
           </div>
         </div>
-        <div className="my-20 px-2">
+        <div className="my-10 px-2">
           <Table
             data={data}
             columns={columns}
