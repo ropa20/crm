@@ -7,7 +7,6 @@ import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit, faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "@/app/components/deletemodel";
-import Link from "next/link";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Loader from "@/app/components/loader";
@@ -45,14 +44,14 @@ const CollegePage = () => {
     setError(null);
     try {
       const response = await axios.get(`/api/college?id=${collegeId}`);
-      const courses = response?.data?.[0]?.courses || [];
+      const courses = response?.data?.colleges?.[0]?.courses || [];
       const coursesWithStreamCount = courses?.map((course: any) => ({
         ...course,
         streamCount: course.subcourses?.length || 0,
       }));
       setCourse(coursesWithStreamCount);
       setOriginalCourses(courses); // Save the original list
-      setCollege(response?.data?.[0]?.name || "College Details");
+      setCollege(response?.data?.colleges?.[0]?.name || "College Details");
     } catch (err) {
       setError("Failed to load college data.");
     } finally {
@@ -119,7 +118,7 @@ const CollegePage = () => {
   const renderActions = (item: any) => (
     <>
       {item?.stream=== "REQUIRED" &&<button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
-        {item?.streamCount} Streams
+        {item?.subcourses?.length} Streams
       </button>}
       {checkButtonVisibility(permissions, "college", "edit") && (<button className="h-5 w-5 hover:text-bloodred" onClick={() => handleEditCourse(item)}>
         <FontAwesomeIcon icon={faEdit} />

@@ -54,7 +54,7 @@ const CollegePage = () => {
       const response = await axios.get(`/api/college?id=${collegeId}`);
 
       // Find the main course matching the courseId
-      const mainCourse = response?.data?.[0]?.courses?.find(
+      const mainCourse = response?.data?.colleges?.[0]?.courses?.find(
         (course: any) => course.courseId === courseId
       );
 

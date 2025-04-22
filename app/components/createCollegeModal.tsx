@@ -124,7 +124,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-full max-w-3xl">
+      <div className="bg-white rounded-lg p-6 w-full max-w-3xl max-h-1/2">
         <h2 className="text-lg font-semibold text-center mb-4">
           {college ? "Edit College Details" : "Enter Location Details"}
         </h2>

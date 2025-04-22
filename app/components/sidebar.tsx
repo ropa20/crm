@@ -241,7 +241,7 @@ const SidebarContent = () => {
         onClickReminder={handleViewReminders}
         onClickTask={handleViewtasks}
       />
-      <div className="h-full absolute md:w-[20%] w-[12%] flex flex-col items-center md:items-start">
+      <div className="sidebar h-full absolute md:w-[20%] w-[12%] flex flex-col items-center md:items-start">
         <div className="flex-grow bg-white md:p-2 p-0.5 flex flex-col items-center md:items-start w-full shadow-lg ">
           <img
             src="/europass.logo.png"

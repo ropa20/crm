@@ -18,6 +18,7 @@ body {
   color: var(--foreground);
   background: var(--background);
   font-family: "Abhaya Libre", sans-serif;
+  display: flex;
 }
 
 @layer utilities {
@@ -32,8 +33,15 @@ body {
   float: right;
   background-color: #f7fafc;
   margin-top: 3rem;
+  overflow-y: scroll;
+  position: relative;
+  height: 100vh;
 }
-
+.sidebar{
+  overflow-y: scroll;
+  position: relative;
+  height: 100vh;
+}
 /* Apply padding 0 on screens smaller than 768px */
 @media (max-width: 768px) {
   .container {
