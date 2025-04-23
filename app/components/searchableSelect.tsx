@@ -12,6 +12,7 @@ interface SearchableSelectProps {
   options: RawOption[];
   value: string;
   onChange: (value: string) => void;
+  onDelete?: (value: string) => void; // Optional delete handler
   placeholder?: string;
   className?: string;
 }
@@ -20,6 +21,7 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
   options,
   value,
   onChange,
+  onDelete,
   placeholder = "Select...",
   className = "",
 }) => {
@@ -27,7 +29,6 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  // Normalize both string[] and {label,value}[] into a flat Option[]
   const normalized = React.useMemo<Option[]>(() => {
     return options.map(opt =>
       typeof opt === "string" ? { label: opt, value: opt } : opt
@@ -38,13 +39,9 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
     opt.label.toLowerCase().includes(search.toLowerCase())
   );
 
-  // close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        wrapperRef.current &&
-        !wrapperRef.current.contains(e.target as Node)
-      ) {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -59,7 +56,6 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
         className="w-full border border-gray-300 rounded-lg px-2 py-1 mt-1 text-xs md:text-sm focus:ring focus:ring-deepblue focus:outline-none"
         placeholder={placeholder}
         value={
-          // show label if closed and have a value, else show search
           !isOpen && value
             ? normalized.find(opt => opt.value === value)?.label || ""
             : search
@@ -77,14 +73,30 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
             filteredOptions.map(opt => (
               <li
                 key={opt.value}
-                className="px-3 py-2 hover:bg-deepblue hover:text-white cursor-pointer text-xs md:text-sm"
-                onClick={() => {
-                  onChange(opt.value);
-                  setSearch("");
-                  setIsOpen(false);
-                }}
+                className="flex justify-between items-center px-3 py-2 hover:bg-deepblue hover:text-white cursor-pointer text-xs md:text-sm"
               >
-                {opt.label}
+                <span
+                  onClick={() => {
+                    onChange(opt.value);
+                    setSearch("");
+                    setIsOpen(false);
+                  }}
+                  className="flex-1"
+                >
+                  {opt.label}
+                </span>
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(opt.value);
+                    }}
+                    className="ml-2 text-red-500 hover:text-red-700"
+                  >
+                    ✕
+                  </button>
+                )}
               </li>
             ))
           ) : (

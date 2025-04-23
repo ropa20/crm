@@ -3,9 +3,10 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import axios from "axios";
 import Loader from "@/app/components/loader";
+import SearchableSelect from "@/app/components/searchableSelect";
 
 interface FormValues {
   name: string;
@@ -163,6 +164,7 @@ const SubCourseAddPageContent: React.FC = () => {
     } catch(e) { console.error(e); }
     finally { setLoading(false); }
   };
+
   const handleAddNewCourse = async () => {
     if (!newCourseName.trim()) return;
     try {
@@ -172,6 +174,22 @@ const SubCourseAddPageContent: React.FC = () => {
       setNewCourseName("");
     } catch (error) {
       console.error("Error adding stream name:", error);
+    }
+  };
+
+  const deleteCourse = async (courseName: string) => {
+    const confirmed = confirm(`Delete the course "${courseName}"?`);
+    if (!confirmed) return;
+
+    try {
+      // pass name rather than id
+      await axios.delete(`/api/college/courses?name=${encodeURIComponent(courseName)}`);
+      //@ts-ignore
+      setCourseOptions(prev => prev.filter(opt => opt.value !== courseName));
+       // also update any other state (allCourses, selectedCourse, etc.)
+    } catch (err) {
+      console.error("Failed to delete course:", err);
+      alert("Failed to delete course. Please try again.");
     }
   };
   if (loading) return <Loader />;
@@ -189,25 +207,37 @@ const SubCourseAddPageContent: React.FC = () => {
         onSubmit={handleSubmit(onSubmit)}
         className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 rounded-lg shadow"
       >
-        <div>
+        {/* -------- Searchable Course Name -------- */}
+        <div className="col-span-full lg:col-span-1">
           <label className="block mb-1 font-medium">Stream Name</label>
-          <select {...register("name")} className="w-full border p-2 rounded">
-            <option value="">Select Stream</option>
-            {courseOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
+          <Controller
+            name="name"
+            control={control}
+            render={({ field: { value, onChange } }) => (
+              <SearchableSelect
+                options={courseOptions}
+                value={value}
+                onChange={onChange}
+                placeholder="Select or search..."
+                className="w-full"
+                onDelete={deleteCourse}
+              />
+            )}
+          />
+
+          {/* Add new-course field */}
           <div className="flex gap-2 mt-2">
             <input
+              type="text"
               value={newCourseName}
-              onChange={(e) => setNewCourseName(e.target.value)}
-              placeholder="Add new stream name"
-              className="border p-2 rounded w-full"
+              onChange={e => setNewCourseName(e.target.value)}
+              placeholder="Add new stream"
+              className="border p-2 rounded flex-1"
             />
             <button
               type="button"
               onClick={handleAddNewCourse}
-              className="bg-deepblue text-white px-4 py-2 rounded"
+              className="bg-deepblue text-white px-4 rounded"
             >
               Add
             </button>
