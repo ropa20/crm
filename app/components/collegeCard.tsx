@@ -52,12 +52,13 @@ const CollegeCard = ({
       </div>
 
       <div className="my-4">
+      {checkButtonVisibility(permissions, "college", "edit") && (
         <label
           className="block mb-1 font-bold underline cursor-pointer"
           onClick={() => onView(col)}
         >
           {col?.courses?.length || 0} Courses
-        </label>
+        </label>)}
         <SearchableSelect
           options={col.courses?.map((c: any) => c.name) ?? []}
           value=""
