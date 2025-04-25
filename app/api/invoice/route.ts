@@ -25,6 +25,7 @@ export async function POST(request: Request) {
         invoiceFor,
         courseApplyingFor,
         countryApplyingFor,
+        paymentMode
       } = await request.json();
   
       if (
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
         invoiceFor,
         countryApplyingFor,
         courseApplyingFor,
+        paymentMode,
       createdAt: createdAt, // Store  time
       };
   

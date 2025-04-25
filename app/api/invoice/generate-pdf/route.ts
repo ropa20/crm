@@ -212,6 +212,8 @@ export async function POST(req: Request) {
         currentY -= 20; // Add a gap between the lines
         page.drawText(`Course Applying For: ${invoiceData.courseApplyingFor}`, { x: marginX, y: currentY, ...textOptions });
 
+        currentY -= 20; // Add a gap between the lines
+        page.drawText(`Payment Mode: ${invoiceData.paymentMode}`, { x: marginX, y: currentY, ...textOptions });
 
         const fromX = width - 300;
         page.drawText(`From, ${invoiceData.from}`, { x: fromX, y: infoYStart, ...textOptions });

@@ -38,6 +38,7 @@ interface InvoiceFields {
   invoiceFor: string;
   countryApplyingFor: string;
   courseApplyingFor: string;
+  paymentMode: string;
   items: InvoiceItem[];
   createdAt: string; // Added createdAt field
 }
@@ -53,7 +54,12 @@ const InvoiceAddPageInvoice = () => {
   );
   const [showInvoiceNumberAlert, setShowInvoiceNumberAlert] =
     useState<boolean>(false);
-
+ 
+    const paymentOptions = [
+      "",
+      "ONLINE",
+      "OFFLINE",
+  ];
   // Define the options for the "Looking For" dropdown
   const lookingForOptions = [
     "", // Add a blank option for "No Selection"
@@ -548,6 +554,22 @@ const InvoiceAddPageInvoice = () => {
               placeholder="Course Applying For"
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
+          </div>
+          <div>
+            <label htmlFor="paymentMode" className="font-bold">
+              Payment Mode:
+            </label>
+            <select
+              id="paymentMode"
+              {...register("paymentMode")}
+              className="w-full border px-4 py-2 rounded-md mt-2"
+            >
+              {paymentOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option || "Choose Payment Mode"}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 

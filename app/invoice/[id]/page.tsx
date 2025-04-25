@@ -301,6 +301,10 @@ const InvoiceViewPage = () => {
               <span className="font-bold">Course Applying For:</span>{" "}
               {selectedItem.courseApplyingFor}
             </p>
+            <p>
+              <span className="font-bold">Payment Mode:</span>{" "}
+              {selectedItem.paymentMode}
+            </p>
           </div>
           <div className="text-right">
             <p className="font-bold">From,</p>
