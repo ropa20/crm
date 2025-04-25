@@ -58,7 +58,8 @@ const InvoiceAddPageInvoice = () => {
     const paymentOptions = [
       "",
       "ONLINE",
-      "OFFLINE",
+      "CASH",
+      "OTHERS"
   ];
   // Define the options for the "Looking For" dropdown
   const lookingForOptions = [
@@ -112,6 +113,7 @@ const InvoiceAddPageInvoice = () => {
     gstNumber: "10AAHCE6130D1ZD",
     invoiceFor: "", // Initialize invoiceFor
     CountryApplyingfor: "",
+    paymentMode: ""
   };
 
   // React Hook Form setup WITH validation
@@ -206,7 +208,7 @@ const InvoiceAddPageInvoice = () => {
             items:
               data.items || [
                 {
-                   itemDate: new Date().toISOString().split('T')[0],
+                  itemDate: new Date().toISOString().split('T')[0],
                   description: "",
                   packageamount: "",
                   paidamount: "",
@@ -561,7 +563,7 @@ const InvoiceAddPageInvoice = () => {
             </label>
             <select
               id="paymentMode"
-              {...register("paymentMode")}
+              {...register("paymentMode", { required: "Payment Mode is required" })}
               className="w-full border px-4 py-2 rounded-md mt-2"
             >
               {paymentOptions.map((option) => (
@@ -570,6 +572,9 @@ const InvoiceAddPageInvoice = () => {
                 </option>
               ))}
             </select>
+            {errors.to && (
+              <p className="text-red-500 text-xs mt-1">{errors.paymentMode?.message}</p>
+            )}
           </div>
         </div>
 

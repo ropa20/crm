@@ -380,7 +380,7 @@ export async function POST(req: Request) {
                     const descriptionLines = Array.isArray(value) ? value : ['N/A']; // Ensure value is an array
                     descriptionLines.forEach((line) => {
                         page.drawText(line, {
-                            x: columnPositions[i] + 6,
+                            x: columnPositions[i] + 2,
                             y: textY,
                             size: 10,  // Increased description font size
                             font: textFont,
@@ -391,7 +391,7 @@ export async function POST(req: Request) {
                 } else {
                     const text = value?.toString() || 'N/A';
                     page.drawText(text, {
-                        x: columnPositions[i] + 5,
+                        x: columnPositions[i] + 2,
                         y: yPosition - 15,
                         size: 10,  // Increased general font size
                         font: textFont,

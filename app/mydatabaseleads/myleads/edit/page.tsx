@@ -67,8 +67,20 @@ const ContactAddPageContent = () => {
     {
       label: "Apply for Course",
       name: "course",
-      type: "text",
-      placeholder: "Apply for",
+      type: "select",
+      options: [
+        { label: "BACHELORS", value: "BACHELORS" },
+        { label: "MASTERS", value: "MASTERS" },
+        { label: "MBA", value: "MBA" },
+        { label: "MBBS", value: "MBBS" },
+        { label: "MEDICAL", value: "MEDICAL" },
+        { label: "SPOKEN ENGLISH", value: "SPOKEN ENGLISH" },
+        { label: "IELTS COURSE", value: "IELTS COURSE" },
+        { label: "TESTAS COURSE", value: "TESTAS COURSE" },
+        { label: "GERMAN LANGUAGE COURSE", value: "GERMAN LANGUAGE COURSE" },
+        { label: "WORKING VISA", value: "WORKING VISA" },
+        { label: "OTHERS", value: "OTHERS" },
+      ],
     },
     {
       label: "Apply for Country",
