@@ -20,9 +20,83 @@ const statusColors = {
   'In Progress': 'bg-orange-500',
   Completed: 'bg-parrotgreen',
 };
-
+const dummyData: Application[] = [
+  {
+    id: '1745672605580',
+    name: 'Onboarding process',
+    steps: [
+      {
+        id: '1745672617429',
+        name: 'Account Creation',
+        status: 'Completed',
+        fileUrl: '',
+      },
+      {
+        id: '1745672630123',
+        name: 'Verify Email',
+        status: 'Completed',
+        fileUrl: '',
+      },
+      {
+        id: '1745672640365',
+        name: 'Profile Setup',
+        status: 'In Progress',
+        fileUrl: '',
+      },
+      {
+        id: '1745672650687',
+        name: 'Introductory Call',
+        status: 'Pending',
+        fileUrl: '',
+      },
+    ],
+  },
+  {
+    id: '1745672749090',
+    name: 'Exam Evaluation',
+    steps: [
+      {
+        id: '1745672760000',
+        name: 'Submit Answers',
+        status: 'Pending',
+        fileUrl: '',
+      },
+      {
+        id: '1745672770000',
+        name: 'Initial Review',
+        status: 'Pending',
+        fileUrl: '',
+      },
+    ],
+  },
+  {
+    id: '1745672800000',
+    name: 'Document Submission',
+    steps: [
+      {
+        id: '1745672810000',
+        name: 'Upload Passport',
+        status: 'Completed',
+        fileUrl: '',
+      },
+      {
+        id: '1745672820000',
+        name: 'Upload Photo',
+        status: 'Completed',
+        fileUrl: '',
+      },
+      {
+        id: '1745672830000',
+        name: 'Pay Fees',
+        status: 'In Progress',
+        fileUrl: '',
+      },
+    ],
+  },
+];
+  
 const ProcessPage: NextPage = () => {
-  const [applications, setApplications] = useState<Application[]>([]);
+  const [applications, setApplications] = useState<Application[]>(dummyData);
   const [appName, setAppName] = useState('');
 
   const addApplication = () => {
@@ -52,6 +126,7 @@ const ProcessPage: NextPage = () => {
       };
     }));
   };
+console.log(applications);
 
   return (
     <div className="container bg-gray-100 p-4">
