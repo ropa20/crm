@@ -41,7 +41,7 @@ const UserViewPage = () => {
       try {
       //@ts-ignore
       const response = await axios.get(`/api/college?ids=${ids}`);
-      setColleges(response.data);
+      setColleges(response.data?.colleges);
       } catch (err) {
       setError("Failed to load colleges.");
       console.error("Error loading colleges:", err); // Better error logging
@@ -166,16 +166,9 @@ const UserViewPage = () => {
           </div>
 
           <div className="md:col-span-2">
-            <h3 className="text-sm font-medium text-gray-500">Test Status</h3>
+            <h3 className="text-sm font-medium text-gray-500">Course</h3>
             <p className="mt-1 text-sm whitespace-pre-wrap">
-              {user.details?.testStatus || "No remarks available."}
-            </p>
-          </div>
-
-          <div className="md:col-span-2">
-            <h3 className="text-sm font-medium text-gray-500">City</h3>
-            <p className="mt-1 text-sm whitespace-pre-wrap">
-              {user.details?.city || "No comments available."}
+              {user.details?.course || "No remarks available."}
             </p>
           </div>
         </div>
