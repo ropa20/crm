@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import React, { useState, useEffect, ChangeEvent, FormEvent, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import ApplicationCard from '@/app/components/ApplicationCard';
 
-// Types
 interface Step {
   id: string;
   name: string;
@@ -20,11 +19,6 @@ interface Application {
 
 type Editing = { appId: string; stepId: string } | null;
 
-const statusColors = {
-  Pending: 'bg-red-300',
-  'In Progress': 'bg-yellow-300',
-  Completed: 'bg-green-300',
-};
 const dummyData: Application[] = [
   {
     id: 'app_001',
@@ -106,8 +100,7 @@ const dummyData: Application[] = [
   }
 ];
 
-// Main page
-export default function ProcessPage() {
+const  ApplicationPageContent = () => {
   const params = useSearchParams();
   const userId = params.get('id');
   const router = useRouter();
@@ -304,3 +297,11 @@ const handleDeleteStep = async (appId: string, stepId: string) => {
     </div>
   );
 }
+const ApplicationPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ApplicationPageContent />
+    </Suspense>
+  );
+};
+export default ApplicationPage;
