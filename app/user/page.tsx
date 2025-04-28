@@ -161,30 +161,7 @@ const UserPage = () => {
       }
     }
   };
-  const handleAddUser = async (name: string, desc: string, priority: string) => {
-    try {
-        setLoading(true)
-      //@ts-ignore
-      if (userName?._id) {
-        // Update existing user
-        //@ts-ignore
-        await axios.put(`/api/users?id=${userName?._id}`, { name, desc, priority });
-      } else {
-        // Create new user
-        await axios.post("/api/users", {  name, desc, priority, status:"PENDING" });
-      }
-  
-      // Refresh the user list after the operation
-      fetchUser();
-      setShowUserModal(false);
-      setLoading(false)
-    } catch (error) {
-      console.error("Error saving user:", error);
-      //@ts-ignore
-      setError(`Failed to ${userName?._id ? "update" : "add"} user.`);
-      setLoading(false)
-    }
-  };
+
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);

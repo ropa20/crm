@@ -283,7 +283,7 @@ const TaskManagePageContent = () => {
         >
           + Add Task
         </button>
-      )}
+        )}
       </div>
       <div className="my-2 flex gap-1 mx-2">
         <input
