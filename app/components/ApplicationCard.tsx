@@ -1,6 +1,6 @@
 import React, { ChangeEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEdit, faTrash, faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faEdit, faTrash, faTimes, faPlus, faUpload, faCheckCircle } from '@fortawesome/free-solid-svg-icons';
 
 // Types
 export interface Step {
@@ -30,6 +30,7 @@ interface AppCardProps {
   onCancelEdit: () => void;
   onDeleteStep: (appId: string, stepId: string) => void;
   onAddStep: (appId: string) => void;
+  handleImage: (appId: string, stepId: string, file: File) => void;
   newStepName: string;
   setNewStepName: React.Dispatch<React.SetStateAction<string>>;
   newStepStatus: Step['status'];
@@ -47,6 +48,7 @@ const ApplicationCard: React.FC<AppCardProps> = ({
   onCancelEdit,
   onDeleteStep,
   onAddStep,
+  handleImage,
   newStepName,
   setNewStepName,
   newStepStatus,
@@ -80,7 +82,7 @@ const ApplicationCard: React.FC<AppCardProps> = ({
           </div>
 
           {/* Step content */}
-          <div className="ml-4 flex-1 grid grid-cols-[1fr_80px_80px_80px_80px] items-center gap-2">
+          <div className="ml-4 flex-1 grid grid-cols-[1fr_80px_100px_80px_80px] items-center gap-2">
             {/* Name */}
             <div>
               {editing?.appId === app.id && editing?.stepId === step.id ? (
@@ -115,20 +117,39 @@ const ApplicationCard: React.FC<AppCardProps> = ({
                 <span className={`px-2 py-1 rounded text-xs text-white ${statusColors[step.status]}`}>{step.status}</span>
               )}
             </div>
-            {/* File/Image */}
-            <div className="w-24 h-16">
+            {/* File/Image with upload UI */}
+            <div className="w-24 h-16 flex items-center justify-center">
               {editing?.appId === app.id && editing?.stepId === step.id ? (
-                <input
-                  type="file"
-                  className="text-xs"
-                  onChange={e => e.target.files?.[0] && setNewFile(e.target.files[0])}
-                />
-              ) : step.fileUrl ? (
-                <img src={step.fileUrl} className="w-full h-full object-cover rounded" />
-              ) : (
-                <div className="w-full h-full bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">
-                  No File
+                <div className="flex flex-col items-center space-y-1">
+                  <label className="cursor-pointer flex items-center space-x-1 text-blue-600">
+                    <FontAwesomeIcon icon={faUpload} />
+                    <span className="text-xs">Choose</span>
+                    <input
+                      type="file"
+                      className="sr-only"
+                      onChange={e => {
+                        const file = e.target.files?.[0];
+                        if (file) setNewFile(file);
+                      }}
+                    />
+                  </label>
+                  {newFile && (
+                    <button
+                      onClick={() => handleImage(app.id, step.id, newFile)}
+                      className="text-green-600 text-xs flex items-center space-x-1"
+                    >
+                      <FontAwesomeIcon icon={faCheckCircle} />
+                      <span>Upload</span>
+                    </button>
+                  )}
                 </div>
+              ) : step.fileUrl ? (
+                <div className="relative">
+                  <img src={step.fileUrl} className="w-24 h-16 object-cover rounded" />
+                  <FontAwesomeIcon icon={faCheckCircle} className="absolute -top-1 -right-1 text-green-500 bg-white rounded-full" />
+                </div>
+              ) : (
+                <div className="text-xs text-gray-500">No File</div>
               )}
             </div>
             {/* Actions */}
@@ -161,7 +182,7 @@ const ApplicationCard: React.FC<AppCardProps> = ({
 
     {/* Add New Step */}
     <div className="mt-4 border-t pt-4 ml-8">
-      <div className="grid grid-cols-[1fr_100px_80px_80px] gap-2 items-center">
+      <div className="grid grid-cols-[1fr_100px_100px_80px] gap-2 items-center">
         <input
           className="border rounded px-2 py-1 text-sm"
           placeholder="New Step Name"
@@ -177,20 +198,24 @@ const ApplicationCard: React.FC<AppCardProps> = ({
           <option>In Progress</option>
           <option>Completed</option>
         </select>
-        <input
-          type="file"
-          className="text-xs"
-          onChange={e => e.target.files?.[0] && setNewFile(e.target.files[0])}
-        />
+        <label className="cursor-pointer flex items-center space-x-1 text-blue-600">
+          <FontAwesomeIcon icon={faUpload} />
+          <span className="text-xs">Choose</span>
+          <input
+            type="file"
+            className="sr-only"
+            onChange={e => e.target.files?.[0] && setNewFile(e.target.files[0])}
+          />
+        </label>
         <button
           onClick={() => onAddStep(app.id)}
-          className="bg-blue-600 text-white px-3 py-1 rounded text-sm"
+          className="bg-blue-600 text-white px-3 py-1 rounded text-sm flex items-center justify-center space-x-1"
         >
-          <FontAwesomeIcon icon={faEdit} />
+          <FontAwesomeIcon icon={faPlus} />
+          <span>Add</span>
         </button>
       </div>
     </div>
   </div>
 );
-
 export default ApplicationCard;

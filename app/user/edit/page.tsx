@@ -238,7 +238,34 @@ const handleDeleteStep = async (appId: string, stepId: string) => {
     alert('Delete failed');
   }
 };
+const handleFileUpload = async (
+  file: File,
+  fieldName: string,
+  setFieldValue: (field: string, value: any) => void,
+  folderNameFromConfig?: string, // added folder
+) => {
+  setLoading(true); // Activate loading state
+ const folderName = folderNameFromConfig ? folderNameFromConfig : fieldName.split(".").pop();// Extract the folder name from fieldName
+  try {
+      const response = await axios.post("/api/auth/sign_s3", {
+          fileName: file.name,
+          fileType: file.type,
+          folderName: "user", // send folder name to backend
+      });
+        const { uploadURL, fileURL } = response.data;
 
+      await fetch(uploadURL, {
+          method: "PUT",
+         body: file
+      })
+      setFieldValue(fieldName, fileURL);
+  } catch (error) {
+      console.error("Error uploading file:", error);
+      alert("File upload failed. Please try again.");
+  } finally {
+      setLoading(false); // Deactivate loading state
+  }
+};
   const handleCancelEdit = () => {
     setEditing(null);
     setNewFile(null);
@@ -292,6 +319,8 @@ const handleDeleteStep = async (appId: string, stepId: string) => {
           newFile={newFile}
           setNewFile={setNewFile}
           setApplications={setApplications}
+          //@ts-ignore
+          handleImage={handleFileUpload}
         />
       ))}
     </div>
