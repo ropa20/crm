@@ -5,13 +5,16 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
-import { formatDateTime } from "@/app/utils/helperFunc";
+import { checkButtonVisibility, formatDateTime } from "@/app/utils/helperFunc";
 import Table from "@/app/components/table";
+import { usePermissions } from "@/app/contexts/permissionContext";
 
 const UserViewPage = () => {
   const params = useParams();
   const { id } = params;
   const router = useRouter();
+  const { permissions } = usePermissions();
+  
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [colleges, setColleges] = useState(null)
@@ -44,7 +47,7 @@ const UserViewPage = () => {
       setColleges(response.data?.colleges);
       } catch (err) {
       setError("Failed to load colleges.");
-      console.error("Error loading colleges:", err); // Better error logging
+      console.error("Error loading colleges:", err);
       } finally {
       setLoading(false);
       }
@@ -106,33 +109,40 @@ const UserViewPage = () => {
           Back
         </button>
       </div>
-
       <div className="bg-white shadow-lg rounded-lg p-6 border border-gray-200">
         {/* User Header */}
-        <div className="border-b pb-6 mb-8 rounded-lg shadow-sm p-6 relative">
-        {/* Background image */}
-        <img
-          src="/pattern.jpg"
-          alt="Background Pattern"
-          className="absolute inset-0 w-full h-full object-cover opacity-50"
-        />
-        
-        {/* Content */}
-        <div className="relative z-10">
-          <h2 className="text-xl font-semibold text-gray-800">Name</h2>
-          <p className="text-lg text-gray-600">{user.name || "N/A"}</p>
-          
-          <h2 className="text-xl font-semibold text-gray-800 mt-4">Phone Number</h2>
-          <p className="text-sm text-gray-600">{user.phoneNumber || "No description provided."}</p>
+        <div className="flex flex-col md:flex-row justify-between border-b pb-6 mb-8 rounded-lg shadow-sm p-6">
+          {/* Left panel with its own relative container */}
+          <div className="relative flex-1 md:mr-6 rounded-lg overflow-hidden">
+            <img
+              src="/pattern.jpg"
+              alt="Background Pattern"
+              className="absolute inset-0 w-full h-full object-cover opacity-50"
+            />
+            <div className="relative z-10 p-4">
+              <h2 className="text-lg font-semibold text-gray-800">Name</h2>
+              <p className="text-base text-gray-600">{user.name || "N/A"}</p>
+              <h2 className="text-lg font-semibold text-gray-800 mt-3">Phone Number</h2>
+              <p className="text-sm text-gray-600">{user.phoneNumber || "N/A"}</p>
+            </div>
+          </div>
+          {/* Right panel for the button, unaffected by the bg image */}
+          {checkButtonVisibility(permissions, "userAdmission", "add") && (
+            <div className="flex-shrink-0 mt-4 md:mt-0">
+              <button
+                className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3 z-20"
+                onClick={() => {router.push(`/user/edit?id=${user._id}`)}}
+              >
+                Manage Applications
+              </button>
+            </div>
+          )}
         </div>
-      </div>
-
         {/* User Details */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <h3 className="text-sm font-medium text-gray-500">email</h3>
             <p className="mt-1 text-sm font-semibold">
-              
               {user.email}
             </p>
           </div>

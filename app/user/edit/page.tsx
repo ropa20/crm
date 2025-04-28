@@ -1,236 +1,306 @@
 "use client";
 
-import React, { useState, ChangeEvent, FormEvent } from 'react';
-import { NextPage } from 'next';
+import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import axios from 'axios';
+import ApplicationCard from '@/app/components/ApplicationCard';
 
 // Types
 interface Step {
   id: string;
   name: string;
   status: 'Pending' | 'In Progress' | 'Completed';
-  fileUrl?: string;
+  fileUrl?: any;
 }
 interface Application {
   id: string;
   name: string;
   steps: Step[];
 }
+
+type Editing = { appId: string; stepId: string } | null;
+
 const statusColors = {
-  Pending: 'bg-bloodred',
-  'In Progress': 'bg-orange-500',
-  Completed: 'bg-parrotgreen',
+  Pending: 'bg-red-300',
+  'In Progress': 'bg-yellow-300',
+  Completed: 'bg-green-300',
 };
 const dummyData: Application[] = [
   {
-    id: '1745672605580',
-    name: 'Onboarding process',
+    id: 'app_001',
+    name: 'Onboarding Process',
     steps: [
       {
-        id: '1745672617429',
+        id: 'step_001',
         name: 'Account Creation',
         status: 'Completed',
-        fileUrl: '',
+        fileUrl: 'https://example.com/uploads/account_confirmation.pdf'
       },
       {
-        id: '1745672630123',
-        name: 'Verify Email',
+        id: 'step_002',
+        name: 'Email Verification',
         status: 'Completed',
-        fileUrl: '',
+        fileUrl: null
       },
       {
-        id: '1745672640365',
+        id: 'step_003',
         name: 'Profile Setup',
         status: 'In Progress',
-        fileUrl: '',
+        fileUrl: 'https://example.com/uploads/profile_photo.jpg'
       },
       {
-        id: '1745672650687',
+        id: 'step_004',
         name: 'Introductory Call',
         status: 'Pending',
-        fileUrl: '',
-      },
-    ],
+        fileUrl: null
+      }
+    ]
   },
   {
-    id: '1745672749090',
+    id: 'app_002',
     name: 'Exam Evaluation',
     steps: [
       {
-        id: '1745672760000',
+        id: 'step_005',
         name: 'Submit Answers',
         status: 'Pending',
-        fileUrl: '',
+        fileUrl: 'https://example.com/uploads/answersheet.pdf'
       },
       {
-        id: '1745672770000',
+        id: 'step_006',
         name: 'Initial Review',
         status: 'Pending',
-        fileUrl: '',
+        fileUrl: null
       },
-    ],
+      {
+        id: 'step_007',
+        name: 'Final Feedback',
+        status: 'Pending',
+        fileUrl: null
+      }
+    ]
   },
   {
-    id: '1745672800000',
+    id: 'app_003',
     name: 'Document Submission',
     steps: [
       {
-        id: '1745672810000',
+        id: 'step_008',
         name: 'Upload Passport',
         status: 'Completed',
-        fileUrl: '',
+        fileUrl: 'https://example.com/uploads/passport_scan.pdf'
       },
       {
-        id: '1745672820000',
+        id: 'step_009',
         name: 'Upload Photo',
         status: 'Completed',
-        fileUrl: '',
+        fileUrl: 'https://example.com/uploads/photo.jpg'
       },
       {
-        id: '1745672830000',
+        id: 'step_010',
         name: 'Pay Fees',
         status: 'In Progress',
-        fileUrl: '',
-      },
-    ],
-  },
+        fileUrl: null
+      }
+    ]
+  }
 ];
-  
-const ProcessPage: NextPage = () => {
+
+// Main page
+export default function ProcessPage() {
+  const params = useSearchParams();
+  const userId = params.get('id');
+  const router = useRouter();
+
+  const [user, setUser] = useState<any>(null);
   const [applications, setApplications] = useState<Application[]>(dummyData);
-  const [appName, setAppName] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Editing>(null);
 
-  const addApplication = () => {
-    if (!appName.trim()) return;
-    setApplications(prev => [
-      ...prev,
-      { id: Date.now().toString(), name: appName.trim(), steps: [] }
-    ]);
-    setAppName('');
+  const [newStepName, setNewStepName] = useState('');
+  const [newStepStatus, setNewStepStatus] = useState<Step['status']>('Pending');
+  const [newFile, setNewFile] = useState<File | null>(null);
+  const [newAppName, setNewAppName] = useState('');
+  
+  const handleAddApplication = async () => {
+    if (!newAppName.trim()) return;
+    if (!userId) {
+      alert("Missing userId");
+      return;
+    }
+  
+    try {
+      const { data: newApp } = await axios.post<Application>(
+        `/api/users/${userId}/application`,
+        { name: newAppName }
+      );
+      setApplications(apps => [...apps, newApp]);
+      setNewAppName('');
+    } catch (err) {
+      console.error("Add application failed:", err);
+      alert('Failed to add application');
+    }
+  };
+  
+  useEffect(() => {
+    if (!userId) return;
+    const fetchData = async () => {
+      try {
+        const response = await axios.get(`/api/users?id=${userId}`);
+        setUser(response.data);
+        setApplications(response?.data?.applications);
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [userId]);
+
+// Create a new step under an application
+const handleAddStep = async (appId: string) => {
+  if (!newStepName.trim()) return;
+
+  const form = new FormData();
+  form.append('name', newStepName);
+  form.append('status', newStepStatus);
+  if (newFile) form.append('file', newFile);
+
+  try {
+    const { data: newStep } = await axios.post<Step>(
+      `/api/users/applications/${appId}/steps`,
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+
+    setApplications(apps =>
+      apps.map(a =>
+        a.id === appId ? { ...a, steps: [...a.steps, newStep] } : a
+      )
+    );
+
+    // reset form
+    setNewStepName('');
+    setNewStepStatus('Pending');
+    setNewFile(null);
+  } catch (err) {
+    console.error(err);
+    alert('Failed to add step');
+  }
+};
+
+// Update an existing step
+const handleSaveEdit = async (appId: string, stepId: string) => {
+  const app = applications.find(a => a.id === appId);
+  const step = app?.steps.find(s => s.id === stepId);
+  if (!step) return;
+
+  const form = new FormData();
+  form.append('name', step.name);
+  form.append('status', step.status);
+  if (newFile) form.append('file', newFile);
+
+  try {
+    const { data: updatedStep } = await axios.put<Step>(
+      `/api/users/applications/${appId}/steps/${stepId}`,
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+
+    setApplications(apps =>
+      apps.map(a =>
+        a.id === appId
+          ? { ...a, steps: a.steps.map(s => (s.id === stepId ? updatedStep : s)) }
+          : a
+      )
+    );
+
+    setEditing(null);
+    setNewFile(null);
+  } catch (err) {
+    console.error(err);
+    alert('Failed to save edit');
+  }
+};
+
+// Delete a step
+const handleDeleteStep = async (appId: string, stepId: string) => {
+  if (!confirm('Are you sure you want to delete this step?')) return;
+
+  try {
+    await axios.delete(`/api/users/applications/${appId}/steps/${stepId}`);
+
+    setApplications(apps =>
+      apps.map(a =>
+        a.id === appId
+          ? { ...a, steps: a.steps.filter(s => s.id !== stepId) }
+          : a
+      )
+    );
+  } catch (err) {
+    console.error(err);
+    alert('Delete failed');
+  }
+};
+
+  const handleCancelEdit = () => {
+    setEditing(null);
+    setNewFile(null);
   };
 
-  const addStep = (
-    appId: string,
-    stepName: string,
-    status: Step['status'],
-    file?: File
-  ) => {
-    const fileUrl = file ? URL.createObjectURL(file) : undefined;
-    setApplications(prev => prev.map(app => {
-      if (app.id !== appId) return app;
-      return {
-        ...app,
-        steps: [
-          ...app.steps,
-          { id: Date.now().toString(), name: stepName, status, fileUrl }
-        ]
-      };
-    }));
-  };
-console.log(applications);
+  if (loading) return <div className="container p-4 text-center">Loading...</div>;
+  if (error) return <div className="container p-4 text-red-500 text-center">{error}</div>;
 
   return (
-    <div className="container bg-gray-100 p-4">
-      <h1 className="md:text-2xl font-semibold text-center mb-4 border-deepblue border-2 text-deepblue p-2 rounded-lg">Application Management for Ropa Roy</h1>
-      <div className="w-full md:w-1/2 flex mb-6 space-x-2">
+    <div className="container mx-auto p-4 space-y-8">
+      <button
+          className="text-blue-500 underline hover:text-deepblue cursor-pointer"
+          onClick={() => router.back()}
+        >
+          Back
+      </button>
+      <div className='w-1/3 bg-white pr-5 pl-1 py-2 rounded-full flex items-center gap-2'>
+        <img className='h-10 w-10 border-2 border-deepblue rounded-full' src = {user?.profileImage}/>
+        <h1 className='font-bold'>{user?.name} ~ {user?.phoneNumber}</h1>
+      </div>
+      {/* Add Application Form */}
+      <div className="flex items-center space-x-2 mb-4">
         <input
-          className="flex-1 px-2 py-1 border rounded focus:outline-none text-sm"
-          placeholder="New Application"
-          value={appName}
-          onChange={e => setAppName(e.target.value)}
+          type="text"
+          className="flex-1 border rounded px-3 py-1 text-sm"
+          placeholder="New Application Name"
+          value={newAppName}
+          onChange={e => setNewAppName(e.target.value)}
         />
         <button
-          className="bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 lg:px-6 py-2 lg:py-2 rounded-lg hover:bg-parrotgreen transition"
-          onClick={addApplication}
-        >Add</button>
+          onClick={handleAddApplication}
+          className="bg-deepblue text-white px-4 py-1 rounded hover:bg-parrotgreen"
+        >
+          + Add Application
+        </button>
       </div>
-
-      <div className="space-y-6">
-        {applications?.length > 0 ? applications.map(app => (
-          <section key={app.id} className="bg-white rounded p-4 shadow">
-            <h2 className="text-lg font-medium mb-2 truncate">{app.name}</h2>
-            <div className="overflow-x-auto py-2">
-              <div className="flex items-start space-x-4">
-                {app.steps.map((step, idx) => (
-                  <div key={step.id} className="flex-shrink-0 w-20 text-center">
-                    <div className="relative mx-auto">
-                      <div className={`${statusColors[step.status]} w-8 h-8 rounded-full flex items-center justify-center`}> 
-                        {step.fileUrl ? (
-                          <img src={step.fileUrl} alt="step" className="w-7 h-7 rounded-full object-cover" />
-                        ) : (
-                          <span className="text-white text-xs">{idx + 1}</span>
-                        )}
-                      </div>
-                      {idx < app.steps.length - 1 && (
-                        <div className="absolute top-3.5 right-[-40px] w-20 h-px bg-gray-300"></div>
-                      )}
-                    </div>
-                    <div className="mt-1 text-xs font-medium truncate">{step.name}</div>
-                  </div>
-                ))}
-                {app.steps.length === 0 && (
-                  <div className="text-gray-500 py-2 text-xs">No steps yet</div>
-                )}
-              </div>
-            </div>
-
-            {/* Step Form */}
-            <StepForm onAdd={(name, status, file) => addStep(app.id, name, status, file)} />
-          </section>
-        )) : 
-        <div className="rounded-lg shadow-lg max-w-xl mx-auto">
-            <img src="/nodata.jpg" className="w-full h-92 object-contain" alt="No Data" />
-        </div>}
-      </div>
+      {applications.map(app => (
+        <ApplicationCard
+          key={app.id}
+          application={app}
+          editing={editing}
+          onSetEditing={setEditing}
+          onSaveEdit={handleSaveEdit}
+          onCancelEdit={handleCancelEdit}
+          onDeleteStep={handleDeleteStep}
+          onAddStep={handleAddStep}
+          newStepName={newStepName}
+          setNewStepName={setNewStepName}
+          newStepStatus={newStepStatus}
+          setNewStepStatus={setNewStepStatus}
+          newFile={newFile}
+          setNewFile={setNewFile}
+          setApplications={setApplications}
+        />
+      ))}
     </div>
   );
-};
-
-// Compact StepForm
-interface StepFormProps {
-  onAdd: (name: string, status: Step['status'], file?: File) => void;
 }
-const StepForm: React.FC<StepFormProps> = ({ onAdd }) => {
-  const [name, setName] = useState('');
-  const [status, setStatus] = useState<Step['status']>('Pending');
-  const [file, setFile] = useState<File>();
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    onAdd(name.trim(), status, file);
-    setName(''); setStatus('Pending'); setFile(undefined);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="mt-4 grid grid-cols-3 gap-2 text-sm">
-      <input
-        className="col-span-2 px-2 py-1 border rounded focus:outline-none"
-        placeholder="Step"
-        value={name}
-        onChange={e => setName(e.target.value)}
-      />
-      <select
-        className="px-2 py-1 border rounded focus:outline-none"
-        value={status}
-        onChange={e => setStatus(e.target.value as Step['status'])}
-      >
-        <option>Pending</option>
-        <option>In Progress</option>
-        <option>Completed</option>
-      </select>
-      <input
-        type="file"
-        accept="image/*,.pdf"
-        className="col-span-2 text-xs"
-        onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          if (e.target.files?.[0]) setFile(e.target.files[0]);
-        }}
-      />
-      <button type="submit" className="px-2 py-1 bg-deepblue text-white rounded hover:bg-naranga transition text-xs">
-        + Step
-      </button>
-    </form>
-  );
-};
-
-export default ProcessPage;

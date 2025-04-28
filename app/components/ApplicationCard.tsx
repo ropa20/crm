@@ -1,0 +1,196 @@
+import React, { ChangeEvent } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEdit, faTrash, faTimes } from '@fortawesome/free-solid-svg-icons';
+
+// Types
+export interface Step {
+  id: string;
+  name: string;
+  status: 'Pending' | 'In Progress' | 'Completed';
+  fileUrl?: string;
+}
+export interface Application {
+  id: string;
+  name: string;
+  steps: Step[];
+}
+export type Editing = { appId: string; stepId: string } | null;
+
+const statusColors = {
+  Pending: 'bg-red-300',
+  'In Progress': 'bg-yellow-300',
+  Completed: 'bg-green-300',
+};
+
+interface AppCardProps {
+  application: Application;
+  editing: Editing;
+  onSetEditing: React.Dispatch<React.SetStateAction<Editing>>;
+  onSaveEdit: (appId: string, stepId: string) => void;
+  onCancelEdit: () => void;
+  onDeleteStep: (appId: string, stepId: string) => void;
+  onAddStep: (appId: string) => void;
+  newStepName: string;
+  setNewStepName: React.Dispatch<React.SetStateAction<string>>;
+  newStepStatus: Step['status'];
+  setNewStepStatus: React.Dispatch<React.SetStateAction<Step['status']>>;
+  newFile: File | null;
+  setNewFile: React.Dispatch<React.SetStateAction<File | null>>;
+  setApplications: React.Dispatch<React.SetStateAction<Application[]>>;
+}
+
+const ApplicationCard: React.FC<AppCardProps> = ({
+  application: app,
+  editing,
+  onSetEditing,
+  onSaveEdit,
+  onCancelEdit,
+  onDeleteStep,
+  onAddStep,
+  newStepName,
+  setNewStepName,
+  newStepStatus,
+  setNewStepStatus,
+  newFile,
+  setNewFile,
+  setApplications
+}) => (
+  <div className="bg-white p-4 rounded shadow">
+    {/* Header with exit edit mode option */}
+    <div className="flex justify-between items-center mb-4">
+      <h2 className="text-lg font-semibold">{app.name}</h2>
+      {editing && editing.appId === app.id && (
+        <button onClick={onCancelEdit} className="text-gray-600 hover:text-gray-800">
+          <FontAwesomeIcon icon={faTimes} />
+        </button>
+      )}
+    </div>
+
+    {/* Steps timeline */}
+    <div className="relative pl-6">
+      {app.steps.map((step, idx) => (
+        <div key={step.id} className="flex items-center relative mb-8 last:mb-0">
+          {/* Connector line */}
+          {idx < app.steps.length - 1 && (
+            <div className="absolute left-4 top-8 h-full w-px bg-gray-300"></div>
+          )}
+          {/* Circle node */}
+          <div className="w-8 h-8 rounded-full bg-deepblue text-white flex items-center justify-center text-sm font-bold z-10">
+            {idx + 1}
+          </div>
+
+          {/* Step content */}
+          <div className="ml-4 flex-1 grid grid-cols-[1fr_80px_80px_80px_80px] items-center gap-2">
+            {/* Name */}
+            <div>
+              {editing?.appId === app.id && editing?.stepId === step.id ? (
+                <input
+                  className="w-full border rounded px-2 py-1 text-sm"
+                  value={step.name}
+                  onChange={e => setApplications(prev => prev.map(a => a.id === app.id ? ({
+                    ...a,
+                    steps: a.steps.map(s => s.id === step.id ? { ...s, name: e.target.value } : s)
+                  }) : a))}
+                />
+              ) : (
+                <span className="text-sm font-medium">{step.name}</span>
+              )}
+            </div>
+            {/* Status */}
+            <div>
+              {editing?.appId === app.id && editing?.stepId === step.id ? (
+                <select
+                  className="border rounded px-2 py-1 text-sm"
+                  value={step.status}
+                  onChange={e => setApplications(prev => prev.map(a => a.id === app.id ? ({
+                    ...a,
+                    steps: a.steps.map(s => s.id === step.id ? { ...s, status: e.target.value as Step['status'] } : s)
+                  }) : a))}
+                >
+                  <option>Pending</option>
+                  <option>In Progress</option>
+                  <option>Completed</option>
+                </select>
+              ) : (
+                <span className={`px-2 py-1 rounded text-xs text-white ${statusColors[step.status]}`}>{step.status}</span>
+              )}
+            </div>
+            {/* File/Image */}
+            <div className="w-24 h-16">
+              {editing?.appId === app.id && editing?.stepId === step.id ? (
+                <input
+                  type="file"
+                  className="text-xs"
+                  onChange={e => e.target.files?.[0] && setNewFile(e.target.files[0])}
+                />
+              ) : step.fileUrl ? (
+                <img src={step.fileUrl} className="w-full h-full object-cover rounded" />
+              ) : (
+                <div className="w-full h-full bg-gray-200 rounded flex items-center justify-center text-xs text-gray-500">
+                  No File
+                </div>
+              )}
+            </div>
+            {/* Actions */}
+            <div className="flex space-x-2 justify-end">
+              {editing?.appId === app.id && editing?.stepId === step.id ? (
+                <>
+                  <button onClick={() => onSaveEdit(app.id, step.id)} className="text-blue-600">
+                    <FontAwesomeIcon icon={faEdit} />
+                  </button>
+                  <button onClick={onCancelEdit} className="text-gray-600">
+                    <FontAwesomeIcon icon={faTimes} />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => onSetEditing({ appId: app.id, stepId: step.id })} className="text-green-600">
+                    <FontAwesomeIcon icon={faEdit} />
+                  </button>
+                  <button onClick={() => onDeleteStep(app.id, step.id)} className="text-red-600">
+                    <FontAwesomeIcon icon={faTrash} />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+      {app.steps.length === 0 && <div className="text-gray-500 text-sm ml-8">No steps defined</div>}
+    </div>
+
+    {/* Add New Step */}
+    <div className="mt-4 border-t pt-4 ml-8">
+      <div className="grid grid-cols-[1fr_100px_80px_80px] gap-2 items-center">
+        <input
+          className="border rounded px-2 py-1 text-sm"
+          placeholder="New Step Name"
+          value={newStepName}
+          onChange={e => setNewStepName(e.target.value)}
+        />
+        <select
+          className="border rounded px-2 py-1 text-sm"
+          value={newStepStatus}
+          onChange={e => setNewStepStatus(e.target.value as Step['status'])}
+        >
+          <option>Pending</option>
+          <option>In Progress</option>
+          <option>Completed</option>
+        </select>
+        <input
+          type="file"
+          className="text-xs"
+          onChange={e => e.target.files?.[0] && setNewFile(e.target.files[0])}
+        />
+        <button
+          onClick={() => onAddStep(app.id)}
+          className="bg-blue-600 text-white px-3 py-1 rounded text-sm"
+        >
+          <FontAwesomeIcon icon={faEdit} />
+        </button>
+      </div>
+    </div>
+  </div>
+);
+
+export default ApplicationCard;
