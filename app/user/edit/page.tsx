@@ -157,16 +157,16 @@ const  ApplicationPageContent = () => {
 const handleAddStep = async (appId: string) => {
   if (!newStepName.trim()) return;
 
-  const form = new FormData();
-  form.append('name', newStepName);
-  form.append('status', newStepStatus);
-  if (newFile) form.append('file', newFile);
+  const payload = {
+    name: newStepName,
+    status: newStepStatus,
+    // fileUrl: newFileUrl || null, // your generated S3 URL
+  };
 
   try {
     const { data: newStep } = await axios.post<Step>(
-      `/api/users/applications/${appId}/steps`,
-      form,
-      { headers: { 'Content-Type': 'multipart/form-data' } }
+      `/api/users/${userId}/application/${appId}/step`,
+      payload
     );
 
     setApplications(apps =>
@@ -178,12 +178,13 @@ const handleAddStep = async (appId: string) => {
     // reset form
     setNewStepName('');
     setNewStepStatus('Pending');
-    setNewFile(null);
+    // setNewFileUrl(null); 
   } catch (err) {
     console.error(err);
     alert('Failed to add step');
   }
 };
+
 
 // Update an existing step
 const handleSaveEdit = async (appId: string, stepId: string) => {
@@ -191,16 +192,18 @@ const handleSaveEdit = async (appId: string, stepId: string) => {
   const step = app?.steps.find(s => s.id === stepId);
   if (!step) return;
 
-  const form = new FormData();
-  form.append('name', step.name);
-  form.append('status', step.status);
-  if (newFile) form.append('file', newFile);
+  // Build JSON payload
+  const payload = {
+    name: step.name,
+    status: step.status,
+    fileUrl: step.fileUrl || null,  // your S3 URL
+  };
 
   try {
     const { data: updatedStep } = await axios.put<Step>(
-      `/api/users/applications/${appId}/steps/${stepId}`,
-      form,
-      { headers: { 'Content-Type': 'multipart/form-data' } }
+      `/api/users/${userId}/application/${appId}/step/${stepId}`,
+      payload,
+      { headers: { 'Content-Type': 'application/json' } }
     );
 
     setApplications(apps =>
@@ -224,7 +227,7 @@ const handleDeleteStep = async (appId: string, stepId: string) => {
   if (!confirm('Are you sure you want to delete this step?')) return;
 
   try {
-    await axios.delete(`/api/users/applications/${appId}/steps/${stepId}`);
+    await axios.delete(`/api/users/${userId}/application/${appId}/step/${stepId}`);
 
     setApplications(apps =>
       apps.map(a =>
@@ -302,7 +305,7 @@ const handleFileUpload = async (
           + Add Application
         </button>
       </div>
-      {applications.map(app => (
+      {applications?.map(app => (
         <ApplicationCard
           key={app.id}
           application={app}
