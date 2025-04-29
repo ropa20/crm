@@ -18,18 +18,19 @@ async function updateUserById(id: string, update: any) {
   return db.collection(COLLECTION_NAME).findOne({ _id: new ObjectId(id) });
 }
 
-
 export async function POST(req: NextRequest, { params }: { params: { userId: string } }) {
   const { userId } = params;
   const { name } = await req.json();
+
   if (!name) return NextResponse.json({ message: 'Name required' }, { status: 400 });
 
   const user = await findUserById(userId);
   if (!user) return NextResponse.json({ message: 'User not found' }, { status: 404 });
 
-  const newApp = { id: nanoid(), name, steps: [] };
+  const newApp = { id: nanoid(8), name, steps: [] }; // ID now <10 characters
   const applications = [...(user.applications || []), newApp];
   await updateUserById(userId, { applications });
+
   return NextResponse.json(newApp, { status: 201 });
 }
 
