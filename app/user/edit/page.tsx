@@ -135,7 +135,15 @@ const  ApplicationPageContent = () => {
       alert('Failed to add application');
     }
   };
-  
+  const handleDeleteApplication = async (appId: string) => {
+    try {
+      await axios.delete(`/api/users/${userId}/application/${appId}`);
+      setApplications(prev => prev.filter(app => app.id !== appId));
+    } catch (err) {
+      console.error(err);
+      alert("Failed to delete application");
+    }
+  };  
   useEffect(() => {
     if (!userId) return;
     const fetchData = async () => {
@@ -152,7 +160,6 @@ const  ApplicationPageContent = () => {
 
     fetchData();
   }, [userId]);
-
 // Create a new step under an application
 const handleAddStep = async (appId: string) => {
   if (!newStepName.trim()) return;
@@ -184,7 +191,6 @@ const handleAddStep = async (appId: string) => {
     alert('Failed to add step');
   }
 };
-
 
 // Update an existing step
 const handleSaveEdit = async (appId: string, stepId: string) => {
@@ -324,6 +330,7 @@ const handleFileUpload = async (
           setApplications={setApplications}
           //@ts-ignore
           handleImage={handleFileUpload}
+          onDeleteApplication={handleDeleteApplication}
         />
       ))}
     </div>

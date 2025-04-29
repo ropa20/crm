@@ -17,9 +17,9 @@ export interface Application {
 export type Editing = { appId: string; stepId: string } | null;
 
 const statusColors = {
-  Pending: 'bg-red-300',
-  'In Progress': 'bg-yellow-300',
-  Completed: 'bg-green-300',
+  Pending: 'bg-bloodred',
+  'In Progress': 'bg-orange-500',
+  Completed: 'bg-parrotgreen',
 };
 
 interface AppCardProps {
@@ -38,6 +38,7 @@ interface AppCardProps {
   newFile: File | null;
   setNewFile: React.Dispatch<React.SetStateAction<File | null>>;
   setApplications: React.Dispatch<React.SetStateAction<Application[]>>;
+  onDeleteApplication: (appId: string) => void;
 }
 
 const ApplicationCard: React.FC<AppCardProps> = ({
@@ -55,19 +56,23 @@ const ApplicationCard: React.FC<AppCardProps> = ({
   setNewStepStatus,
   newFile,
   setNewFile,
-  setApplications
+  setApplications,
+  onDeleteApplication
 }) => (
   <div className="bg-white p-4 rounded shadow">
     {/* Header with exit edit mode option */}
     <div className="flex justify-between items-center mb-4">
-      <h2 className="text-lg font-semibold">{app.name}</h2>
-      {editing && editing.appId === app.id && (
-        <button onClick={onCancelEdit} className="text-gray-600 hover:text-gray-800">
-          <FontAwesomeIcon icon={faTimes} />
+      <div className='w-full flex justify-between'>
+        <h2 className="text-lg font-semibold">{app.name}</h2>
+        <button
+          onClick={() => onDeleteApplication(app.id)}
+          className="bg-red-200 p-2 rounded-lg text-red-600 hover:text-red-800 ml-2"
+          title="Delete Application"
+        >
+          Delete
         </button>
-      )}
+      </div>
     </div>
-
     {/* Steps timeline */}
     <div className="relative pl-6">
       {app.steps.map((step, idx) => (
@@ -198,7 +203,7 @@ const ApplicationCard: React.FC<AppCardProps> = ({
           <option>In Progress</option>
           <option>Completed</option>
         </select>
-        <label className="cursor-pointer flex items-center space-x-1 text-blue-600">
+        <label className="cursor-pointer flex items-center space-x-1 text-deepblue">
           <FontAwesomeIcon icon={faUpload} />
           <span className="text-xs">Choose</span>
           <input
@@ -209,7 +214,7 @@ const ApplicationCard: React.FC<AppCardProps> = ({
         </label>
         <button
           onClick={() => onAddStep(app.id)}
-          className="bg-blue-600 text-white px-3 py-1 rounded text-sm flex items-center justify-center space-x-1"
+          className="bg-deepblue text-white px-3 py-1 rounded text-sm flex items-center justify-center space-x-1"
         >
           <FontAwesomeIcon icon={faPlus} />
           <span>Add</span>
