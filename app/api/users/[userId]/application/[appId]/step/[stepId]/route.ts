@@ -10,14 +10,14 @@ export async function PUT(
 ) {
   const { userId, appId, stepId } = params;
 
-  let body: { name?: string; status?: string; fileUrl?: string };
+  let body: { name?: string; status?: string; remark?: string; fileUrl?: string };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ message: "Invalid JSON payload" }, { status: 400 });
   }
 
-  const { name, status, fileUrl } = body;
+  const { name, status, remark, fileUrl } = body;
   if (!name || !status) {
     return NextResponse.json(
       { message: "Step `name` and `status` are required." },
@@ -52,6 +52,7 @@ export async function PUT(
     {
       $set: {
         "applications.$[app].steps.$[step].name": name,
+        "applications.$[app].steps.$[step].remark": remark,
         "applications.$[app].steps.$[step].status": status,
         "applications.$[app].steps.$[step].fileUrl": fileUrl || null,
       },
@@ -65,7 +66,7 @@ export async function PUT(
   );
 
   // Return the updated step
-  const updatedStep = { id: stepId, name, status, fileUrl: fileUrl || null };
+  const updatedStep = { id: stepId, name, status, remark, fileUrl: fileUrl || null };
   return NextResponse.json(updatedStep, { status: 200 });
 }
 

@@ -14,7 +14,7 @@ export async function POST(
 ) {
   const { userId, appId } = params;
 
-  let body: { name?: string; status?: string; fileUrl?: string };
+  let body: { name?: string; remark?: string; status?: string; fileUrl?: string };
   try {
     body = await req.json();
   } catch {
@@ -24,7 +24,7 @@ export async function POST(
     );
   }
 
-  const { name, status, fileUrl } = body;
+  const { name, status, remark, fileUrl } = body;
 
   if (!name || !status) {
     return NextResponse.json(
@@ -59,6 +59,7 @@ export async function POST(
     id: Date.now().toString(),
     name,
     status,
+    remark,
     fileUrl: fileUrl || null,
   };
 

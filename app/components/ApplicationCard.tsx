@@ -17,6 +17,7 @@ import {
 
 // --- Types ---
 export interface Step {
+  remark: any;
   id: string;
   name: string;
   status: "Pending" | "In Progress" | "Completed";
@@ -50,6 +51,8 @@ interface AppCardProps {
   handleImage: (appId: string, stepId: string, file: File) => Promise<void>;
   newStepName: string;
   setNewStepName: React.Dispatch<React.SetStateAction<string>>;
+  newStepRemark: string;
+  setNewStepRemark: React.Dispatch<React.SetStateAction<string>>;
   newStepStatus: Step["status"];
   setNewStepStatus: React.Dispatch<React.SetStateAction<Step["status"]>>;
   setApplications: React.Dispatch<React.SetStateAction<Application[]>>;
@@ -66,7 +69,9 @@ const ApplicationCard: React.FC<AppCardProps> = ({
   onAddStep,
   handleImage,
   newStepName,
+  newStepRemark,
   setNewStepName,
+  setNewStepRemark,
   newStepStatus,
   setNewStepStatus,
   setApplications,
@@ -93,36 +98,6 @@ const ApplicationCard: React.FC<AppCardProps> = ({
       window.URL.revokeObjectURL(blobUrl);
     } catch (err) {
       console.error("Download failed", err);
-    }
-  };
-
-  // Add‐mode file picker
-  const handleAddFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!newStepName.trim()) {
-      setAddError("Name required before upload");
-      return;
-    }
-    setAddError("");
-    try {
-      // 1️⃣ Create the step
-      const newStep = await onAddStep(app.id);
-      // 2️⃣ mark uploading
-      setUploadingSteps((p) => new Set(p).add(newStep.id));
-      // 3️⃣ upload
-      await handleImage(app.id, newStep.id, file);
-      // 4️⃣ persist via save
-      await onSaveEdit(app.id, newStep.id);
-    } catch (err) {
-      console.error("Add+upload failed", err);
-      alert("Failed to add step with file");
-    } finally {
-      setUploadingSteps((p) => {
-        const nxt = new Set(p);
-        nxt.delete(app.steps[app.steps.length - 1]?.id ?? "");
-        return nxt;
-      });
     }
   };
 
@@ -166,7 +141,7 @@ const ApplicationCard: React.FC<AppCardProps> = ({
               <div className="w-8 h-8 rounded-full bg-deepblue text-white flex items-center justify-center text-sm font-bold z-10">
                 {idx + 1}
               </div>
-              <div className="ml-4 flex-1 grid grid-cols-[1fr_80px_100px_80px_80px] gap-2">
+              <div className="w-full ml-4 flex justify-between gap-2">
                 {/* Name */}
                 <div>
                   {editing?.appId === app.id && editing?.stepId === step.id ? (
@@ -199,7 +174,35 @@ const ApplicationCard: React.FC<AppCardProps> = ({
                     <span className="text-sm font-medium">{step.name}</span>
                   )}
                 </div>
-
+                {/* Remark */}
+                <div>
+                  {editing?.appId === app.id && editing?.stepId === step.id ? (
+                    <>
+                      <input
+                        className="w-full border rounded px-2 py-1 text-sm"
+                        value={step.remark}
+                        onChange={(e) =>
+                          setApplications((prev) =>
+                            prev.map((a) =>
+                              a.id === app.id
+                                ? {
+                                    ...a,
+                                    steps: a.steps.map((s) =>
+                                      s.id === step.id
+                                        ? { ...s, remark: e.target.value }
+                                        : s
+                                    ),
+                                  }
+                                : a
+                            )
+                          )
+                        }
+                      />
+                    </>
+                  ) : (
+                    <span className="text-sm font-medium">{step.remark}</span>
+                  )}
+                </div>
                 {/* Status */}
                 <div>
                   {editing?.appId === app.id && editing?.stepId === step.id ? (
@@ -378,8 +381,8 @@ const ApplicationCard: React.FC<AppCardProps> = ({
 
       {/* Add New Step */}
       <div className="mt-4 border-t pt-4 ml-8">
-        <div className="flex gap-2 items-center">
-          <div className="flex-1">
+        <div className="flex gap-2 items-center justify-between">
+          <div className="w-full">
             <input
               className="border rounded px-2 py-1 text-sm w-full"
               placeholder="New Step Name"
@@ -393,9 +396,22 @@ const ApplicationCard: React.FC<AppCardProps> = ({
               <p className="text-red-500 text-xs mt-1">{addError}</p>
             )}
           </div>
-
+          <div className="w-full">
+            <input
+              className="border rounded px-2 py-1 text-sm w-full"
+              placeholder="Remark"
+              value={newStepRemark}
+              onChange={(e) => {
+                setNewStepRemark(e.target.value);
+                setAddError("");
+              }}
+            />
+            {addError && (
+              <p className="text-red-500 text-xs mt-1">{addError}</p>
+            )}
+          </div>
           <select
-            className="w-32 border rounded px-2 py-1 text-sm"
+            className="w-full border rounded px-2 py-1 text-sm"
             value={newStepStatus}
             onChange={(e) =>
               setNewStepStatus(e.target.value as Step["status"])
@@ -408,7 +424,7 @@ const ApplicationCard: React.FC<AppCardProps> = ({
 
           <button
             onClick={handleAdd}
-            className="bg-deepblue text-white px-3 py-1 rounded text-sm flex items-center space-x-1"
+            className="w-full bg-deepblue text-white px-3 py-1 rounded text-sm flex items-center space-x-1"
           >
             <FontAwesomeIcon icon={faPlus} />
             <span>Add</span>

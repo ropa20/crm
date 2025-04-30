@@ -83,7 +83,6 @@ export async function GET(request: Request) {
   }
 }
 
-
 // Handle DELETE requests to delete a user record by ID
 export async function DELETE(request: Request) {
   const url = new URL(request.url);
@@ -120,6 +119,7 @@ export async function DELETE(request: Request) {
     );
   }
 }
+
 //PUT API
 export async function PUT(request: Request) {
   try {

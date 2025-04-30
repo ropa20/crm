@@ -18,6 +18,7 @@ const ApplicationPageContent = () => {
 
   const [editing, setEditing] = useState<Editing>(null);
   const [newStepName, setNewStepName] = useState('');
+  const [newStepRemark, setNewStepRemark] = useState('');
   const [newStepStatus, setNewStepStatus] = useState<Step['status']>('Pending');
 
   const [newAppName, setNewAppName] = useState('');
@@ -113,7 +114,7 @@ const ApplicationPageContent = () => {
     try {
       const { data: newStep } = await axios.post<Step>(
         `/api/users/${userId}/application/${appId}/step`,
-        { name: newStepName, status: newStepStatus, fileUrl: null }
+        { name: newStepName, status: newStepStatus, remark: newStepRemark, fileUrl: null }
       );
       setApplications(apps =>
         apps.map(a =>
@@ -121,6 +122,7 @@ const ApplicationPageContent = () => {
         )
       );
       setNewStepName('');
+      setNewStepRemark('');
       setNewStepStatus('Pending');
     } catch (e) {
       console.error(e);
@@ -144,7 +146,7 @@ const ApplicationPageContent = () => {
     try {
       const { data: updated } = await axios.put<Step>(
         `/api/users/${userId}/application/${appId}/step/${stepId}`,
-        { name: step.name, status: step.status, fileUrl: step.fileUrl || null }
+        { name: step.name, status: step.status, remark: step.remark, fileUrl: step.fileUrl || null }
       );
       setApplications(apps =>
         apps.map(a =>
@@ -240,6 +242,8 @@ const ApplicationPageContent = () => {
           handleImage={handleImage}
           newStepName={newStepName}
           setNewStepName={setNewStepName}
+          newStepRemark={newStepRemark}
+          setNewStepRemark={setNewStepRemark}
           newStepStatus={newStepStatus}
           setNewStepStatus={setNewStepStatus}
           setApplications={setApplications}
