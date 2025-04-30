@@ -293,7 +293,7 @@ const InvoiceContentPage = () => {
 
     return (
         <RouteGuard requiredPermission="invoice">
-            <div className="container">
+            <div className="relative mt-16 mb-8 w-[80%] mx-auto px-4">
                 <div className="flex items-center justify-between px-4 mt-10">
                     <div className="text-3xl text-deepblue">Invoices</div>
                     <div className="flex items-center w-full justify-end pr-4">
