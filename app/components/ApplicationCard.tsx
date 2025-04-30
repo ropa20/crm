@@ -120,7 +120,7 @@ const ApplicationCard: React.FC<AppCardProps> = ({
     <div className="bg-white p-4 rounded shadow">
       {/* Header */}
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-lg font-semibold">{app.name} ~ {app.id}</h2>
+        <h2 className="text-lg font-semibold">{app.name} : {app.id}</h2>
         <button
           onClick={() => onDeleteApplication(app.id)}
           className="bg-red-200 p-2 rounded-lg text-red-600 hover:text-red-800"
