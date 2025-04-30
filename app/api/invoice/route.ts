@@ -113,137 +113,176 @@ export async function POST(request: Request) {
   }
 
 export async function GET(request: Request) {
-    try {
-        const client = await clientPromise;
-        const db = client.db("mydatabase");
-        const collection = db.collection("invoices");
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("invoices");
 
-        const { searchParams } = new URL(request.url);
-        const id = searchParams.get("id");
-        const page = searchParams.get("page");
-        const limit = searchParams.get("limit");
-        const search = searchParams.get("search");// Get the search term
-        const dateRangeParam = searchParams.get("dateRange");  // Get dateRange
-        const invoiceFor = searchParams.get("invoiceFor");// Get invoiceFor filter
-        const countryApplyingFor = searchParams.get("countryApplyingFor");
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+    const page = searchParams.get("page");
+    const limit = searchParams.get("limit");
+    const search = searchParams.get("search");
+    const dateRangeParam = searchParams.get("dateRange");
+    const invoiceFor = searchParams.get("invoiceFor");
+    const countryApplyingFor = searchParams.get("countryApplyingFor");
 
-        if (id) {
-      // Handle single invoice retrieval
+    // ——————————————
+    // Single‐invoice fetch
+    // ——————————————
+    if (id) {
       if (!ObjectId.isValid(id)) {
-        return NextResponse.json({ error: "Invalid invoice ID" }, { status: 400 });
+        return NextResponse.json(
+          { error: "Invalid invoice ID" },
+          { status: 400 }
+        );
       }
-
       const invoice = await collection.findOne({ _id: new ObjectId(id) });
       if (!invoice) {
-        return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+        return NextResponse.json(
+          { error: "Invoice not found" },
+          { status: 404 }
+        );
       }
-
       return NextResponse.json(invoice);
-        } else {
-      // Handle paginated invoice retrieval with search and date
-            const pageNumber = parseInt(page || "1", 10);
-            const limitNumber = parseInt(limit || "10", 10);
-
-            if (isNaN(pageNumber) || isNaN(limitNumber)) {
-                return NextResponse.json({ error: "Invalid page or limit value" }, { status: 400 });
-            }
-
-            const skip = (pageNumber - 1) * limitNumber;
-
-      let filter: any = {}; // Explicitly define filter as 'any'
-
-      // Add search conditions if a search term is provided
-            if (search) {
-                filter.$or = [
-                    { to: { $regex: search, $options: "i" } },
-                    { mobile: { $regex: search, $options: "i" } },
-                    { invoiceNumber: { $regex: search, $options: "i" } },
-                ];
-            }
-
-            // Date Handling:  Check and parse dateRange
-            if (dateRangeParam) {
-                try {
-                    const dateRange = JSON.parse(dateRangeParam);
-                    const parsedStartDate = new Date(dateRange.startDate);
-                    const parsedEndDate = new Date(dateRange.endDate);
-
-                    // Ensure the start and end dates are valid
-                    if (isNaN(parsedStartDate.getTime()) || isNaN(parsedEndDate.getTime())) {
-                        console.warn("Invalid date format received in dateRange");
-                        return NextResponse.json({ error: "Invalid date format in dateRange" }, { status: 400 });
-                    }
-
-                    // Correct date range filter
-                    filter.date = {
-                        $gte: parsedStartDate.toISOString(),  // Convert to ISO string for MongoDB
-                        $lte: parsedEndDate.toISOString()     // Convert to ISO string for MongoDB
-                    };
-                } catch (error) {
-                    console.error("Error parsing dateRange:", error);
-                    return NextResponse.json({ error: "Invalid dateRange format" }, { status: 400 });
-                }
-            }
-        // Add invoiceFor condition if provided
-            if (invoiceFor) {
-              filter.invoiceFor = { $regex: invoiceFor, $options: "i" };
-            }
-
-            if (countryApplyingFor) {
-              filter.countryApplyingFor = { $regex: countryApplyingFor, $options: "i" };
-            }
-
-            const totalInvoices = await collection.countDocuments(filter);
-            const totalPages = Math.ceil(totalInvoices / limitNumber);
-
-            const invoices = await collection
-          .find(filter) // Apply the filter to the find operation
-          .sort({ createdAt: -1 }) // Ensure sorting by createdAt in descending order
-                .skip(skip)
-                .limit(limitNumber)
-                .toArray();
-
-            return NextResponse.json({ invoices, totalPages });
-        }
-    } catch (error) {
-        console.error("Error retrieving invoices:", error);
-        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }
+
+    // ——————————————
+    // Paginated, filtered list
+    // ——————————————
+    const pageNumber = parseInt(page || "1", 10);
+    const limitNumber = parseInt(limit || "10", 10);
+    if (isNaN(pageNumber) || isNaN(limitNumber)) {
+      return NextResponse.json(
+        { error: "Invalid page or limit value" },
+        { status: 400 }
+      );
+    }
+    const skip = (pageNumber - 1) * limitNumber;
+
+    const filter: any = {};
+
+    // Text search
+    if (search) {
+      filter.$or = [
+        { to: { $regex: search, $options: "i" } },
+        { mobile: { $regex: search, $options: "i" } },
+        { invoiceNumber: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    // Date‐range filter
+    if (dateRangeParam) {
+      try {
+        const { startDate, endDate } = JSON.parse(dateRangeParam);
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+          return NextResponse.json(
+            { error: "Invalid date format in dateRange" },
+            { status: 400 }
+          );
+        }
+        filter.date = {
+          $gte: start.toISOString(),
+          $lte: end.toISOString(),
+        };
+      } catch {
+        return NextResponse.json(
+          { error: "Invalid dateRange format" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // invoiceFor filter
+    if (invoiceFor) {
+      filter.invoiceFor = { $regex: invoiceFor, $options: "i" };
+    }
+    // countryApplyingFor filter
+    if (countryApplyingFor) {
+      filter.countryApplyingFor = { $regex: countryApplyingFor, $options: "i" };
+    }
+
+    const totalInvoices = await collection.countDocuments(filter);
+    const totalPages = Math.ceil(totalInvoices / limitNumber);
+
+    // Sort by updatedAt desc, then createdAt desc
+    const invoices = await collection
+      .find(filter)
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .skip(skip)
+      .limit(limitNumber)
+      .toArray();
+
+    return NextResponse.json({ invoices, totalPages });
+  } catch (error) {
+    console.error("Error retrieving invoices:", error);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
 }
 
 export async function PUT(request: Request) {
   try {
-      const client = await clientPromise;
-      const db = client.db("mydatabase");
-      const collection = db.collection("invoices");
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("invoices");
 
-      const { searchParams } = new URL(request.url);
-      const id = searchParams.get("id");
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
 
-      if (!id || !ObjectId.isValid(id)) {
-
-          return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
-      }
-
-      const { ...updates } = await request.json();
-
-      delete updates._id; // Prevent _id from being updated
-     //Remove from createdAt updates
-  delete updates.createdAt;
-
-      const result = await collection.updateOne(
-          { _id: new ObjectId(id) },
-          { $set: updates }
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { error: "Invalid or missing ID" },
+        { status: 400 }
       );
+    }
 
-      if (result.matchedCount === 0) {
-          return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+    // Pull off any forbidden fields
+    const incoming = await request.json();
+    delete incoming._id;
+    delete incoming.createdAt;
+
+    // Always set updatedAt
+    const now = new Date();
+
+    const result = await collection.updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $set: {
+          ...incoming,
+          updatedAt: now,
+        },
       }
+    );
 
-      return NextResponse.json({ message: "Invoice updated successfully", id });
+    if (result.matchedCount === 0) {
+      return NextResponse.json(
+        { error: "Invoice not found" },
+        { status: 404 }
+      );
+    }
+
+    // Optionally, return the updated document
+    const updatedDoc = await collection.findOne(
+      { _id: new ObjectId(id) }
+    );
+
+    return NextResponse.json(
+      {
+        message: "Invoice updated successfully",id,
+      },
+      { status: 200 }
+    );
   } catch (error) {
-      console.error("Error updating invoice:", error);
-      return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    console.error("Error updating invoice:", error);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }
 
