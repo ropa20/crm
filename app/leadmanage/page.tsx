@@ -19,6 +19,7 @@ import EmployeeListModal from "../components/employeeModal";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import { usePersistentView } from "../hooks/usePersistentView";
 import SearchableSelect from "../components/searchableSelect";
+import usePersistentState from "../hooks/usePersistentState";
 
 interface Counts {
   [key: string]: number;
@@ -95,9 +96,9 @@ const LeadsPageContent = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [counts, setCounts] = useState<Counts | undefined>(undefined);
-  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [statusFilter, setStatusFilter] = usePersistentState("leadmanage-filter-status",  "");
   const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchQuery, setSearchQuery] = usePersistentState("leadmanage-filter-search",  "");
   const [employees, setEmployees] = useState<any[]>([]);
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState<number>(10);
@@ -107,12 +108,12 @@ const LeadsPageContent = () => {
   const { activeView, changeView } = usePersistentView("leadView");
 
   // Filter States
-  const [assigned, setAssigned] = useState<string>("");
-  const [course, setCourse] = useState<string>("");
-  const [selectedEmployee, setSelectedEmployee] = useState<string>("");
-  const [date, setDate] = useState<string>("");
-  const [calledAtDate, setCalledAtDate] = useState<string>("");
-  const [selectedLeadCategory, setSelectedLeadCategory] = useState<string>("");
+  const [assigned, setAssigned] = usePersistentState("leadmanage-filter-assign",  "");
+  const [course, setCourse] = usePersistentState("leadmanage-filter-course",  "");
+  const [selectedEmployee, setSelectedEmployee] = usePersistentState("leadmanage-filter-employee",  "");
+  const [date, setDate] = usePersistentState("leadmanage-filter-date",  "");
+  const [calledAtDate, setCalledAtDate] = usePersistentState("leadmanage-filter-call",  "");
+  const [selectedLeadCategory, setSelectedLeadCategory] = usePersistentState("leadmanage-filter-category",  "");
 
   // useRef for debouncing
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -318,10 +319,10 @@ const LeadsPageContent = () => {
       if (status === "ALL") statusColor = "text-xs bg-yellow-500";
       if (status === "CONVERTED")
         statusColor =
-          "rounded-lg bg-parrotgreen text-deepblue text-xs font-medium hover:bg-green-100 hover:text-white";
+          "rounded-lg bg-parrotgreen text-white text-xs font-medium hover:bg-green-100 hover:text-white";
       if (status === "PAYMENT MODE")
         statusColor =
-          "rounded-lg bg-green-800 text-green-900 text-xs font-medium hover:bg-green-400 hover:text-white";
+          "rounded-lg bg-green-800 text-green-100 text-xs font-medium hover:bg-green-400 hover:text-white";
       if (status === "INTERESTED")
         statusColor =
           "rounded-lg bg-green-500 text-green-900 text-xs font-medium hover:bg-green-900 hover:text-white";

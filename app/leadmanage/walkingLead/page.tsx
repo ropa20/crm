@@ -17,6 +17,7 @@ import { checkButtonVisibility } from "../../utils/helperFunc";
 import { usePermissions } from "../../contexts/permissionContext";
 import EmployeeListModal from "../../components/employeeModal";
 import SearchableSelect from "@/app/components/searchableSelect";
+import usePersistentState from "@/app/hooks/usePersistentState";
 
 interface Counts {
   [key: string]: number;
@@ -97,9 +98,9 @@ const LeadsPage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [counts, setCounts] = useState<Counts | undefined>(undefined);
-  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [statusFilter, setStatusFilter] = usePersistentState("empLead-filter-status",  "");
   const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchQuery, setSearchQuery] = usePersistentState("empLead-filter-search",  "");
   const [employees, setEmployees] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageLimit, setPageLimit] = useState<number>(10);
@@ -109,11 +110,11 @@ const LeadsPage = () => {
   const [detailedView, setDetailedView] = useState<boolean>(false);
 
   // Filter States
-  const [assigned, setAssigned] = useState<string>("");
-  const [course, setCourse] = useState<string>("");
-  const [selectedEmployee, setSelectedEmployee] = useState<string>("");
-  const [date, setDate] = useState<string>("");
-  const [calledAtDate, setCalledAtDate] = useState<string>("");
+  const [assigned, setAssigned] = usePersistentState("empLead-filter-assign",  "");
+  const [course, setCourse] = usePersistentState("empLead-filter-course",  "");
+  const [selectedEmployee, setSelectedEmployee] = usePersistentState("empLead-filter-employee",  "");
+  const [date, setDate] = usePersistentState("empLead-filter-date",  "");
+  const [calledAtDate, setCalledAtDate] = usePersistentState("empLead-filter-call",  "");
 
   // useRef for debouncing
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);

@@ -273,7 +273,7 @@ const SalarySlipPage = () => {
                 <div className="flex flex-col justify-center items-center">
                 <img src="/logo.png" alt="Logo" className="h-11 ml-1" />
                 <h1 className="text-md font-extrabold text-deepblue mt-2">
-                    EUROPASS IMMIGRATION (OPC) PRIVATE LIMITED
+                    EUROPASS IMMIGRATION PRIVATE LIMITED
                 </h1>
                 </div>
                 

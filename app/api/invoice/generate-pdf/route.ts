@@ -156,7 +156,7 @@ export async function POST(req: Request) {
         const headerColor = rgb(0.1, 0.1, 0.5);
         const companyNameX = logoX + logoDims.width + 5;
 
-        page.drawText('Europass Immigration (OPC) PRIVATE LIMITED', {
+        page.drawText('Europass Immigration PRIVATE LIMITED', {
             x: companyNameX,
             y: logoY + (logoDims.height / 2) - 4,
             size: headerFontSize,

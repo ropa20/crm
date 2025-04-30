@@ -100,7 +100,7 @@ export async function POST(req: Request) {
         const headerX = logoX + logoDims.width + 10;
         const headerY = logoY + logoDims.height - 10;
 
-        page.drawText('Europass Immigration (OPC) Private Limited', {
+        page.drawText('Europass Immigration Private Limited', {
             x: headerX,
             y: headerY,
             size: 14,

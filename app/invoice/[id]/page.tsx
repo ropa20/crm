@@ -259,7 +259,7 @@ const InvoiceViewPage = () => {
           <div className="flex items-center justify-center w-full">
             <img src="/logo.png" alt="Logo" className="h-8 mr-2" />
             <h1 className="text-2xl font-bold text-deepblue">
-              EUROPASS IMMIGRATION(OPC) PRIVATE LIMITED
+              EUROPASS IMMIGRATION PRIVATE LIMITED
             </h1>
           </div>
           <div className="text-right">
