@@ -16,6 +16,7 @@ interface InvoiceItem {
   totalamount: string;
   paidamount: string;
   balanceamount: string;
+  paymentMode: string;
 }
 
 interface InvoiceFields {
@@ -137,6 +138,7 @@ const InvoiceAddPageInvoice = () => {
           gst: "",
           totalamount: "",
           balanceamount: "",
+          paymentMode: ""
         },
       ],
       ...defaultInvoiceFields,
@@ -215,6 +217,7 @@ const InvoiceAddPageInvoice = () => {
                   gst: "",
                   totalamount: "",
                   balanceamount: "",
+                  paymentMode: ""
                 },
               ],
             // createdAt: data.createdAt // Preserve existing createdAt
@@ -291,6 +294,7 @@ const InvoiceAddPageInvoice = () => {
             totalamount: "",
             paidamount: "",
             balanceamount: "",
+            paymentMode: ""
         });
     };
 
@@ -557,25 +561,6 @@ const InvoiceAddPageInvoice = () => {
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
           </div>
-          <div>
-            <label htmlFor="paymentMode" className="font-bold">
-              Payment Mode:
-            </label>
-            <select
-              id="paymentMode"
-              {...register("paymentMode", { required: "Payment Mode is required" })}
-              className="w-full border px-4 py-2 rounded-md mt-2"
-            >
-              {paymentOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option || "Choose Payment Mode"}
-                </option>
-              ))}
-            </select>
-            {errors.to && (
-              <p className="text-red-500 text-xs mt-1">{errors.paymentMode?.message}</p>
-            )}
-          </div>
         </div>
 
         {/* Items Table */}
@@ -586,6 +571,7 @@ const InvoiceAddPageInvoice = () => {
                 <th className="border px-4 py-2">Date</th>
                 <th className="border px-4 py-2">Description</th>
                 <th className="border px-4 py-2">Package Amount</th>
+                <th className="border px-4 py-2">Payment Mode</th>
                 <th className="border px-4 py-2">GST %</th>
                 <th className="border px-4 py-2">Total Amount</th>
                 <th className="border px-4 py-2">Paid Amount</th>
@@ -631,7 +617,19 @@ const InvoiceAddPageInvoice = () => {
                       }}
                     />
                   </td>
-
+                  <td>
+                  <select
+                    id="paymentMode"
+                    {...register(`items.${index}.paymentMode`)} 
+                    className="w-full border px-4 py-2 rounded-md mt-2"
+                  >
+                    {paymentOptions.map((option) => (
+                      <option key={option} value={option}>
+                        {option || "Mode"}
+                      </option>
+                    ))}
+                  </select>
+                  </td>
                   <td>
                     <input
                       {...register(`items.${index}.gst`)}

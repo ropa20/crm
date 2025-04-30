@@ -87,7 +87,6 @@ export async function POST(request: Request) {
         invoiceFor,
         countryApplyingFor,
         courseApplyingFor,
-        paymentMode,
       createdAt: createdAt, // Store  time
       };
   

@@ -319,6 +319,7 @@ const InvoiceViewPage = () => {
               <th className="border border-gray-300 px-4 py-2">Date</th>  {/* Item Date */}
               <th className="border border-gray-300 px-4 py-2">Description</th>
               <th className="border border-gray-300 px-4 py-2">Package Amount</th>
+              <th className="border border-gray-300 px-4 py-2">Payment Mode</th>
               {showGstColumn && (
                 <th className="border border-gray-300 px-4 py-2">GST %</th>
               )}
@@ -346,6 +347,9 @@ const InvoiceViewPage = () => {
                   </td>
                   <td className="border border-gray-300 px-4 py-2">
                     {packageAmount.toFixed(2)}
+                  </td>
+                  <td className="border border-gray-300 px-4 py-2">
+                    {item.paymentMode}
                   </td>
                   {showGstColumn && (
                     <td className="border border-gray-300 px-4 py-2">

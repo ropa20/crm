@@ -212,9 +212,6 @@ export async function POST(req: Request) {
         currentY -= 20; // Add a gap between the lines
         page.drawText(`Course Applying For: ${invoiceData.courseApplyingFor}`, { x: marginX, y: currentY, ...textOptions });
 
-        currentY -= 20; // Add a gap between the lines
-        page.drawText(`Payment Mode: ${invoiceData.paymentMode}`, { x: marginX, y: currentY, ...textOptions });
-
         const fromX = width - 300;
         page.drawText(`From, ${invoiceData.from}`, { x: fromX, y: infoYStart, ...textOptions });
 
@@ -260,8 +257,8 @@ export async function POST(req: Request) {
         const headerTextColor = rgb(1, 1, 1);
 
         // Define column headers and positions with the correct order
-        const columnHeaders = ['Date', 'Description', 'Package Amount'];
-        const columnWidths = [70, 130, 90];  
+        const columnHeaders = ['Date', 'Description', 'Package Amt.', 'Payment Mode'];
+        const columnWidths  = [60,120,80,80]; 
 
         if (includeGstColumn) {
             columnHeaders.push('GST %');
@@ -269,9 +266,9 @@ export async function POST(req: Request) {
         }
 
         // Change  to "Balance\nAmount"
-        columnHeaders.push('Total Amount', 'Paid Amount', 'Balance Amount');  
+        columnHeaders.push('Total Amt.', 'Paid Amt.', 'Balance Amt.');  
 
-        columnWidths.push(80, 90, 90);
+        columnWidths.push(70, 70, 90);
 
         const columnPositions: number[] = [];
 
@@ -362,6 +359,7 @@ export async function POST(req: Request) {
                 formatItemDate(item.itemDate),  
                 safeWrappedDescription, // Wrapped description
                 packageAmount.toFixed(2), // Package Amount
+                item.paymentMode || 'N/A'
             ];
 
             if (includeGstColumn) {
