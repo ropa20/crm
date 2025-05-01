@@ -620,7 +620,7 @@ const InvoiceAddPageInvoice = () => {
                   <td>
                   <select
                     id="paymentMode"
-                    {...register(`items.${index}.paymentMode`)} 
+                    {...register(`items.${index}.paymentMode`, { required: "PaymentMode is required" })} 
                     className="w-full border px-4 py-2 rounded-md mt-2"
                   >
                     {paymentOptions.map((option) => (
@@ -629,6 +629,9 @@ const InvoiceAddPageInvoice = () => {
                       </option>
                     ))}
                   </select>
+                    {errors.items && errors.items[index] && errors.items[index].paymentMode && (
+                      <p className="text-red-500 text-xs mt-1">{errors.items[index].paymentMode?.message}</p>
+                    )}
                   </td>
                   <td>
                     <input
