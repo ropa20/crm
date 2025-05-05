@@ -7,6 +7,7 @@ import axios from "axios";
 import { useForm } from "react-hook-form";
 import { contacts } from "@/app/utils/validation.utils";
 import { yupResolver } from "@hookform/resolvers/yup";
+import apiClient from "@/app/utils/apiClient";
 
 const ForedAddPageContent = () => {
   const router = useRouter();
@@ -61,7 +62,7 @@ const ForedAddPageContent = () => {
   useEffect(() => {
     const fetchForexData = async () => {
       if (id) {
-        const response = await axios.get(`/api/forex?id=${id}`);
+        const response = await apiClient.get(`/api/forex?id=${id}`);
         setInitialData(response.data);
         reset(response.data);
       }

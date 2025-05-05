@@ -1,6 +1,5 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
-import axios from "axios";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import Table from "../../components/table";
@@ -23,6 +22,7 @@ import Loader from "@/app/components/loader";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Pagination from "@/app/components/pagination";
 import { usePersistentPage } from "@/app/hooks/usePersistentPage";
+import apiClient from "@/app/utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -83,7 +83,7 @@ const DatabasePageContent = () => {
     // setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(
+      const response = await apiClient.get(
         `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
       );
         setTotalStatus(response?.data?.totalStatusCount)
@@ -106,7 +106,7 @@ const DatabasePageContent = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/database?id=${id}`);
+      const response = await apiClient.get(`/api/database?id=${id}`);
       setDatabase(response?.data);
       console.log("database", response?.data);
     } catch (err) {
@@ -135,7 +135,7 @@ const DatabasePageContent = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(
+        await apiClient.delete(
           `/api/database/student-database?id=${selectedItem._id}`
         );
         setContacts((prevContacts) =>
@@ -164,7 +164,7 @@ const DatabasePageContent = () => {
         calledAt: updatedCalledAt,
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -191,7 +191,7 @@ const DatabasePageContent = () => {
         statusUpdatedAt: createdAt,
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -221,7 +221,7 @@ const DatabasePageContent = () => {
         }
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -238,7 +238,7 @@ const DatabasePageContent = () => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -259,7 +259,7 @@ const DatabasePageContent = () => {
         remarkUpdatedAt: remarkUpdatedAt
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -388,7 +388,7 @@ const DatabasePageContent = () => {
       console.log("Updated Data with Employee:", updatedData);
   
       // Send the updated data array in the request
-      await axios.post(`/api/database/student-database/import?id=${id}`, updatedData);
+      await apiClient.post(`/api/database/student-database/import?id=${id}`, updatedData);
   
       fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for the current page
     } catch (error) {

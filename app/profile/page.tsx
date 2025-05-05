@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import apiClient from "../utils/apiClient";
 
 const Profile = () => {
 
@@ -25,14 +26,14 @@ const Profile = () => {
       }
       try {
         if (email && role === "EMPLOYEE") {          
-          const response = await axios.get(`/api/employees?email=${email}`, {
+          const response = await apiClient.get(`/api/employees?email=${email}`, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           });
           setUserDetails(response.data);
         } else if (email && role === "ADMIN") {
-          const response = await axios.get(
+          const response = await apiClient.get(
             `/api/auth/admin/login?email=${email}`,
             {
               headers: {

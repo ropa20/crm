@@ -7,6 +7,7 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import apiClient from "@/app/utils/apiClient";
 
 const CheckoutAddPageContent = () => {
   const router = useRouter();
@@ -63,7 +64,7 @@ const CheckoutAddPageContent = () => {
   useEffect(() => {
     const fetchCheckoutData = async () => {
       if (id) {
-        const response = await axios.get(`/api/checkout?id=${id}`);
+        const response = await apiClient.get(`/api/checkout?id=${id}`);
         setInitialData(response.data);
         reset(response.data); // Reset form with initial data
       }

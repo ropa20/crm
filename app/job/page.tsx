@@ -9,6 +9,7 @@ import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import Loader from "../components/loader";
+import apiClient from "../utils/apiClient";
 const columns = [
   { header: "Title", accessor: "title", type: "text" },
   { header: "Location", accessor: "location", type: "text" },
@@ -30,7 +31,7 @@ const JobPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/jobs");
+      const response = await apiClient.get("/api/jobs");
       setJobs(response.data);
       setFilteredJobs(response.data); // Initialize with all jobs
     } catch (err) {
@@ -68,7 +69,7 @@ const JobPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/jobs?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/jobs?id=${selectedItem._id}`);
         setJobs((prevJobs) =>
           prevJobs.filter((job) => job._id !== selectedItem._id)
         );

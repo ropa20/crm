@@ -3,12 +3,12 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
-import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
+
 const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -24,7 +24,7 @@ const ContactAddPageContent = () => {
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
     try {
-      const response = await axios.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees`);
       let employeesData = response.data || [];
 
       // Map the data into { label, value } format
@@ -124,7 +124,7 @@ const ContactAddPageContent = () => {
       if (id) {
         setLoading(true); // Set loading true when fetching contact data
         try {
-          const response = await axios.get(`/api/database/student-database?id=${id}`);
+          const response = await apiClient.get(`/api/database/student-database?id=${id}`);
           setInitialData(response.data);
           reset(response.data); // Reset form with initial data
         } catch (error) {

@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const CollegeViewPage = () => {
   const params = useParams();
   const router = useRouter();
@@ -98,7 +99,7 @@ const CollegeViewPage = () => {
     const fetchCourseData = async () => {
       setLoading(true);
       try {
-        const response = await axios.get(
+        const response = await apiClient.get(
           `/api/college/${collegeId}/course/${courseId}/courses?subCourseId=${subCourseId}`
         );
         setData(response.data?.subCourse);

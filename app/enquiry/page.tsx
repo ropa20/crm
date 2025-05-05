@@ -18,6 +18,7 @@ import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import Pagination from "../components/pagination";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import apiClient from "../utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -97,7 +98,7 @@ const EnquiryPageContent = () => {
       }
   
       // Fetch data from the API
-      const response = await axios.get(url);
+      const response = await apiClient.get(url);
       let data = response.data?.contacts || [];
       const totalPages = response?.data?.totalPages || 0;
   
@@ -147,7 +148,7 @@ const EnquiryPageContent = () => {
     if (selectedItem) {
       const url = getUrlByValue(activeTab)
       try {
-        await axios.delete(`/api/${url}?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/${url}?id=${selectedItem._id}`);
         setEnquiries((prevEnquiries) =>
           prevEnquiries.filter((enquiry) => enquiry._id !== selectedItem._id)
         );
@@ -165,7 +166,7 @@ const EnquiryPageContent = () => {
       const payload = { ...selectedItem, action: status, statusUpdatedBy: {employeeName: employeeName, employeeId: employeeId} };
       const url = getUrlByValue(activeTab)
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/${url}?id=${selectedItem._id}`,
           payload
         );
@@ -183,7 +184,7 @@ const EnquiryPageContent = () => {
       const payload = { ...selectedItem, course: course };
       const url = getUrlByValue(activeTab)
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/${url}?id=${selectedItem._id}`,
           payload
         );
@@ -209,7 +210,7 @@ const EnquiryPageContent = () => {
       };
       const url = getUrlByValue(activeTab)
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/${url}?id=${selectedItem._id}`,
           payload
         );
@@ -234,7 +235,7 @@ const EnquiryPageContent = () => {
       };
       const url = getUrlByValue(activeTab)
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/${url}?id=${selectedItem._id}`,
           payload
         );

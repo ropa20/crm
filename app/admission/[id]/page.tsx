@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const AdmissionViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -50,7 +51,7 @@ const AdmissionViewPage = () => {
   const fetchAdmission = async (id: any) => {
     setLoading(true);
     try {
-      const response = await axios.get(`/api/admission?id=${id}`);
+      const response = await apiClient.get(`/api/admission?id=${id}`);
       setSelectedItem(response.data);
     } catch (error) {
       console.error("Error fetching admission data:", error);

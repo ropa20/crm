@@ -4,6 +4,7 @@ import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
+import apiClient from "@/app/utils/apiClient";
 
 const JobPage = () => {
   const router = useRouter();
@@ -59,7 +60,7 @@ const JobPage = () => {
   useEffect(() => {
     const fetchJobData = async () => {
       if (id) {
-        const response = await axios.get(`/api/jobs?id=${id}`);
+        const response = await apiClient.get(`/api/jobs?id=${id}`);
         setInitialData(response.data);
       }
     };

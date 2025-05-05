@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect, Suspense } from "react";
-import axios from "axios";
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +14,7 @@ import Loader from "../components/loader";
 import Pagination from "../components/pagination";
 import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import apiClient from "../utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "basicField.name" },
@@ -55,7 +55,7 @@ const EmployeePageContent = () => {
   const fetchEmployees = async (search = "", page = currentPage) => {
     setLoading(true);
     try {
-      const response = await axios.get(
+      const response = await apiClient.get(
         `api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}&status=${selectedStatus}`
       );
   
@@ -95,7 +95,7 @@ const EmployeePageContent = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/employees?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/employees?id=${selectedItem._id}`);
         setEmployees(employees.filter((emp) => emp._id !== selectedItem._id));
         setShowModal(false);
       } catch (error) {

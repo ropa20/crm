@@ -3,11 +3,11 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
-import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const ContactAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -65,7 +65,7 @@ const ContactAddPageContent = () => {
       if (id) {
         setLoading(true); // Set loading to true when fetching data
         try {
-          const response = await axios.get(`/api/contact?id=${id}`);
+          const response = await apiClient.get(`/api/contact?id=${id}`);
           setInitialData(response.data);
           reset(response.data); // Reset form with initial data
         } catch (error) {

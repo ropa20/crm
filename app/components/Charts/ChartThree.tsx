@@ -1,5 +1,5 @@
+import apiClient from "@/app/utils/apiClient";
 import { ApexOptions } from "apexcharts";
-import axios from "axios";
 import React, { useEffect, useState } from "react";
 import ReactApexChart from "react-apexcharts";
 
@@ -54,7 +54,7 @@ useEffect(() => {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const response = await axios.get("api/client");
+      const response = await apiClient.get("api/client");
       const apiData = response.data;
 
       if (!Array.isArray(apiData)) {

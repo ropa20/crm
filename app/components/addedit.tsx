@@ -8,6 +8,7 @@ import { contacts } from "@/app/utils/validation.utils";
 import Select from "react-select";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload, faEye } from "@fortawesome/free-solid-svg-icons";
+import apiClient from "../utils/apiClient";
 // Dynamically import ReactQuill to avoid SSR issues
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
@@ -70,7 +71,7 @@ const AddEdit: React.FC<AddEditProps> = ({
       setLoading(true); // Activate loading state
      const folderName = folderNameFromConfig ? folderNameFromConfig : fieldName.split(".").pop();// Extract the folder name from fieldName
       try {
-          const response = await axios.post("/api/auth/sign_s3", {
+          const response = await apiClient.post("/api/auth/sign_s3", {
               fileName: file.name,
               fileType: file.type,
                folderName, // send folder name to backend

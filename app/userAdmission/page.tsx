@@ -15,6 +15,7 @@ import TaskModal from "../components/createTaskModal";
 import RemarkModal from "../components/remarkModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Pagination from "../components/pagination";
+import apiClient from "../utils/apiClient";
 
 const statuses = [
   "DONE",
@@ -85,7 +86,7 @@ const UserPage = () => {
     setLoading(true); // Start loading state
     try {
       // Fetch employees from the API
-      const response = await axios.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees`);
   
       // Validate the response data structure
       if (!response.data || !Array.isArray(response.data)) {
@@ -125,7 +126,7 @@ const UserPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/users?search=${search}&employeeId=${empId}&page=${page}&limit=${pageLimit}&status=${selectedStatus}`);
+      const response = await apiClient.get(`/api/users?search=${search}&employeeId=${empId}&page=${page}&limit=${pageLimit}&status=${selectedStatus}`);
       setUser(response.data?.users);
       setTotalPages(response.data?.totalPages)
     } catch (err) {
@@ -139,7 +140,7 @@ const UserPage = () => {
       setLoading(true);
       setError(null);
       try {
-        const response = await axios.get(`/api/users?id=${id}`);
+        const response = await apiClient.get(`/api/users?id=${id}`);
         setUserName(response.data);
       } catch (err) {
         setError("Failed to load user.");
@@ -154,7 +155,7 @@ const UserPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/users?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/users?id=${selectedItem._id}`);
         setUser((prev) => prev.filter((db) => db._id !== selectedItem._id));
         setShowDeleteModal(false);
         fetchUser();
@@ -171,10 +172,10 @@ const UserPage = () => {
       if (userName?._id) {
         // Update existing user
         //@ts-ignore
-        await axios.put(`/api/users?id=${userName?._id}`, { name, desc, priority });
+        await apiClient.put(`/api/users?id=${userName?._id}`, { name, desc, priority });
       } else {
         // Create new user
-        await axios.post("/api/users", {  name, desc, priority, status:"PENDING" });
+        await apiClient.post("/api/users", {  name, desc, priority, status:"PENDING" });
       }
   
       // Refresh the user list after the operation

@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const ContactViewPage = () => {
   const params = useParams();
   const { id, subId } = params;
@@ -60,7 +61,7 @@ const ContactViewPage = () => {
   const fetchContact = async (id: any) => {
     setLoading(true);
     try {
-      const response = await axios.get(
+      const response = await apiClient.get(
         `/api/database/student-database?id=${subId}`
       );
       setSelectedItem(response.data);

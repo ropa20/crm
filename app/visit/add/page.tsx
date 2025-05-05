@@ -8,6 +8,7 @@ import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const VisitAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -99,7 +100,7 @@ const VisitAddPageContent = () => {
       if (id) {
         setLoading(true);
         try {
-          const response = await axios.get(`/api/visit?id=${id}`);
+          const response = await apiClient.get(`/api/visit?id=${id}`);
           setInitialData(response.data);
         } catch (error) {
           console.error("Error fetching visit data:", error);

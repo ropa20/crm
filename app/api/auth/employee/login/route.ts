@@ -1,4 +1,4 @@
-// app/api/auth/login/route.ts
+// api/auth/employee/login
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import clientPromise from "@/app/lib/mongodb";

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 export type PermissionsContextType = {
   permissions: Record<string, string[]> | "all";
@@ -47,12 +47,12 @@ export const PermissionsProvider = ({
 
       let fetchedPermissions = {};
       if (userRole === "EMPLOYEE") {
-        const response = await axios.get(`/api/employees?email=${email}`, {
+        const response = await apiClient.get(`/api/employees?email=${email}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         fetchedPermissions = response.data.permissions || {};
       } else if (userRole === "ADMIN") {
-        const response = await axios.get(`/api/auth/admin/login?email=${email}`, {
+        const response = await apiClient.get(`/api/auth/admin/login?email=${email}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         fetchedPermissions = response.data.admin.permissions || "all";

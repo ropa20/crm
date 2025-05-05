@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
+import apiClient from "@/app/utils/apiClient";
 
 const fields = [
   {
@@ -43,7 +44,7 @@ const LoanViewPage = () => {
   useEffect(() => {
     const fetchLoanData = async () => {
       try {
-        const response = await axios.get(`/api/loan?id=${id}`); // Replace with your actual API endpoint
+        const response = await apiClient.get(`/api/loan?id=${id}`); // Replace with your actual API endpoint
         setSelectedItem(response.data);
         setLoading(false);
       } catch (error) {

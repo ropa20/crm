@@ -10,6 +10,7 @@ import DeleteModal from "@/app/components/deletemodel";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const columns = [
   { header: "Course Name", accessor: "name", type: "text" },
   {
@@ -43,7 +44,7 @@ const CollegePage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/college?id=${collegeId}`);
+      const response = await apiClient.get(`/api/college?id=${collegeId}`);
       const courses = response?.data?.colleges?.[0]?.courses || [];
       const coursesWithStreamCount = courses?.map((course: any) => ({
         ...course,
@@ -80,7 +81,7 @@ const CollegePage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/college/${collegeId}/course?id=${collegeId}`, {
+        await apiClient.delete(`/api/college/${collegeId}/course?id=${collegeId}`, {
           headers: { "Content-Type": "application/json" },
           data: { courseId: selectedItem?.courseId },
         });

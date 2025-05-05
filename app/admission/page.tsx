@@ -18,6 +18,7 @@ import { usePermissions } from "../contexts/permissionContext";
 import Pagination from "../components/pagination";
 import Loader from "../components/loader";
 import { useEmployeeContext } from "../contexts/employeeContext";
+import apiClient from "../utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -78,8 +79,8 @@ const AdmissionPageContent = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/admission?status=${status}&page=${page}&limit=${pageLimit}`);
-      setAdmissions(response?.data?.admissions);
+      const response = await apiClient.get(`/api/admission?status=${status}&page=${page}&limit=${pageLimit}`);
+      setAdmissions(response?.data);
       setTotalPages(totalPages);
       setTotalStatus(response?.data?.statusCounts)      
       setTotalAllCount(response?.data?.totalStatusCount)
@@ -106,7 +107,7 @@ const AdmissionPageContent = () => {
       delete payload._id
       const url = 'admission'
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/${url}?id=${selectedItem._id}`,
           payload
         );
@@ -133,7 +134,7 @@ const AdmissionPageContent = () => {
       delete payload._id
       const url = 'admission'
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/${url}?id=${selectedItem._id}`,
           payload
         );
@@ -159,7 +160,7 @@ const AdmissionPageContent = () => {
       delete payload._id
       const url = 'admission'
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/${url}?id=${selectedItem._id}`,
           payload
         );
@@ -180,7 +181,7 @@ const AdmissionPageContent = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/admission?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/admission?id=${selectedItem._id}`);
         setAdmissions((prevAdmissions) =>
           prevAdmissions.filter((admission) => admission._id !== selectedItem._id)
         );

@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const VisitViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -60,7 +61,7 @@ const VisitViewPage = () => {
   const fetchVisit = async (id: any) => {
     setLoading(true);
     try {
-      const response = await axios.get(`/api/visit?id=${id}`); // Adjust the API endpoint as needed
+      const response = await apiClient.get(`/api/visit?id=${id}`); // Adjust the API endpoint as needed
       setSelectedItem(response.data);
     } catch (error) {
       console.error("Error fetching visit data:", error);

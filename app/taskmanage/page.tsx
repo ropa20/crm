@@ -1,6 +1,7 @@
+// file: app/(your-path)/TaskManagePage.tsx
 "use client";
-import { Suspense, use, useEffect, useState } from "react";
-import axios from "axios";
+
+import { Suspense, useEffect, useState } from "react";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -17,12 +18,9 @@ import { useEmployeeContext } from "../contexts/employeeContext";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import SearchableSelect from "../components/searchableSelect";
+import apiClient from "../utils/apiClient";
 
-const statuses = [
-  "DONE",
-  "PENDING",
-  "PROGRESS"
-];
+const statuses = ["DONE", "PENDING", "PROGRESS"];
 
 interface TaskManageItem {
   _id: string;
@@ -31,10 +29,8 @@ interface TaskManageItem {
   priority: string;
   createdAt: string;
   status: string;
-  employee?: {
-    id: string;
-    name?: string;
-  };
+  employee?: { id: string; name?: string; assignedAt?: string };
+  by?: { employeeName: string; employeeId: string; employeeEmail: string };
   remark: any;
   remarkUpdatedAt?: any;
 }
@@ -43,11 +39,10 @@ const TaskManagePageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
   const { employeeId, employeeName, employeeEmail } = useEmployeeContext();
-  const { role, resetPermissions, fetchPermissions, email } = usePermissions();
 
-  // State Variables
+  // State
   const [taskManage, setTaskManage] = useState<TaskManageItem[]>([]);
-  const [taskManageName, setTaskManageName] = useState("");
+  const [taskManageName, setTaskManageName] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,61 +50,20 @@ const TaskManagePageContent = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showTaskManageModal, setShowTaskManageModal] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
-  const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
-  const [selectedEmployee, setSelectedEmployee] = useState()
+  const [showRemarkModal, setShowRemarkModal] = useState(false);
+
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [selectedEmployee, setSelectedEmployee] = useState<string>("");
+
   const [searchQuery, setSearchQuery] = useState("");
-  
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
-  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedStatus, setSelectedStatus] = useState("");
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchTaskManage(currentPage, searchQuery, selectedEmployee);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [currentPage, pageLimit, selectedEmployee, searchQuery, selectedStatus]);  
-
-  useEffect(() => {
-    fetchEmployees()
-  },[])
-  const fetchEmployees = async () => {
-    setLoading(true); // Start loading state
-    try {
-      // Fetch employees from the API
-      const response = await axios.get(`/api/employees`);
-  
-      // Validate the response data structure
-      if (!response.data || !Array.isArray(response.data)) {
-        throw new Error("Unexpected API response format");
-      }
-  
-      // Map employee data into label-value pairs for the dropdown
-      const employeesData = response.data.map((employee: any) => {
-        if (!employee.basicField?.email || !employee._id) {
-          console.warn("Skipping employee with missing data:", employee);
-          return null;
-        }
-        return {
-          label: employee.basicField.email,
-          value: employee._id,
-        };
-      }).filter(Boolean); // Remove null entries
-  
-      setEmployees(employeesData); // Update state with processed employees
-      console.log(employeesData);
-      
-    } catch (error: any) {
-      console.error("Error fetching employees:", error.message);
-      setError(error.message || "Failed to fetch employee list.");
-    } finally {
-      setLoading(false); // End loading state
-    }
-  };
-  
+  // Columns definition for <Table>
   const columns = [
     { header: "Task Name", accessor: "name", type: "text" },
     { header: "Assigned by", accessor: "by.employeeName", type: "text" },
@@ -119,312 +73,344 @@ const TaskManagePageContent = () => {
     { header: "Priority", accessor: "priority", type: "priority" },
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
-  // Fetch taskManage
-  const fetchTaskManage = async (page=currentPage, search = "", empId="") => {
+
+  // Fetch list on mount & filters
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchTaskManage(currentPage, searchQuery, selectedEmployee, selectedStatus);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [currentPage, pageLimit, selectedEmployee, searchQuery, selectedStatus]);
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  // === API calls via apiClient ===
+
+  async function fetchEmployees() {
     setLoading(true);
-    setError(null);
     try {
-      const response = await axios.get(`/api/tasks?search=${search}&employeeId=${empId}&page=${page}&limit=${pageLimit}&status=${selectedStatus}`);
-      setTaskManage(response.data?.tasks);
-      setTotalPages(response.data?.totalPages)
-    } catch (err) {
-      setError("Failed to load taskManage.");
+      const resp = await apiClient.get<any[]>("/api/employees");
+      const list = (resp.data || []).map((e : any) => ({
+        label: e.basicField.email,
+        value: e._id,
+      }));
+      setEmployees(list.filter(Boolean));
+    } catch (e: any) {
+      setError(e.message || "Failed to fetch employees.");
     } finally {
       setLoading(false);
     }
-  };
-  // Fetch taskManage by id
-  const fetchTaskManageId = async (id:any) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await axios.get(`/api/tasks?id=${id}`);
-        setTaskManageName(response.data);
-      } catch (err) {
-        setError("Failed to load taskManage.");
-      } finally {
-        setLoading(false);
-      }
-  };
-  // Assign employee to a taskManage item
-  const handleEmployee = async (id: string, name: string ) => {
-    console.log(role, email, employeeEmail,employeeId)
-    let payload
-    if (selectedItem) {
-      delete selectedItem.notified;
-      console.log(selectedItem)
-      
-      const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
-      const istDate = new Date(now.getTime() + istOffset);
-          payload = {
-          ...selectedItem,
-          employee: { id, name, assignedAt: istDate},
-          by: {employeeName: employeeName, employeeId: employeeId, employeeEmail :employeeEmail},
-          notified : false
-        };
-      try {
-        const response = await axios.put(`/api/tasks?id=${selectedItem._id}`, payload);
-        if (response.status === 200) {
-          fetchTaskManage();
-          setShowEmployeeModal(false);
-        }
-      } catch (error) {
-        console.error("Error updating status:", error);
-      }
-    }
-  };
-  const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {    
-    if (selectedItem) {
-      const payload = {
-        ...selectedItem,
-        remark: remark,
-        remarkUpdatedAt: remarkUpdatedAt
-      };
-      try {
-        const response = await axios.put(
-          `/api/tasks?id=${selectedItem._id}`,
-          payload
-        );
-        if (response.status === 200) {
-            fetchTaskManage();
-            setShowRemarkModal(false);
-            setLoading(false)
-        }
-      } catch (error) {
-        console.error("Error updating status:", error);
-        setLoading(false)
-      }
-    }
-  };
- // Handle actions
-  const handleView = (item: any) => router.push(`/taskmanage/${item._id}`);
-  const handleEdit = (item: any) => {fetchTaskManageId(item._id)};
-  const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await axios.delete(`/api/tasks?id=${selectedItem._id}`);
-        setTaskManage((prev) => prev.filter((db) => db._id !== selectedItem._id));
-        setShowDeleteModal(false);
-        fetchTaskManage();
-      } catch (error) {
-        console.error("Error deleting taskManage:", error);
-        setError("Failed to delete taskManage.");
-      }
-    }
-  };
-  const handleAddTaskManage = async (name: string, desc: string, priority: string) => {
+  }
+
+  async function fetchTaskManage(
+    page = currentPage,
+    search = "",
+    empId = "",
+    status = ""
+  ) {
+    setLoading(true);
+    setError(null);
     try {
-        setLoading(true)
-      //@ts-ignore
+      const resp = await apiClient.get<{
+        data: TaskManageItem[];
+        totalPages: number;
+      }>(
+        `/api/tasks?search=${encodeURIComponent(
+          search
+        )}&employeeId=${empId}&page=${page}&limit=${pageLimit}&status=${status}`
+      );
+      setTaskManage(resp.data.data);
+      setTotalPages(resp.data.totalPages || 1);
+    } catch {
+      setError("Failed to load tasks.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchTaskManageId(id: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      const resp = await apiClient.get<TaskManageItem>(`/api/tasks?id=${id}`);
+      setTaskManageName(resp.data);
+    } catch {
+      setError("Failed to load task details.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleEmployee(id: string, name: string) {
+    if (!selectedItem) return;
+    const now = new Date();
+    const istOffset = 5.5 * 3600 * 1000;
+    const assignedAt = new Date(now.getTime() + istOffset).toISOString();
+    const payload = {
+      ...selectedItem,
+      employee: { id, name, assignedAt },
+      by: { employeeName, employeeId, employeeEmail },
+      notified: false,
+    };
+    try {
+      await apiClient.put(`/api/tasks?id=${selectedItem._id}`, payload);
+      fetchTaskManage();
+      setShowEmployeeModal(false);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  async function handleRemark(
+    remark: string[],
+    remarkUpdatedAt?: string[]
+  ) {
+    if (!selectedItem) return;
+    const payload = { ...selectedItem, remark, remarkUpdatedAt };
+    try {
+      await apiClient.put(`/api/tasks?id=${selectedItem._id}`, payload);
+      fetchTaskManage();
+      setShowRemarkModal(false);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  async function handleDelete() {
+    if (!selectedItem) return;
+    try {
+      await apiClient.delete(`/api/tasks?id=${selectedItem._id}`);
+      setTaskManage((prev) =>
+        prev.filter((t) => t._id !== selectedItem._id)
+      );
+      setShowDeleteModal(false);
+      fetchTaskManage();
+    } catch (e) {
+      console.error(e);
+      setError("Failed to delete task.");
+    }
+  }
+
+  async function handleAddTaskManage(
+    name: string,
+    desc: string,
+    priority: string
+  ) {
+    try {
+      setLoading(true);
       if (taskManageName?._id) {
-        // Update existing taskManage
-        //@ts-ignore
-        await axios.put(`/api/tasks?id=${taskManageName?._id}`, { name, desc, priority });
+        await apiClient.put(`/api/tasks?id=${taskManageName._id}`, {
+          name,
+          desc,
+          priority,
+        });
       } else {
-        // Create new taskManage
-        await axios.post("/api/tasks", {  name, desc, priority, status:"PENDING" });
+        await apiClient.post("/api/tasks", {
+          name,
+          desc,
+          priority,
+          status: "PENDING",
+        });
       }
-  
-      // Refresh the taskManage list after the operation
       fetchTaskManage();
       setShowTaskManageModal(false);
-      setLoading(false)
-    } catch (error) {
-      console.error("Error saving taskManage:", error);
-      //@ts-ignore
-      setError(`Failed to ${taskManageName?._id ? "update" : "add"} taskManage.`);
-      setLoading(false)
+    } catch {
+      setError(`Failed to ${taskManageName?._id ? "update" : "add"} task.`);
+    } finally {
+      setLoading(false);
     }
-  };
-  const handlePageChange = (page: number) => {
-    if (page !== currentPage) {
-      changePage(page); // Update page state
-    }
-  };
-   
-  // Search debounce
-  const handleSearch = (query: string) => {    
-    setSearchQuery(query);
-    if (debounceTimeout) clearTimeout(debounceTimeout);
-    const timeoutId = setTimeout(() => {
-    }, 500);
-    setDebounceTimeout(timeoutId);
-    //@ts-ignore
-    fetchTaskManage(1, query, selectedEmployee)
-  };
-  // Modal and button helpers
-  const openDeleteModal = (item: any) => {
-    setSelectedItem(item);
-    setShowDeleteModal(true);
-  };
-  const openEmployeeSelectModal = (item: any) => {
-    setSelectedItem(item);
-    setShowEmployeeModal(true);
-  };
-  const openRemarkModal = (item: any) => {
-    setSelectedItem(item);
-    setShowRemarkModal(true);
-  };
+  }
 
-  // Conditional rendering
+  // Handlers & utils
+  function handleView(item: any) {
+    router.push(`/taskmanage/${item._id}`);
+  }
+  function handleEdit(item: any) {
+    setShowTaskManageModal(true);
+    fetchTaskManageId(item._id);
+  }
+  function handleSearch(query: string) {
+    setSearchQuery(query);
+  }
+  function handlePageChange(page: number) {
+    if (page !== currentPage) changePage(page);
+  }
+
   if (loading && !searchQuery) return <Loader />;
 
   return (
-  <RouteGuard requiredPermission="taskmanage">
-    <div className="container mx-auto px-2">
-      {/* Header Section */}
-      <div className="flex items-center justify-between px-2 mt-5">
-        <h1 className="md:text-2xl text-base text-deepblue">Task Manager</h1>
-        {checkButtonVisibility(permissions, "taskmanage", "add") && (
-        <button
-          className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-2 text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3"
-          onClick={() => setShowTaskManageModal(true)}
-        >
-          + Add Task
-        </button>
-        )}
-      </div>
-      <div className="my-2 flex gap-1 mx-2">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Search by task name, employee name and email"
-          className="border p-1 w-full lg:w-1/2 rounded-lg text-xs md:text-sm"
-        />
-      </div>
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2 mx-2 my-2">
-        <div className="flex flex-col relative w-40">
-        <SearchableSelect
-          options={employees}
-          //@ts-ignore
-          value={selectedEmployee} onChange={setSelectedEmployee}
-          placeholder="Select Employee"
-        />
-          {selectedEmployee && (
+    <RouteGuard requiredPermission="taskmanage">
+      <div className="container mx-auto px-2">
+        {/* Header */}
+        <div className="flex items-center justify-between px-2 mt-5">
+          <h1 className="md:text-2xl text-base text-deepblue">
+            Task Manager
+          </h1>
+          {checkButtonVisibility(permissions, "taskmanage", "add") && (
             <button
-              className="absolute right-1 top-3 text-gray-500 hover:text-red-500 text-xs"
-              //@ts-ignore
-              onClick={() => setSelectedEmployee("")}
+              className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-2 text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3"
+              onClick={() => setShowTaskManageModal(true)}
             >
-              ✕
+              + Add Task
             </button>
           )}
         </div>
-        <div className="flex flex-col relative w-40">
-          <select
-            className={`border border-gray-300 rounded-lg px-2 py-1 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${
-              selectedStatus ? "pr-8" : "pr-4"
-            } text-xs md:text-sm`}
-            value={selectedStatus || ""}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-          >
-            <option value="" label="Status" />
-            {statuses.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-          {selectedStatus && (
-            <button
-              className="absolute right-6 top-2 text-gray-500 hover:text-red-500 text-xs"
-              onClick={() => setSelectedStatus("")}
-            >
-              ✕
-            </button>
-          )}
+
+        {/* Search & Filters */}
+        <div className="my-2 flex gap-1 mx-2">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder="Search by task name, employee, email"
+            className="border p-1 w-full lg:w-1/2 rounded-lg text-xs md:text-sm"
+          />
         </div>
-      </div>
-      {/* Main Data Table */}
-      <div className="my-3 px-2">
-        <Table
-          data={taskManage}
-          //@ts-ignore
-          columns={columns}
-          onEmployeeSelect={openEmployeeSelectModal}
-          onRemarkChangeClick={openRemarkModal}
-          itemsPerPage={pageLimit}
-          pagination="manual"
-          db={currentPage - 1}
-          actions={(item) => (
-            <div className="flex gap-2">
-              <button className="h-4 w-4" onClick={() => handleView(item)}>
-                <FontAwesomeIcon icon={faEye} className="text-xs md:text-sm" />
+        <div className="flex flex-wrap gap-2 mx-2 my-2">
+          <div className="w-40">
+            <SearchableSelect
+              options={employees}
+              value={selectedEmployee}
+              onChange={setSelectedEmployee}
+              placeholder="Select Employee"
+            />
+            {selectedEmployee && (
+              <button
+                className="absolute right-1 top-3 text-gray-500 hover:text-red-500 text-xs"
+                onClick={() => setSelectedEmployee("")}
+              >
+                ✕
               </button>
-              {checkButtonVisibility(permissions, "taskmanage", "edit") && (
-                <button
-                  className="h-4 w-4 text-purple-400"
-                  onClick={() => {
-                    setShowTaskManageModal(true);
-                    handleEdit(item);
-                  }}
-                >
-                  <FontAwesomeIcon icon={faEdit} className="text-xs md:text-sm" />
+            )}
+          </div>
+          <div className="w-40">
+            <select
+              className="border rounded-lg px-2 py-1 mt-1 focus:ring focus:ring-deepblue focus:outline-none text-xs md:text-sm pr-4"
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+            >
+              <option value="">Status</option>
+              {statuses.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            {selectedStatus && (
+              <button
+                className="absolute right-2 top-2 text-gray-500 hover:text-red-500 text-xs"
+                onClick={() => setSelectedStatus("")}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Data Table */}
+        <div className="my-3 px-2">
+          <Table
+            data={taskManage}
+            //@ts-ignore
+            columns={columns}
+            itemsPerPage={pageLimit}
+            pagination="manual"
+            db={currentPage - 1}
+            onEmployeeSelect={(item) => {
+              setSelectedItem(item);
+              setShowEmployeeModal(true);
+            }}
+            onRemarkChangeClick={(item) => {
+              setSelectedItem(item);
+              setShowRemarkModal(true);
+            }}
+            actions={(item) => (
+              <div className="flex gap-2">
+                <button onClick={() => handleView(item)}>
+                  <FontAwesomeIcon icon={faEye} />
                 </button>
-              )}
-              {checkButtonVisibility(permissions, "taskmanage", "delete") && (
-                <button
-                  className="h-4 w-4 text-bloodred"
-                  onClick={() => openDeleteModal(item)}
-                >
-                  <FontAwesomeIcon icon={faTrashCan} className="text-xs md:text-sm" />
-                </button>
-              )}
-            </div>
-          )}
+                {checkButtonVisibility(
+                  permissions,
+                  "taskmanage",
+                  "edit"
+                ) && (
+                  <button
+                    className="text-purple-400"
+                    onClick={() => handleEdit(item)}
+                  >
+                    <FontAwesomeIcon icon={faEdit} />
+                  </button>
+                )}
+                {checkButtonVisibility(
+                  permissions,
+                  "taskmanage",
+                  "delete"
+                ) && (
+                  <button
+                    className="text-bloodred"
+                    onClick={() => {
+                      setSelectedItem(item);
+                      setShowDeleteModal(true);
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faTrashCan} />
+                  </button>
+                )}
+              </div>
+            )}
+          />
+
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onPageLimitChange={(limit) => {
+              setPageLimit(limit);
+              changePage(1);
+            }}
+            pageLimit={pageLimit}
+          />
+        </div>
+
+        {/* Modals */}
+        <DeleteModal
+          show={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          onDelete={handleDelete}
         />
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-          onPageLimitChange={(limit) => {
-            setPageLimit(limit);
-            changePage(1);
-          }}
-          pageLimit={pageLimit}
+        <RemarkModal
+          show={showRemarkModal}
+          onClose={() => setShowRemarkModal(false)}
+          onSave={handleRemark}
+          initialDates={selectedItem?.remarkUpdatedAt}
+          initialValues={selectedItem?.remark}
+        />
+        <TaskModal
+          show={showTaskManageModal}
+          onClose={() => setShowTaskManageModal(false)}
+          //@ts-ignore
+          onSave={handleAddTaskManage}
+          name="Task"
+          defaultValue={taskManageName?.name}
+          defaultDesc={taskManageName?.desc}
+          defaultPriority={taskManageName?.priority}
+        />
+        <EmployeeListModal
+          show={showEmployeeModal}
+          onClose={() => setShowEmployeeModal(false)}
+          handleEmployee={handleEmployee}
         />
       </div>
-      {/* Modals */}
-      <DeleteModal
-        show={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
-        onDelete={handleDelete}
-      />
-      <RemarkModal
-        show={showRemarkModal}
-        onClose={() => setShowRemarkModal(false)}
-        onSave={handleRemark}
-        initialDates={selectedItem?.remarkUpdatedAt}
-        initialValues={selectedItem?.remark}
-      />
-      <TaskModal
-        show={showTaskManageModal}
-        onClose={() => setShowTaskManageModal(false)}
-        //@ts-ignore
-        onSave={handleAddTaskManage}
-        name="Task"
-        //@ts-ignore
-        defaultValue={taskManageName?.name} defaultDesc={taskManageName?.desc} defaultPriority={taskManageName?.priority}
-      />
-      <EmployeeListModal
-        show={showEmployeeModal}
-        onClose={() => setShowEmployeeModal(false)}
-        //@ts-ignore
-        handleEmployee={handleEmployee}
-      />
-    </div>
-  </RouteGuard>
+    </RouteGuard>
   );
 };
-const TaskManagePage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <TaskManagePageContent />
-    </Suspense>
-  );
-};
+
+const TaskManagePage = () => (
+  <Suspense fallback={<div>Loading...</div>}>
+    <TaskManagePageContent />
+  </Suspense>
+);
 
 export default TaskManagePage;

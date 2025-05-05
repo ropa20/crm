@@ -17,6 +17,7 @@ import StatusTab from "../components/statusTab";
 import InterestedClientsModal from "../components/interestedClientModal";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import Pagination from "../components/pagination";
+import apiClient from "../utils/apiClient";
 
 interface DatabaseItem {
   _id: string;
@@ -73,7 +74,7 @@ const DatabasePage = () => {
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
     try {
-      const response = await axios.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees`);
       let employeesData = response.data || [];
 
       // Map the data into { label, value } format
@@ -165,7 +166,7 @@ const DatabasePage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/database?page=${page}&limit=${pageLimitDb}`)
+      const response = await apiClient.get(`/api/database?page=${page}&limit=${pageLimitDb}`)
       setDatabase(response.data);
       setFilteredDatabase(response.data.database);
       setTotalPagesDb(response?.data?.totalPages)
@@ -185,7 +186,7 @@ const DatabasePage = () => {
       setLoading(true);
       setError(null);
       try {
-        const response = await axios.get(`/api/database?id=${id}`);
+        const response = await apiClient.get(`/api/database?id=${id}`);
         setDatabaseName(response.data);
       } catch (err) {
         setError("Failed to load database.");
@@ -197,7 +198,7 @@ const DatabasePage = () => {
 const fetchTotalByStatus = async () => {
   try {
     setLoading(true);
-    const response = await axios.get(`/api/database/student-database/total`);
+    const response = await apiClient.get(`/api/database/student-database/total`);
     const { statusCounts, transferCount } = response.data;
 
     // Combine all counts into a single object
@@ -217,7 +218,7 @@ const fetchTotalByStatus = async () => {
   const fetchInterestedFollowClients = async (page: number, status: string, searchTerm = "") => {
     try {
       setLoading(true)
-      const response = await axios.get(`/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}&limit=${pageLimit}`);
+      const response = await apiClient.get(`/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}&limit=${pageLimit}`);
       const {students } = response.data;
       setInterestedFollowClients(students || []);
       setTotalPages(response?.data?.totalPages)
@@ -238,7 +239,7 @@ const fetchTotalByStatus = async () => {
         employee: { id, name, permissions, assignedAt: istDate },
       };
       try {
-        const response = await axios.put(`/api/database?id=${selectedItem._id}`, payload);
+        const response = await apiClient.put(`/api/database?id=${selectedItem._id}`, payload);
         if (response.status === 200) {
           fetchDatabase();
           setShowEmployeeModal(false);
@@ -252,7 +253,7 @@ const fetchTotalByStatus = async () => {
     if (selectedItem) {
       setLoading(true); // Set loading true when fetching contact data
       try {
-        const response = await axios.get(`/api/database/student-database?id=${selectedItem?._id}`);
+        const response = await apiClient.get(`/api/database/student-database?id=${selectedItem?._id}`);
         setInitialData(response.data);
       } catch (error) {
         console.error("Error fetching contact data:", error);
@@ -272,7 +273,7 @@ const fetchTotalByStatus = async () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/database?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/database?id=${selectedItem._id}`);
         setDatabase((prev) => (Array.isArray(prev) ? prev.filter((db) => db._id !== selectedItem._id) : []));
         setShowDeleteModal(false);
         fetchDatabase();
@@ -289,10 +290,10 @@ const fetchTotalByStatus = async () => {
       if (databaseName?._id) {
         // Update existing database
         //@ts-ignore
-        await axios.put(`/api/database?id=${databaseName?._id}`, { name });
+        await apiClient.put(`/api/database?id=${databaseName?._id}`, { name });
       } else {
         // Create new database
-        await axios.post("/api/database", { name });
+        await apiClient.post("/api/database", { name });
       }
   
       // Refresh the database list after the operation

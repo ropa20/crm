@@ -7,6 +7,7 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import apiClient from "@/app/utils/apiClient";
 
 const ContactAddPageContent = () => {
   const router = useRouter();
@@ -151,7 +152,7 @@ const ContactAddPageContent = () => {
   useEffect(() => {
     const fetchContactData = async () => {
       if (id) {
-        const response = await axios.get(
+        const response = await apiClient.get(
           `/api/leads/student-leads?id=${id}`
         );
         setInitialData(response.data);

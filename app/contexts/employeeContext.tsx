@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 // Define the shape of the context
 interface EmployeeContextType {
@@ -51,13 +51,13 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
 
       if (userRole === "ADMIN") {
         // Call API to get admin details
-        response = await axios.get(`/api/auth/admin/login?email=${email}`);
+        response = await apiClient.get(`/api/auth/admin/login?email=${email}`);
         setEmployeeName(response?.data?.admin?.name || null);
         setEmployeeEmail(response?.data?.admin?.email || null);
         setEmployeeId(response?.data?.admin?._id);
       } else if (userRole === "EMPLOYEE") {
         // Call API to get employee details
-        response = await axios.get(`/api/employees?email=${email}`);
+        response = await apiClient.get(`/api/employees?email=${email}`);
         setEmployeeName(response?.data?.basicField?.name || null);
         setEmployeeEmail(response?.data?.basicField?.email || null);
         setEmployeeId(response?.data?._id);

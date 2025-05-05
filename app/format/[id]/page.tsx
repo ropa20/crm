@@ -7,6 +7,7 @@ import axios from "axios";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const FormatViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -35,7 +36,7 @@ const FormatViewPage = () => {
   const fetchFormat = async (id: any) => {
     setLoading(true);
     try {
-      const response = await axios.get(`/api/format?id=${id}`);
+      const response = await apiClient.get(`/api/format?id=${id}`);
       setSelectedItem(response.data);
     } catch (error) {
       console.error("Error fetching formatdata:", error);

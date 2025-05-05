@@ -1,9 +1,9 @@
 "use client";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import axios from "axios";
 import AddEditClient from "@/app/components/addeditClient";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 
 const ClientEditPageContent = () => {
   const router = useRouter();
@@ -464,7 +464,7 @@ const ClientEditPageContent = () => {
       if (id) {
         setLoading(true); // Start loading when fetching client data
         try {
-          const response = await axios.get(`/api/client?id=${id}`);
+          const response = await apiClient.get(`/api/client?id=${id}`);
           setInitialData(response.data);
         } catch (error) {
           setError("Failed to fetch client data.");
@@ -480,7 +480,7 @@ const ClientEditPageContent = () => {
     setError(null);
 
     try {
-      const response = await axios.get("/api/employees");
+      const response = await apiClient.get("/api/employees");
 
       // Transform data into label and value format
       const transformedData = response.data.map((item: any) => ({

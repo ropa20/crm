@@ -11,6 +11,7 @@ import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import Loader from "../components/loader";
+import apiClient from "../utils/apiClient";
 
 const columns = [
   { header: "Title", accessor: "title" },
@@ -33,7 +34,7 @@ const BlogPage = () => {
   const fetchBlogs = async () => {
     setLoading(true);
     try {
-      const response = await axios.get("/api/blogs"); // Replace with your actual API endpoint
+      const response = await apiClient.get("/api/blogs"); // Replace with your actual API endpoint
       setData(response.data); // Assuming the response contains an array of blog data
     } catch (error) {
       console.error("Error fetching blogs:", error);
@@ -55,7 +56,7 @@ const BlogPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/blogs?id=${selectedItem._id}`); // Make DELETE request with ID
+        await apiClient.delete(`/api/blogs?id=${selectedItem._id}`); // Make DELETE request with ID
         setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
         setShowModal(false); // Close modal
       } catch (error) {

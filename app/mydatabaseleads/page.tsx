@@ -18,6 +18,7 @@ import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import ReminderModal from "../components/reminderModal";
 import EmployeeListModal from "../components/employeeModal";
+import apiClient from "../utils/apiClient";
 
 const options = [
   { value: "LEADS", label: "GROUND LEADS" },
@@ -108,7 +109,7 @@ const DatabaseContentPage = () => {
         url += "&category=WALKING";
       }
       console.log("Fetching leads from URL:", url); // Debug log
-      const response = await axios.get(url);
+      const response = await apiClient.get(url);
       setLeads({
         //@ts-ignore
         data: response.data.students || [],
@@ -139,7 +140,7 @@ const DatabaseContentPage = () => {
         remarkUpdatedAt: remarkUpdatedAt
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/leads/student-leads?id=${selectedItem._id}`,
           payload
         );
@@ -163,7 +164,7 @@ const DatabaseContentPage = () => {
         statusUpdatedAt: createdAt,
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/leads/student-leads?id=${selectedItem._id}`,
           payload
         );
@@ -180,7 +181,7 @@ const DatabaseContentPage = () => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/leads/student-leads?id=${selectedItem._id}`,
           payload
         );
@@ -204,7 +205,7 @@ const DatabaseContentPage = () => {
         calledAt: updatedCalledAt,
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/leads/student-leads?id=${selectedItem._id}`,
           payload
         );
@@ -236,7 +237,7 @@ const DatabaseContentPage = () => {
         }
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/leads/student-leads?id=${selectedItem._id}`,
           payload
         );
@@ -287,7 +288,7 @@ const DatabaseContentPage = () => {
     const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const payload = { transferTo: { id: empId, name: empName }, transferFrom: { id: employeeId, name: employeeName }, transferAt: istDate, ids: selectedRows };
     try {
-      const response = await axios.post(`/api/leads/student-leads/transfer`, payload);
+      const response = await apiClient.post(`/api/leads/student-leads/transfer`, payload);
       if (response.status === 200) {
         fetchLeads(statusFilter, currentPage)
         setShowEmployeeModal(false);

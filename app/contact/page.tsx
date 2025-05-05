@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import axios from "axios";
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,6 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
+import apiClient from "../utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -31,7 +31,7 @@ const ContactPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/contact");
+      const response = await apiClient.get("/api/contact");
       setContacts(response.data);
       setFilteredContacts(response.data); // Initialize with all contacts
     } catch (err) {
@@ -71,7 +71,7 @@ const ContactPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/contact?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/contact?id=${selectedItem._id}`);
         setContacts((prevContacts) =>
           prevContacts.filter((contact) => contact._id !== selectedItem._id)
         );

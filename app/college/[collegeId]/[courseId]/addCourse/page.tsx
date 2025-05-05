@@ -7,6 +7,7 @@ import { useForm, useFieldArray, Controller } from "react-hook-form";
 import axios from "axios";
 import Loader from "@/app/components/loader";
 import SearchableSelect from "@/app/components/searchableSelect";
+import apiClient from "@/app/utils/apiClient";
 
 interface FormValues {
   name: string;
@@ -100,7 +101,7 @@ const SubCourseAddPageContent: React.FC = () => {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const response = await axios.get("/api/college/courses");
+        const response = await apiClient.get("/api/college/courses");
         const options = response.data.map((name: string) => ({ label: name, value: name }));
         setCourseOptions(options);
       } catch (error) {
@@ -112,7 +113,7 @@ const SubCourseAddPageContent: React.FC = () => {
       if (subCourseId) {
         setLoading(true);
         try {
-          const response = await axios.get(`/api/college/${collegeId}/course?courseId=${courseId}`);
+          const response = await apiClient.get(`/api/college/${collegeId}/course?courseId=${courseId}`);
           const course = response.data.course;
     
           // Extract semester keys
@@ -168,7 +169,7 @@ const SubCourseAddPageContent: React.FC = () => {
   const handleAddNewCourse = async () => {
     if (!newCourseName.trim()) return;
     try {
-      await axios.post("/api/college/courses", { name: newCourseName });
+      await apiClient.post("/api/college/courses", { name: newCourseName });
       setCourseOptions((prev) => [...prev, { label: newCourseName, value: newCourseName }]);
       setValue("name", newCourseName);
       setNewCourseName("");
@@ -183,7 +184,7 @@ const SubCourseAddPageContent: React.FC = () => {
 
     try {
       // pass name rather than id
-      await axios.delete(`/api/college/courses?name=${encodeURIComponent(courseName)}`);
+      await apiClient.delete(`/api/college/courses?name=${encodeURIComponent(courseName)}`);
       //@ts-ignore
       setCourseOptions(prev => prev.filter(opt => opt.value !== courseName));
        // also update any other state (allCourses, selectedCourse, etc.)

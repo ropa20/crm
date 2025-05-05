@@ -15,6 +15,7 @@ import { checkButtonVisibility } from "../../utils/helperFunc";
 import { leadFields, leadsFieldEdit, statusTabs } from "../../dummy/leads";
 import { usePermissions } from "../../contexts/permissionContext";
 import { contactFields } from "@/app/dummy/database";
+import apiClient from "@/app/utils/apiClient";
 
 interface Counts {
   [key: string]: number;
@@ -69,7 +70,7 @@ const LeadsPage = () => {
   const fetchLeadsGroup = async () => {
     setError(null);
     try {
-      const response = await axios.get(`/api/leads`);
+      const response = await apiClient.get(`/api/leads`);
       const data = response.data;
       const reversedData = Array.isArray(data) ? [...data].reverse() : [];
       setContacts(reversedData);
@@ -83,7 +84,7 @@ const LeadsPage = () => {
     try {
       setLoading(true);
       let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&category=GROUND`;
-      const response: any = await axios.get(url);
+      const response: any = await apiClient.get(url);
       const { students, statusCounts, totalPages, totalCount } = response.data;
       setInterestedFollowClients(students);
       setTotalPages(totalPages);
@@ -111,7 +112,7 @@ const LeadsPage = () => {
     if (selectedItem) {
       setLoading(true);
       try {
-        const response = await axios.get(`/api/leads/student-leads?id=${selectedItem._id}`);
+        const response = await apiClient.get(`/api/leads/student-leads?id=${selectedItem._id}`);
         setInitialData(response.data);
       } catch (error) {
         console.error("Error fetching lead data:", error);
@@ -124,14 +125,14 @@ const LeadsPage = () => {
   // Fetch clients by status for modal view
   const fetchClientsByStatus = async (status: string, searchTerm = "", page: number) => {
     try {
-      const { data } = await axios.get(`/api/leads`);
+      const { data } = await apiClient.get(`/api/leads`);
       const databaseIds = data.database.map((db: any) => db._id);
       if (!databaseIds.length) {
         setInterestedFollowClients([]);
         return;
       }
       const payload = { databaseIds, status, searchTerm, page, limit: pageLimit };
-      const clientResponse = await axios.post(`/api/leads/student-leads`, payload);
+      const clientResponse = await apiClient.post(`/api/leads/student-leads`, payload);
       setInterestedFollowClients(clientResponse.data.students || []);
     } catch (err) {
       console.error(`Error fetching ${status} clients:`, err);
@@ -152,7 +153,7 @@ const LeadsPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/leads?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/leads?id=${selectedItem._id}`);
         setContacts((prev) => prev.filter((contact) => contact._id !== selectedItem._id));
         setShowModal(false);
       } catch (error) {

@@ -4,6 +4,7 @@ import { ApexOptions } from "apexcharts";
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import axios from "axios";
+import apiClient from "@/app/utils/apiClient";
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
@@ -146,7 +147,7 @@ const ChartOne: React.FC = () => {
   useEffect(() => {
     const fetchCollegeData = async () => {
       try {
-        const response = await axios.get("api/college");
+        const response = await apiClient.get("api/college");
         const colleges = response.data;
 
         // Initialize empty counts for each month

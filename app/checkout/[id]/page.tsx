@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import apiClient from "@/app/utils/apiClient";
 
 const CheckoutViewPage = () => {
   const params = useParams();
@@ -40,7 +41,7 @@ const CheckoutViewPage = () => {
 
   const fetchCheckout = async (id: any) => {
     try {
-      const response = await axios.get(`/api/checkout?id=${id}`);
+      const response = await apiClient.get(`/api/checkout?id=${id}`);
       setSelectedItem(response.data);
     } catch (error) {
       console.error("Error fetching checkout data:", error);

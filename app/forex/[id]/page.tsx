@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import apiClient from "@/app/utils/apiClient";
 
 const fields = [
   {
@@ -39,7 +40,7 @@ const ForexViewPage = () => {
   useEffect(() => {
     const fetchForexData = async () => {
       try {
-        const response = await axios.get(`/api/forex?id=${id}`); // Replace with your API endpoint
+        const response = await apiClient.get(`/api/forex?id=${id}`); // Replace with your API endpoint
         setSelectedItem(response.data);
         setLoading(false);
       } catch (error) {

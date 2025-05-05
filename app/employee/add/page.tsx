@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import axios from "axios";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const EmployeeAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -660,7 +660,7 @@ const EmployeeAddPage = () => {
       if (id) {
         setLoading(true); // Set loading state to true before fetching
         try {
-          const response = await axios.get(`/api/employees?id=${id}`);
+          const response = await apiClient.get(`/api/employees?id=${id}`);
           setInitialData(response?.data);
           setLoading(false); // Set loading to false after data is fetched
         } catch (error) {
@@ -679,7 +679,7 @@ const EmployeeAddPage = () => {
   }
   const fetchEmployeeList = async () => {
     try {
-      const response = await axios.get('/api/employees');
+      const response = await apiClient.get('/api/employees');
       const employees = response.data;
       employees.forEach((employee: { basicField: { name: string; employeeId: string } }) => {
         const name = employee.basicField.name;

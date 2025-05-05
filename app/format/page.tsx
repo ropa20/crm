@@ -11,6 +11,7 @@ import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import DeleteModal from "../components/deletemodel";
 import Loader from "../components/loader";
+import apiClient from "../utils/apiClient";
 
 const FormatPage = () => {
   const router = useRouter();
@@ -34,7 +35,7 @@ const FormatPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get("/api/format");
+      const response = await apiClient.get("/api/format");
       if (!Array.isArray(response.data)) {
         throw new Error("Response data is not an array");
       }
@@ -76,7 +77,7 @@ const FormatPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/format?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/format?id=${selectedItem._id}`);
         setFormats(formats.filter((item) => item._id !== selectedItem._id));
         setShowModal(false);
       } catch (error) {

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 export interface College {
   name: string;
@@ -62,7 +63,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
   // Fetch states from the API
   const fetchStates = async () => {
     try {
-      const response = await axios.get("/api/states"); // Replace with actual API URL
+      const response = await apiClient.get("/api/states"); // Replace with actual API URL
       setStates(response.data);
     } catch (error) {
       console.error("Error fetching states:", error);
@@ -72,7 +73,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
   // Fetch cities based on the state selected
   const fetchCities = async (state: string) => {
     try {
-      const response = await axios.get(`/api/cities?state=${state}`); // Replace with actual API URL
+      const response = await apiClient.get(`/api/cities?state=${state}`); // Replace with actual API URL
       setCities(response.data?.cities || []);
     } catch (error) {
       console.error("Error fetching cities:", error);
@@ -89,14 +90,14 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     try {
       const folderName = "collegeimages"; // Use a constant for the folder name
 
-      const response = await axios.post("/api/auth/sign_s3", {
+      const response = await apiClient.post("/api/auth/sign_s3", {
         fileName: file.name,
         fileType: file.type,
         folderName,
       });
       const { uploadURL, fileURL } = response.data;
 
-      await axios.put(uploadURL, file, {
+      await apiClient.put(uploadURL, file, {
         headers: { "Content-Type": file.type },
       });
 

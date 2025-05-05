@@ -1,3 +1,4 @@
+// src/app/(your-folder)/auth/page.tsx
 "use client";
 import React, { useState } from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
@@ -8,6 +9,7 @@ import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
+import { AdminLoginPayload, login } from "@/app/utils/auth";
 
 export default function Auth() {
   const router = useRouter();
@@ -15,7 +17,7 @@ export default function Auth() {
   const { refetchEmployeeDetails } = useEmployeeContext();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(false);
 
   const validationSchema = yup.object().shape({
     email: yup
@@ -28,60 +30,48 @@ export default function Auth() {
       .required("Password is required"),
   });
 
-  const handleSubmit = async (values: any) => {
-    setLoading(true)
+  const handleSubmit = async (values: AdminLoginPayload) => {
+    setLoading(true);
     try {
-      const response = await fetch("/api/auth/admin/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: values.email,
-          password: values.password,
-        }),
+      const data = await login("ADMIN", {
+        email: values.email,
+        password: values.password,
       });
 
-      const data = await response.json();
-      if (response.ok) {
-        const token = data.token;
-        const email = data.email;
-        localStorage.setItem("token", token);
-        localStorage.setItem("email", email);
-        localStorage.setItem("role", "ADMIN");
-        router.push("/profile");
-        // Trigger permission and employeeId fetch after successful login
-        fetchPermissions();
-        refetchEmployeeDetails()
-        setLoading(false)
-      } else {
-        console.error("Login failed:", data.error);
-        alert(data.error);
-      }
-    } catch (error) {
-      console.error("An error occurred:", error);
-      alert("An error occurred. Please try again later.");
+      // data has { email, token, message }
+      localStorage.setItem("token", (data as any).token);
+      localStorage.setItem("email", (data as any).email);
+      localStorage.setItem("role", "ADMIN");
+
+      // Once stored, navigate
+      router.push("/profile");
+      // then re-fetch contexts
+      await fetchPermissions();
+      await refetchEmployeeDetails();
+    } catch (err: any) {
+      console.error("Login failed:", err?.response?.data?.error || err.message);
+      alert(err?.response?.data?.error || "Login failed");
+    } finally {
+      setLoading(false);
     }
   };
-  if (loading) {
-    return <Loader />;
-  }
+
+  if (loading) return <Loader />;
+
   return (
     <div className="w-screen h-screen overflow-hidden flex flex-col md:flex-row">
-      {/* Left Container (hidden on mobile screen)*/}
+      {/* Left Container */}
       <div className="hidden md:flex flex-[0.5] justify-center items-center bg-gradient-to-r from-blue-900 to-deepblue h-full">
-        <div className="pb-24">
-          <img
-            src="/europass.logo.png"
-            alt="App Logo"
-            className="object-contain"
-            height={180}
-            width={500}
-          />
-        </div>
+        <img
+          src="/europass.logo.png"
+          alt="App Logo"
+          className="object-contain"
+          height={180}
+          width={500}
+        />
       </div>
 
-      {/* Right Container (50% width on larger screens) */}
+      {/* Right Container */}
       <div className="flex flex-[0.5] justify-center items-center text-deepblue px-4 md:px-0 py-8 md:py-0 relative">
         <div className="absolute top-4 left-2 md:hidden">
           <img src="/logo.png" alt="App Logo" className="h-12 w-auto" />
@@ -91,9 +81,7 @@ export default function Auth() {
           {/* Back Button */}
           <div
             className="h-[50px] text-blue-500 underline hover:text-deepblue py-5 cursor-pointer"
-            onClick={() => {
-              router.back();
-            }}
+            onClick={() => router.back()}
           >
             Back
           </div>
@@ -112,7 +100,7 @@ export default function Auth() {
           >
             {({ isSubmitting }) => (
               <Form className="space-y-6">
-                {/* Email Field */}
+                {/* Email */}
                 <div className="relative">
                   <Field
                     type="email"
@@ -127,7 +115,7 @@ export default function Auth() {
                   />
                 </div>
 
-                {/* Password Field */}
+                {/* Password */}
                 <div className="relative">
                   <Field
                     type={showPassword ? "text" : "password"}
@@ -141,32 +129,28 @@ export default function Auth() {
                     className="text-red-500 text-sm mt-1"
                   />
                   <span
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() => setShowPassword((v) => !v)}
                     className="absolute right-4 top-1/2 transform -translate-y-1/2 cursor-pointer"
                   >
-                    {showPassword ? (
-                      <FontAwesomeIcon icon={faEye} />
-                    ) : (
-                      <FontAwesomeIcon icon={faEyeSlash} />
-                    )}
+                    <FontAwesomeIcon
+                      icon={showPassword ? faEye : faEyeSlash}
+                    />
                   </span>
                 </div>
 
-                {/* Submit Button */}
-                <div>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full py-3 bg-gradient-to-r from-blue-900 to-deepblue text-white font-semibold rounded-md hover:from-green-900 hover:to-parrotgreen transition duration-200"
-                  >
-                    Log In
-                  </button>
-                </div>
+                {/* Submit */}
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-3 bg-gradient-to-r from-blue-900 to-deepblue text-white font-semibold rounded-md hover:from-green-900 hover:to-parrotgreen transition duration-200"
+                >
+                  Log In
+                </button>
               </Form>
             )}
           </Formik>
 
-          {/* Forgot Password Link */}
+          {/* Forgot */}
           <div className="mt-6 text-center">
             <a
               href="/auth/forgotpassword"

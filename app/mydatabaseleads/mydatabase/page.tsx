@@ -13,6 +13,7 @@ import { contactFields, statusTabs } from "../../dummy/database";
 import Pagination from "../../components/pagination";
 import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 import StatusTab from "@/app/components/statusTab";
+import apiClient from "@/app/utils/apiClient";
 
 interface DatabaseItem {
   _id: string;
@@ -126,7 +127,7 @@ const DatabaseContentPage = () => {
         try {
         if (employeeId) {
             let url = `/api/database?employeeId=${employeeId}&page=${page}&limit=${limit}`;
-            const response = await axios.get(url);
+            const response = await apiClient.get(url);
             setDatabase(response?.data?.database);
             setTotalPages(response?.data?.totalPages);
         }
@@ -143,7 +144,7 @@ const DatabaseContentPage = () => {
         if (!employeeId) return;
         // Fetch the databases for the given employeeId
         const databaseUrl = `/api/database?employeeId=${employeeId}`;
-        const response = await axios.get(databaseUrl);
+        const response = await apiClient.get(databaseUrl);
         // Map database IDs (fallback to an empty array if none found)
         const databaseIds: string[] = response.data?.database?.map((db: DatabaseItem) => db._id) || [];
         if (databaseIds.length === 0) {
@@ -156,7 +157,7 @@ const DatabaseContentPage = () => {
         // Construct the payload and call the client endpoint
         const clientUrl = `/api/database/student-database`;
         const payload = { databaseIds, status, searchTerm, page, limit: limit };
-        const clientResponse = await axios.post(clientUrl, payload);
+        const clientResponse = await apiClient.post(clientUrl, payload);
         const clients = clientResponse.data.students || [];
         setClientsByStatus((prev) => ({
         ...prev,
@@ -175,7 +176,7 @@ const DatabaseContentPage = () => {
     if (selectedItem) {
       setLoading(true); // Set loading true when fetching contact data
       try {
-        const response = await axios.get(`/api/database/student-database?id=${selectedItem?._id}`);
+        const response = await apiClient.get(`/api/database/student-database?id=${selectedItem?._id}`);
         setInitialData(response.data);
       } catch (error) {
         console.error("Error fetching contact data:", error);
@@ -190,7 +191,7 @@ const DatabaseContentPage = () => {
   const fetchEmployees = async () => {
     setLoading(true);
     try {
-      const response = await axios.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees`);
       let employeesData = response.data || [];
       const segmentedData = employeesData.map((employee: any) => ({
         label: employee.basicField.name,

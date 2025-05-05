@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import axios from "axios";
+import apiClient from "@/app/utils/apiClient";
 const fields = [
   {
     label: "Job Title",
@@ -39,7 +40,7 @@ const JobViewPage = () => {
 
   const fetchJobs = async (id: any) => {
     try {
-      const response = await axios.get(`/api/jobs?id=${id}`);
+      const response = await apiClient.get(`/api/jobs?id=${id}`);
       setSelectedItem(response.data);
     } catch (error) {
       console.error("Error fetching formatdata:", error);

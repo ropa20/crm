@@ -2,12 +2,12 @@
 import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import Loader from "@/app/components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
+import apiClient from "@/app/utils/apiClient";
 
 const BlogViewPage = () => {
   const params = useParams();
@@ -21,7 +21,7 @@ const BlogViewPage = () => {
   useEffect(() => {
     const fetchBlogData = async () => {
       try {
-        const response = await axios.get(`/api/blogs?id=${id}`);
+        const response = await apiClient.get(`/api/blogs?id=${id}`);
         setSelectedItem(response.data);
         setLoading(false);
       } catch (error) {

@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import "react-quill/dist/quill.snow.css";
 import axios from "axios";
+import apiClient from "@/app/utils/apiClient";
 
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
@@ -55,7 +56,7 @@ const BlogAddPageContent = () => {
     if (!file) return;
     setPreviewSrc(URL.createObjectURL(file));
     try {
-      const signRes = await axios.post("/api/auth/sign_s3", {
+      const signRes = await apiClient.post("/api/auth/sign_s3", {
         fileName: file.name,
         fileType: file.type,
         folderName: "blog-images",
@@ -79,9 +80,9 @@ const BlogAddPageContent = () => {
     try {
       const payload = { title, author, date, picture: pictureUrl, metaDesc, category, desc, content };
       if (blogId) {
-        await axios.put(`/api/blogs?id=${blogId}`, payload);
+        await apiClient.put(`/api/blogs?id=${blogId}`, payload);
       } else {
-        await axios.post("/api/blogs", payload);
+        await apiClient.post("/api/blogs", payload);
       }
       router.push("/blog");
     } catch {

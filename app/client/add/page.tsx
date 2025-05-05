@@ -5,8 +5,8 @@ import AddEditClient from "@/app/components/addeditClient";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { contacts } from "@/app/utils/validation.utils";
-import axios from "axios";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const ClientAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -427,9 +427,9 @@ const fetchEmployees = async () => {
   setLoading(true);
   setError(null);
   try {
-    const response = await axios.get("/api/employees");
-    const res= await axios.get("/api/states")
-    const resCity= await axios.get("/api/cities")
+    const response = await apiClient.get("/api/employees");
+    const res= await apiClient.get("/api/states")
+    const resCity= await apiClient.get("/api/cities")
 
     // Transform data into label and value format
     const employeesData = response.data.map((employee: any) => {
@@ -528,7 +528,7 @@ const fetchEmployees = async () => {
     try {
       if (id || clientId) {
         const url = clientId ? `/api/client?id=${clientId}` : `/api/client?id=${id}`;
-        const response = await axios.get(url);
+        const response = await apiClient.get(url);
         setInitialData(response?.data);
         reset(response?.data); // Reset form with initial data
         setClientId(response?.data?._id);

@@ -7,6 +7,7 @@ import axios from "axios";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import SearchableSelect from "@/app/components/searchableSelect";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 
 const CollegeAddPageContent: React.FC = () => {
   const router = useRouter();
@@ -63,7 +64,7 @@ const CollegeAddPageContent: React.FC = () => {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const res = await axios.get<string[]>("/api/college/courses");
+        const res = await apiClient.get<string[]>("/api/college/courses");
         setAllCourses(res?.data)
         setCourseOptions(res.data.map(n => ({ label: n, value: n })));
       } catch (err) {
@@ -75,7 +76,7 @@ const CollegeAddPageContent: React.FC = () => {
       if (!courseId) return;
       setLoading(true);
       try {
-        const res = await axios.get(`/api/college/${collegeId}/course?courseId=${courseId}`);
+        const res = await apiClient.get(`/api/college/${collegeId}/course?courseId=${courseId}`);
         const course = res.data.course;
         setInitialData(course);
 
@@ -104,7 +105,7 @@ const CollegeAddPageContent: React.FC = () => {
   const handleAddNewCourse = async () => {
     if (!newCourseName.trim()) return;
     try {
-      await axios.post("/api/college/courses", { name: newCourseName });
+      await apiClient.post("/api/college/courses", { name: newCourseName });
       const entry = { label: newCourseName, value: newCourseName };
       setCourseOptions(prev => [...prev, entry]);
       // immediately select it
@@ -143,7 +144,7 @@ const CollegeAddPageContent: React.FC = () => {
 
     try {
       // pass name rather than id
-      await axios.delete(`/api/college/courses?name=${encodeURIComponent(courseName)}`);
+      await apiClient.delete(`/api/college/courses?name=${encodeURIComponent(courseName)}`);
       //@ts-ignore
       setCourseOptions(prev => prev.filter(opt => opt.value !== courseName));
        // also update any other state (allCourses, selectedCourse, etc.)

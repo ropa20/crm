@@ -11,6 +11,7 @@ import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import Loader from "../components/loader";
+import apiClient from "../utils/apiClient";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Mobile", accessor: "phoneNumber" },
@@ -31,7 +32,7 @@ const LoanPage = () => {
   const fetchLoanEnquiries = async () => {
     setLoading(true);
     try {
-      const response = await axios.get("/api/loan");
+      const response = await apiClient.get("/api/loan");
       setData(response.data);
     } catch (error) {
       console.error("Error fetching loan enqueries:", error);
@@ -52,7 +53,7 @@ const LoanPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/loan?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/loan?id=${selectedItem._id}`);
         setData(data.filter((item) => item._id !== selectedItem._id));
         setShowModal(false);
       } catch (error) {

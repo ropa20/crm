@@ -9,6 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPhone, faEdit } from "@fortawesome/free-solid-svg-icons";
 import { formatDateTime } from "@/app/utils/helperFunc";
 import CallModal from "@/app/components/callModal";
+import apiClient from "@/app/utils/apiClient";
 
 const LeadViewPage = () => {
   const params = useParams();
@@ -22,7 +23,7 @@ const LeadViewPage = () => {
 
   const fetchLead = async () => {
     try {
-      const response = await axios.get(`/api/leads/student-leads?id=${id}`);
+      const response = await apiClient.get(`/api/leads/student-leads?id=${id}`);
       if (response.data) {
         setLead(response.data);
       } else {
@@ -52,7 +53,7 @@ const LeadViewPage = () => {
         calledAt: updatedCalledAt,
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/leads/student-leads?id=${lead._id}`,
           payload
         );

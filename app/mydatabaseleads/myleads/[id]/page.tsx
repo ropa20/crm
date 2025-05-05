@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import apiClient from "@/app/utils/apiClient";
 
 const ContactViewPage = () => {
   const params = useParams();
@@ -121,7 +122,7 @@ const ContactViewPage = () => {
 
   const fetchContact = async (id: any) => {
     try {
-      const response = await axios.get(
+      const response = await apiClient.get(
         `/api/leads/student-leads?id=${id}`
       );
       setSelectedItem(response.data);

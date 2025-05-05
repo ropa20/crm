@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 
 const EmployeeEditPageContent = () => {
   const router = useRouter();
@@ -450,7 +451,7 @@ const EmployeeEditPageContent = () => {
     const fetchEmployeeData = async () => {
       if (id) {
         try {
-          const response = await axios.get(`/api/employees?id=${id}`);
+          const response = await apiClient.get(`/api/employees?id=${id}`);
           setInitialData(response.data);
           setLoading(false); // Set loading to false when data is fetched
         } catch (error) {

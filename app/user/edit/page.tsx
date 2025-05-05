@@ -5,6 +5,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import ApplicationCard, { Step, Application, Editing } from '@/app/components/ApplicationCard';
+import apiClient from '@/app/utils/apiClient';
 
 const ApplicationPageContent = () => {
   const params = useSearchParams();
@@ -29,7 +30,7 @@ const ApplicationPageContent = () => {
     if (!userId) return;
     (async () => {
       try {
-        const res = await axios.get(`/api/users?id=${userId}`);
+        const res = await apiClient.get(`/api/users?id=${userId}`);
         setUser(res.data);
         setApplications(res.data.applications || []);
       } catch (e) {
@@ -51,7 +52,7 @@ const ApplicationPageContent = () => {
     if (!userId) return;
 
     try {
-      const { data: newApp } = await axios.post<Application>(
+      const { data: newApp } = await apiClient.post<Application>(
         `/api/users/${userId}/application`,
         { name: newAppName.trim() }
       );
@@ -67,7 +68,7 @@ const ApplicationPageContent = () => {
   const handleDeleteApplication = async (appId: string) => {
     if (!confirm('Delete this application?')) return;
     try {
-      await axios.delete(`/api/users/${userId}/application/${appId}`);
+      await apiClient.delete(`/api/users/${userId}/application/${appId}`);
       setApplications(apps => apps.filter(a => a.id !== appId));
     } catch (e) {
       console.error(e);
@@ -82,7 +83,7 @@ const ApplicationPageContent = () => {
     file: File
   ) => {
     try {
-      const { data } = await axios.post("/api/auth/sign_s3", {
+      const { data } = await apiClient.post("/api/auth/sign_s3", {
         fileName: file.name,
         fileType: file.type,
         folderName: "user",
@@ -112,7 +113,7 @@ const ApplicationPageContent = () => {
   const handleAddStep = async (appId: string) => {
     if (!newStepName.trim()) return;
     try {
-      const { data: newStep } = await axios.post<Step>(
+      const { data: newStep } = await apiClient.post<Step>(
         `/api/users/${userId}/application/${appId}/step`,
         { name: newStepName, status: newStepStatus, remark: newStepRemark, fileUrl: null }
       );
@@ -144,7 +145,7 @@ const ApplicationPageContent = () => {
     }
 
     try {
-      const { data: updated } = await axios.put<Step>(
+      const { data: updated } = await apiClient.put<Step>(
         `/api/users/${userId}/application/${appId}/step/${stepId}`,
         { name: step.name, status: step.status, remark: step.remark, fileUrl: step.fileUrl || null }
       );
@@ -165,7 +166,7 @@ const ApplicationPageContent = () => {
   const handleDeleteStep = async (appId: string, stepId: string) => {
     if (!confirm("Delete this step?")) return;
     try {
-      await axios.delete(
+      await apiClient.delete(
         `/api/users/${userId}/application/${appId}/step/${stepId}`
       );
       setApplications(apps =>

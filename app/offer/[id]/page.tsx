@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
+import apiClient from "@/app/utils/apiClient";
 
 const OfferViewPage = () => {
   const params = useParams();
@@ -37,7 +38,7 @@ const OfferViewPage = () => {
 
   const fetchOffer = async (id: any) => {
     try {
-      const response = await axios.get(`/api/offers?id=${id}`);
+      const response = await apiClient.get(`/api/offers?id=${id}`);
       setSelectedItem(response.data);
     } catch (error) {
       console.error("Error fetching offer data:", error);

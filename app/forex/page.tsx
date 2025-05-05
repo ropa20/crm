@@ -11,6 +11,7 @@ import RouteGuard from "../components/routegaurd";
 import { checkButtonVisibility } from "../utils/helperFunc";
 import { usePermissions } from "../contexts/permissionContext";
 import Loader from "../components/loader";
+import apiClient from "../utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "name" },
@@ -32,7 +33,7 @@ const ForexPage = () => {
   const fetchForexEnquiries = async () => {
     setLoading(true);
     try {
-      const response = await axios.get("/api/forex"); // Replace with your actual API endpoint
+      const response = await apiClient.get("/api/forex"); // Replace with your actual API endpoint
       setData(response.data); // Assuming the response contains an array of forex enqueries
     } catch (error) {
       console.error("Error fetching forex enqueries:", error);
@@ -53,7 +54,7 @@ const ForexPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/forex?id=${selectedItem._id}`); // Make DELETE request with ID
+        await apiClient.delete(`/api/forex?id=${selectedItem._id}`); // Make DELETE request with ID
         setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
         setShowModal(false); // Close modal
       } catch (error) {

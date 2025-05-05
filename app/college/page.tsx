@@ -18,6 +18,7 @@ import { faBuilding, faEdit, faTrashCan } from "@fortawesome/free-solid-svg-icon
 import SearchableSelect from "../components/searchableSelect";
 import usePersistentState from "../hooks/usePersistentState";
 import CollegeCard from "../components/collegeCard";
+import apiClient from "../utils/apiClient";
 
 const options = [
   { value: "ALL", label: "ALL" },
@@ -98,7 +99,7 @@ const CollegePageContent = () => {
       if (selectedCourse) params.append("courseName", selectedCourse);
       if (selectedStream) params.append("streamName", selectedStream);
 
-      const { data } = await axios.get(`/api/college?${params}`);
+      const { data } = await apiClient.get(`/api/college?${params}`);
       const enriched = data.colleges.map((c: any) => ({
         ...c,
         courseCount: c.courses?.length || 0,
@@ -114,11 +115,11 @@ const CollegePageContent = () => {
 
   // Load filter options on mount
   useEffect(() => {
-    axios.get("/api/states")
+    apiClient.get("/api/states")
       .then(r => setStates(r.data))
       .catch(console.error);
 
-    axios.get("/api/college/courses")
+    apiClient.get("/api/college/courses")
       .then(r => setCourseOptions(r.data))
       .catch(console.error);
   }, []);
@@ -126,7 +127,7 @@ const CollegePageContent = () => {
   // Dependent load: cities when state changes
   useEffect(() => {
     if (!selectedState) return;
-    axios.get(`/api/cities?state=${encodeURIComponent(selectedState)}`)
+    apiClient.get(`/api/cities?state=${encodeURIComponent(selectedState)}`)
       .then(r => setCities(r.data.cities || []))
       .catch(console.error);
   }, [selectedState]);
@@ -138,7 +139,7 @@ const CollegePageContent = () => {
       setSelectedStream("");
       return;
     }
-    axios.get(
+    apiClient.get(
       `/api/college?courseName=${encodeURIComponent(selectedCourse)}&limit=1000`
     )
     .then(({ data }) => {
@@ -177,9 +178,9 @@ const CollegePageContent = () => {
       if (data._id) {
         const id = data._id;
         delete data._id;
-        await axios.put(`/api/college?id=${id}`, data);
+        await apiClient.put(`/api/college?id=${id}`, data);
       } else {
-        await axios.post("/api/college", data);
+        await apiClient.post("/api/college", data);
       }
       await fetchColleges();
       setShowCollegeModal(false);
@@ -195,7 +196,7 @@ const CollegePageContent = () => {
   };
   const handleDelete = async () => {
     if (!selectedItem) return;
-    await axios.delete(`/api/college?id=${selectedItem._id}`);
+    await apiClient.delete(`/api/college?id=${selectedItem._id}`);
     setShowDeleteModal(false);
     setCollege(c => c.filter(x => x._id !== selectedItem._id));
   };

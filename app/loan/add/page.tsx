@@ -7,6 +7,7 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import apiClient from "@/app/utils/apiClient";
 
 const LoanAddPageContent = () => {
   const router = useRouter();
@@ -79,7 +80,7 @@ const LoanAddPageContent = () => {
   useEffect(() => {
     const fetchLoanData = async () => {
       if (id) {
-        const response = await axios.get(`/api/loan?id=${id}`);
+        const response = await apiClient.get(`/api/loan?id=${id}`);
         setInitialData(response.data);
         reset(response.data); // Pre-fill the form with existing data
       }

@@ -18,6 +18,7 @@ import axios from "axios";
 import Loader from "../components/loader";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import apiClient from "../utils/apiClient";
 
 const types = [
   { value: true, label: "SEEN" },
@@ -58,7 +59,7 @@ const ReminderPageContent = () => {
       if (notified !== null && notified.toString().trim()) {
         params.notified = notified.toString().trim();
       }
-      const response = await axios.get(
+      const response = await apiClient.get(
         `/api/reminders/get?page=${page}&limit=${limit}`,
         { params }
       );
@@ -74,7 +75,7 @@ const ReminderPageContent = () => {
 
   const fetchEmployees = async () => {
     try {
-      const response = await axios.get("/api/employees");
+      const response = await apiClient.get("/api/employees");
       if (response.data) {
         setEmployees(response.data);
       }
@@ -102,7 +103,7 @@ const ReminderPageContent = () => {
     await Promise.all(
       uniqueEmployeeIds.map(async (id) => {
         try {
-          const response = await axios.get(`/api/employees`, {
+          const response = await apiClient.get(`/api/employees`, {
             params: { id },
           });
 

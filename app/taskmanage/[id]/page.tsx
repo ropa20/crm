@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
 import { formatDateTime } from "@/app/utils/helperFunc";
+import apiClient from "@/app/utils/apiClient";
 
 const TaskViewPage = () => {
   const params = useParams();
@@ -16,7 +17,7 @@ const TaskViewPage = () => {
 
   const fetchTask = async (id: any) => {
     try {
-      const response = await axios.get(`/api/tasks?id=${id}`);
+      const response = await apiClient.get(`/api/tasks?id=${id}`);
       setTask(response.data);
     } catch (error) {
       console.error("Error fetching task data:", error);

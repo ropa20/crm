@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 interface ReminderModalProps {
   onClose: () => void;
@@ -21,7 +22,7 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, selectedItem }) 
       }
   
       try {
-        const { data } = await axios.post("/api/reminders/set", {
+        const { data } = await apiClient.post("/api/reminders/set", {
           employeeId,
           message,
           time,

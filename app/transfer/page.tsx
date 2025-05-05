@@ -24,6 +24,7 @@ import Loader from "../components/loader";
 import Pagination from "../components/pagination";
 import { usePersistentTab } from "../hooks/usePersistentTab";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import apiClient from "../utils/apiClient";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -94,7 +95,7 @@ const TransferContentPage = () => {
           baseUrl = `/api/leads/student-leads?transferId=${employeeId}`; 
         }
         // Fetch data for the specified status
-        const response = await axios.get(
+        const response = await apiClient.get(
           `${baseUrl}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
         );
 
@@ -144,7 +145,7 @@ const TransferContentPage = () => {
           baseUrl = "/api/leads/student-leads";
         }
   
-        await axios.delete(`${baseUrl}?id=${selectedItem._id}`);
+        await apiClient.delete(`${baseUrl}?id=${selectedItem._id}`);
         setContacts((prevContacts) =>
           prevContacts.filter((contact) => contact._id !== selectedItem._id)
         );
@@ -174,7 +175,7 @@ const TransferContentPage = () => {
         if (activeTab === "GROUND LEADS") {
           baseUrl = "/api/leads/student-leads";
         }
-        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
+        const response = await apiClient.put(`${baseUrl}?id=${selectedItem._id}`, payload);
         const phoneNumber = selectedItem.phoneNumber;
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
@@ -206,7 +207,7 @@ const TransferContentPage = () => {
           baseUrl = "/api/leads/student-leads";
         }
   
-        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
+        const response = await apiClient.put(`${baseUrl}?id=${selectedItem._id}`, payload);
   
         if (response.status === 200) {
           fetchStudentDatabasebyEmployeeId(currentPage, statusFilter);
@@ -228,7 +229,7 @@ const TransferContentPage = () => {
           baseUrl = "/api/ground-leads/student-database";
         }
   
-        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
+        const response = await apiClient.put(`${baseUrl}?id=${selectedItem._id}`, payload);
   
         if (response.status === 200) {
           fetchStudentDatabasebyEmployeeId(currentPage, statusFilter);
@@ -253,7 +254,7 @@ const TransferContentPage = () => {
           baseUrl = "/api/leads/student-leads"; // Change base URL for "GROUND LEADS"
         }
   
-        const response = await axios.put(`${baseUrl}?id=${selectedItem._id}`, payload);
+        const response = await apiClient.put(`${baseUrl}?id=${selectedItem._id}`, payload);
   
         if (response.status === 200) {
           fetchStudentDatabasebyEmployeeId(currentPage, statusFilter); // Refresh data

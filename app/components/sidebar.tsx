@@ -39,6 +39,7 @@ import { useEmployeeContext } from "../contexts/employeeContext";
 import axios from "axios";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import NotificationPopup from "./NotificationPopup";
+import apiClient from "../utils/apiClient";
 
 type MarkAsReadOptions = {
   endpoint: string; // e.g., "/api/reminders"
@@ -124,7 +125,7 @@ const SidebarContent = () => {
       return;
     }
     try {
-      const response = await axios.get(`/api/poll`, {
+      const response = await apiClient.get(`/api/poll`, {
         params: { employeeId },
       });
       if (response?.data) {

@@ -15,6 +15,7 @@ import Table from "@/app/components/table";
 import DeleteModal from "@/app/components/deletemodel";
 import Pagination from "@/app/components/pagination";
 import { usePersistentPage } from "@/app/hooks/usePersistentPage";
+import apiClient from "@/app/utils/apiClient";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
@@ -75,7 +76,7 @@ const DatabaseContentPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(
+      const response = await apiClient.get(
         `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
       );
         if(status === "ALL")
@@ -101,7 +102,7 @@ const DatabaseContentPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/database?id=${id}`);
+      const response = await apiClient.get(`/api/database?id=${id}`);
       setDatabase(response?.data);
       setPermission(response?.data?.employee?.permissions)
       console.log("database", response?.data?.employee?.permissions);
@@ -125,7 +126,7 @@ const DatabaseContentPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(
+        await apiClient.delete(
           `/api/database/student-database?id=${selectedItem._id}`
         );
         setContacts((prevContacts) =>
@@ -152,7 +153,7 @@ const DatabaseContentPage = () => {
         calledAt: updatedCalledAt,
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -179,7 +180,7 @@ const DatabaseContentPage = () => {
         statusUpdatedAt: createdAt,
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -208,7 +209,7 @@ const DatabaseContentPage = () => {
         }
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -225,7 +226,7 @@ const DatabaseContentPage = () => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );
@@ -246,7 +247,7 @@ const DatabaseContentPage = () => {
         remarkUpdatedAt: remarkUpdatedAt
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
           payload
         );

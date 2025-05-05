@@ -11,6 +11,7 @@ import {
 import axios from "axios";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload, faEye, faTrash } from "@fortawesome/free-solid-svg-icons";
+import apiClient from "../utils/apiClient";
 
 interface FieldConfig {
   label: string;
@@ -102,7 +103,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
       const folderName = folderNameFromConfig ? folderNameFromConfig : fieldName.split(".").pop();  // Extract the folder name from fieldName
   
       try {
-        const response = await axios.post("/api/auth/sign_s3", {
+        const response = await apiClient.post("/api/auth/sign_s3", {
           fileName: file.name,
           fileType: file.type,
           folderName,
@@ -110,7 +111,7 @@ const AddEditClient: React.FC<AddEditProps> = ({
   
         const { uploadURL, fileURL } = response.data;
   
-        await axios.put(uploadURL, file, {
+        await apiClient.put(uploadURL, file, {
           headers: {
             "Content-Type": file.type,
           },

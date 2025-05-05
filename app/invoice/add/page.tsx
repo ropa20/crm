@@ -6,6 +6,7 @@ import axios from "axios";
 import { useForm, useFieldArray } from "react-hook-form";
 import Pagination from "@/app/components/pagination";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 
 // Define the type for Invoice fields
 interface InvoiceItem {
@@ -202,7 +203,7 @@ const InvoiceAddPageInvoice = () => {
       if (id) {
         setLoading(true);
         try {
-          const response = await axios.get(`/api/invoice?id=${id}`);
+          const response = await apiClient.get(`/api/invoice?id=${id}`);
           const data = response.data;
           setInitialData(data);
           reset({

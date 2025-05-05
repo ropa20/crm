@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
+import apiClient from "../utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "name" },
@@ -29,7 +30,7 @@ const VisitPage = () => {
 
   const fetchVisitData = async () => {
     try {
-      const response = await axios.get("/api/visit");
+      const response = await apiClient.get("/api/visit");
       setData(response.data);
     } catch (error) {
       console.error("Error fetching visit data:", error);
@@ -50,7 +51,7 @@ const VisitPage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/visit?id=${selectedItem._id}`); // Make DELETE request with ID
+        await apiClient.delete(`/api/visit?id=${selectedItem._id}`); // Make DELETE request with ID
         setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
         setShowModal(false); // Close modal
       } catch (error) {

@@ -9,6 +9,7 @@ import { faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../components/deletemodel";
 import RouteGuard from "../components/routegaurd";
 import Loader from "../components/loader";  // Import the Loader component
+import apiClient from "../utils/apiClient";
 
 const columns = [
     { header: "Employee", accessor: "employeeName", type: "text" },
@@ -48,7 +49,7 @@ const SalaryPage = () => {
                 url += params.toString();
             }
 
-            const response = await axios.get(url);
+            const response = await apiClient.get(url);
             setSalary(response.data);
         } catch (err) {
             console.error("Fetch Salary Error:", err);
@@ -89,7 +90,7 @@ const SalaryPage = () => {
     const handleDelete = async () => {
         if (selectedItem) {
             try {
-                await axios.delete(`/api/salary?id=${selectedItem._id}`);
+                await apiClient.delete(`/api/salary?id=${selectedItem._id}`);
                 setSalary((prevSalary) =>
                     prevSalary.filter((salary) => salary._id !== selectedItem._id)
                 );
@@ -113,7 +114,7 @@ const SalaryPage = () => {
             pdfDownloadedAt: createdAt,
         };
         try {
-            const response = await axios.put(
+            const response = await apiClient.put(
                 `/api/database/student-database?id=${item._id}`,
                 payload
             );
@@ -128,7 +129,7 @@ const SalaryPage = () => {
 
     const handleDownload = async (item: any) => {
         try {
-            const response = await axios.post("/api/salary/generate-pdf", { id: item._id }, {
+            const response = await apiClient.post("/api/salary/generate-pdf", { id: item._id }, {
                 responseType: "blob", // Expect binary data
             });
 

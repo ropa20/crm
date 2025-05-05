@@ -15,6 +15,7 @@ import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";  // Import DatePicker CSS
+import apiClient from "../utils/apiClient";
 
 const columns = [
     { header: "Bill to", accessor: "to", type: "text" },
@@ -111,7 +112,7 @@ const InvoiceContentPage = () => {
                 apiUrl += `&countryApplyingFor=${countryApplyingForFilter}`;
             }
 
-            const response = await axios.get(apiUrl);
+            const response = await apiClient.get(apiUrl);
             if (response.data && Array.isArray(response.data.invoices)) {
 
                 // Calculate totals for each invoice
@@ -168,7 +169,7 @@ const InvoiceContentPage = () => {
     const handleDelete = async () => {
         if (selectedItem) {
             try {
-                await axios.delete(`/api/invoice?id=${selectedItem._id}`);
+                await apiClient.delete(`/api/invoice?id=${selectedItem._id}`);
                 setInvoices((prevInvoices) =>
                     prevInvoices.filter((invoice) => invoice._id !== selectedItem._id)
                 );
@@ -189,7 +190,7 @@ const InvoiceContentPage = () => {
             const createdAt = new Date(now.getTime() + istOffset);
 
             try {
-                const response = await axios.get(`/api/invoice?id=${item?._id}`);
+                const response = await apiClient.get(`/api/invoice?id=${item?._id}`);
                 const invoice = response.data;
 
                 const res = await fetch("/api/invoice/generate-pdf", {
@@ -204,7 +205,7 @@ const InvoiceContentPage = () => {
                     link.href = URL.createObjectURL(blob);
                     link.download = "invoice.pdf";
                     link.click();
-                    await axios.put(`/api/invoice?id=${item?._id}`, {
+                    await apiClient.put(`/api/invoice?id=${item?._id}`, {
                         pdfDownloadedAt: createdAt,
                     });
                 } else {
@@ -250,17 +251,6 @@ const InvoiceContentPage = () => {
         changePage(1);
     };
 
-    const addInvoice = async (newInvoiceData: any) => {
-        try {
-            setLoading(true);
-            await axios.post("/api/invoice", newInvoiceData);
-        } catch (err) {
-            setError("Failed to add invoice.");
-        } finally {
-            setLoading(false);
-            await fetchInvoices()
-        }
-    };
     const openDeleteModal = (item: any) => {
         setSelectedItem(item);
         setShowModal(true);

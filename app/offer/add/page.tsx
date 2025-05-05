@@ -7,6 +7,7 @@ import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import apiClient from "@/app/utils/apiClient";
 
 const OfferAddPageContent = () => {
   const router = useRouter();
@@ -59,7 +60,7 @@ const OfferAddPageContent = () => {
   useEffect(() => {
     const fetchOfferData = async () => {
       if (id) {
-        const response = await axios.get(`/api/offers?id=${id}`);
+        const response = await apiClient.get(`/api/offers?id=${id}`);
         setInitialData(response.data);
         reset(response.data); // Pre-fill the form with existing offer data
       }

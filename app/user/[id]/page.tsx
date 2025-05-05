@@ -8,6 +8,7 @@ import Loader from "@/app/components/loader";
 import { checkButtonVisibility, formatDateTime } from "@/app/utils/helperFunc";
 import Table from "@/app/components/table";
 import { usePermissions } from "@/app/contexts/permissionContext";
+import apiClient from "@/app/utils/apiClient";
 
 const UserViewPage = () => {
   const params = useParams();
@@ -30,7 +31,7 @@ const UserViewPage = () => {
 
   const fetchUser = async (id: any) => {
     try {
-      const response = await axios.get(`/api/users?id=${id}`);
+      const response = await apiClient.get(`/api/users?id=${id}`);
       setUser(response.data);
       fetchCollege(response?.data?.wishlist)
     } catch (error) {
@@ -43,7 +44,7 @@ const UserViewPage = () => {
     setLoading(true);
       try {
       //@ts-ignore
-      const response = await axios.get(`/api/college?ids=${ids}`);
+      const response = await apiClient.get(`/api/college?ids=${ids}`);
       setColleges(response.data?.colleges);
       } catch (err) {
       setError("Failed to load colleges.");

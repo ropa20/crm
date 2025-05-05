@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState, useCallback, Suspense } from "react";
-import axios from "axios";
 import Table from "../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +14,7 @@ import { usePersistentTab } from "../hooks/usePersistentTab";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import SearchableSelect from "../components/searchableSelect";
+import apiClient from "../utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "studentInfo.name" },
@@ -58,7 +58,7 @@ const ClientPageContent = () => {
       if (clientType) params.append('clientType', clientType);
       if (search) params.append('search', search);
       if (selectedEmployee) params.append('rm', selectedEmployee);
-      const response = await axios.get(`/api/client?${params.toString()}&page=${page}&limit=${limit}`);
+      const response = await apiClient.get(`/api/client?${params.toString()}&page=${page}&limit=${limit}`);
       const data = response.data?.clients;
       setTotalPages(response?.data?.totalPages)
       setClients(data);
@@ -75,7 +75,7 @@ const ClientPageContent = () => {
     setLoading(true); // Start loading state
     try {
       // Fetch employees from the API
-      const response = await axios.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees`);
   
       // Validate the response data structure
       if (!response.data || !Array.isArray(response.data)) {
@@ -150,7 +150,7 @@ const ClientPageContent = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/client?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/client?id=${selectedItem._id}`);
         setClients((prevContacts) =>
           prevContacts.filter((client) => client._id !== selectedItem._id)
         );

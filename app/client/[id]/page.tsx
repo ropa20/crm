@@ -2,13 +2,13 @@
 import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
 import ViewClient from "@/app/components/viewClient";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const ClientViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -285,7 +285,7 @@ const checkEditPermission = (key: string) =>
 const fetchContact = async (id: any) => {
   setLoading(true);
     try {
-      const response = await axios.get(`/api/client?id=${id}`);
+      const response = await apiClient.get(`/api/client?id=${id}`);
       setSelectedItem(response.data);
     } catch (error) {
       console.error("Error fetching client data:", error);

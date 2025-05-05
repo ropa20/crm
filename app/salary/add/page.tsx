@@ -7,6 +7,7 @@ import { useForm, useFieldArray, Controller } from "react-hook-form";
 
 import Loader from "@/app/components/loader";
 import EmployeeListModal from "@/app/components/employeeModal";
+import apiClient from "@/app/utils/apiClient";
 
 
 interface SalarySlipFields {
@@ -75,7 +76,7 @@ const SalarySlipPage = () => {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const response = await axios.get("/api/employees"); // Your employee API endpoint
+        const response = await apiClient.get("/api/employees"); // Your employee API endpoint
         setEmployees(response.data); // Set the fetched employee data
       } catch (error) {
         console.error("Error fetching employees:", error);
@@ -89,7 +90,7 @@ const SalarySlipPage = () => {
       if (id) {
         setLoading(true);
         try {
-          const response = await axios.get(`/api/salary?id=${id}`);
+          const response = await apiClient.get(`/api/salary?id=${id}`);
           const data = response?.data;
           setInitialData(data);
           setValue("employeeId", data?.employeeId);

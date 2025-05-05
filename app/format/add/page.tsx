@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Loader from "@/app/components/loader";
 import { boolean } from "yup";
+import apiClient from "@/app/utils/apiClient";
 const FormatAddPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -55,7 +56,7 @@ const FormatAddPageContent = () => {
       if (id) {
         setLoading(true);
         try{
-        const response = await axios.get(`/api/format?id=${id}`);
+        const response = await apiClient.get(`/api/format?id=${id}`);
         setInitialData(response.data);
         reset(response.data); // Reset form with initial data
         setLoading(false);

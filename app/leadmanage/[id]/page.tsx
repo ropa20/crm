@@ -13,6 +13,7 @@ import DeleteModal from "../../components/deletemodel";
 import EmployeeListModal from "../../components/employeeModal";
 import Pagination from "@/app/components/pagination";
 import SearchableSelect from "@/app/components/searchableSelect";
+import apiClient from "@/app/utils/apiClient";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -94,7 +95,7 @@ const leadsPage = () => {
   // Fetch employee data by employeeId for heading
   const fetchEmployeeData = useCallback(async (employeeId: string) => {
     try {
-      const response = await axios.get(`/api/employees?id=${employeeId}`);
+      const response = await apiClient.get(`/api/employees?id=${employeeId}`);
       // Assuming the employee name is stored in basicField.name
       setEmployee(response.data?.basicField?.name);
     } catch (error) {
@@ -117,7 +118,7 @@ const leadsPage = () => {
           url += "&sort=sort";
         }
   
-        const response = await axios.get(url);
+        const response = await apiClient.get(url);
         setContacts(response.data.students);
         setTotalPages(response.data.totalPages);
         setTotalStatus(response.data.totalStatusCount);
@@ -134,7 +135,7 @@ const leadsPage = () => {
   // Fetch employee list for assignment dropdown
   const fetchEmployees = async () => {
     try {
-      const response = await axios.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees`);
       if (!response.data || !Array.isArray(response.data)) {
         throw new Error("Unexpected API response format");
       }
@@ -206,7 +207,7 @@ const leadsPage = () => {
     const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const payload = { to: { id: empId, name: empName, assignedAt: istDate }, ids: selectedRows };
     try {
-      const response = await axios.post(`/api/leads/student-leads/assign`, payload);
+      const response = await apiClient.post(`/api/leads/student-leads/assign`, payload);
       if (response.status === 200) {
         fetchStudentLeadsByLeadsId(currentPage, searchQuery);
         setShowEmployeeModal(false);
@@ -271,7 +272,7 @@ const leadsPage = () => {
   const handleDeleteItem = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
         setContacts((prev) =>
           prev.filter((contact) => contact._id !== selectedItem._id)
         );

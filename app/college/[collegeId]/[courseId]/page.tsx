@@ -11,6 +11,7 @@ import Link from "next/link";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const columns = [
   { header: "Stream Name", accessor: "name", type: "text" },
   {
@@ -51,7 +52,7 @@ const CollegePage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/college?id=${collegeId}`);
+      const response = await apiClient.get(`/api/college?id=${collegeId}`);
 
       // Find the main course matching the courseId
       const mainCourse = response?.data?.colleges?.[0]?.courses?.find(
@@ -92,7 +93,7 @@ const CollegePage = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/college/${collegeId}/course/${courseId}/courses`, {
+        await apiClient.delete(`/api/college/${collegeId}/course/${courseId}/courses`, {
           headers: { "Content-Type": "application/json" },
           //@ts-ignore
           data: { subCourseId: selectedItem?.subCourseId },

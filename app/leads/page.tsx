@@ -21,6 +21,7 @@ import Pagination from "../components/pagination";
 import Modal from "../components/genericModal";
 import RouteGuard from "../components/routegaurd";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import apiClient from "../utils/apiClient";
 const statusOptions = [
   "ALL",
   "CONVERTED",
@@ -75,7 +76,7 @@ const LeadsContentPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(
+      const response = await apiClient.get(
         `/api/leads/student-leads?employeeId=${employeeId}&page=${currentPage}&searchTerm=${searchTerm}&limit=${limit}&category=${selectedLeadCategory}&date=${selectedDate}&status=${statusFilter}`
       );
       setContacts(response?.data?.students);
@@ -123,13 +124,13 @@ const LeadsContentPage = () => {
     try {
       if (selectedItem) {
         // Deleting a single item
-        await axios.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
         setContacts((prevContacts) =>
           prevContacts.filter((contact) => contact._id !== selectedItem._id)
         );
       } else if (selectedRows.length > 0) {
         // Deleting multiple items (Send as JSON body)
-        await axios.delete(`/api/leads/student-leads`, {
+        await apiClient.delete(`/api/leads/student-leads`, {
           data: { ids: selectedRows }, // Send IDs in the request body
         });
   
@@ -300,7 +301,7 @@ const LeadsContentPage = () => {
       }));
       console.log(updatedData);
       
-      const response = await axios.post(`/api/leads/student-leads/import`, updatedData);
+      const response = await apiClient.post(`/api/leads/student-leads/import`, updatedData);
       console.log(response.data?.duplicateEntries);
       setSkipCount(response.data?.skippedDuplicates)
 
@@ -313,7 +314,7 @@ const LeadsContentPage = () => {
   
       openModal(formattedDuplicateEntries);
   
-      await axios.post(`/api/leads`, { employeeId, employeeName, employeeEmail });
+      await apiClient.post(`/api/leads`, { employeeId, employeeName, employeeEmail });
   
       fetchStudentleadsbyleadsId(currentPage, searchQuery);
     } catch (error) {

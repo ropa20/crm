@@ -10,6 +10,7 @@ import Link from "next/link";
 import { toDate, format, isToday, isPast, isValid } from "date-fns";
 import { formatInTimeZone } from 'date-fns-tz';
 import { isToday as isTodayDateFns } from 'date-fns';  // Import isToday from date-fns
+import apiClient from "@/app/utils/apiClient";
 
 const InvoiceViewPage = () => {
   const router = useRouter();
@@ -89,7 +90,7 @@ const InvoiceViewPage = () => {
   const fetchInvoice = async (id: string) => {
     setLoading(true);
     try {
-      const response = await axios.get(`/api/invoice?id=${id}`);
+      const response = await apiClient.get(`/api/invoice?id=${id}`);
       setSelectedItem(response.data);
 
       // Check if GST is applicable for any item
@@ -127,8 +128,8 @@ const InvoiceViewPage = () => {
     
     try {
       // Fetch the invoice data
-      const response = await axios.get(`/api/invoice?id=${selectedItem?._id}`);
-      await axios.put(`/api/invoice?id=${selectedItem?._id}`, {
+      const response = await apiClient.get(`/api/invoice?id=${selectedItem?._id}`);
+      await apiClient.put(`/api/invoice?id=${selectedItem?._id}`, {
         pdfDownloadedAt: createdAt,
        });
       const invoice = response.data;

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload, faEdit, faPrint } from "@fortawesome/free-solid-svg-icons";
 import { daysToWeeks } from "date-fns";
+import apiClient from "@/app/utils/apiClient";
 
 const SalarySlipPage = () => {
   const router = useRouter();
@@ -25,7 +26,7 @@ const SalarySlipPage = () => {
     const fetchSalarySlip = async () => {
       setLoading(true);
       try {
-        const response = await axios.get(`/api/salary?id=${id}`); // Fetch salary data by ID
+        const response = await apiClient.get(`/api/salary?id=${id}`); // Fetch salary data by ID
         setSalary(response.data);
         setSelectedItem(response.data);
       } catch (error) {
@@ -48,7 +49,7 @@ const SalarySlipPage = () => {
     setUserError(null);
     try {
       // Fetch the invoice data
-      const response = await axios.get(`/api/salary?id=${selectedItem?._id}`);
+      const response = await apiClient.get(`/api/salary?id=${selectedItem?._id}`);
       const salary = response.data;
   
       // Check for mandatory fields
@@ -98,7 +99,7 @@ const SalarySlipPage = () => {
         const istTime = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
 
 
-        await axios.put(`/api/salary?id=${selectedItem?._id}`, {
+        await apiClient.put(`/api/salary?id=${selectedItem?._id}`, {
           pdfDownloadedAt: istTime, // Set current time in ISO format
         });
       } else {

@@ -4,6 +4,7 @@ import { useEffect, useState, ChangeEvent, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
+import apiClient from "@/app/utils/apiClient";
 
 // Define TypeScript types
 interface Reminder {
@@ -77,7 +78,7 @@ const LeadEditPageContent = () => {
 
     const fetchLead = async () => {
       try {
-        const response = await axios.get<{ success: boolean; lead: Lead }>(`/api/leads/student-leads?id=${id}`);
+        const response = await apiClient.get<{ success: boolean; lead: Lead }>(`/api/leads/student-leads?id=${id}`);
         if (response.data) {
           //@ts-ignore
           setLead(response?.data);
@@ -102,7 +103,7 @@ const LeadEditPageContent = () => {
   const updateStudentLeads = async (updatedReminders: Reminder[]) => {
     if (!lead) return;
     try {
-      await axios.put(`/api/leads/student-leads?id=${id}`, {
+      await apiClient.put(`/api/leads/student-leads?id=${id}`, {
         ...lead,
         reminders: updatedReminders,
         remark: remarks
@@ -125,7 +126,7 @@ const LeadEditPageContent = () => {
       reminder.notified = false;
       console.log("notified", reminder);
       
-      await axios.put(`/api/reminders?id=${reminder._id}`, reminder);
+      await apiClient.put(`/api/reminders?id=${reminder._id}`, reminder);
       await updateStudentLeads(reminders);
     } catch (error) {
       console.error("Error updating reminder:", error);
@@ -144,7 +145,7 @@ const LeadEditPageContent = () => {
     const reminder = reminders[index];
     try {
       if (reminder._id) {
-        await axios.delete(`/api/reminders?id=${reminder._id}`);
+        await apiClient.delete(`/api/reminders?id=${reminder._id}`);
       }
       const updatedReminders = reminders.filter((_, i) => i !== index);
       setReminders(updatedReminders);
@@ -168,7 +169,7 @@ const LeadEditPageContent = () => {
   const handleModalSaveReminder = async () => {
     try {
       // Call the set reminder API to create a new reminder
-      const response = await axios.post(`/api/reminders/set`, {
+      const response = await apiClient.post(`/api/reminders/set`, {
         message: newReminderMessage,
         time: newReminderTime,
         employeeId: employeeId,
@@ -207,7 +208,7 @@ const LeadEditPageContent = () => {
   const handleSave = async () => {
     if (!lead) return;
     try {
-      await axios.put(`/api/leads/student-leads?id=${id}`, {
+      await apiClient.put(`/api/leads/student-leads?id=${id}`, {
         ...lead,
         reminders: reminders,
         remark: remarks

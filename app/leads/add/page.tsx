@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import AddEditClient from "@/app/components/addeditClient";
+import apiClient from "@/app/utils/apiClient";
 
 const ContactAddPageContent = () => {
   const router = useRouter();
@@ -28,7 +29,7 @@ const ContactAddPageContent = () => {
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
     try {
-      const response = await axios.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees`);
       let employeesData = response.data || [];
 
       // Map the data into { label, value } format
@@ -216,7 +217,7 @@ const ContactAddPageContent = () => {
   useEffect(() => {
     const fetchContactData = async () => {
       if (id) {
-        const response = await axios.get(
+        const response = await apiClient.get(
           `/api/leads/student-leads?id=${id}`
         );
         setInitialData(response.data);
@@ -295,7 +296,7 @@ const ContactAddPageContent = () => {
         employeeId: employeeId,
         employeeName: employeeName,
       };
-      await axios.post(`/api/leads`, leadsPayload);
+      await apiClient.post(`/api/leads`, leadsPayload);
   
       // Handle the API response
       if (response.ok) {

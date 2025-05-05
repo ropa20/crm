@@ -3,10 +3,10 @@ import View from "@/app/components/view";
 import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import Loader from "@/app/components/loader";
+import apiClient from "@/app/utils/apiClient";
 const employeeFields = [
   {
     label: "Name",
@@ -298,7 +298,7 @@ const EmployeeViewPage = () => {
 
   const fetchEmployee = async (id: any) => {
     try {
-      const response = await axios.get(`/api/employees?id=${id}`);
+      const response = await apiClient.get(`/api/employees?id=${id}`);
       setSelectedItem(response.data);
       setLoading(false);
     } catch (error) {

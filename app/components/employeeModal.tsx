@@ -1,5 +1,6 @@
 import axios from "axios";
 import React, { useState, useEffect } from "react";
+import apiClient from "../utils/apiClient";
 
 interface EmployeeListModalProps {
   show: boolean;
@@ -28,7 +29,7 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
     if (show) {
       const fetchEmployees = async () => {
         try {
-          const response = await axios.get("/api/employees");
+          const response = await apiClient.get("/api/employees");
           setEmployees(response.data);
           setLoading(false);
         } catch (error: any) {

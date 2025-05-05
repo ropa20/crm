@@ -20,6 +20,7 @@ import { usePersistentPage } from "../hooks/usePersistentPage";
 import { usePersistentView } from "../hooks/usePersistentView";
 import SearchableSelect from "../components/searchableSelect";
 import usePersistentState from "../hooks/usePersistentState";
+import apiClient from "../utils/apiClient";
 
 interface Counts {
   [key: string]: number;
@@ -122,7 +123,7 @@ const LeadsPageContent = () => {
     try {
       setLoading(true);
       let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}&course=${course}&category=${selectedLeadCategory}`;
-      const response: any = await axios.get(url);
+      const response: any = await apiClient.get(url);
       const { students, statusCounts, totalPages, totalCount } = response.data;
       setInterestedFollowClients(students);
       setTotalPages(totalPages);
@@ -146,7 +147,7 @@ const LeadsPageContent = () => {
 
   const fetchEmployees = async () => {
     try {
-      const response = await axios.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees`);
       if (!response.data || !Array.isArray(response.data)) {
         throw new Error("Unexpected API response format");
       }
@@ -181,7 +182,7 @@ const LeadsPageContent = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await axios.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
+        await apiClient.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
         setContacts((prev) =>
           prev.filter((contact) => contact._id !== selectedItem._id)
         );
@@ -222,7 +223,7 @@ const LeadsPageContent = () => {
     const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const payload = { to: { id: empId, name: empName, assignedAt: istDate }, ids: selectedRows };
     try {
-      const response = await axios.post(`/api/leads/student-leads/assign`, payload);
+      const response = await apiClient.post(`/api/leads/student-leads/assign`, payload);
       if (response.status === 200) {
         fetchTotalByStatus(currentPage, statusFilter, searchQuery);
         setShowEmployeeModal(false);

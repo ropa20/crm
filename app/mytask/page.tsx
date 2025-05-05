@@ -11,6 +11,7 @@ import { useEmployeeContext } from "../contexts/employeeContext";
 import RemarkModal from "../components/remarkModal";
 import Pagination from "../components/pagination";
 import { usePersistentPage } from "../hooks/usePersistentPage";
+import apiClient from "../utils/apiClient";
 const columns = [
   { header: "Task Name", accessor: "name", type: "text" },
   { header: "Assigned At", accessor: "employee.assignedAt", type: "dateTime" },
@@ -45,7 +46,7 @@ const MyTaskPageContent = () => {
         setLoading(true);
         setError(null);
         try {
-          const response = await axios.get(`/api/tasks?employeeId=${employeeId}&status=${selectedStatus}&page=${page}&limit=${pageLimit}`);
+          const response = await apiClient.get(`/api/tasks?employeeId=${employeeId}&status=${selectedStatus}&page=${page}&limit=${pageLimit}`);
           setTasks(response.data?.tasks);
           setTotalPages(response.data?.totalPages)
         } catch (err) {
@@ -77,7 +78,7 @@ const MyTaskPageContent = () => {
         statusUpdatedAt: createdAt,
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/tasks?id=${selectedItem._id}`,
           payload
         );
@@ -98,7 +99,7 @@ const MyTaskPageContent = () => {
         remarkUpdatedAt: remarkUpdatedAt
       };
       try {
-        const response = await axios.put(
+        const response = await apiClient.put(
           `/api/tasks?id=${selectedItem._id}`,
           payload
         );
