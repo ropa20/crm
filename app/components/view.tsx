@@ -64,7 +64,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit, multiple }) => {
   const isValidDate = (dateString: string): boolean => {
     // Strict check: Only allow valid ISO/standard date formats
     const date = new Date(dateString);
-    return !isNaN(date.getTime()) && dateString.trim() !== "" && dateString.includes("-");
+    return !isNaN(date?.getTime()) && dateString?.trim() !== "" && dateString?.includes("-");
   };
   
   const formatDateTime = (dateTime: string) => {

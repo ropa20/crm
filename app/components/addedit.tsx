@@ -184,7 +184,7 @@ const AddEdit: React.FC<AddEditProps> = ({
                         className="border rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                         required={field.required}
                       >
-                        <option value="">Select…</option>
+                        <option value="">Select {field.label}</option>
                         {field.options?.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
@@ -362,7 +362,8 @@ const AddEdit: React.FC<AddEditProps> = ({
                         />
                       </div>
                     );
-                  }
+                }
+
                 // file
                 if (field.type === "file") {
                   const getVal = (n: string) =>

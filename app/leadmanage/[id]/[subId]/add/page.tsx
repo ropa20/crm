@@ -1,14 +1,12 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useSearchParams, useRouter, useParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import AddEdit from "@/app/components/addedit";
-import axios from "axios";
 import { contacts } from "@/app/utils/validation.utils";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
-import AddEditClient from "@/app/components/addeditClient";
 import apiClient from "@/app/utils/apiClient";
 
 const ContactAddPageContent = () => {
@@ -262,7 +260,7 @@ const ContactAddPageContent = () => {
       </button>
 
       {/* Form component (AddEdit) */}
-      <AddEditClient
+      <AddEdit
         fields={contactFields}
         initialData={initialData}
         onSubmit={handleFormSubmit}
