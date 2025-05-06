@@ -2,8 +2,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
-import axios from "axios";
 import apiClient from "../utils/apiClient";
+import Select from "react-select";
 
 export interface College {
   name: string;
@@ -59,6 +59,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     "RUSSIA",
     "ITALY",
   ];
+  const countryOptions = countries.map((c) => ({ value: c, label: c }));
 
   // Fetch states from the API
   const fetchStates = async () => {
@@ -127,7 +128,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 w-full max-w-3xl max-h-1/2">
         <h2 className="text-lg font-semibold text-center mb-4">
-          {college ? "Edit College Details" : "Enter Location Details"}
+          {college ? "Edit College Details" : "Enter College Details"}
         </h2>
         <Formik
           enableReinitialize
@@ -168,37 +169,59 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                   />
                 </div>
                 {/* Country Dropdown */}
-                <div className="flex flex-col mb-4">
-                  <label className="text-sm font-semibold">Country</label>
+                <Field name="country">
+                  {({ field, form }: any) => (
+                    <div className="flex flex-col mb-4">
+                      <label htmlFor="country" className="text-sm font-semibold">
+                        Country
+                      </label>
+                      <Select
+                        inputId="country"
+                        options={countryOptions}
+                        isClearable
+                        placeholder="Select country..."
+                        value={
+                          field.value
+                            ? { value: field.value, label: field.value }
+                            : null
+                        }
+                        onChange={async (option) => {
+                          const country = option?.value || "";
+                          form.setFieldValue("country", country);
+
+                          if (country === "INDIA") {
+                            await fetchStates();
+                          } else {
+                            setStates([]);
+                            setCities([]);
+                            form.setFieldValue("state", "");
+                            form.setFieldValue("city", "");
+                          }
+                        }}
+                        onBlur={() => form.setFieldTouched("country", true)}
+                        classNamePrefix="react-select"
+                      />
+                      <ErrorMessage
+                        name="country"
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  )}
+                </Field>
+                {values.country !== "INDIA" && <div className="flex flex-col mb-4">
+                  <label className="text-sm font-semibold">City</label>
                   <Field
-                    as="select"
-                    name="country"
+                    name="city"
+                    placeholder="Enter City"
                     className="border rounded-lg px-4 py-2 mt-1"
-                    onChange={async (e: React.ChangeEvent<HTMLSelectElement>) => {
-                      setFieldValue("country", e.target.value);
-                      if (e.target.value === "INDIA") {
-                        await fetchStates();
-                      } else {
-                        setStates([]);
-                        setCities([]);
-                        setFieldValue("state", "");
-                        setFieldValue("city", "");
-                      }
-                    }}
-                  >
-                    <option value="" label="Select country" />
-                    {countries.map((country) => (
-                      <option key={country} value={country}>
-                        {country}
-                      </option>
-                    ))}
-                  </Field>
+                  />
                   <ErrorMessage
-                    name="country"
+                    name="city"
                     component="div"
                     className="text-red-500 text-xs mt-1"
                   />
-                </div>
+                </div>}
                 {/* State Dropdown */}
                 {values.country === "INDIA" && (
                   <div className="flex flex-col mb-4">

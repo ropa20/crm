@@ -272,7 +272,7 @@ const CollegePageContent = () => {
           ref={inputRef}
           type="text"
           placeholder="Search by name / course / stream"
-          className="sticky top-0 z-10 bg-white border p-2 rounded-lg flex-1"
+          className="sticky top-0 bg-white border p-2 rounded-lg flex-1"
           value={searchQuery}
           onChange={handleSearchChange}
         />
