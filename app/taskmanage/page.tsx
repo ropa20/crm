@@ -22,26 +22,13 @@ import apiClient from "../utils/apiClient";
 
 const statuses = ["DONE", "PENDING", "PROGRESS"];
 
-interface TaskManageItem {
-  _id: string;
-  name: string;
-  desc: string;
-  priority: string;
-  createdAt: string;
-  status: string;
-  employee?: { id: string; name?: string; assignedAt?: string };
-  by?: { employeeName: string; employeeId: string; employeeEmail: string };
-  remark: any;
-  remarkUpdatedAt?: any;
-}
-
 const TaskManagePageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
   const { employeeId, employeeName, employeeEmail } = useEmployeeContext();
 
   // State
-  const [taskManage, setTaskManage] = useState<TaskManageItem[]>([]);
+  const [taskManage, setTaskManage] = useState<any[]>([]);
   const [taskManageName, setTaskManageName] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,15 +100,12 @@ const TaskManagePageContent = () => {
     setLoading(true);
     setError(null);
     try {
-      const resp = await apiClient.get<{
-        data: TaskManageItem[];
-        totalPages: number;
-      }>(
+      const resp = await apiClient.get(
         `/api/tasks?search=${encodeURIComponent(
           search
         )}&employeeId=${empId}&page=${page}&limit=${pageLimit}&status=${status}`
       );
-      setTaskManage(resp.data.data);
+      setTaskManage(resp.data?.tasks);
       setTotalPages(resp.data.totalPages || 1);
     } catch {
       setError("Failed to load tasks.");
@@ -134,7 +118,7 @@ const TaskManagePageContent = () => {
     setLoading(true);
     setError(null);
     try {
-      const resp = await apiClient.get<TaskManageItem>(`/api/tasks?id=${id}`);
+      const resp = await apiClient.get(`/api/tasks?id=${id}`);
       setTaskManageName(resp.data);
     } catch {
       setError("Failed to load task details.");

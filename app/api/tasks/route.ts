@@ -68,7 +68,7 @@ export async function GET(request: Request) {
     const skip = (page - 1) * limit;
 
     // Fetch paginated tasks based on query
-    const data = await collection
+    const tasks = await collection
       .find(query)
       .sort({ _id: -1 }) // Sort by _id in descending order
       .skip(skip)
@@ -79,7 +79,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        data, // Paginated tasks for the current page
+        tasks, // Paginated tasks for the current page
         totalCount, // Total tasks matching the query (independent of pagination)
         totalPages, // Total pages based on filtered totalCount and limit
         currentPage: page, // Current page number

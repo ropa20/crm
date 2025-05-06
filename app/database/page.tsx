@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import axios from "axios";
 import Table from "../components/table";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -35,7 +34,6 @@ const DatabasePage = () => {
   const { employeeId, employeeName } = useEmployeeContext();
 
   // State Variables
-  const [database, setDatabase] = useState<DatabaseItem[]>([]);
   const [databaseName, setDatabaseName] = useState("");
   const [filteredDatabase, setFilteredDatabase] = useState<DatabaseItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -167,7 +165,6 @@ const DatabasePage = () => {
     setError(null);
     try {
       const response = await apiClient.get(`/api/database?page=${page}&limit=${pageLimitDb}`)
-      setDatabase(response.data);
       setFilteredDatabase(response.data.database);
       setTotalPagesDb(response?.data?.totalPages)
     } catch (err) {
@@ -274,7 +271,6 @@ const fetchTotalByStatus = async () => {
     if (selectedItem) {
       try {
         await apiClient.delete(`/api/database?id=${selectedItem._id}`);
-        setDatabase((prev) => (Array.isArray(prev) ? prev.filter((db) => db._id !== selectedItem._id) : []));
         setShowDeleteModal(false);
         fetchDatabase();
       } catch (error) {

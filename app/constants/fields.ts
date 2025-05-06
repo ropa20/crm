@@ -1,0 +1,643 @@
+export const employeeAddFields = {
+    basicFields : [
+        {
+          label: "Name",
+          name: "basicField.name",
+          type: "text",
+          placeholder: "Name",
+          required: true,
+        }, 
+        {
+          label: "Employee Id", 
+          name: "basicField.empId", 
+          type: "text", 
+          placeholder: "Employee Id",
+          required: true, 
+        },
+        {
+          label: "Company Email",
+          name: "basicField.email",
+          type: "text",
+          placeholder: "Email",
+          required: true,
+        },
+        {
+          label: "Password",
+          name: "basicField.password",
+          type: "text",
+          placeholder: "Password",
+          required: true,
+        },
+        {
+          label: "Mobile",
+          name: "basicField.phoneNumber",
+          type: "phoneNumber",
+          placeholder: "Mobile",
+          required: true,
+        },
+        {
+          label: " Parant's Contact Number",
+          name: "basicField.parantNumber",
+          type: "phoneNumber",
+          placeholder: "Parant's Contact Number",
+          required: true,
+        },
+        {
+          label: " Emergency Contact Number",
+          name: "basicField.emengencyNumber",
+          type: "phoneNumber",
+          placeholder: "Emergency Contact Number",
+          required: true,
+        },
+        {
+          label: "D.O.B.",
+          name: "basicField.dob",
+          type: "date",
+          placeholder: "D.O.B",
+          required: true,
+        },
+        {
+          label: "Designation",
+          name: "basicField.jobRole",
+          type: "text",
+          placeholder: "Designation",
+          required: true,
+        },
+        {
+          label: "Department",
+          name: "basicField.department",
+          type: "text",
+          placeholder: "Department",
+          required: true,
+        },
+        {
+          label: "Job Location",
+          name: "basicField.jobLocation",
+          type: "select",
+          placeholder: "Job Location",
+          options: [
+            { value: "BIHAR", label: "BIHAR" },
+            { value: "DEHRADUN", label: "DEHRADUN" },
+          ],
+          required: true,
+        },
+        {
+          label: "Personal Email id",
+          name: "basicField.personalEmail",
+          type: "text",
+          placeholder: "Email",
+          required: true,
+        },
+        {
+          label: "CTC",
+          name: "basicField.ctc",
+          type: "text",
+          placeholder: "CTC",
+          required: true,
+        },
+        {
+          label: "PAN Card Number",
+          name: "basicField.pan",
+          type: "text",
+          placeholder: "PAN Card Number",
+          required: true,
+        },
+        {
+          label: "Aadhar Card Number",
+          name: "basicField.aadhar",
+          type: "number",
+          placeholder: "Aadhar Card Number",
+          required: true,
+        },
+        {
+          label: "Address",
+          name: "basicField.address",
+          type: "textarea",
+          placeholder: "Address",
+          required: true,
+        },
+        {
+          label: "Gender",
+          name: "basicField.gender",
+          type: "select",
+          options: [
+            { value: "Male", label: "Male" },
+            { value: "Female", label: "Female" },
+            { value: "Other", label: "Other" },
+          ],
+          required: true,
+        },
+        {
+          label: "Status",
+          name: "basicField.status",
+          type: "select",
+          options: [
+            { value: "ACTIVE", label: "Active" },
+            { value: "INACTIVE", label: "Inactive" },
+          ],
+          required: true,
+        },
+        {
+          label: "Joining Date",
+          name: "basicField.doj",
+          type: "date",
+          placeholder: "Joining Date",
+          required: true,
+        },
+        {
+          label: "Last Working Date (if applicable)",
+          name: "basicField.lwd",
+          type: "date",
+          placeholder: "Last Working Date",
+          required: false,
+        },
+        {
+          label: "Role",
+          name: "basicField.role",
+          type: "select",
+          options: [
+            // { value: "ADMIN", label: "admin" },
+            { value: "EMPLOYEE", label: "employee" },
+            { value: "EMPLOYEE", label: "HR" },
+    
+          ],
+          required: true,
+        },
+        {
+          label: "Give all permissions",
+          name: "permissions",
+          type: "checkbox",
+          trueValue: "all",
+          falseValue: "choose",
+        },
+        {
+          label: "Dashboard",
+          name: "permissions.dashboard",
+          type: "multiselect",
+          display: "horizontal",
+          options: [{ value: "view", label: "view" }],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Employees",
+          name: "permissions.employee",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Clients",
+          name: "permissions.client",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Task Management",
+          name: "permissions.taskmanage",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Database Management",
+          name: "permissions.database",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Ground Leads Management",
+          name: "permissions.leadmanage",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Users & Admission Enquiries",
+          name: "permissions.userAdmission",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Colleges",
+          name: "permissions.college",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Ground Leads",
+          name: "permissions.lead",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Enquiry",
+          name: "permissions.enquiry",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Invoice",
+          name: "permissions.invoice",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Document formats",
+          name: "permissions.format",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Salary slip",
+          name: "permissions.salary",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Jobs",
+          name: "permissions.job",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Forex enquiries",
+          name: "permissions.forex",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Loan enquiries",
+          name: "permissions.loan",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Offers",
+          name: "permissions.offer",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Blogs",
+          name: "permissions.blog",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Profile picture",
+          name: "basicField.profilePic",
+          type: "file",
+          required: true,
+        },
+      ],
+      bankFields : [
+        {
+          label: "Bank Account name",
+          name: "bankField.bankName",
+          type: "text",
+          required: true,
+        },
+        {
+          label: "Bank Account number",
+          name: "bankField.bankAccountNumber",
+          type: "text",
+          required: true,
+        },
+        {
+          label: "IFSC code",
+          name: "bankField.ifscCode",
+          type: "text",
+          required: true,
+          
+        },
+        {
+          label: "Bank Passbook",
+          name: "bankField.passbook",
+          type: "file",
+          folder: "Bankpassbook",
+        },
+      ],
+      docFields : [
+        {
+          label: "Aadhar Document ",
+          name: "docField.adharDocument",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+        },
+        {
+          label: "PAN Document ",
+          name: "docField.panDocument",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "10th Marksheet ",
+          name: "docField.tenthMarksheet",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "12th Marksheet ",
+          name: "docField.twelvethMarksheet",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "UG Marksheet ",
+          name: "docField.ugMarksheet",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "PG Marksheet ",
+          name: "docField.pgMarksheet",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "Resume ",
+          name: "docField.resume",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "Last Company salary slip ",
+          name: "docField.salarySlip",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "Last Company Experience letter ",
+          name: "docField.expLetter",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "Last Company Internship Certificate (if applicable) ",
+          name: "docField.intershipcert",
+          type: "file",
+          folder:"EmployeeOnbording",
+    
+        },
+        {
+          label: "Last Company Offer letter",
+          name: "docField.offerLetter",
+          type: "file",
+          required: true,
+          folder:"EmployeeOnbording",
+    
+        }, 
+        {
+          label: "Other Documents ",
+          name: "docField.otherdoc",
+          type: "file",
+          folder:"EmployeeOnbording",
+    
+        },
+      ],
+      companyFields : [
+        {
+          label: "Company Contract",
+          name: "companyField.contract",
+          type: "file",
+          required: true,
+          folder: "EmployeeEuropassDocuments",
+        },
+        {
+          label: "Internship Certificate ",
+          name: "docField.intershipcert",
+          type: "file",
+          folder: "EmployeeEuropassDocuments",
+    
+        },
+        {
+          label: "Company Offer letter",
+          name: "companyField.offerLetter",
+          type: "file",
+          required: true,
+          folder: "EmployeeEuropassDocuments",
+    
+        },
+        {
+          label: "Company ID",
+          name: "companyField.idCard",
+          type: "file",
+          folder: "EmployeeEuropassDocuments",
+    
+        },
+        {
+          label: "Relieving letter",
+          name: "companyField.relievingLetter",
+          type: "file",
+          folder: "EmployeeEuropassDocuments",
+    
+        },
+        {
+          label: "Experience letter",
+          name: "companyField.expLetter",
+          type: "file",
+          folder: "EmployeeEuropassDocuments",
+    
+        },
+    
+        {
+          label: "Salary slip",
+          name: "companyField.salarySlip",
+          type: "file",
+          folder: "EmployeeEuropassDocuments",
+    
+        },
+        {
+          label: "Other Documents ",
+          name: "docField.otherdoc",
+          type: "file",
+          folder: "EmployeeEuropassDocuments",
+    
+        },
+      ],
+      salaryFields : [
+        {
+          label: "Basic Salary",
+          name: "earning.basicSalary",
+          type: "number",
+          required: true,
+        },
+        {
+          label: "HRA (House Rent Allowance)",
+          name: "earning.hra",
+          type: "number",
+        },
+        {
+          label: "Telephone Reimbursement",
+          name: "earning.telephoneReimbursement",
+          type: "number",
+        },
+        {
+          label: "Bonus",
+          name: "earning.bonus",
+          type: "number",
+        },
+        {
+          label: "LTA (Leave Travel Allowance)",
+          name: "earning.lta",
+          type: "number",
+        },
+        {
+          label: "Special Allowance / Petrol Allowance",
+          name: "earning.specialAllowancePetrolAllowance",
+          type: "number",
+        },
+        {
+          label: "Incentive",
+          name: "earning.incentive",
+          type: "number",
+        },
+      ],
+      taxFields : [
+        {
+          label: "Income Tax",
+          name: "tax.incomeTax",
+          type: "number",
+          required: true,
+        },
+        {
+          label: "Provident Fund",
+          name: "tax.providentFund",
+          type: "number",
+        },
+        {
+          label: "Professional Tax",
+          name: "tax.professionalTax",
+          type: "number",
+        },
+      ]
+}
