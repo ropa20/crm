@@ -123,7 +123,7 @@ const InvoiceViewPage = () => {
     setUserError(null);
     if (selectedItem) {
       const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (IST offset in milliseconds (IST offset in milliseconds (5 hours 30 minutes))
       const createdAt = new Date(now.getTime() + istOffset);
     
     try {
@@ -302,10 +302,10 @@ const InvoiceViewPage = () => {
               <span className="font-bold">Course Applying For:</span>{" "}
               {selectedItem.courseApplyingFor}
             </p>
-            <p>
+            {/* <p>
               <span className="font-bold">Payment Mode:</span>{" "}
               {selectedItem.paymentMode}
-            </p>
+            </p> */}
           </div>
           <div className="text-right">
             <p className="font-bold">From,</p>
@@ -343,7 +343,7 @@ const InvoiceViewPage = () => {
               return (
                 <tr key={index}>
                   <td className="border border-gray-300 px-4 py-2">{formatItemDate(item.itemDate)}</td>  {/* Display Item Date */}
-                  <td className="border border-gray-300 px-4 py-2">
+                  <td className="border border-gray-300 px-4 py-2" style={{ wordBreak: 'break-word', overflowWrap: 'break-word', whiteSpace: 'pre-wrap' }}>
                     {item.description}
                   </td>
                   <td className="border border-gray-300 px-4 py-2">

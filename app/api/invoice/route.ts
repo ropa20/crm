@@ -1,116 +1,116 @@
-
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
 
 export async function POST(request: Request) {
-    try {
-      const client = await clientPromise;
-      const db = client.db("mydatabase");
-      const collection = db.collection("invoices");
-  
-      const {
-        to,
-        mobile,
-        date,
-        gstNumber,
-        from,
-        address,
-        bank,
-        accNo,
-        ifsc,
-        upi,
-        items,
-        invoiceNumber,
-        invoiceFor,
-        courseApplyingFor,
-        countryApplyingFor,
-        paymentMode
-      } = await request.json();
-  
-      if (
-        !to ||
-        !mobile ||
-        !date ||
-        !invoiceNumber ||
-        !items ||
-        !Array.isArray(items)
-      ) {
-        return NextResponse.json(
-          { error: "All required fields must be provided." },
-          { status: 400 }
-        );
-      }
-  
-      // Check if invoiceNumber already exists
-      const existingInvoice = await collection.findOne({ invoiceNumber });
-      if (existingInvoice) {
-        return NextResponse.json(
-          {
-            error:
-              "Invoice number already exists. Please use a unique number.",
-          },
-          { status: 400 }
-        );
-      }
-  
-      // Parse and store the 'date' as a Date object:
-      let parsedDate;
-      try {
-        parsedDate = new Date(date);
-        if (isNaN(parsedDate.getTime())) {
-          throw new Error("Invalid date format"); // Important for error handling
-        }
-      } catch (error) {
-        console.error("Error parsing date:", error);
-        return NextResponse.json(
-          { error: "Invalid date format for 'date'" },
-          { status: 400 }
-        );
-      }
-  
-      const createdAt = new Date();
-  
-      const newInvoice = {
-        to,
-        mobile,
-        date: parsedDate, // Store the parsed Date object
-        gstNumber,
-        from,
-        address,
-        bank,
-        accNo,
-        ifsc,
-        upi,
-        items,
-        invoiceNumber,
-        invoiceFor,
-        countryApplyingFor,
-        courseApplyingFor,
-      createdAt: createdAt, // Store  time
-      };
-  
-      const result = await collection.insertOne(newInvoice);
-  
-      if (!result.insertedId) {
-        console.error("Invoice insertion failed:", result);
-        return NextResponse.json(
-          { error: "Failed to create invoice" },
-          { status: 500 }
-        );
-      }
-      return NextResponse.json({
-        message: "Invoice created successfully",
-        id: result.insertedId,
-      });
-    } catch (error) {
-      console.error("Error creating invoice:", error);
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("invoices");
+
+    const {
+      to,
+      mobile,
+      date,
+      gstNumber,
+      from,
+      address,
+      bank,
+      accNo,
+      ifsc,
+      upi,
+      items,
+      invoiceNumber,
+      invoiceFor,
+      courseApplyingFor,
+      countryApplyingFor,
+      paymentMode
+    } = await request.json();
+
+    if (
+      !to ||
+      !mobile ||
+      !date ||
+      !invoiceNumber ||
+      !items ||
+      !Array.isArray(items)
+    ) {
       return NextResponse.json(
-        { error: "Internal Server Error" },
+        { error: "All required fields must be provided." },
+        { status: 400 }
+      );
+    }
+
+    // Check if invoiceNumber already exists
+    const existingInvoice = await collection.findOne({ invoiceNumber });
+    if (existingInvoice) {
+      return NextResponse.json(
+        {
+          error:
+            "Invoice number already exists. Please use a unique number.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Parse and store the 'date' as a Date object:
+    let parsedDate;
+    try {
+      parsedDate = new Date(date);
+      if (isNaN(parsedDate.getTime())) {
+        throw new Error("Invalid date format"); // Important for error handling
+      }
+    } catch (error) {
+      console.error("Error parsing date:", error);
+      return NextResponse.json(
+        { error: "Invalid date format for 'date'" },
+        { status: 400 }
+      );
+    }
+
+    const now = new Date();
+
+    const newInvoice = {
+      to,
+      mobile,
+      date: parsedDate, // Store the parsed Date object
+      gstNumber,
+      from,
+      address,
+      bank,
+      accNo,
+      ifsc,
+      upi,
+      items,
+      invoiceNumber,
+      invoiceFor,
+      countryApplyingFor,
+      courseApplyingFor,
+      createdAt: now,
+      updatedAt: now, // Set updatedAt to now on creation
+    };
+
+    const result = await collection.insertOne(newInvoice);
+
+    if (!result.insertedId) {
+      console.error("Invoice insertion failed:", result);
+      return NextResponse.json(
+        { error: "Failed to create invoice" },
         { status: 500 }
       );
     }
+    return NextResponse.json({
+      message: "Invoice created successfully",
+      id: result.insertedId,
+    });
+  } catch (error) {
+    console.error("Error creating invoice:", error);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
+}
 
 export async function GET(request: Request) {
   try {
@@ -224,8 +224,78 @@ export async function GET(request: Request) {
     );
   }
 }
-
 export async function PUT(request: Request) {
+  try {
+      const client = await clientPromise;
+      const db = client.db("mydatabase");
+      const collection = db.collection("invoices");
+
+      const { searchParams } = new URL(request.url);
+      const id = searchParams.get("id");
+
+      if (!id || !ObjectId.isValid(id)) {
+          return NextResponse.json(
+              { error: "Invalid or missing ID" },
+              { status: 400 }
+          );
+      }
+
+    // Pull off any forbidden fields
+      const incoming = await request.json();
+      delete incoming._id;
+      delete incoming.createdAt;
+
+    // Always set updatedAt
+      const now = new Date();
+      incoming.updatedAt = now;
+
+      if (incoming.date) {
+          try {
+              const parsedDate = new Date(incoming.date);
+              if (isNaN(parsedDate.getTime())) {
+                  return NextResponse.json(
+                      { error: "Invalid date format for 'date'" },
+                      { status: 400 }
+                  );
+              }
+              incoming.date = parsedDate;
+          } catch (error) {
+              return NextResponse.json(
+                  { error: "Invalid date format for 'date'" },
+                  { status: 400 }
+              );
+          }
+      }
+
+      const result = await collection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: incoming }
+      );
+
+      if (result.matchedCount === 0) {
+          return NextResponse.json(
+              { error: "Invoice not found" },
+              { status: 404 }
+          );
+      }
+
+       // Optionally, return the updated document
+      const updatedDoc = await collection.findOne({ _id: new ObjectId(id) });
+
+      return NextResponse.json(
+          { message: "Invoice updated successfully", id },
+          { status: 200 }
+      );
+  } catch (error) {
+      console.error("Error updating invoice:", error);
+      return NextResponse.json(
+          { error: "Internal Server Error" },
+          { status: 500 }
+      );
+  }
+}
+
+export async function DELETE(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
@@ -235,79 +305,18 @@ export async function PUT(request: Request) {
     const id = searchParams.get("id");
 
     if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { error: "Invalid or missing ID" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
     }
 
-    // Pull off any forbidden fields
-    const incoming = await request.json();
-    delete incoming._id;
-    delete incoming.createdAt;
+    const result = await collection.deleteOne({ _id: new ObjectId(id) });
 
-    // Always set updatedAt
-    const now = new Date();
-
-    const result = await collection.updateOne(
-      { _id: new ObjectId(id) },
-      {
-        $set: {
-          ...incoming,
-          updatedAt: now,
-        },
-      }
-    );
-
-    if (result.matchedCount === 0) {
-      return NextResponse.json(
-        { error: "Invoice not found" },
-        { status: 404 }
-      );
+    if (result.deletedCount === 0) {
+      return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
     }
 
-    // Optionally, return the updated document
-    const updatedDoc = await collection.findOne(
-      { _id: new ObjectId(id) }
-    );
-
-    return NextResponse.json(
-      {
-        message: "Invoice updated successfully",id,
-      },
-      { status: 200 }
-    );
+    return NextResponse.json({ message: "Invoice deleted successfully" });
   } catch (error) {
-    console.error("Error updating invoice:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
+    console.error("Error deleting invoice:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
-}
-
-export async function DELETE(request: Request) {
-    try {
-        const client = await clientPromise;
-        const db = client.db("mydatabase");
-        const collection = db.collection("invoices");
-
-        const { searchParams } = new URL(request.url);
-        const id = searchParams.get("id");
-
-        if (!id || !ObjectId.isValid(id)) {
-            return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
-        }
-
-        const result = await collection.deleteOne({ _id: new ObjectId(id) });
-
-        if (result.deletedCount === 0) {
-            return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
-        }
-
-        return NextResponse.json({ message: "Invoice deleted successfully" });
-    } catch (error) {
-        console.error("Error deleting invoice:", error);
-        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-    }
 }

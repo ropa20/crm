@@ -1,4 +1,3 @@
-
 "use client";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { faDownload, faTrashCan, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
@@ -18,391 +17,395 @@ import "react-datepicker/dist/react-datepicker.css";  // Import DatePicker CSS
 import apiClient from "../utils/apiClient";
 
 const columns = [
-    { header: "Bill to", accessor: "to", type: "text" },
-    { header: "Mobile", accessor: "mobile", type: "text" },
-    { header: "Date", accessor: "date", type: "date" },
-    { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
-    { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
-    { header: "Total Amount", accessor: "totalAmount", type: "number" },
-    { header: "Paid Amount", accessor: "paidAmount", type: "number" },
-    { header: "Balance Amount", accessor: "balanceAmount", type: "number" },
+  { header: "Bill to", accessor: "to", type: "text" },
+  { header: "Mobile", accessor: "mobile", type: "text" },
+  { header: "Date", accessor: "date", type: "date" },
+  { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
+  { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
+  { header: "Total Amount", accessor: "totalAmount", type: "number" },
+  { header: "Paid Amount", accessor: "paidAmount", type: "number" },
+  { header: "Balance Amount", accessor: "balanceAmount", type: "number" },
 ];
 
 const InvoiceContentPage = () => {
-    const router = useRouter();
-    const { permissions } = usePermissions();
-    const [searchQuery, setSearchQuery] = useState<string>("");
-    const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null]); // State for date range
-    const [startDate, endDate] = dateRange;
+  const router = useRouter();
+  const { permissions } = usePermissions();
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null]); // State for date range
+  const [startDate, endDate] = dateRange;
 
-    const [invoiceForFilter, setInvoiceForFilter] = useState<string>("");
-    const [countryApplyingForFilter, setCountryApplyingForFilter] = useState<string>("");
+  const [invoiceForFilter, setInvoiceForFilter] = useState<string>("");
+  const [countryApplyingForFilter, setCountryApplyingForFilter] = useState<string>("");
 
-    const [invoices, setInvoices] = useState<any[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
-    const [userError, setUserError] = useState<string | null>(null);
-    const [showModal, setShowModal] = useState<boolean>(false);
-    const [selectedItem, setSelectedItem] = useState<any>(null);
-    const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [userError, setUserError] = useState<string | null>(null);
+  const [showModal, setShowModal] = useState<boolean>(false);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
 
-    const { currentPage, changePage } = usePersistentPage(1);
-    const [pageLimit, setPageLimit] = useState(10);
-    const [totalPages, setTotalPages] = useState(1);
+  const { currentPage, changePage } = usePersistentPage(1);
+  const [pageLimit, setPageLimit] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
 
-    const lookingForOptions = [
-        "",
-        "BACHELORS",
-        "MASTERS",
-        "MBA",
-        "MBBS",
-        "MEDICAL",
-        "SPOKEN ENGLISH",
-        "IELTS COURSE",
-        "TESTAS COURSE",
-        "GERMAN LANGUAGE COURSE",
-        "WORKING VISA",
-        "REGISTRATION",
-        "OTHERS",
-    ];
+  const lookingForOptions = [
+    "",
+    "BACHELORS",
+    "MASTERS",
+    "MBA",
+    "MBBS",
+    "MEDICAL",
+    "SPOKEN ENGLISH",
+    "IELTS COURSE",
+    "TESTAS COURSE",
+    "GERMAN LANGUAGE COURSE",
+    "WORKING VISA",
+    "REGISTRATION",
+    "OTHERS",
+  ];
 
-    const CountryApplyingfor = [
-        "",
-        "INDIA",
-        "USA",
-        "CANADA",
-        "UK",
-        "FINLAND",
-        "MALTA",
-        "LUXEMBOURG",
-        "CHINA",
-        "NEPAL",
-        "BANGLADESH",
-        "NEW ZEALAND",
-        "SINGAPORE",
-        "SWEDEN",
-        "GERMANY",
-        "GEORGIA",
-        "AUSTRIA",
-        "RUSSIA",
-        "ITALY",
-    ];
+  const CountryApplyingfor = [
+    "",
+    "INDIA",
+    "USA",
+    "CANADA",
+    "UK",
+    "FINLAND",
+    "MALTA",
+    "LUXEMBOURG",
+    "CHINA",
+    "NEPAL",
+    "BANGLADESH",
+    "NEW ZEALAND",
+    "SINGAPORE",
+    "SWEDEN",
+    "GERMANY",
+    "GEORGIA",
+    "AUSTRIA",
+    "RUSSIA",
+    "ITALY",
+  ];
 
-    const fetchInvoices = useCallback(async () => {
-        try {
-            setLoading(true);
-            let apiUrl = `/api/invoice?page=${currentPage}&limit=${pageLimit}`;
-            if (searchQuery) {
-                apiUrl += `&search=${searchQuery}`;
-            }
+  const fetchInvoices = useCallback(async () => {
+    try {
+      setLoading(true);
+      let apiUrl = `/api/invoice?page=${currentPage}&limit=${pageLimit}`;
+      if (searchQuery) {
+        apiUrl += `&search=${searchQuery}`;
+      }
 
-            // Conditionally add dateRange as a JSON string
-            if (startDate && endDate) {
-                const dateRangeObj = {
-                    startDate: startDate.toISOString(),
-                    endDate: endDate.toISOString()
-                };
-                apiUrl += `&dateRange=${JSON.stringify(dateRangeObj)}`;
-            }
+      // Conditionally add dateRange as a JSON string
+      if (startDate && endDate) {
+        const dateRangeObj = {
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString()
+        };
+        apiUrl += `&dateRange=${JSON.stringify(dateRangeObj)}`;
+      }
 
-            if (invoiceForFilter) {
-                apiUrl += `&invoiceFor=${invoiceForFilter}`;
-            }
-            if (countryApplyingForFilter) {
-                apiUrl += `&countryApplyingFor=${countryApplyingForFilter}`;
-            }
+      if (invoiceForFilter) {
+        apiUrl += `&invoiceFor=${invoiceForFilter}`;
+      }
+      if (countryApplyingForFilter) {
+        apiUrl += `&countryApplyingFor=${countryApplyingForFilter}`;
+      }
 
-            const response = await apiClient.get(apiUrl);
-            if (response.data && Array.isArray(response.data.invoices)) {
+      const response = await apiClient.get(apiUrl);
+      if (response.data && Array.isArray(response.data.invoices)) {
 
-                // Calculate totals for each invoice
-                const processedInvoices = response.data.invoices.map((invoice:any) => {
-                    let paidAmount = 0;
-                    let balanceAmount = 0;
-                    let totalAmount = 0; // Initialize totalAmount
+        // Calculate totals for each invoice
+        const processedInvoices = response.data.invoices.map((invoice: any) => {
+          let paidAmount = 0;
+          let balanceAmount = 0;
+          let totalAmount = 0; // Initialize totalAmount
 
-                    if (invoice.items && Array.isArray(invoice.items)) {
-                        invoice.items.forEach((item: any) => {
-                            const packageAmount = Number(item.packageamount) || 0;
-                            const gstPercentage = Number(item.gst) || 0;
-                            const gstAmount = (packageAmount * gstPercentage) / 100;
-                            const itemTotalAmount = packageAmount + gstAmount;
-                            const itemPaidAmount = Number(item.paidamount) || 0;
-                            const itemBalanceAmount = itemTotalAmount - itemPaidAmount;
+          if (invoice.items && Array.isArray(invoice.items)) {
+            invoice.items.forEach((item: any) => {
+              const packageAmount = Number(item.packageamount) || 0;
+              const gstPercentage = Number(item.gst) || 0;
+              const gstAmount = (packageAmount * gstPercentage) / 100;
+              const itemTotalAmount = packageAmount + gstAmount;
+              const itemPaidAmount = Number(item.paidamount) || 0;
+              const itemBalanceAmount = itemTotalAmount - itemPaidAmount;
 
-                            paidAmount += itemPaidAmount;
-                            balanceAmount += itemBalanceAmount;
-                            totalAmount += itemTotalAmount; // Accumulate totalAmount
-                        });
-                    }
-                    return {
-                        ...invoice,
-                        totalAmount: totalAmount.toFixed(2), // Add totalAmount to the invoice
-                        paidAmount: paidAmount.toFixed(2),
-                        balanceAmount: balanceAmount.toFixed(2),
-                    };
-                });
+              paidAmount += itemPaidAmount;
+              balanceAmount += itemBalanceAmount;
+              totalAmount += itemTotalAmount; // Accumulate totalAmount
+            });
+          }
+          return {
+            ...invoice,
+            totalAmount: totalAmount.toFixed(2), // Add totalAmount to the invoice
+            paidAmount: paidAmount.toFixed(2),
+            balanceAmount: balanceAmount.toFixed(2),
+          };
+        });
 
-                setInvoices(processedInvoices);
+        setInvoices(processedInvoices);
 
-            } else {
-                console.warn("Unexpected data format from API:", response.data);
-                setInvoices([]);
-            }
-            setTotalPages(response.data.totalPages);
-        } catch (err) {
-            setError("Failed to load invoices.");
-            console.error("Error fetching invoices:", err);
-        } finally {
-            setLoading(false);
+      } else {
+        console.warn("Unexpected data format from API:", response.data);
+        setInvoices([]);
+      }
+      setTotalPages(response.data.totalPages);
+    } catch (err) {
+      setError("Failed to load invoices.");
+      console.error("Error fetching invoices:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+
+  useEffect(() => {
+
+    const timeoutId = setTimeout(() => {
+      fetchInvoices();
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+
+  const handleDelete = async () => {
+    if (selectedItem) {
+      try {
+        await apiClient.delete(`/api/invoice?id=${selectedItem._id}`);
+        setInvoices((prevInvoices) =>
+          prevInvoices.filter((invoice) => invoice._id !== selectedItem._id)
+        );
+        setShowModal(false);
+      } catch (err) {
+        setError("Failed to delete invoice.");
+      }
+    }
+  };
+
+  const handlePdf = async (item: any) => {
+    setIsGeneratingPDF(true);
+    setUserError(null);
+    setSelectedItem(item);
+
+    if (selectedItem) {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+
+      try {
+        const response = await apiClient.get(`/api/invoice?id=${item?._id}`);
+        const invoice = response.data;
+
+        const res = await fetch("/api/invoice/generate-pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: JSON.stringify(invoice) }),
+        });
+
+        if (res.ok) {
+          const blob = await res.blob();
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = "invoice.pdf";
+          link.click();
+
+          // Update the `pdfDownloadedAt` property in the database
+          await apiClient.put(`/api/invoice?id=${item?._id}`, {
+            pdfDownloadedAt: createdAt,
+            date: createdAt // Also update the main 'date' field to be the download date
+          });
+        } else {
+          setUserError("Failed to generate PDF.");
         }
-    }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+      } catch (err) {
+        setUserError("An error occurred while generating the PDF.");
+      } finally {
+        setIsGeneratingPDF(false);
+        await fetchInvoices(); // Refetch to reflect the updated date
 
-    useEffect(() => {
+      }
+    }
+  };
 
-        const timeoutId = setTimeout(() => {
-            fetchInvoices();
-        }, 300);
-        return () => clearTimeout(timeoutId);
-    }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+  const handleSearch = (searchString: string) => {
+    setSearchQuery(searchString);
+    changePage(1);
+  };
 
-    const handleDelete = async () => {
-        if (selectedItem) {
-            try {
-                await apiClient.delete(`/api/invoice?id=${selectedItem._id}`);
-                setInvoices((prevInvoices) =>
-                    prevInvoices.filter((invoice) => invoice._id !== selectedItem._id)
-                );
-                setShowModal(false);
-            } catch (err) {
-                setError("Failed to delete invoice.");
-            }
-        }
-    };
+  const handleDateRangeChange = (dates: [Date | null, Date | null]) => {
+    setDateRange(dates);
+    changePage(1); // Reset to page 1 after date change
+  };
 
-    const handlePdf = async (item: any) => {
-        setIsGeneratingPDF(true);
-        setUserError(null);
-        setSelectedItem(item);
-        if (selectedItem) {
-            const now = new Date();
-            const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
-            const createdAt = new Date(now.getTime() + istOffset);
+  const handleInvoiceForChange = (filterString: string) => {
+    setInvoiceForFilter(filterString);
+    changePage(1);
+  };
 
-            try {
-                const response = await apiClient.get(`/api/invoice?id=${item?._id}`);
-                const invoice = response.data;
+  const handleCountryApplyingForChange = (filterString: string) => {
+    setCountryApplyingForFilter(filterString);
+    changePage(1);
+  };
 
-                const res = await fetch("/api/invoice/generate-pdf", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ content: JSON.stringify(invoice) }),
-                });
+  const clearInvoiceForFilter = () => {
+    setInvoiceForFilter("");
+    changePage(1);
+  };
 
-                if (res.ok) {
-                    const blob = await res.blob();
-                    const link = document.createElement("a");
-                    link.href = URL.createObjectURL(blob);
-                    link.download = "invoice.pdf";
-                    link.click();
-                    await apiClient.put(`/api/invoice?id=${item?._id}`, {
-                        pdfDownloadedAt: createdAt,
-                    });
-                } else {
-                    setUserError("Failed to generate PDF.");
-                }
-            } catch (err) {
-                setUserError("An error occurred while generating the PDF.");
-            } finally {
-                setIsGeneratingPDF(false);
-                await fetchInvoices()
+  const clearCountryApplyingForFilter = () => {
+    setCountryApplyingForFilter("");
+    changePage(1);
+  };
 
-            }
-        }
-    };
+  const openDeleteModal = (item: any) => {
+    setSelectedItem(item);
+    setShowModal(true);
+  };
 
-    const handleSearch = (searchString: string) => {
-        setSearchQuery(searchString);
-        changePage(1);
-    };
+  const renderActions = (item: any) => (
+    <>
+      <button className="h-5 w-5 text-deepblue" onClick={() => handlePdf(item)}>
+        <FontAwesomeIcon icon={faDownload} />
+      </button>
+      {checkButtonVisibility(permissions, "invoice", "delete") && (
+        <button
+          className="h-5 w-5 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
+    </>
+  );
 
-    const handleDateRangeChange = (dates: [Date | null, Date | null]) => {
-        setDateRange(dates);
-        changePage(1); // Reset to page 1 after date change
-    };
+  const handlePageChange = (page: number) => {
+    changePage(page);
+  };
 
-    const handleInvoiceForChange = (filterString: string) => {
-        setInvoiceForFilter(filterString);
-        changePage(1);
-    };
+  const handlePageLimitChange = (limit: number) => {
+    setPageLimit(limit);
+    changePage(1);
+  };
 
-    const handleCountryApplyingForChange = (filterString: string) => {
-        setCountryApplyingForFilter(filterString);
-        changePage(1);
-    };
-
-    const clearInvoiceForFilter = () => {
-        setInvoiceForFilter("");
-        changePage(1);
-    };
-
-    const clearCountryApplyingForFilter = () => {
-        setCountryApplyingForFilter("");
-        changePage(1);
-    };
-
-    const openDeleteModal = (item: any) => {
-        setSelectedItem(item);
-        setShowModal(true);
-    };
-
-    const renderActions = (item: any) => (
-        <>
-            <button className="h-5 w-5 text-deepblue" onClick={() => handlePdf(item)}>
-                <FontAwesomeIcon icon={faDownload} />
-            </button>
-            {checkButtonVisibility(permissions, "invoice", "delete") && (
-                <button
-                    className="h-5 w-5 text-bloodred"
-                    onClick={() => openDeleteModal(item)}
-                >
-                    <FontAwesomeIcon icon={faTrashCan} />
-                </button>
+  return (
+    <RouteGuard requiredPermission="invoice">
+      <div className="relative mt-16 mb-8 w-[80%] mx-auto px-4">
+        <div className="flex items-center justify-between px-4 mt-10">
+          <div className="text-3xl text-deepblue">Invoices</div>
+          <div className="flex items-center w-full justify-end pr-4">
+            {checkButtonVisibility(permissions, "invoice", "add") && (
+              <Link
+                href={`/invoice/add`}
+                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+              >
+                + Add Invoice
+              </Link>
             )}
-        </>
-    );
+          </div>
+        </div>
+        <div className="my-4 flex gap-1">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder="Search by name or email"
+            className="border p-2 w-full lg:w-1/4 rounded-lg"
+          />
 
-    const handlePageChange = (page: number) => {
-        changePage(page);
-    };
+          {/* Date Range Picker */}
+          <DatePicker
+            selectsRange={true}
+            startDate={startDate}
+            endDate={endDate}
+            onChange={(update: [Date | null, Date | null]) => {
+              handleDateRangeChange(update);
+            }}
+            isClearable={true}
+            placeholderText="Select Date Range"
+            className="border p-2 w-full lg:w-42 rounded-lg" // Adjust width as needed
+          />
 
-    const handlePageLimitChange = (limit: number) => {
-        setPageLimit(limit);
-        changePage(1);
-    };
-
-    return (
-        <RouteGuard requiredPermission="invoice">
-            <div className="relative mt-16 mb-8 w-[80%] mx-auto px-4">
-                <div className="flex items-center justify-between px-4 mt-10">
-                    <div className="text-3xl text-deepblue">Invoices</div>
-                    <div className="flex items-center w-full justify-end pr-4">
-                        {checkButtonVisibility(permissions, "invoice", "add") && (
-                            <Link
-                                href={`/invoice/add`}
-                                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
-                            >
-                                + Add Invoice
-                            </Link>
-                        )}
-                    </div>
-                </div>
-                <div className="my-4 flex gap-1">
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => handleSearch(e.target.value)}
-                        placeholder="Search by name or email"
-                        className="border p-2 w-full lg:w-1/4 rounded-lg"
-                    />
-
-                    {/* Date Range Picker */}
-                    <DatePicker
-                        selectsRange={true}
-                        startDate={startDate}
-                        endDate={endDate}
-                        onChange={(update: [Date | null, Date | null]) => {
-                            handleDateRangeChange(update);
-                        }}
-                        isClearable={true}
-                        placeholderText="Select Date Range"
-                        className="border p-2 w-full lg:w-42 rounded-lg" // Adjust width as needed
-                    />
-
-                    <div className="relative w-full lg:w-1/6">
-                        <select
-                            value={invoiceForFilter}
-                            onChange={(e) => handleInvoiceForChange(e.target.value)}
-                            className="border p-2 h-11 w-full rounded-lg appearance-none"
-                        >
-                            {lookingForOptions.map((option) => (
-                                <option key={option} value={option}>
-                                    {option || "Looking For"}
-                                </option>
-                            ))}
-                        </select>
-                        {invoiceForFilter && (
-                            <button
-                                onClick={clearInvoiceForFilter}
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
-                            >
-                                <FontAwesomeIcon icon={faTimesCircle} />
-                            </button>
-                        )}
-                    </div>
+          <div className="relative w-full lg:w-1/6">
+            <select
+              value={invoiceForFilter}
+              onChange={(e) => handleInvoiceForChange(e.target.value)}
+              className="border p-2 h-11 w-full rounded-lg appearance-none"
+            >
+              {lookingForOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option || "Looking For"}
+                </option>
+              ))}
+            </select>
+            {invoiceForFilter && (
+              <button
+                onClick={clearInvoiceForFilter}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+              >
+                <FontAwesomeIcon icon={faTimesCircle} />
+              </button>
+            )}
+          </div>
 
 
-                    <div className="relative w-full lg:w-1/6">
-                        <select
-                            value={countryApplyingForFilter}
-                            onChange={(e) => handleCountryApplyingForChange(e.target.value)}
-                            className="border p-2 h-11 w-full rounded-lg appearance-none"
-                        >
-                            {CountryApplyingfor.map((option) => (
-                                <option key={option} value={option}>
-                                    {option || "Country Applying For"}
-                                </option>
-                            ))}
-                        </select>
-                        {countryApplyingForFilter && (
-                            <button
-                                onClick={clearCountryApplyingForFilter}
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
-                            >
-                                <FontAwesomeIcon icon={faTimesCircle} />
-                            </button>
-                        )}
-                    </div>
-                </div>
+          <div className="relative w-full lg:w-1/6">
+            <select
+              value={countryApplyingForFilter}
+              onChange={(e) => handleCountryApplyingForChange(e.target.value)}
+              className="border p-2 h-11 w-full rounded-lg appearance-none"
+            >
+              {CountryApplyingfor.map((option) => (
+                <option key={option} value={option}>
+                  {option || "Country Applying For"}
+                </option>
+              ))}
+            </select>
+            {countryApplyingForFilter && (
+              <button
+                onClick={clearCountryApplyingForFilter}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+              >
+                <FontAwesomeIcon icon={faTimesCircle} />
+              </button>
+            )}
+          </div>
+        </div>
 
-                {userError && <div className="text-red-500 my-4">{userError}</div>}
+        {userError && <div className="text-red-500 my-4">{userError}</div>}
 
-                <div className="my-10 px-2">
-                    <Table
-                        data={invoices}
-                        //@ts-ignore
-                        columns={columns}
-                        actions={renderActions}
-                        handleView={(item) => router.push(`/invoice/${item._id}`)}
-                        pagination="manual"
-                        itemsPerPage={pageLimit}
-                        db={currentPage - 1}
+        <div className="my-10 px-2">
+          <Table
+            data={invoices}
+            //@ts-ignore
+            columns={columns}
+            actions={renderActions}
+            handleView={(item) => router.push(`/invoice/${item._id}`)}
+            pagination="manual"
+            itemsPerPage={pageLimit}
+            db={currentPage - 1}
 
-                    />
-                </div>
+          />
+        </div>
 
-                <Pagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={handlePageChange}
-                    onPageLimitChange={handlePageLimitChange}
-                    pageLimit={pageLimit}
-                />
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={handlePageLimitChange}
+          pageLimit={pageLimit}
+        />
 
-                <DeleteModal
-                    show={showModal}
-                    onClose={() => setShowModal(false)}
-                    onDelete={handleDelete}
-                />
-            </div>
-        </RouteGuard>
-    );
+        <DeleteModal
+          show={showModal}
+          onClose={() => setShowModal(false)}
+          onDelete={handleDelete}
+        />
+      </div>
+    </RouteGuard>
+  );
 };
 const InvoicePage = () => {
-    return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <InvoiceContentPage />
-        </Suspense>
-    );
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <InvoiceContentPage />
+    </Suspense>
+  );
 };
 export default InvoicePage;
