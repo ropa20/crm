@@ -7,6 +7,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { contacts } from "@/app/utils/validation.utils";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
+import AddEdit from "@/app/components/addedit";
 const ClientAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -111,8 +112,14 @@ const studentInfo = [
 ];
 //personalInfo
 const personalDetails = [
-  { label: "Country", name: "personalInfo.country", type: "country", required: true, options: [{ value: "INDIA", label: "INDIA" }] },
-  { label: "State", name: "personalInfo.state", type: "state", options: stateData, required: true },
+  { label: "Country", name: "personalInfo.country", type: "select", required: true, options: [{ value: "INDIA", label: "INDIA"}, {value: "OTHERS", label: "OTHERS" }] },
+
+  { label: "State", name: "personalInfo.state", type: "select", options: stateData, required: true,
+    dependsOn: { field: "personalInfo.country", value: "INDIA" }
+  },
+  { label: "State", name: "personalInfo.state", type: "text", required: true,
+    dependsOn: { field: "personalInfo.country", valueIsNot: "INDIA" }
+   },
   { label: "District", name: "personalInfo.district", type: "text", required: true },
   { label: "Complete Address", name: "personalInfo.address", type: "text", required: true },
   {
@@ -163,8 +170,52 @@ const twelfthDetailsDocuments = [
 ];
 //ugpgInfo
 const ugPgDetailsDocuments = [
-  { label: "UG Percentage", name: "ugpgInfo.ugPercent", type: "text", placeholder: "Percentage", required: true },
-  { label: "PG Percentage", name: "ugpgInfo.pgPercent", type: "text", placeholder: "Percentage", required: true },
+  { label: "Degree Applying for (UG/PG/PHD)", name: "studentInfo.degree", type: "select", required: true, options: [
+    { value: "UG", label: "UG" },
+    { value: "PG", label: "PG" },
+    { value: "PHD", label: "PHD" },
+  ], },
+  { label: "UG Percentage", name: "ugpgInfo.ugPercent", type: "text", placeholder: "Percentage", required: true,
+    dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+   },
+  { label: "PG Percentage", name: "ugpgInfo.pgPercent", type: "text", placeholder: "Percentage", required: true,
+    dependsOn: { field: "studentInfo.degree", value: "PHD" }
+  },
+  {
+    label: "UG Duration",
+    name: "academicInfo.ugDuration",
+    type: "select",
+    placeholder: "Select UG Duration",
+    dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]},
+    options: [
+      { value: "1",  label: "1 Year" },
+      { value: "2",  label: "2 Years" },
+      { value: "3",  label: "3 Years" },
+      { value: "4",  label: "4 Years" },
+      // …add whatever durations you need
+    ],
+  },
+  {
+    label: "UG Transcript",
+    name: "academicInfo.ugTranscript",
+    type: "file",
+    folder: "clients",       
+    dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+  },
+  {
+    label: "UG Provisional Degree",
+    name: "academicInfo.ugProvisionalDegree",
+    type: "file",
+    folder: "clients",           
+    dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+  },
+  {
+    label: "UG Complete Degree",
+    name: "academicInfo.ugCompleteDegree",
+    type: "file",
+    folder: "clients",
+    dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+  },
 ];
 //testasInfo
 const testasDetailsDocuments = [
@@ -571,7 +622,7 @@ const fetchEmployees = async () => {
         </button>
         {activeAccordion1 && (
           <div className="p-4">
-            <AddEditClient
+            <AddEdit
               fields={studentInfo}
               onSubmit={handleBasicFormIdCreationSubmit}
               initialData={initialData}
@@ -591,7 +642,8 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion2 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
+                //@ts-ignore
                 fields={personalDetails}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -610,7 +662,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion3 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={tenthDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -629,7 +681,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion4 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={twelfthDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -648,7 +700,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion5 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={ugPgDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}

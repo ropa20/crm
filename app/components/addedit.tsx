@@ -9,17 +9,16 @@ import apiClient from "@/app/utils/apiClient";
 
 interface FieldConfig {
   label: string;
-  name: string;
+  name: string; // dot-notation supported
   type: string;
   folder?: string;
   placeholder?: string;
   options?: { value: string; label: string }[];
   required?: boolean;
-  /** If present, only show this field when the named field matches the value(s) */
   dependsOn?: {
-    field: string;
-    value: string | number | boolean | Array<string | number | boolean>;
-    valueIsNot: string;
+    field: string; // dot path
+    value?: string | number | boolean | Array<string | number | boolean>;
+    valueIsNot?: string | number | boolean;
   };
   trueValue?: any;
   falseValue?: any;
@@ -28,445 +27,398 @@ interface FieldConfig {
 
 interface AddEditProps {
   fields: FieldConfig[];
-  initialData?: { [key: string]: any } | null;
-  onSubmit: (data: { [key: string]: any }) => void;
+  initialData?: Record<string, any> | null;
+  onSubmit: (data: Record<string, any>) => void;
   grid?: number;
 }
 
-const AddEdit: React.FC<AddEditProps> = ({
+export default function AddEdit({
   fields,
-  initialData = {},
+  initialData = null,
   onSubmit,
   grid = 3,
-}) => {
-  const [formValues, setFormValues] = useState<{ [key: string]: any }>({});
+}: AddEditProps) {
+  const [formValues, setFormValues] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
+  const [othersMode, setOthersMode] = useState<Record<string, boolean>>({});
 
+  // Utility: get nested by dot
+  const getIn = (obj: any, path: string) =>
+    path.split(".").reduce((a, k) => (a ? a[k] : undefined), obj);
+
+  // strip out file fields from initial
   useEffect(() => {
-    if (initialData) {
-      // strip out file fields from initialData
-      const base = Object.fromEntries(
-        Object.entries(initialData).filter(
-          ([key]) =>
-            !fields.some((f) => f.name === key && f.type === "file")
-        )
-      );
-      setFormValues(base);
-    } else {
-      setFormValues({});
-    }
+    if (!initialData) return setFormValues({});
+    const base: Record<string, any> = {};
+    Object.entries(initialData).forEach(([k, v]) => {
+      if (!fields.some((f) => f.name === k && f.type === "file")) {
+        base[k] = v;
+      }
+    });
+    setFormValues(base);
   }, [initialData, fields]);
 
+  // file upload
   const handleFileUpload = async (
     file: File,
-    fieldName: string,
-    setFieldValue: (field: string, value: any) => void,
+    name: string,
+    setFieldValue: (f: string, v: any) => void,
     folderNameFromConfig?: string
   ) => {
     setLoading(true);
-    const folderName = folderNameFromConfig || fieldName.split(".").pop();
+    const folder = folderNameFromConfig || name.split(".").pop();
     try {
-      const { uploadURL, fileURL } = (await apiClient.post("/api/auth/sign_s3", {
-        fileName: file.name,
-        fileType: file.type,
-        folderName,
-      })).data;
+      const { uploadURL, fileURL } = (await apiClient.post(
+        "/api/auth/sign_s3",
+        { fileName: file.name, fileType: file.type, folderName: folder }
+      )).data;
       await fetch(uploadURL, { method: "PUT", body: file });
-      setFieldValue(fieldName, fileURL);
-    } catch (err) {
-      console.error(err);
+      setFieldValue(name, fileURL);
+    } catch {
       alert("Upload failed");
     } finally {
       setLoading(false);
     }
   };
 
-  // reorder: text-like, then editor, then file
+  // reorder: non-file first
   const ordered = [
-    ...fields.filter(
-      (f) =>
-        !["file"].includes(f.type)
-    ),
+    ...fields.filter((f) => f.type !== "file"),
     ...fields.filter((f) => f.type === "file"),
   ];
 
-  const openPDF = (url: string) => {
-    const w = window.open(url, "_blank");
-    if (!w) console.error("Popup blocked");
-  };
-
-  const handleDownload = async (url: string, name: string) => {
+  // helpers
+  const openPDF = (url: string) => window.open(url, "_blank")?.focus();
+  const download = async (url: string, name: string) => {
     try {
-      const res = await fetch(
-        `/api/download?url=${encodeURIComponent(url)}&filename=${name}`
-      );
-      if (!res.ok) throw new Error();
+      const res = await fetch(`/api/download?url=${encodeURIComponent(url)}&filename=${name}`);
+      if (!res.ok) throw Error();
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = blobUrl;
       a.download = name;
       a.click();
-      URL.revokeObjectURL(blobUrl);
     } catch {
       console.error("Download failed");
     }
   };
 
   return (
-    <div className="mx-auto bg-white shadow-lg rounded-lg p-8">
+    <div className="mx-auto bg-white shadow-lg rounded-lg p-8 relative">
       {loading && (
-        <div className="fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-white"></div>
-          <p className="text-white absolute mt-24">Uploading…</p>
+        <div className="absolute inset-0 bg-gray-800 bg-opacity-60 flex flex-col items-center justify-center z-50">
+          <div className="animate-spin h-12 w-12 border-4 border-white rounded-full mb-4" />
+          <span className="text-white">Uploading…</span>
         </div>
       )}
-      <Formik
-        initialValues={formValues}
-        enableReinitialize
-        onSubmit={(vals) => onSubmit(vals)}
-      >
-        {({ setFieldValue, values }) => (
+      <Formik initialValues={formValues} enableReinitialize onSubmit={onSubmit}>
+        {({ values, setFieldValue }) => (
           <Form className="space-y-6">
-            <div
-              className={`grid grid-cols-1 md:grid-cols-${grid} gap-6`}
-            >
-              {ordered.map((field) => {
-                // dependency logic
-                if (field.dependsOn) {
-                    const actual = field.dependsOn.field
-                      .split(".")
-                      .reduce((acc: any, key: string) => acc?.[key], values);
+            <div className={`grid grid-cols-1 md:grid-cols-${grid} gap-6`}>
+              {ordered.map((f) => {
+                // dependencies
+                if (f.dependsOn) {
+                  const actual = getIn(values, f.dependsOn.field);
                 
-                    // show-when-equal
-                    if (field.dependsOn.value !== undefined) {
-                      if (actual !== field.dependsOn.value) return null;
-                    }
-                    // show-when-not-equal
-                    if (field.dependsOn.valueIsNot !== undefined) {
-                      if (actual === field.dependsOn.valueIsNot) return null;
+                  // show-when-equal (scalar or array)
+                  if (f.dependsOn.value !== undefined) {
+                    const v = f.dependsOn.value;
+                    if (Array.isArray(v)) {
+                      if (!v.includes(actual)) return null;
+                    } else {
+                      if (actual !== v) return null;
                     }
                   }
+                
+                  // show-when-not-equal
+                  if (f.dependsOn.valueIsNot !== undefined && actual === f.dependsOn.valueIsNot) {
+                    return null;
+                  }
+                }
 
                 // textarea
-                if (field.type === "textarea") {
+                if (f.type === "textarea") {
                   return (
-                    <div key={field.name} className="flex flex-col">
-                      <label className="text-sm font-semibold text-deepblue">
-                        {field.label}
-                      </label>
+                    <div key={f.name} className="flex flex-col">
+                      <label className="font-semibold text-deepblue">{f.label}</label>
                       <Field
                         as="textarea"
-                        name={field.name}
-                        placeholder={field.placeholder}
-                        className="border rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                        required={field.required}
+                        name={f.name}
+                        placeholder={f.placeholder}
+                        className="border rounded px-3 py-2 focus:ring focus:ring-deepblue"
+                        required={f.required}
                       />
-                      <ErrorMessage
-                        name={field.name}
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
+                      <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs" />
                     </div>
                   );
                 }
 
                 // select
-                if (field.type === "select") {
+                if (f.type === "select") {
+                  const current = getIn(values, f.name);
+                  const isOtherMode = othersMode[f.name] === true;
+
+                  // if user picked "OTHERS", lock into text mode
+                  if (!isOtherMode && current === "OTHERS") {
+                    setOthersMode((m) => ({ ...m, [f.name]: true }));
+                  }
+
+                  if (isOtherMode) {
+                    // always render text input once in Others-mode
+                    return (
+                      <div key={f.name} className="flex flex-col">
+                        <label className="font-semibold text-deepblue">
+                          {f.label}
+                        </label>
+                        <Field name={f.name}>
+                          {({ field }: any) => (
+                            <div className="relative">
+                              <input
+                                {...field}
+                                type="text"
+                                placeholder={`Specify other ${f.label.toLowerCase()}`}
+                                className="w-full border rounded-lg px-3 py-2 pr-10 mt-1 focus:ring focus:ring-deepblue"
+                                required={f.required}
+                              />
+                              <button
+                                type="button"
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-red-600"
+                                onClick={() => {
+                                  setOthersMode((m) => ({ ...m, [f.name]: false }));
+                                  setFieldValue(f.name, "");
+                                }}
+                                title="Revert to dropdown"
+                              >
+                                ❌
+                              </button>
+                            </div>
+                          )}
+                        </Field>
+                        <ErrorMessage
+                          name={f.name}
+                          component="div"
+                          className="text-red-500 text-xs mt-1"
+                        />
+                      </div>
+                    );
+                  }
+
+                  // normal dropdown
                   return (
-                    <div key={field.name} className="flex flex-col">
+                    <div key={f.name} className="flex flex-col">
                       <label className="text-sm font-semibold text-deepblue">
-                        {field.label}
+                        {f.label}
                       </label>
                       <Field
                         as="select"
-                        name={field.name}
-                        className="border rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                        required={field.required}
+                        name={f.name}
+                        className="border rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue"
+                        required={f.required}
+                        onChange={(e: any) => {
+                          const v = e.target.value;
+                          setFieldValue(f.name, v);
+                          if (v === "OTHERS") {
+                            setOthersMode((m) => ({ ...m, [f.name]: true }));
+                            // clear out so user starts fresh
+                            setFieldValue(f.name, "");
+                          }
+                        }}
                       >
-                        <option value="">Select {field.label}</option>
-                        {field.options?.map((opt) => (
+                        <option value="">Select {f.label}</option>
+                        {f.options?.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
                         ))}
                       </Field>
                       <ErrorMessage
-                        name={field.name}
+                        name={f.name}
                         component="div"
                         className="text-red-500 text-xs mt-1"
                       />
                     </div>
                   );
-                }
+                }          
 
                 // number
-                if (field.type === "number") {
+                if (f.type === "number") {
                   return (
-                    <div key={field.name} className="flex flex-col">
-                      <label className="text-sm font-semibold text-deepblue">
-                        {field.label}
-                      </label>
+                    <div key={f.name} className="flex flex-col">
+                      <label className="font-semibold text-deepblue">{f.label}</label>
                       <Field
-                        name={field.name}
                         type="number"
-                        placeholder={field.placeholder}
-                        className="border rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                        required={field.required}
+                        name={f.name}
+                        placeholder={f.placeholder}
+                        className="border rounded px-3 py-2 focus:ring focus:ring-deepblue"
                         min={0}
+                        required={f.required}
                       />
-                      <ErrorMessage
-                        name={field.name}
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
+                      <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs" />
                     </div>
                   );
                 }
 
-                // phone number
-                if (field.type === "phoneNumber") {
-                    return (
-                        <div key={field.name} className="flex flex-col">
-                            <label className="text-sm font-semibold text-deepblue">
-                                {field.label}
-                            </label>
-                            <Field
-                              name={field.name}
-                                type="text"
-                               placeholder={field.placeholder}
-                            className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                                required={field.required}
-                               maxLength={10} // Set maximum length to 10 digits
-                               pattern="\d{10}" // Regex to ensure exactly 10 digits
-                              title="Phone number must be exactly 10 digits"
-                               onInput={(e : any) => {
-                                   e.target.value = e.target.value.replace(/[^0-9]/g, ""); // Remove non-numeric characters
-                               }}
-                            />
-                            <ErrorMessage
-                                name={field.name}
-                                component="div"
-                                className="text-red-500 text-xs mt-1"
-                            />
+                // phoneNumber
+                if (f.type === "phoneNumber") {
+                  return (
+                    <div key={f.name} className="flex flex-col">
+                      <label className="font-semibold text-deepblue">{f.label}</label>
+                      <Field
+                        name={f.name}
+                        placeholder={f.placeholder}
+                        className="border rounded px-3 py-2 focus:ring focus:ring-deepblue"
+                        maxLength={10}
+                        onInput={(e: any) => (e.target.value = e.target.value.replace(/\D/g, ""))}
+                      />
+                      <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs" />
                     </div>
-                    );
+                  );
                 }
 
                 // checkbox
-                if (field.type === "checkbox") {
-                    // default to boolean true/false if not provided
-                    const T = field.trueValue ?? true;
-                    const F = field.falseValue ?? false;
-                
-                    return (
-                    <div key={field.name} className="flex items-center gap-2">
-                        <Field name={field.name}>
-                        {({ field: f }: any) => (
-                            <input
+                if (f.type === "checkbox") {
+                  const T = f.trueValue ?? true;
+                  const F = f.falseValue ?? false;
+                  return (
+                    <div key={f.name} className="flex items-center gap-2">
+                      <Field name={f.name}>
+                        {({ field }: any) => (
+                          <input
                             type="checkbox"
-                            checked={f.value === T}
-                            onChange={(e) => {
-                                // set to T if checked, else F
-                                f.onChange({
-                                target: { name: field.name, value: e.target.checked ? T : F },
-                                });
-                            }}
+                            checked={field.value === T}
+                            onChange={(e) =>
+                              setFieldValue(f.name, e.target.checked ? T : F)
+                            }
                             className="h-4 w-4"
-                            />
+                          />
                         )}
-                        </Field>
-                        <label className="text-sm font-medium text-deepblue">
-                        {field.label}
-                        </label>
-                        <ErrorMessage
-                        name={field.name}
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                        />
+                      </Field>
+                      <label className="font-medium text-deepblue">{f.label}</label>
+                      <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs" />
                     </div>
-                    );
+                  );
                 }
 
                 // multiselect
-                if (field.type === "multiselect") {
-                    return (
-                      <div key={field.name} className="flex flex-col">
-                        <label className="text-sm font-semibold text-deepblue mb-1">
-                          {field.label}
-                        </label>
-                        <Field name={field.name}>
-                          {({
-                            field: { value },
-                            form: { setFieldValue },
-                          }: any) => {
-                            const selected: string[] = value || [];
-                
-                            if (field.display === "horizontal") {
-                              // render as inline checkboxes
-                              return (
-                                <div className="flex flex-wrap gap-4">
-                                  {field.options!.map((opt) => {
-                                    const checked = selected.includes(opt.value);
-                                    return (
-                                      <label
-                                        key={opt.value}
-                                        className="flex items-center gap-1 text-sm"
-                                      >
-                                        <input
-                                          type="checkbox"
-                                          checked={checked}
-                                          onChange={(e) => {
-                                            const next = new Set(selected);
-                                            e.target.checked
-                                              ? next.add(opt.value)
-                                              : next.delete(opt.value);
-                                            setFieldValue(field.name, Array.from(next));
-                                          }}
-                                          className="h-4 w-4 accent-deepblue"
-                                        />
-                                        {opt.label}
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-                              );
-                            } else {
-                              // default: dropdown multiple
-                              return (
-                                <select
-                                  multiple
-                                  value={selected}
-                                  onChange={(e) => {
-                                    const opts = Array.from(
-                                      (e.target as HTMLSelectElement).selectedOptions
-                                    ).map((o) => o.value);
-                                    setFieldValue(field.name, opts);
-                                  }}
-                                  className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-deepblue focus:border-deepblue"
-                                >
-                                  {field.options!.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>
-                                      {opt.label}
-                                    </option>
-                                  ))}
-                                </select>
-                              );
-                            }
-                          }}
-                        </Field>
-                        <ErrorMessage
-                          name={field.name}
-                          component="div"
-                          className="text-red-500 text-xs mt-1"
-                        />
-                      </div>
-                    );
+                if (f.type === "multiselect") {
+                  return (
+                    <div key={f.name} className="flex flex-col">
+                      <label className="font-semibold text-deepblue mb-1">{f.label}</label>
+                      <Field name={f.name}>
+                        {({ field }: any) => {
+                          const selected: string[] = Array.isArray(field.value)
+                            ? field.value
+                            : [];
+
+                          if (f.display === "horizontal") {
+                            return (
+                              <div className="flex flex-wrap gap-4">
+                                {f.options?.map((o) => {
+                                  const chk = selected.includes(o.value);
+                                  return (
+                                    <label key={o.value} className="flex items-center gap-1">
+                                      <input
+                                        type="checkbox"
+                                        checked={chk}
+                                        onChange={(e) => {
+                                          const next = new Set(selected);
+                                          e.target.checked ? next.add(o.value) : next.delete(o.value);
+                                          setFieldValue(f.name, Array.from(next));
+                                        }}
+                                        className="h-4 w-4 accent-deepblue"
+                                      />
+                                      {o.label}
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            );
+                          }
+
+                          // dropdown multiple
+                          return (
+                            <select
+                              multiple
+                              value={selected}
+                              onChange={(e) => {
+                                const opts = Array.from(
+                                  (e.target as HTMLSelectElement).selectedOptions
+                                ).map((opt) => opt.value);
+                                setFieldValue(f.name, opts);
+                              }}
+                              className="border rounded px-3 py-2 focus:ring focus:ring-deepblue"
+                            >
+                              {f.options?.map((o) => (
+                                <option key={o.value} value={o.value}>
+                                  {o.label}
+                                </option>
+                              ))}
+                            </select>
+                          );
+                        }}
+                      </Field>
+                      <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs" />
+                    </div>
+                  );
                 }
 
                 // file
-                if (field.type === "file") {
-                  const getVal = (n: string) =>
-                    n
-                      .split(".")
-                      .reduce(
-                        (acc: any, p: string) => acc?.[p],
-                        initialData
-                      );
+                if (f.type === "file") {
+                  const existing = getIn(initialData, f.name);
                   return (
-                    <div key={field.name} className="flex flex-col">
-                      <label className="text-sm font-semibold text-deepblue">
-                        {field.label}
-                      </label>
-                      {getVal(field.name) && (
+                    <div key={f.name} className="flex flex-col">
+                      <label className="font-semibold text-deepblue">{f.label}</label>
+                      {existing && (
                         <>
                           <img
-                            src={
-                              getVal(field.name).endsWith(".pdf")
-                                ? "/dummy.png"
-                                : getVal(field.name)
-                            }
-                            alt={field.label}
-                            className="h-24 w-24 mb-2"
+                            src={existing.endsWith(".pdf") ? "/dummy.png" : existing}
+                            alt=""
+                            className="h-24 w-24 mb-2 object-cover"
                           />
-                          <div className="flex gap-4">
-                            <button
-                              type="button"
-                              onClick={() => openPDF(getVal(field.name))}
-                              className="text-blue-500 flex items-center"
-                            >
-                              <FontAwesomeIcon icon={faEye} className="mr-1" />
-                              View
+                          <div className="flex gap-4 mb-2">
+                            <button type="button" onClick={() => openPDF(existing)} className="flex items-center text-blue-500">
+                              <FontAwesomeIcon icon={faEye} className="mr-1" /> View
                             </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleDownload(
-                                  getVal(field.name),
-                                  field.name
-                                )
-                              }
-                              className="text-blue-500 flex items-center"
-                            >
-                              <FontAwesomeIcon
-                                icon={faDownload}
-                                className="mr-1"
-                              />
-                              Download
+                            <button type="button" onClick={() => download(existing, f.name)} className="flex items-center text-blue-500">
+                              <FontAwesomeIcon icon={faDownload} className="mr-1" /> Download
                             </button>
                           </div>
                         </>
                       )}
                       <input
                         type="file"
-                        name={field.name}
                         accept=".pdf,.jpg,.png"
                         onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f)
-                            handleFileUpload(
-                              f,
-                              field.name,
-                              setFieldValue,
-                              field.folder
-                            );
+                          const file = e.target.files?.[0];
+                          if (file) handleFileUpload(file, f.name, setFieldValue, f.folder);
                         }}
-                        className="border rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                        className="border rounded px-3 py-2 focus:ring focus:ring-deepblue"
                       />
-                      <ErrorMessage
-                        name={field.name}
-                        component="div"
-                        className="text-red-500 text-xs mt-1"
-                      />
+                      <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs mt-1" />
                     </div>
                   );
                 }
 
+                // default text / email / date etc.
                 return (
-                  <div key={field.name} className="flex flex-col">
-                    <label className="text-sm font-semibold text-deepblue">
-                      {field.label}
-                    </label>
+                  <div key={f.name} className="flex flex-col">
+                    <label className="font-semibold text-deepblue">{f.label}</label>
                     <Field
-                      name={field.name}
-                      type={field.type}
-                      placeholder={field.placeholder}
-                      className="border rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                      required={field.required}
+                      name={f.name}
+                      type={f.type}
+                      placeholder={f.placeholder}
+                      className="border rounded px-3 py-2 focus:ring focus:ring-deepblue"
+                      required={f.required}
                     />
-                    <ErrorMessage
-                      name={field.name}
-                      component="div"
-                      className="text-red-500 text-xs mt-1"
-                    />
+                    <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs" />
                   </div>
                 );
               })}
             </div>
-
             <button
               type="submit"
-              className="w-full py-3 bg-gradient-to-r from-blue-900 to-deepblue text-white font-semibold rounded-lg mt-6 hover:opacity-90 transition"
+              className="w-full py-3 bg-gradient-to-r from-blue-900 to-deepblue text-white rounded-lg font-semibold hover:opacity-90 transition"
               disabled={loading}
             >
               Submit
@@ -476,6 +428,4 @@ const AddEdit: React.FC<AddEditProps> = ({
       </Formik>
     </div>
   );
-};
-
-export default AddEdit;
+}
