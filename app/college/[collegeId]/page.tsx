@@ -14,14 +14,9 @@ import apiClient from "@/app/utils/apiClient";
 const columns = [
   { header: "Course Name", accessor: "name", type: "text" },
   {
-    header: "Eligibility",
-    accessor: "eligibility",
+    header: "Duration",
+    accessor: "eligibdurationility",
     type: "text",
-  },
-  {
-    header: "Application Date",
-    accessor: "applicationDate",
-    type: "date",
   },
 ];
 

@@ -81,20 +81,22 @@ function CollegeForm() {
       futureCareer: "", futureCareer_publish: true,
       avgCtc: "", avgCtc_publish: true,
       scholarship: "", scholarship_publish: true,
+      // now a string[] directly
       semester: [] as string[], semester_publish: true,
     },
   });
   const { register, control, handleSubmit, reset, watch, setValue } = methods;
 
   // dynamic arrays
-  const intakes = useFieldArray({ control, name: "intakes" });
+  const intakes = useFieldArray({ control, name: "intakes" })
+  
   //@ts-ignore
-  const semesters = useFieldArray<string>({
-    control,
-    name: "semester",            // <-- array of primitives
-  });
+  const semesters = useFieldArray<string>({ control, name: "semester" });
+  const semValues = watch("semester");
+
   // load options & existing
   useEffect(() => {
+    // streams & languages
     apiClient.get<string[]>("/api/college/courses").then((r) =>
       setStreamOptions(r.data.map((s) => ({ label: s, value: s })))
     );
@@ -113,31 +115,27 @@ function CollegeForm() {
           month: x.month,
           deadline: x.deadline,
         }));
-        // semesters
-        const semEntries = Object.keys(c)
-          .filter((k) => /^semester\d+$/.test(k))
-          .sort((a, b) => +a.replace("semester", "") - +b.replace("semester", ""))
-          .map((k) => ({ amount: String(c[k]) }));
         // strip out
         const base = { ...c };
-        delete base.intakes;
-        semEntries.forEach((_, i) => delete (base as any)[`semester${i}`]);
-        reset({ ...base, intakes: intakeEntries, semester: semEntries });
+        delete (base as any).intakes;
+
+        // reset with primitive string[]
+        reset({ ...base, intakes: intakeEntries });
       })
       .finally(() => setLoading(false));
   }, [collegeId, courseId, reset]);
 
   const onSubmit = async (data: any) => {
-    // data.semester is now a string[] like ["10000", "20000", ...]
-    
+    // data.semester is now a string[] already
+    const payload = { ...data };
     const method = courseId ? "PUT" : "POST";
     await fetch(`/api/college/${collegeId}/course`, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     });
     router.push(`/college/${collegeId}`);
-  };  
+  };
 
   const addStream = async () => {
     if (!newStream.trim()) return;
@@ -236,13 +234,13 @@ function CollegeForm() {
           {/* 4. Credits */}
           <Section label="Credits (ECTS)" publish="credit_publish">
             <select {...register("credit")} className="w-full border p-2 rounded">
-                <option value="">Select</option>
-                <option>60</option>
-                <option>90</option>
-                <option>120</option>
-                <option>180</option>
-                <option>210</option>
-                </select>
+              <option value="">Select</option>
+              <option>60</option>
+              <option>90</option>
+              <option>120</option>
+              <option>180</option>
+              <option>210</option>
+            </select>
           </Section>
 
           {/* 5. Duration */}
@@ -337,11 +335,11 @@ function CollegeForm() {
 
           {/* 10. Language Requirement */}
           <Section label="Language Requirement" publish="languageReq_publish">
-                <input
-                {...register("languageReq")}
-                type="text"
-                className="w-full border p-2 rounded"
-                />
+            <input
+              {...register("languageReq")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
           </Section>
 
           {/* 11. Admission Document */}
@@ -439,13 +437,18 @@ function CollegeForm() {
             {semesters.fields.map((field, i) => (
                 <div key={field.id} className="flex items-center gap-2 mb-2">
                 <label className="w-1/6">Sem {i + 1}</label>
-                <input
-                    {...register(`semester.${i}` as const)}
-                    type="text"
-                    placeholder="Amount"
-                    className="border p-2 rounded flex-1"
-                    //@ts-ignore
-                    defaultValue={field}   // populate initial
+                <Controller
+                    name={`semester.${i}`}
+                    control={control}
+                    render={({ field: { value, onChange } }) => (
+                    <input
+                        type="text"
+                        placeholder="Amount"
+                        className="border p-2 rounded flex-1"
+                        value={value ?? ""}
+                        onChange={onChange}
+                    />
+                    )}
                 />
                 <button
                     type="button"
@@ -456,15 +459,17 @@ function CollegeForm() {
                 </button>
                 </div>
             ))}
+
             <button
                 type="button"
                 //@ts-ignore
-                onClick={() => semesters.append("")}   // <-- append empty string
+                onClick={() => semesters.append("")}
                 className="bg-deepblue text-white px-4 py-2 rounded"
             >
                 Add Semester
             </button>
-          </Section>
+           </Section>
+
 
           {/* Submit */}
           <div className="col-span-full text-right">
