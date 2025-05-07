@@ -343,22 +343,24 @@ function CollegeForm() {
           </Section>
 
           {/* 11. Admission Document */}
-          <Section label="Admission Document" publish="admissionDoc_publish">
+            <Section label="Admission Document" publish="admissionDoc_publish">
             <Controller
-              name="admissionDoc"
-              control={control}
-              render={({ field }) => (
+                name="admissionDoc"
+                control={control}
+                render={({ field }) => (
                 <Select
-                  {...field}
-                  //@ts-ignore
-                  options={admissionOptions.map((s) => ({ label: s, value: s }))}
-                  isMulti
-                  classNamePrefix="react-select"
-                  placeholder="Select documents..."
+                    {...field}
+                    //@ts-ignore
+                    options={admissionOptions.map((s) => ({ label: s, value: s }))}
+                    isMulti
+                    closeMenuOnSelect={false}
+                    classNamePrefix="react-select"
+                    placeholder="Select documents..."
+                    isSearchable
                 />
-              )}
+                )}
             />
-          </Section>
+            </Section>
 
           {/* 12. Admission Eligibility Requirements */}
           <Section label="Admission Eligibility Requirements" publish="admissionEligibility_publish">
