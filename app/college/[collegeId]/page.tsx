@@ -33,7 +33,7 @@ const CollegePage = () => {
   const { collegeId } = params;
   const [course, setCourse] = useState<any[]>([]);
   const [originalCourses, setOriginalCourses] = useState<any[]>([]); // To store the original list of courses
-  const [college, setCollege] = useState<string>("");
+  const [college, setCollege] = useState<any>();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +52,7 @@ const CollegePage = () => {
       }));
       setCourse(coursesWithStreamCount);
       setOriginalCourses(courses); // Save the original list
-      setCollege(response?.data?.colleges?.[0]?.name || "College Details");
+      setCollege(response?.data?.colleges?.[0] || "College Details");
     } catch (err) {
       setError("Failed to load college data.");
     } finally {
@@ -109,11 +109,17 @@ const CollegePage = () => {
   };
 
   const handleAddCourse = () => {
-    router.push(`/college/${collegeId}/addCourse`);
+    if(college?.country === "INDIA")
+      router.push(`/college/${collegeId}/addCourse`);
+    else
+      router.push(`/college/${collegeId}/addAbroadCourse`);
   };
 
   const handleEditCourse = (item: any) => {
-    router.push(`/college/${collegeId}/addCourse?courseId=${item.courseId}`);
+    if(item?.country === "INDIA")
+      router.push(`/college/${collegeId}/addCourse?courseId=${item.courseId}`);
+    else
+      router.push(`/college/${collegeId}/addAbroadCourse?courseId=${item.courseId}`);
   };
 
   const renderActions = (item: any) => (
@@ -148,7 +154,7 @@ const CollegePage = () => {
         Back
       </button>
       <div className="flex items-center justify-between mt-6">
-        <h1 className="lg:text-lg font-bold text-deepblue">{college}</h1>
+        <h1 className="lg:text-lg font-bold text-deepblue">{college?.name}</h1>
         {checkButtonVisibility(permissions, "college", "add") && (
           <button
           className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg"

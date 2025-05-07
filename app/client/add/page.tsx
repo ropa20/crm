@@ -107,7 +107,7 @@ const studentInfo = [
       name: "studentInfo.studentAgreement",
       type: "file",
       required: true,
-      folder:"studentagreement",
+      folder:"client",
   },
 ];
 //personalInfo
@@ -183,7 +183,7 @@ const ugPgDetailsDocuments = [
   },
   {
     label: "UG Duration",
-    name: "academicInfo.ugDuration",
+    name: "ugpgInfo.ugDuration",
     type: "select",
     placeholder: "Select UG Duration",
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]},
@@ -197,46 +197,169 @@ const ugPgDetailsDocuments = [
   },
   {
     label: "UG Transcript",
-    name: "academicInfo.ugTranscript",
+    name: "ugpgInfo.ugTranscript",
     type: "file",
-    folder: "clients",       
+    folder: "client",       
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
   },
   {
     label: "UG Provisional Degree",
-    name: "academicInfo.ugProvisionalDegree",
+    name: "ugpgInfo.ugProvisionalDegree",
     type: "file",
-    folder: "clients",           
+    folder: "client",           
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
   },
   {
     label: "UG Complete Degree",
-    name: "academicInfo.ugCompleteDegree",
+    name: "ugpgInfo.ugCompleteDegree",
     type: "file",
-    folder: "clients",
+    folder: "client",
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+  },
+  {
+    label: "UG Sem 1",
+    name: "ugpgInfo.ugFile1",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.ugDuration", value: ["1" , "2", "3", "4"] }
+  },
+  {
+    label: "UG Sem 2",
+    name: "ugpgInfo.ugFile2",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.ugDuration", value: ["1" , "2", "3", "4"] }
+  },
+  {
+    label: "UG Sem 3",
+    name: "ugpgInfo.ugFile3",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.ugDuration", value: ["2", "3", "4"] }
+  },
+  {
+    label: "UG Sem 4",
+    name: "ugpgInfo.ugFile4",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.ugDuration", value: ["2", "3", "4"] }
+  },
+  {
+    label: "UG Sem 5",
+    name: "ugpgInfo.ugFile5",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.ugDuration", value: ["3", "4"] }
+  },
+  {
+    label: "UG Sem 6",
+    name: "ugpgInfo.ugFile6",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.ugDuration", value: ["3", "4"] }
+  },
+  {
+    label: "UG Sem 7",
+    name: "ugpgInfo.ugFile7",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.ugDuration", value: ["4"] }
+  },
+  {
+    label: "UG Sem 8",
+    name: "ugpgInfo.ugFile8",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.ugDuration", value: ["4"] }
   },
 ];
 //testasInfo
 const testasDetailsDocuments = [
-  { label: "TestAS", name: "testasInfo.testas", type: "testas",  options: [
+  { label: "TestAS", name: "testasInfo.testas", type: "select",  options: [
     { value: "REQUIRED", label: "REQUIRED" },
     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
   ], },
+  {
+    label: "TestAS Registration",
+    name: "testasInfo.testasRegistration",
+    type: "select",
+    options: [
+      { value: "UG", label: "UG" },
+      { value: "PG", label: "PG" },
+      { value: "PHD", label: "PHD" },
+    ],
+    dependsOn: { field: "testasInfo.testas", value: "REQUIRED" }
+  },
+  {
+    label: "TestAS Admit Card",
+    name: "testasInfo.testasAdmitCard",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "testasInfo.testas", value: "REQUIRED" }
+  },
+  {
+    label: "TestAS Certificate",
+    name: "testasInfo.testasCertificate",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "testasInfo.testas", value: "REQUIRED" }
+  },
 ];
 //apsInfo
 const apsDetailsDocuments = [
-  { label: "APS", name: "apsInfo.aps", type: "aps", options: [
+  { label: "APS", name: "apsInfo.aps", type: "select", options: [
     { value: "REQUIRED", label: "REQUIRED" },
     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
   ], },
+  {
+    label: "APS Receipt (pdf only)",
+    name: "apsInfo.apsReceipt",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "apsInfo.aps", value: "REQUIRED" }
+  },
+  {
+    label: "APS Student Authorized letter (pdf only)",
+    name: "apsInfo.apsStudentAuthLetter",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "apsInfo.aps", value: "REQUIRED" }
+  },
+  {
+    label: "APS Student Consent letter (pdf only)",
+    name: "apsInfo.apsConsentLetter",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "apsInfo.aps", value: "REQUIRED" }
+  },
+  {
+    label: "APS Certificate (pdf only)",
+    name: "apsInfo.apsCertificate",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "apsInfo.aps", value: "REQUIRED" }
+  },
 ];
 //ieltsInfo
 const ieltsDetailsDocuments = [
-  { label: "IELTS", name: "ieltsInfo.ielts", type: "ielts", options: [
+  { label: "IELTS", name: "ieltsInfo.ielts", type: "select", options: [
     { value: "REQUIRED", label: "REQUIRED" },
     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
   ], },
+  {
+    label: "IELTS Receipt (pdf only)",
+    name: "ieltsInfo.ieltsReceipt",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ieltsInfo.ielts", value: "REQUIRED" }
+  },
+  {
+    label: "IELTS Certificate (pdf only)",
+    name: "ieltsInfo.ieltsCertificate",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ieltsInfo.ielts", value: "REQUIRED" }
+  },
 ];
 //admissionInfo
 const docFields = [
@@ -416,7 +539,7 @@ const invoices=[
  {
     label: "Invoice",
     name: "invoice",
-    type: "invoice",
+    type: "multipleAdd",
   },
   {
     label: "Europass Package",
@@ -722,7 +845,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion6 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={testasDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -741,7 +864,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion7 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={apsDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -760,7 +883,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion8 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={ieltsDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -779,7 +902,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion9 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={invoices}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}

@@ -127,7 +127,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
       <div className="bg-white rounded-lg p-6 w-full max-w-3xl max-h-1/2">
-        <h2 className="text-lg font-semibold text-center mb-4">
+        <h2 className="text-lg font-semibold text-center mb-2">
           {college ? "Edit College Details" : "Enter College Details"}
         </h2>
         <Formik
@@ -155,7 +155,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
             return (
               <Form>
                 {/* Name Field */}
-                <div className="flex flex-col mb-4">
+                <div className="flex flex-col mb-2">
                   <label className="text-sm font-semibold">Name</label>
                   <Field
                     name="name"
@@ -171,7 +171,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                 {/* Country Dropdown */}
                 <Field name="country">
                   {({ field, form }: any) => (
-                    <div className="flex flex-col mb-4">
+                    <div className="flex flex-col mb-2">
                       <label htmlFor="country" className="text-sm font-semibold">
                         Country
                       </label>
@@ -209,7 +209,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     </div>
                   )}
                 </Field>
-                {values.country !== "INDIA" && <div className="flex flex-col mb-4">
+                {values.country !== "INDIA" && <div className="flex flex-col mb-2">
                   <label className="text-sm font-semibold">City</label>
                   <Field
                     name="city"
@@ -224,7 +224,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                 </div>}
                 {/* State Dropdown */}
                 {values.country === "INDIA" && (
-                  <div className="flex flex-col mb-4">
+                  <div className="flex flex-col mb-2">
                     <label className="text-sm font-semibold">State</label>
                     <Field
                       as="select"
@@ -247,7 +247,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                 )}
                 {/* City Dropdown */}
                 {values.country === "INDIA" && values.state && (
-                  <div className="flex flex-col mb-4">
+                  <div className="flex flex-col mb-2">
                     <label className="text-sm font-semibold">City</label>
                     <Field
                       as="select"
@@ -264,7 +264,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                   </div>
                 )}
                 {/* File Upload */}
-                <div className="flex flex-col mb-4">
+                <div className="flex flex-col mb-2">
                   <label className="text-sm font-semibold">College Image</label>
                   {values.img && (
                     <img
@@ -291,7 +291,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                   />
                 </div>
                 {/* Description as Textarea */}
-                <div className="flex flex-col mb-4">
+                <div className="flex flex-col mb-2">
                   <label className="text-sm font-semibold">Description</label>
                   <Field
                     as="textarea"
@@ -301,7 +301,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                   />
                 </div>
                 {/* Sliding Toggle for Publish on Website */}
-                <div className="flex items-center mb-4">
+                <div className="flex items-center mb-2">
                   <label
                     htmlFor="publish"
                     className="flex items-center cursor-pointer"
@@ -322,7 +322,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                   </label>
                 </div>
                 {/* Sliding Toggle for Top University on Website */}
-                <div className="flex items-center mb-4">
+                <div className="flex items-center mb-2">
                   <label
                     htmlFor="top"
                     className="flex items-center cursor-pointer"

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ErrorMessage, Field, Form, Formik } from "formik";
+import { ErrorMessage, Field, Form, Formik, FieldArray } from "formik";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload, faEye } from "@fortawesome/free-solid-svg-icons";
 import apiClient from "@/app/utils/apiClient";
@@ -359,6 +359,49 @@ export default function AddEdit({
                         }}
                       </Field>
                       <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs" />
+                    </div>
+                  );
+                }
+
+                //multi-add
+                if (f.type === "multipleAdd") {
+                  return (
+                    <div key={f.name} className="flex flex-col">
+                      <label className="font-semibold text-deepblue">{f.label}</label>
+                      <FieldArray name={f.name}>
+                        {({ push, remove, form }) => {
+                          const list: any[] = form.values[f.name] || [];
+                          return (
+                            <>
+                              {list.map((val, idx) => (
+                                <div key={idx} className="flex items-center gap-2 mb-2">
+                                  <Field
+                                    name={`${f.name}[${idx}]`}
+                                    placeholder={f.placeholder}
+                                    className="border rounded px-3 py-2 focus:ring focus:ring-deepblue flex-1"
+                                    required={f.required}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => remove(idx)}
+                                    className="text-red-500"
+                                  >
+                                    &times;
+                                  </button>
+                                </div>
+                              ))}
+                              <button
+                                type="button"
+                                onClick={() => push("")}
+                                className="text-sm text-naranga hover:underline"
+                              >
+                                + Add another
+                              </button>
+                            </>
+                          );
+                        }}
+                      </FieldArray>
+                      <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs mt-1" />
                     </div>
                   );
                 }
