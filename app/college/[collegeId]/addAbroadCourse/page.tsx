@@ -32,7 +32,7 @@ const admissionOptions = [
   "INTERNSHIP CERTIFICATE",
   "EXPERIENCE LETTER",
   "TESTAS (MIN MARKS 110)",
-  "IELTS (MIN BAND 6.0)",
+  "IELTS",
 ];
 
 // 5. Duration options 1,1.5,...,6
@@ -58,9 +58,10 @@ function CollegeForm() {
   const [languageOptions, setLanguageOptions] = useState<{ label: string; value: string }[]>([]);
   const [newStream, setNewStream] = useState("");
   const [newLanguage, setNewLanguage] = useState("");
-  const [newAdmDoc, setNewAdmDoc] = useState("");
-  const [admDocOptions, setAdmDocOptions] = useState<{ label: string; value: string }[]>([]);
-
+  const [newAdmReq, setNewAdmReq] = useState("");
+  const [admReqOptions, setAdmReqOptions] = useState<{ label: string; value: string }[]>([]);
+  const [newArea, setNewArea] = useState("");
+  const [areaOptions, setAreaOptions] = useState<{ label: string; value: string }[]>([]);
   // -- RHF setup --
   const methods = useForm({
     defaultValues: {
@@ -102,11 +103,14 @@ function CollegeForm() {
     apiClient.get<string[]>("/api/college/courses").then((r) =>
       setStreamOptions(r.data.map((s) => ({ label: s, value: s })))
     );
+    apiClient.get<string[]>("/api/college/streams").then((r) =>
+      setAreaOptions(r.data.map((s) => ({ label: s, value: s })))
+    );
     apiClient.get<string[]>("/api/college/languages").then((r) =>
       setLanguageOptions(r.data.map((l) => ({ label: l, value: l })))
     );
-    apiClient.get<string[]>("/api/college/admDocs").then((r) =>
-      setAdmDocOptions(r.data.map((l) => ({ label: l, value: l })))
+    apiClient.get<string[]>("/api/college/admReqs").then((r) =>
+      setAdmReqOptions(r.data.map((l) => ({ label: l, value: l })))
     );
     if (!courseId) return;
     setLoading(true);
@@ -148,13 +152,21 @@ function CollegeForm() {
     setValue("stream", newStream);
     setNewStream("");
   };
-  const addAdmDoc = async () => {
-    if (!newAdmDoc.trim()) return;
-    await apiClient.post("/api/college/admDocs", { name: newAdmDoc });
-    setAdmDocOptions((prev) => [...prev, { label: newAdmDoc, value: newAdmDoc }]);
+  const addArea = async () => {
+    if (!newArea.trim()) return;
+    await apiClient.post("/api/college/streams", { name: newArea });
+    setAreaOptions((prev) => [...prev, { label: newArea, value: newArea }]);
     //@ts-ignore
-    setValue("admissionDoc", newAdmDoc);
-    setNewAdmDoc("");
+    setValue("area", newArea);
+    setNewArea("");
+  };
+  const addAdmReq = async () => {
+    if (!newAdmReq.trim()) return;
+    await apiClient.post("/api/college/admReqs", { name: newAdmReq });
+    setAdmReqOptions((prev) => [...prev, { label: newAdmReq, value: newAdmReq }]);
+    //@ts-ignore
+    setValue("admissionDoc", newAdmReq);
+    setNewAdmReq("");
   };
   const addLanguage = async () => {
     if (!newLanguage.trim()) return;
@@ -171,6 +183,30 @@ function CollegeForm() {
         `/api/college/courses?name=${encodeURIComponent(name)}`
       );
       setStreamOptions((prev) => prev.filter((o) => o.value !== name));
+    } catch (e) {
+      console.error(e);
+      alert("Delete failed");
+    }
+  };
+  const deleteArea = async (name: string) => {
+    if (!confirm(`Delete area "${name}"?`)) return;
+    try {
+      await apiClient.delete(
+        `/api/college/streams?name=${encodeURIComponent(name)}`
+      );
+      setAreaOptions((prev) => prev.filter((o) => o.value !== name));
+    } catch (e) {
+      console.error(e);
+      alert("Delete failed");
+    }
+  };
+  const deleteAdmReq = async (name: string) => {
+    if (!confirm(`Delete area "${name}"?`)) return;
+    try {
+      await apiClient.delete(
+        `/api/college/admReqs?name=${encodeURIComponent(name)}`
+      );
+      setAdmReqOptions((prev) => prev.filter((o) => o.value !== name));
     } catch (e) {
       console.error(e);
       alert("Delete failed");
@@ -195,23 +231,23 @@ function CollegeForm() {
               control={control}
               render={({ field: { value, onChange } }) => (
                 <SearchableSelect
-                  options={streamOptions}
+                  options={areaOptions}
                   value={value}
                   onChange={onChange}
                   placeholder="Select or search…"
                   className="w-full"
-                  onDelete={deleteCourse}
+                  onDelete={deleteArea}
                 />
               )}
             />
             <div className="flex gap-2 mt-2">
               <input
-                value={newStream}
-                onChange={(e) => setNewStream(e.target.value)}
-                placeholder="Add new stream"
+                value={newArea}
+                onChange={(e) => setNewArea(e.target.value)}
+                placeholder="Add new area"
                 className="border p-2 rounded flex-1"
               />
-              <button type="button" onClick={addStream} className="bg-deepblue text-white px-4 rounded">
+              <button type="button" onClick={addArea} className="bg-deepblue text-white px-4 rounded">
                 Add
               </button>
             </div>
@@ -283,7 +319,7 @@ function CollegeForm() {
           {/* 6. Intakes & Deadlines */}
           <Section label="Intake Months & Deadlines" publish="intakes_publish">
             {intakes.fields.map((fld, idx) => (
-              <div key={fld.id} className="flex gap-2 mb-2">
+              <div key={fld.id} className="flex gap-1 mb-2">
                 <input
                   {...register(`intakes.${idx}.month` as const)}
                   placeholder="Month"
@@ -306,7 +342,7 @@ function CollegeForm() {
             <button
               type="button"
               onClick={() => intakes.append({ month: "", deadline: "" })}
-              className="bg-deepblue text-white px-4 py-2 rounded"
+              className="bg-deepblue text-white px-2 py-2 rounded"
             >
               Add Intake
             </button>
@@ -383,7 +419,7 @@ function CollegeForm() {
                   <Select
                       {...field}
                       //@ts-ignore
-                      options={admDocOptions}
+                      options={admissionOptions.map((s) => ({ label: s, value: s }))}
                       isMulti
                       closeMenuOnSelect={false}
                       classNamePrefix="react-select"
@@ -392,26 +428,37 @@ function CollegeForm() {
                   />
                   )}
               />
-            <div className="flex gap-2 mt-2">
-              <input
-                value={newAdmDoc}
-                onChange={(e) => setNewAdmDoc(e.target.value)}
-                placeholder="Add new admission doc"
-                className="border p-2 rounded flex-1"
-              />
-              <button type="button" onClick={addAdmDoc} className="bg-deepblue text-white px-4 rounded">
-                Add
-              </button>
-            </div>
             </Section>
 
           {/* 12. Admission Eligibility Requirements */}
           <Section label="Admission Eligibility Requirements" publish="admissionEligibility_publish">
-            <input
-              {...register("admissionEligibility")}
-              type="text"
-              className="w-full border p-2 rounded"
-            />
+          <Controller
+                  name="admissionEligibility"
+                  control={control}
+                  render={({ field }) => (
+                  <Select
+                      {...field}
+                      //@ts-ignore
+                      options={admReqOptions}
+                      isMulti
+                      closeMenuOnSelect={false}
+                      classNamePrefix="react-select"
+                      placeholder="Select eligibility requirements..."
+                      isSearchable
+                  />
+                  )}
+              />
+            <div className="flex gap-2 mt-2">
+              <input
+                value={newAdmReq}
+                onChange={(e) => setNewAdmReq(e.target.value)}
+                placeholder="Add new eligibility requirement"
+                className="border p-2 rounded flex-1"
+              />
+              <button type="button" onClick={addAdmReq} className="bg-deepblue text-white px-4 rounded">
+                Add
+              </button>
+            </div>
           </Section>
 
           {/* 13. Total Fee / Year */}
