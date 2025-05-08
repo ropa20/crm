@@ -11,7 +11,7 @@ type RawOption = Option | string;
 interface SearchableSelectProps {
   options: RawOption[];
   value: string | string[];
-  onChange: (value: string | string[]) => void;
+  onChange: any;
   onDelete?: (value: string) => void; // Optional delete handler
   placeholder?: string;
   className?: string;
