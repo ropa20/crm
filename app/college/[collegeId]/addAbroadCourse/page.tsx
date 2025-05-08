@@ -320,7 +320,7 @@ function CollegeForm() {
           </Section>
 
           {/* 9. Language */}
-          <Section label="Language" publish="language_publish">
+          <Section label="Course Language" publish="language_publish">
             <Controller
                   name="language"
                   control={control}
