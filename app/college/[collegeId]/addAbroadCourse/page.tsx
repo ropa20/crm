@@ -105,7 +105,9 @@ function CollegeForm() {
     apiClient.get<string[]>("/api/college/languages").then((r) =>
       setLanguageOptions(r.data.map((l) => ({ label: l, value: l })))
     );
-
+    apiClient.get<string[]>("/api/college/admDocs").then((r) =>
+      setAdmDocOptions(r.data.map((l) => ({ label: l, value: l })))
+    );
     if (!courseId) return;
     setLoading(true);
     apiClient
