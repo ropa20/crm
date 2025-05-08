@@ -270,7 +270,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     <img
                       src={values.img}
                       alt="College"
-                      className="w-auto h-[200px] mb-2"
+                      className="w-auto h-[100px] w-auto mb-2"
                     />
                   )}
                   <input

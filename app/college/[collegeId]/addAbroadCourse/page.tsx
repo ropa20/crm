@@ -70,7 +70,7 @@ function CollegeForm() {
       intakes: [] as { month: string; deadline: string }[], intakes_publish: true,
       applicationFee: "", applicationFee_publish: true,
       branchLocation: "", branchLocation_publish: true,
-      language: "", language_publish: true,
+      language: [] as string[], language_publish: true,
       languageReq: "", languageReq_publish: true,
       admissionDoc: [] as string[], admissionDoc_publish: true,
       admissionEligibility: "", admissionEligibility_publish: true,
@@ -149,6 +149,7 @@ function CollegeForm() {
     if (!newLanguage.trim()) return;
     await apiClient.post("/api/college/languages", { name: newLanguage });
     setLanguageOptions((prev) => [...prev, { label: newLanguage, value: newLanguage }]);
+    //@ts-ignore
     setValue("language", newLanguage);
     setNewLanguage("");
   };
@@ -244,7 +245,7 @@ function CollegeForm() {
           </Section>
 
           {/* 5. Duration */}
-          <Section label="Duration" publish="duration_publish">
+          <Section label="Duration (years)" publish="duration_publish">
             <select {...register("duration")} className="w-full border p-2 rounded">
               <option value="">Select</option>
               {durationOptions.map((o) => (
@@ -297,7 +298,7 @@ function CollegeForm() {
           </Section>
 
           {/* 8. Branch Location */}
-          <Section label="Branch Location" publish="branchLocation_publish">
+          <Section label="College Branch Location" publish="branchLocation_publish">
             <input
               {...register("branchLocation")}
               type="text"
@@ -308,18 +309,21 @@ function CollegeForm() {
           {/* 9. Language */}
           <Section label="Language" publish="language_publish">
             <Controller
-              name="language"
-              control={control}
-              render={({ field: { value, onChange } }) => (
-                <SearchableSelect
-                  options={languageOptions}
-                  value={value}
-                  onChange={onChange}
-                  placeholder="Select or search…"
-                  className="w-full"
-                />
-              )}
-            />
+                  name="language"
+                  control={control}
+                  render={({ field }) => (
+                  <Select
+                      {...field}
+                      //@ts-ignore
+                      options={languageOptions}
+                      isMulti
+                      closeMenuOnSelect={false}
+                      classNamePrefix="react-select"
+                      placeholder="Select languages..."
+                      isSearchable
+                  />
+                  )}
+              />
             <div className="flex gap-2 mt-2">
               <input
                 value={newLanguage}
@@ -327,14 +331,18 @@ function CollegeForm() {
                 placeholder="Add new language"
                 className="border p-2 rounded flex-1"
               />
-              <button type="button" onClick={addLanguage} className="bg-deepblue text-white px-4 rounded">
+              <button
+                type="button"
+                onClick={addLanguage}
+                className="bg-deepblue text-white px-4 rounded"
+              >
                 Add
               </button>
             </div>
           </Section>
 
           {/* 10. Language Requirement */}
-          <Section label="Language Requirement" publish="languageReq_publish">
+          <Section label="Course Language Requirement" publish="languageReq_publish">
             <input
               {...register("languageReq")}
               type="text"
@@ -344,22 +352,22 @@ function CollegeForm() {
 
           {/* 11. Admission Document */}
             <Section label="Admission Document" publish="admissionDoc_publish">
-            <Controller
-                name="admissionDoc"
-                control={control}
-                render={({ field }) => (
-                <Select
-                    {...field}
-                    //@ts-ignore
-                    options={admissionOptions.map((s) => ({ label: s, value: s }))}
-                    isMulti
-                    closeMenuOnSelect={false}
-                    classNamePrefix="react-select"
-                    placeholder="Select documents..."
-                    isSearchable
-                />
-                )}
-            />
+              <Controller
+                  name="admissionDoc"
+                  control={control}
+                  render={({ field }) => (
+                  <Select
+                      {...field}
+                      //@ts-ignore
+                      options={admissionOptions.map((s) => ({ label: s, value: s }))}
+                      isMulti
+                      closeMenuOnSelect={false}
+                      classNamePrefix="react-select"
+                      placeholder="Select documents..."
+                      isSearchable
+                  />
+                  )}
+              />
             </Section>
 
           {/* 12. Admission Eligibility Requirements */}

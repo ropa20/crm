@@ -31,6 +31,7 @@ export async function POST(request: Request) {
     );
   }
 }
+
 // GET API - Fetch College by ID or Get All Colleges with Pagination
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
     const filter: any = {};
     if (ids) {
       const idArray = ids.split(",").map((s) => s.trim()).filter(Boolean);
-      if (idArray.length > 0) {
+      if (idArray.length) {
         filter._id = { $in: idArray.map((s) => new ObjectId(s)) };
       }
     } else if (id) {
@@ -65,90 +66,91 @@ export async function GET(request: Request) {
     }
 
     if (country) {
-      if (country.toUpperCase() === "ALL") {
-        delete filter.country;
-      } else if (country.toUpperCase() === "INDIA") {
+      const c = country.toUpperCase();
+      if (c === "ALL") {
+        // no filter
+      } else if (c === "INDIA") {
         filter.country = "INDIA";
-      } else if (country.toUpperCase() === "ABROAD") {
+      } else if (c === "ABROAD") {
         filter.country = { $ne: "INDIA" };
       } else {
         filter.country = country;
       }
     }
 
-    if (state) {
-      filter.state = state;
-    }
+    if (state) filter.state = state;
 
     if (search) {
+      const regex = new RegExp(search, "i");
       filter.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { country: { $regex: search, $options: "i" } },
-        { state: { $regex: search, $options: "i" } },
-        { city: { $regex: search, $options: "i" } },
-        { "courses.name": { $regex: search, $options: "i" } },
-        { "courses.eligibility": { $regex: search, $options: "i" } },
-        { "courses.stream": { $regex: search, $options: "i" } },
-        { "courses.duration": { $regex: search, $options: "i" } },
-        { "courses.applicationFee": { $regex: search, $options: "i" } },
-        { "courses.admissionCharges": { $regex: search, $options: "i" } },
-        { "courses.erpFee": { $regex: search, $options: "i" } },
-        { "courses.internalExamFee": { $regex: search, $options: "i" } },
-        { "courses.libraryMedicalFee": { $regex: search, $options: "i" } },
-        { "courses.totalFeePerYear": { $regex: search, $options: "i" } },
-        { "courses.tuitionFeePerYear": { $regex: search, $options: "i" } },
-        { "courses.totalFeeFullCourse": { $regex: search, $options: "i" } },
-        { "courses.subcourses.name": { $regex: search, $options: "i" } },
-        { "courses.subcourses.eligibility": { $regex: search, $options: "i" } },
+        { name: regex },
+        { country: regex },
+        { state: regex },
+        { city: regex },
+        { "courses.name": regex },
+        { "courses.eligibility": regex },
+        { "courses.stream": regex },
+        { "courses.duration": regex },
+        { "courses.applicationFee": regex },
+        { "courses.admissionCharges": regex },
+        { "courses.erpFee": regex },
+        { "courses.internalExamFee": regex },
+        { "courses.libraryMedicalFee": regex },
+        { "courses.totalFeePerYear": regex },
+        { "courses.tuitionFeePerYear": regex },
+        { "courses.totalFeeFullCourse": regex },
+        { "courses.subcourses.name": regex },
+        { "courses.subcourses.eligibility": regex },
       ];
     }
 
     if (courseName) {
-      const courseRegex = new RegExp(courseName, "i");
-      filter.courses = { $elemMatch: { name: courseRegex } };
+      filter.courses = { $elemMatch: { name: new RegExp(courseName, "i") } };
     }
 
-    // Count total before applying skip/limit
-    const totalCount = await collegesCollection.countDocuments(filter);
+    let totalCount = await collegesCollection.countDocuments(filter);
 
-    // Get paginated colleges
-    let colleges = await collegesCollection.find(filter).skip(skip).limit(limit).toArray();
+    // apply sort by _id descending so the latest inserted come first
+    let cursor = collegesCollection.find(filter).sort({ _id: -1 });
 
-    if (city) {
-      colleges = colleges.filter((college) => college.city === city);
-    }
+    // apply pagination
+    const colleges = await cursor.skip(skip).limit(limit).toArray();
 
-    if (streamName) {
-      const decodedStreamName = decodeURIComponent(streamName).trim().normalize();
-      const escapedStreamName = decodedStreamName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const streamRegex = new RegExp(escapedStreamName, "i");
+    // post-filter by city (in-memory) if provided
+    const filteredByCity = city
+      ? colleges.filter((c) => c.city === city)
+      : colleges;
 
-      colleges = colleges.filter((college) =>
-        college.courses?.some((course: any) =>
-          course.subcourses?.some((subcourse: any) => {
-            const normalizedSubcourseName = subcourse.name.trim().normalize();
-            return (
-              normalizedSubcourseName === decodedStreamName ||
-              streamRegex.test(normalizedSubcourseName) ||
-              normalizedSubcourseName.includes(decodedStreamName)
-            );
-          })
+    // further post-filter by streamName, if provided
+    const finalList = streamName
+      ? filteredByCity.filter((college) =>
+          college.courses?.some((course: any) =>
+            course.subcourses?.some((sub: any) => {
+              const decoded = decodeURIComponent(streamName).trim().normalize();
+              const escaped = decoded.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const regex = new RegExp(escaped, "i");
+              const n = sub.name.trim().normalize();
+              return n === decoded || regex.test(n) || n.includes(decoded);
+            })
+          )
         )
-      );
-    }
+      : filteredByCity;
 
-    colleges.reverse();
-
-    return NextResponse.json({
-      colleges,
-      totalCount,
-      totalPages: Math.ceil(totalCount / limit),
-      currentPage: page,
-    }, { status: 200 });
-
-  } catch (error) {
-    console.error("Error fetching college:", error);
-    return NextResponse.json({ error: "Failed to fetch college" }, { status: 500 });
+    return NextResponse.json(
+      {
+        colleges: finalList,
+        totalCount,
+        totalPages: Math.ceil(totalCount / limit),
+        currentPage: page,
+      },
+      { status: 200 }
+    );
+  } catch (err) {
+    console.error("Error fetching college:", err);
+    return NextResponse.json(
+      { error: "Failed to fetch college" },
+      { status: 500 }
+    );
   }
 }
 
