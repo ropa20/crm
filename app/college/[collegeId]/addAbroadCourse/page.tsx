@@ -153,7 +153,18 @@ function CollegeForm() {
     setValue("language", newLanguage);
     setNewLanguage("");
   };
-
+  const deleteCourse = async (name: string) => {
+    if (!confirm(`Delete course "${name}"?`)) return;
+    try {
+      await apiClient.delete(
+        `/api/college/courses?name=${encodeURIComponent(name)}`
+      );
+      setStreamOptions((prev) => prev.filter((o) => o.value !== name));
+    } catch (e) {
+      console.error(e);
+      alert("Delete failed");
+    }
+  };
   if (loading) return <Loader />;
 
   return (
@@ -178,6 +189,7 @@ function CollegeForm() {
                   onChange={onChange}
                   placeholder="Select or search…"
                   className="w-full"
+                  onDelete={deleteCourse}
                 />
               )}
             />
@@ -216,6 +228,7 @@ function CollegeForm() {
                   onChange={onChange}
                   placeholder="Select or search…"
                   className="w-full"
+                  onDelete={deleteCourse}
                 />
               )}
             />
