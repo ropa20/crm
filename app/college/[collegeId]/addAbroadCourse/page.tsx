@@ -58,6 +58,8 @@ function CollegeForm() {
   const [languageOptions, setLanguageOptions] = useState<{ label: string; value: string }[]>([]);
   const [newStream, setNewStream] = useState("");
   const [newLanguage, setNewLanguage] = useState("");
+  const [newAdmDoc, setNewAdmDoc] = useState("");
+  const [admDocOptions, setAdmDocOptions] = useState<{ label: string; value: string }[]>([]);
 
   // -- RHF setup --
   const methods = useForm({
@@ -144,7 +146,14 @@ function CollegeForm() {
     setValue("stream", newStream);
     setNewStream("");
   };
-
+  const addAdmDoc = async () => {
+    if (!newAdmDoc.trim()) return;
+    await apiClient.post("/api/college/admDocs", { name: newAdmDoc });
+    setAdmDocOptions((prev) => [...prev, { label: newAdmDoc, value: newAdmDoc }]);
+    //@ts-ignore
+    setValue("admissionDoc", newAdmDoc);
+    setNewAdmDoc("");
+  };
   const addLanguage = async () => {
     if (!newLanguage.trim()) return;
     await apiClient.post("/api/college/languages", { name: newLanguage });
@@ -305,7 +314,7 @@ function CollegeForm() {
           <Section label="Application Fee" publish="applicationFee_publish">
             <input
               {...register("applicationFee")}
-              type="number"
+              type="text"
               className="w-full border p-2 rounded"
             />
           </Section>
@@ -365,22 +374,33 @@ function CollegeForm() {
 
           {/* 11. Admission Document */}
             <Section label="Admission Document" publish="admissionDoc_publish">
-              <Controller
+            <Controller
                   name="admissionDoc"
                   control={control}
                   render={({ field }) => (
                   <Select
                       {...field}
                       //@ts-ignore
-                      options={admissionOptions.map((s) => ({ label: s, value: s }))}
+                      options={admDocOptions}
                       isMulti
                       closeMenuOnSelect={false}
                       classNamePrefix="react-select"
-                      placeholder="Select documents..."
+                      placeholder="Select admission docs..."
                       isSearchable
                   />
                   )}
               />
+            <div className="flex gap-2 mt-2">
+              <input
+                value={newAdmDoc}
+                onChange={(e) => setNewAdmDoc(e.target.value)}
+                placeholder="Add new admission doc"
+                className="border p-2 rounded flex-1"
+              />
+              <button type="button" onClick={addAdmDoc} className="bg-deepblue text-white px-4 rounded">
+                Add
+              </button>
+            </div>
             </Section>
 
           {/* 12. Admission Eligibility Requirements */}
@@ -396,7 +416,7 @@ function CollegeForm() {
           <Section label="Total Fee / Year" publish="totalFeePerYear_publish">
             <input
               {...register("totalFeePerYear")}
-              type="number"
+              type="text"
               className="w-full border p-2 rounded"
             />
           </Section>
@@ -405,7 +425,7 @@ function CollegeForm() {
           <Section label="Total Course Fee" publish="totalCourseFee_publish">
             <input
               {...register("totalCourseFee")}
-              type="number"
+              type="text"
               className="w-full border p-2 rounded"
             />
           </Section>
@@ -414,7 +434,7 @@ function CollegeForm() {
           <Section label="Enrollment Fee" publish="enrollmentFee_publish">
             <input
               {...register("enrollmentFee")}
-              type="number"
+              type="text"
               className="w-full border p-2 rounded"
             />
           </Section>
@@ -441,7 +461,7 @@ function CollegeForm() {
           <Section label="Average CTC" publish="avgCtc_publish">
             <input
               {...register("avgCtc")}
-              type="number"
+              type="text"
               className="w-full border p-2 rounded"
             />
           </Section>
