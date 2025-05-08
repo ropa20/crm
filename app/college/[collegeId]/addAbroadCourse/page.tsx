@@ -201,12 +201,24 @@ function CollegeForm() {
     }
   };
   const deleteAdmReq = async (name: string) => {
-    if (!confirm(`Delete area "${name}"?`)) return;
+    if (!confirm(`Delete Admission Requirement "${name}"?`)) return;
     try {
       await apiClient.delete(
         `/api/college/admReqs?name=${encodeURIComponent(name)}`
       );
       setAdmReqOptions((prev) => prev.filter((o) => o.value !== name));
+    } catch (e) {
+      console.error(e);
+      alert("Delete failed");
+    }
+  };
+  const deleteLanguage = async (name: string) => {
+    if (!confirm(`Delete language "${name}"?`)) return;
+    try {
+      await apiClient.delete(
+        `/api/college/languages?name=${encodeURIComponent(name)}`
+      );
+      setLanguageOptions((prev) => prev.filter((o) => o.value !== name));
     } catch (e) {
       console.error(e);
       alert("Delete failed");
@@ -368,22 +380,21 @@ function CollegeForm() {
 
           {/* 9. Language */}
           <Section label="Course Language" publish="language_publish">
-            <Controller
-                  name="language"
-                  control={control}
-                  render={({ field }) => (
-                  <Select
-                      {...field}
-                      //@ts-ignore
-                      options={languageOptions}
-                      isMulti
-                      closeMenuOnSelect={false}
-                      classNamePrefix="react-select"
-                      placeholder="Select languages..."
-                      isSearchable
-                  />
-                  )}
-              />
+          <Controller
+              name="language"
+              control={control}
+              render={({ field: { value, onChange } }) => (
+                <SearchableSelect
+                  options={languageOptions}
+                  value={value}
+                  onChange={onChange}
+                  placeholder="Select or search…"
+                  className="w-full"
+                  onDelete={deleteLanguage}
+                  isMulti
+                />
+              )}
+            />
             <div className="flex gap-2 mt-2">
               <input
                 value={newLanguage}
@@ -433,21 +444,20 @@ function CollegeForm() {
           {/* 12. Admission Eligibility Requirements */}
           <Section label="Admission Eligibility Requirements" publish="admissionEligibility_publish">
           <Controller
-                  name="admissionEligibility"
-                  control={control}
-                  render={({ field }) => (
-                  <Select
-                      {...field}
-                      //@ts-ignore
-                      options={admReqOptions}
-                      isMulti
-                      closeMenuOnSelect={false}
-                      classNamePrefix="react-select"
-                      placeholder="Select eligibility requirements..."
-                      isSearchable
-                  />
-                  )}
-              />
+              name="admissionEligibility"
+              control={control}
+              render={({ field: { value, onChange } }) => (
+                <SearchableSelect
+                  options={admReqOptions}
+                  value={value}
+                  onChange={onChange}
+                  placeholder="Select or search…"
+                  className="w-full"
+                  onDelete={deleteAdmReq}
+                  isMulti
+                />
+              )}
+            />
             <div className="flex gap-2 mt-2">
               <input
                 value={newAdmReq}

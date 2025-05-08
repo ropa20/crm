@@ -10,11 +10,12 @@ type RawOption = Option | string;
 
 interface SearchableSelectProps {
   options: RawOption[];
-  value: string;
-  onChange: (value: string) => void;
+  value: string | string[];
+  onChange: (value: string | string[]) => void;
   onDelete?: (value: string) => void; // Optional delete handler
   placeholder?: string;
   className?: string;
+  isMulti?: boolean;
 }
 
 const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -24,21 +25,25 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
   onDelete,
   placeholder = "Select...",
   className = "",
+  isMulti = false,
 }) => {
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  // Normalize into Option[]
   const normalized = React.useMemo<Option[]>(() => {
     return options.map(opt =>
       typeof opt === "string" ? { label: opt, value: opt } : opt
     );
   }, [options]);
 
+  // Filtered list
   const filteredOptions = normalized.filter(opt =>
     opt.label.toLowerCase().includes(search.toLowerCase())
   );
 
+  // Outside click closes
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
@@ -49,17 +54,52 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Helpers for multi vs single
+  const isSelected = (opt: Option) => {
+    if (isMulti && Array.isArray(value)) {
+      return value.includes(opt.value);
+    }
+    return !isMulti && value === opt.value;
+  };
+
+  const handleOptionClick = (opt: Option) => {
+    if (isMulti) {
+      const arr = Array.isArray(value) ? [...value] : [];
+      const idx = arr.indexOf(opt.value);
+      if (idx >= 0) arr.splice(idx, 1);
+      else arr.push(opt.value);
+      onChange(arr);
+      setSearch("");
+      // keep open
+    } else {
+      onChange(opt.value);
+      setSearch("");
+      setIsOpen(false);
+    }
+  };
+
+  // What to show in the input
+  const displayValue = () => {
+    if (isMulti && Array.isArray(value)) {
+      const labels = normalized
+        .filter(opt => value.includes(opt.value))
+        .map(opt => opt.label);
+      return isOpen ? search : labels.join(", ");
+    } else {
+      if (!isOpen && typeof value === "string" && value) {
+        return normalized.find(opt => opt.value === value)?.label || "";
+      }
+      return search;
+    }
+  };
+
   return (
     <div className={`relative w-full ${className}`} ref={wrapperRef}>
       <input
         type="text"
         className="w-full border border-gray-300 rounded-lg px-2 py-1 mt-1 text-xs md:text-sm focus:ring focus:ring-deepblue focus:outline-none"
         placeholder={placeholder}
-        value={
-          !isOpen && value
-            ? normalized.find(opt => opt.value === value)?.label || ""
-            : search
-        }
+        value={displayValue()}
         onChange={e => {
           setSearch(e.target.value);
           setIsOpen(true);
@@ -73,22 +113,15 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
             filteredOptions.map(opt => (
               <li
                 key={opt.value}
-                className="flex justify-between items-center px-3 py-2 hover:bg-deepblue hover:text-white cursor-pointer text-xs md:text-sm"
+                className={`flex justify-between items-center px-3 py-2 cursor-pointer text-xs md:text-sm
+                  ${isSelected(opt) ? "bg-deepblue text-white" : "hover:bg-gray-100"}`}
+                onClick={() => handleOptionClick(opt)}
               >
-                <span
-                  onClick={() => {
-                    onChange(opt.value);
-                    setSearch("");
-                    setIsOpen(false);
-                  }}
-                  className="flex-1"
-                >
-                  {opt.label}
-                </span>
+                <span className="flex-1">{opt.label}</span>
                 {onDelete && (
                   <button
                     type="button"
-                    onClick={(e) => {
+                    onClick={e => {
                       e.stopPropagation();
                       onDelete(opt.value);
                     }}
