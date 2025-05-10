@@ -114,7 +114,7 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
               <li
                 key={opt.value}
                 className={`flex justify-between items-center px-3 py-2 cursor-pointer text-xs md:text-sm
-                  ${isSelected(opt) ? "bg-deepblue text-white" : "hover:bg-gray-100"}`}
+                  ${isSelected(opt) ? "bg-deepblue text-white hover:bg-orange-200 hover:text-deepblue" : "hover:bg-gray-100"}`}
                 onClick={() => handleOptionClick(opt)}
               >
                 <span className="flex-1">{opt.label}</span>

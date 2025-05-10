@@ -198,6 +198,10 @@ function CollegeForm() {
     const opt = { label: newVal, value: newVal };
     setter([...list, opt]);
     setValue(fieldKey as any, list === languageOptions ? [...watch("language"), newVal] : newVal);
+    setNewArea("");
+    setNewStream("");
+    setNewAdmReq("");
+    setNewLanguage("");
   };
   const deleteLookup = async (
     endpoint: string,
@@ -207,6 +211,10 @@ function CollegeForm() {
     fieldKey: keyof typeof methods.reset
   ) => {
     if (!val) return;
+    // show a confirm modal before deleting:
+    const ok = window.confirm(`Are you sure you want to delete “${val}”?`);
+    if (!ok) return;
+
     try {
       await apiClient.delete(`${endpoint}?name=${encodeURIComponent(val)}`);
       const updated = list.filter((o) => o.value !== val);
@@ -255,7 +263,7 @@ function CollegeForm() {
                       //@ts-ignore        
                       "area"   
                     )
-                  }                />
+                  } />
               )}
             />
             <div className="flex gap-2 mt-2">
