@@ -241,7 +241,7 @@ const studentInfo = [
  {
     label: "Invoice",
     value: "invoice",
-    type: "invoice",
+    type: "array",
   },
   {
     label: "Europass Package",

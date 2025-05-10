@@ -1,12 +1,11 @@
 "use client";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import AddEditClient from "@/app/components/addeditClient";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { contacts } from "@/app/utils/validation.utils";
-import axios from "axios";
 import apiClient from "@/app/utils/apiClient";
+import AddEdit from "@/app/components/addedit";
 
 const ClientAddPage = () => {
   const router = useRouter();
@@ -28,11 +27,10 @@ const ClientAddPage = () => {
   const [initialData, setInitialData] = useState(null);
   const [employeeData, setEmployeeData] = useState<any[]>([]);
   const [stateData, setStateData] = useState<any[]>([]);
-  const [cityData, setCityData] = useState<any[]>([]);
 
   const studentInfo = [
     { label: "Name", name: "studentInfo.name", type: "text", required: true },
-    { label: "Email", name: "studentInfo.email", type: "email", required: true },
+    { label: "Email", name: "studentInfo.email", type: "text", required: true },
     { label: "Contact Number", name: "studentInfo.contact", type: "phoneNumber", required: true },
     { label: "Parent's Number", name: "studentInfo.parentContact", type: "phoneNumber", required: true },
     {
@@ -62,13 +60,17 @@ const ClientAddPage = () => {
       { value: "PG", label: "PG" },
       { value: "PHD", label: "PHD" },
     ], },
-    { label: "Country Applying For", name: "studentInfo.countryApplyingFor", type: "country", required: true,  options:[
-      { value: "INDIA", label: "INDIA" },
-    ],},
-    { label: "State Applying For", name: "studentInfo.stateApplyingFor", type: "state", options: stateData, required: true },
-    { label: "City Applying For", name: "studentInfo.cityApplyingFor", type: "city", options: cityData, required: true },
+    { label: "Country Applying for", name: "personalInfo.countryApplyingFor", type: "select", required: true, options: [{ value: "INDIA", label: "INDIA"}, {value: "OTHERS", label: "OTHERS" }] },
+
+    { label: "State Applying for", name: "personalInfo.stateApplyingFor", type: "select", options: stateData, required: true,
+      dependsOn: { field: "personalInfo.countryApplyingFor", value: "INDIA" }
+    },
+    { label: "State Applying for", name: "personalInfo.stateApplyingFor", type: "text", required: true,
+      dependsOn: { field: "personalInfo.countryApplyingFor", valueIsNot: "INDIA" }
+     },
+    { label: "District Applying for", name: "personalInfo.district", type: "text", required: true },
     { label: "College Applying For", name: "studentInfo.collegeApplyingFor", type: "text", required: true },  
-    { label: "Course Applying For", name: "studentInfo.courseApplyingFor", type: "course", required: true,
+    { label: "Course Applying For", name: "studentInfo.courseApplyingFor", type: "select", required: true,
       options:[
         { label: "B.TECH", value: "B_TECH" },
         { label: "MBA", value: "MBA" },
@@ -113,7 +115,8 @@ const ClientAddPage = () => {
         { label: "HOTEL MANAGEMENT", value: "HOTEL_MANAGEMENT" },
         { label: "MASS COMMUNICATIONS", value: "MASS_COMMUNICATIONS" },
         { label: "VETERINARY SCIENCES", value: "VETERINARY_SCIENCES" },
-        { label: "ANIMATION", value: "ANIMATION" }
+        { label: "ANIMATION", value: "ANIMATION" },
+        { label: "OTHERS", value: "OTHERS" }
     ]    
      },
      { label: "Stream Applying For", name: "studentInfo.streamApplyingFor", type: "text", required: true },
@@ -167,8 +170,14 @@ const ClientAddPage = () => {
       },
   ];
   const personalDetails = [
-    { label: "Country", name: "personalInfo.country", type: "country", required: true, options: [{ value: "INDIA", label: "INDIA" }] },
-    { label: "State", name: "personalInfo.state", type: "state", options: stateData, required: true },
+    { label: "Country", name: "personalInfo.country", type: "select", required: true, options: [{ value: "INDIA", label: "INDIA"}, {value: "OTHERS", label: "OTHERS" }] },
+
+    { label: "State", name: "personalInfo.state", type: "select", options: stateData, required: true,
+      dependsOn: { field: "personalInfo.country", value: "INDIA" }
+    },
+    { label: "State", name: "personalInfo.state", type: "text", required: true,
+      dependsOn: { field: "personalInfo.country", valueIsNot: "INDIA" }
+     },
     { label: "District", name: "personalInfo.district", type: "text", required: true },
     { label: "Complete Address", name: "personalInfo.address", type: "text", required: true },
     {
@@ -216,62 +225,238 @@ const ClientAddPage = () => {
     { label: "12th Transfer Certificate", name: "twelfthInfo.twelfthTransferCertificate", type: "file", required: true },
   ];
   const ugPgDetailsDocuments = [
-    { label: "UG Percentage", name: "ugpgInfo.ugPercent", type: "text", placeholder: "Percentage" },
-    { label: "PG Percentage", name: "ugpgInfo.pgPercent", type: "text", placeholder: "Percentage"},
+    { label: "Degree Applying for (UG/PG/PHD)", name: "studentInfo.degree", type: "select", required: true, options: [
+      { value: "UG", label: "UG" },
+      { value: "PG", label: "PG" },
+      { value: "PHD", label: "PHD" },
+    ], },
+    { label: "UG Percentage", name: "ugpgInfo.ugPercent", type: "text", placeholder: "Percentage", required: true,
+      dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+     },
+    { label: "PG Percentage", name: "ugpgInfo.pgPercent", type: "text", placeholder: "Percentage", required: true,
+      dependsOn: { field: "studentInfo.degree", value: "PHD" }
+    },
+    {
+      label: "UG Duration",
+      name: "ugpgInfo.ugDuration",
+      type: "select",
+      placeholder: "Select UG Duration",
+      dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]},
+      options: [
+        { value: "1",  label: "1 Year" },
+        { value: "2",  label: "2 Years" },
+        { value: "3",  label: "3 Years" },
+        { value: "4",  label: "4 Years" },
+      ],
+    },
+    {
+      label: "PG Duration",
+      name: "ugpgInfo.pgDuration",
+      type: "select",
+      placeholder: "Select PG Duration",
+      dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]},
+      options: [
+        { value: "1",  label: "1 Year" },
+        { value: "2",  label: "2 Years" },
+        { value: "3",  label: "3 Years" },
+      ],
+    },
+    {
+      label: "UG Transcript",
+      name: "ugpgInfo.ugTranscript",
+      type: "file",
+      folder: "client",       
+      dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+    },
+    {
+      label: "UG Provisional Degree",
+      name: "ugpgInfo.ugProvisionalDegree",
+      type: "file",
+      folder: "client",           
+      dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+    },
+    {
+      label: "UG Complete Degree",
+      name: "ugpgInfo.ugCompleteDegree",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+    },
+    {
+      label: "PG Transcript",
+      name: "ugpgInfo.pgTranscript",
+      type: "file",
+      folder: "client",       
+      dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
+    },
+    {
+      label: "PG Provisional Degree",
+      name: "ugpgInfo.pgProvisionalDegree",
+      type: "file",
+      folder: "client",           
+      dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
+    },
+    {
+      label: "PG Complete Degree",
+      name: "ugpgInfo.pgCompleteDegree",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
+    },
+    {
+      label: "UG Sem 1",
+      name: "ugpgInfo.ugFile1",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.ugDuration", value: ["1" , "2", "3", "4"] }
+    },
+    {
+      label: "UG Sem 2",
+      name: "ugpgInfo.ugFile2",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.ugDuration", value: ["1" , "2", "3", "4"] }
+    },
+    {
+      label: "UG Sem 3",
+      name: "ugpgInfo.ugFile3",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.ugDuration", value: ["2", "3", "4"] }
+    },
+    {
+      label: "UG Sem 4",
+      name: "ugpgInfo.ugFile4",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.ugDuration", value: ["2", "3", "4"] }
+    },
+    {
+      label: "UG Sem 5",
+      name: "ugpgInfo.ugFile5",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.ugDuration", value: ["3", "4"] }
+    },
+    {
+      label: "UG Sem 6",
+      name: "ugpgInfo.ugFile6",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.ugDuration", value: ["3", "4"] }
+    },
+    {
+      label: "UG Sem 7",
+      name: "ugpgInfo.ugFile7",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.ugDuration", value: ["4"] }
+    },
+    {
+      label: "UG Sem 8",
+      name: "ugpgInfo.ugFile8",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.ugDuration", value: ["4"] }
+    },
+    {
+      label: "PG Sem 1",
+      name: "ugpgInfo.pgFile1",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.pgDuration", value: ["1" , "2", "3"] }
+    },
+    {
+      label: "PG Sem 2",
+      name: "ugpgInfo.pgFile2",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.pgDuration", value: ["1" , "2", "3"] }
+    },
+    {
+      label: "PG Sem 3",
+      name: "ugpgInfo.pgFile3",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.pgDuration", value: ["2", "3"] }
+    },
+    {
+      label: "PG Sem 4",
+      name: "ugpgInfo.pgFile4",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.pgDuration", value: ["2", "3"] }
+    },
+    {
+      label: "PG Sem 5",
+      name: "ugpgInfo.pgFile5",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.pgDuration", value: ["3"] }
+    },
+    {
+      label: "PG Sem 6",
+      name: "ugpgInfo.pgFile6",
+      type: "file",
+      folder: "client",
+      dependsOn: { field: "ugpgInfo.pgDuration", value: ["3"] }
+    },
   ];
   const invoices=[
-   {
-      label: "Invoice",
-      name: "invoice",
-      type: "invoice",
-    },
     {
-      label: "Europass Package",
-      name: "invoiceInfo.europassPackage",
-      type: "package",
-      options: [
-        { value: "335000", label: "3.35 Lakh" },
-        { value: "650000", label: "6.5 Lakh" },
-      ],
-    },
-    {
-      label: "Registration Amount",
-      name: "invoiceInfo.registration",
-      type: "text",
-    },
-    {
-      label: "Total Paid Amount",
-      name: "invoiceInfo.paidAmt",
-      type: "text",
-    },
-    {
-      label: "First Installment",
-      name: "invoiceInfo.firstInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-    },
-    {
-      label: "Second Installment",
-      name: "invoiceInfo.secondInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-    },
-    {
-      label: "Third Installment",
-      name: "invoiceInfo.thirdInstallment",
-      type: "select",
-      options: [
-        { value: "PAID", label: "PAID" },
-        { value: "NOT PAID", label: "NOT PAID" },
-      ],
-    },
-  ];
+       label: "Invoice",
+       name: "invoiceInfo.invoice",
+       type: "multipleAdd",
+       itemType: "file",
+       folder: "clients"
+     },
+     {
+       label: "Europass Package",
+       name: "invoiceInfo.europassPackage",
+       type: "package",
+       options: [
+         { value: "335000", label: "3.35 Lakh" },
+         { value: "650000", label: "6.5 Lakh" },
+       ],
+     },
+     {
+       label: "Registration Amount",
+       name: "invoiceInfo.registration",
+       type: "text",
+     },
+     {
+       label: "Total Paid Amount",
+       name: "invoiceInfo.paidAmt",
+       type: "text",
+     },
+     {
+       label: "First Installment",
+       name: "invoiceInfo.firstInstallment",
+       type: "select",
+       options: [
+         { value: "PAID", label: "PAID" },
+         { value: "NOT PAID", label: "NOT PAID" },
+       ],
+     },
+     {
+       label: "Second Installment",
+       name: "invoiceInfo.secondInstallment",
+       type: "select",
+       options: [
+         { value: "PAID", label: "PAID" },
+         { value: "NOT PAID", label: "NOT PAID" },
+       ],
+     },
+     {
+       label: "Third Installment",
+       name: "invoiceInfo.thirdInstallment",
+       type: "select",
+       options: [
+         { value: "PAID", label: "PAID" },
+         { value: "NOT PAID", label: "NOT PAID" },
+       ],
+     },
+   ];
   const otherDocuments = [
     { label: "Other Docs", name: "otherInfo.otherDoc", type: "file" },
   ];
@@ -421,7 +606,7 @@ const ClientAddPage = () => {
         </button>
         {activeAccordion1 && (
           <div className="p-4">
-            <AddEditClient
+            <AddEdit
               fields={studentInfo}
               onSubmit={handleBasicFormIdCreationSubmit}
               initialData={initialData}
@@ -441,7 +626,7 @@ const ClientAddPage = () => {
           </button>
           {activeAccordion2 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={personalDetails}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -460,7 +645,7 @@ const ClientAddPage = () => {
           </button>
           {activeAccordion3 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={tenthDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -479,7 +664,7 @@ const ClientAddPage = () => {
           </button>
           {activeAccordion4 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={twelfthDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -498,7 +683,7 @@ const ClientAddPage = () => {
           </button>
           {activeAccordion5 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={ugPgDetailsDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -520,7 +705,7 @@ const ClientAddPage = () => {
           </button>
           {activeAccordion6 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={invoices}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -539,7 +724,7 @@ const ClientAddPage = () => {
           </button>
           {activeAccordion7 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={expDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -558,7 +743,7 @@ const ClientAddPage = () => {
           </button>
           {activeAccordion8 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={otherDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}

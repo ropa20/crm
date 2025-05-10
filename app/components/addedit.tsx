@@ -23,6 +23,7 @@ interface FieldConfig {
   trueValue?: any;
   falseValue?: any;
   display?: "horizontal" | "dropdown";
+  itemType?: string;
 }
 
 interface AddEditProps {
@@ -47,16 +48,16 @@ export default function AddEdit({
     path.split(".").reduce((a, k) => (a ? a[k] : undefined), obj);
 
   // strip out file fields from initial
-  useEffect(() => {
-    if (!initialData) return setFormValues({});
-    const base: Record<string, any> = {};
-    Object.entries(initialData).forEach(([k, v]) => {
-      if (!fields.some((f) => f.name === k && f.type === "file")) {
-        base[k] = v;
-      }
-    });
-    setFormValues(base);
-  }, [initialData, fields]);
+  // useEffect(() => {
+  //   if (!initialData) return setFormValues({});
+  //   const base: Record<string, any> = {};
+  //   Object.entries(initialData).forEach(([k, v]) => {
+  //     if (!fields.some((f) => f.name === k && f.type === "file")) {
+  //       base[k] = v;
+  //     }
+  //   });
+  //   setFormValues(base);
+  // }, [initialData, fields]);
 
   // file upload
   const handleFileUpload = async (
@@ -112,7 +113,11 @@ export default function AddEdit({
           <span className="text-white">Uploading…</span>
         </div>
       )}
-      <Formik initialValues={formValues} enableReinitialize onSubmit={onSubmit}>
+        <Formik
+          initialValues={initialData || {}}   // ← raw data, with nested keys
+          enableReinitialize
+          onSubmit={onSubmit}
+        >        
         {({ values, setFieldValue }) => (
           <Form className="space-y-6">
             <div className={`grid grid-cols-1 md:grid-cols-${grid} gap-6`}>
@@ -120,20 +125,26 @@ export default function AddEdit({
                 // dependencies
                 if (f.dependsOn) {
                   const actual = getIn(values, f.dependsOn.field);
-                
-                  // show-when-equal (scalar or array)
+
+                  // 1) show-when-equal (scalar or array of allowed values)
                   if (f.dependsOn.value !== undefined) {
-                    const v = f.dependsOn.value;
-                    if (Array.isArray(v)) {
-                      if (!v.includes(actual)) return null;
+                    if (Array.isArray(f.dependsOn.value)) {
+                      // if actual isn't one of the allowed values, skip
+                      if (!f.dependsOn.value.includes(actual)) {
+                        return null;
+                      }
                     } else {
-                      if (actual !== v) return null;
+                      if (actual !== f.dependsOn.value) {
+                        return null;
+                      }
                     }
                   }
-                
-                  // show-when-not-equal
-                  if (f.dependsOn.valueIsNot !== undefined && actual === f.dependsOn.valueIsNot) {
-                    return null;
+
+                  // 2) show-when-not-equal
+                  if (f.dependsOn.valueIsNot !== undefined) {
+                    if (actual === f.dependsOn.valueIsNot) {
+                      return null;
+                    }
                   }
                 }
 
@@ -366,34 +377,147 @@ export default function AddEdit({
                 //multi-add
                 if (f.type === "multipleAdd") {
                   return (
-                    <div key={f.name} className="flex flex-col">
+                    <div key={f.name} className="flex flex-col mb-6">
                       <label className="font-semibold text-deepblue">{f.label}</label>
                       <FieldArray name={f.name}>
                         {({ push, remove, form }) => {
-                          const list: any[] = form.values[f.name] || [];
+                          // 1️⃣ Resolve the array at any nested path:
+                          const list: any[] = getIn(form.values, f.name) || [];
+                
                           return (
                             <>
-                              {list.map((val, idx) => (
+                              {list.map((item, idx) => (
                                 <div key={idx} className="flex items-center gap-2 mb-2">
-                                  <Field
-                                    name={`${f.name}[${idx}]`}
-                                    placeholder={f.placeholder}
-                                    className="border rounded px-3 py-2 focus:ring focus:ring-deepblue flex-1"
-                                    required={f.required}
-                                  />
+                                  {/* --- TEXT ITEM --- */}
+                                  {f.itemType === "text" && (
+                                    <Field
+                                      name={`${f.name}[${idx}]`}
+                                      placeholder={f.placeholder || ""}
+                                      className="border rounded px-3 py-2 flex-1 focus:ring focus:ring-deepblue"
+                                      required={!!f.required}
+                                    />
+                                  )}
+                
+                                  {/* --- SELECT ITEM --- */}
+                                  {f.itemType === "select" && (
+                                    <Field
+                                      as="select"
+                                      name={`${f.name}[${idx}]`}
+                                      className="border rounded px-3 py-2 flex-1 focus:ring focus:ring-deepblue"
+                                      required={!!f.required}
+                                    >
+                                      <option value="">Select…</option>
+                                      {f.options?.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                          {opt.label}
+                                        </option>
+                                      ))}
+                                    </Field>
+                                  )}
+                
+                                  {/* --- FILE ITEM --- */}
+                                  {f.itemType === "file" && (
+                                    <Field name={`${f.name}[${idx}]`}>
+                                      {({ form, field }: any) => {
+                                        const existingUrl = field.value;
+                                        return (
+                                          <div className="flex flex-col flex-1">
+                                            {existingUrl && (
+                                              <>
+                                                <img
+                                                  src={
+                                                    existingUrl.endsWith(".pdf")
+                                                      ? "/dummy.png"
+                                                      : existingUrl
+                                                  }
+                                                  alt={f.label}
+                                                  className="h-24 w-24 mb-2 object-cover"
+                                                />
+                                                <div className="flex gap-4 mb-2">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => openPDF(existingUrl)}
+                                                    className="flex items-center text-blue-500"
+                                                  >
+                                                    <FontAwesomeIcon
+                                                      icon={faEye}
+                                                      className="mr-1"
+                                                    />{" "}
+                                                    View
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      download(existingUrl, f.name)
+                                                    }
+                                                    className="flex items-center text-blue-500"
+                                                  >
+                                                    <FontAwesomeIcon
+                                                      icon={faDownload}
+                                                      className="mr-1"
+                                                    />{" "}
+                                                    Download
+                                                  </button>
+                                                </div>
+                                              </>
+                                            )}
+                                            <input
+                                              type="file"
+                                              accept=".pdf,.jpg,.png"
+                                              onChange={async (e) => {
+                                                const file = e.target.files?.[0];
+                                                if (!file) return;
+                                                const {
+                                                  uploadURL,
+                                                  fileURL,
+                                                } = (
+                                                  await apiClient.post("/api/auth/sign_s3", {
+                                                    fileName: file.name,
+                                                    fileType: file.type,
+                                                    folderName: f.folder,
+                                                  })
+                                                ).data;
+                                                await fetch(uploadURL, {
+                                                  method: "PUT",
+                                                  body: file,
+                                                });
+                                                // 2️⃣ setFieldValue using the same dot-path plus index
+                                                form.setFieldValue(
+                                                  `${f.name}[${idx}]`,
+                                                  fileURL
+                                                );
+                                              }}
+                                              className="border rounded px-3 py-2 focus:ring focus:ring-deepblue"
+                                            />
+                                            <ErrorMessage
+                                              name={`${f.name}[${idx}]`}
+                                              component="div"
+                                              className="text-red-500 text-xs mt-1"
+                                            />
+                                          </div>
+                                        );
+                                      }}
+                                    </Field>
+                                  )}
+                
+                                  {/* remove button */}
                                   <button
                                     type="button"
                                     onClick={() => remove(idx)}
-                                    className="text-red-500"
+                                    className="text-red-500 relative left-[-2rem]"
                                   >
-                                    &times;
+                                    ✕
                                   </button>
                                 </div>
                               ))}
+                
+                              {/* 3️⃣ Push a new empty entry onto the same nested path */}
                               <button
                                 type="button"
-                                onClick={() => push("")}
-                                className="text-sm text-naranga hover:underline"
+                                onClick={() =>
+                                  push(f.itemType === "file" ? "" : "")
+                                }
+                                className="text-sm text-deepblue hover:underline"
                               >
                                 + Add another
                               </button>
@@ -401,7 +525,11 @@ export default function AddEdit({
                           );
                         }}
                       </FieldArray>
-                      <ErrorMessage name={f.name} component="div" className="text-red-500 text-xs mt-1" />
+                      <ErrorMessage
+                        name={f.name}
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
                     </div>
                   );
                 }

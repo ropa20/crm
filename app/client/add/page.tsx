@@ -1,7 +1,6 @@
 "use client";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import AddEditClient from "@/app/components/addeditClient";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { contacts } from "@/app/utils/validation.utils";
@@ -182,17 +181,28 @@ const ugPgDetailsDocuments = [
     dependsOn: { field: "studentInfo.degree", value: "PHD" }
   },
   {
-    label: "UG Duration",
+    label: "UG Duration (years)",
     name: "ugpgInfo.ugDuration",
     type: "select",
     placeholder: "Select UG Duration",
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]},
     options: [
+      { value: "1",  label: "1" },
+      { value: "2",  label: "2" },
+      { value: "3",  label: "3" },
+      { value: "4",  label: "4" },
+    ],
+  },
+  {
+    label: "PG Duration",
+    name: "ugpgInfo.pgDuration",
+    type: "select",
+    placeholder: "Select PG Duration",
+    dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]},
+    options: [
       { value: "1",  label: "1 Year" },
       { value: "2",  label: "2 Years" },
       { value: "3",  label: "3 Years" },
-      { value: "4",  label: "4 Years" },
-      // …add whatever durations you need
     ],
   },
   {
@@ -215,6 +225,27 @@ const ugPgDetailsDocuments = [
     type: "file",
     folder: "client",
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
+  },
+  {
+    label: "PG Transcript",
+    name: "ugpgInfo.pgTranscript",
+    type: "file",
+    folder: "client",       
+    dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
+  },
+  {
+    label: "PG Provisional Degree",
+    name: "ugpgInfo.pgProvisionalDegree",
+    type: "file",
+    folder: "client",           
+    dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
+  },
+  {
+    label: "PG Complete Degree",
+    name: "ugpgInfo.pgCompleteDegree",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
   },
   {
     label: "UG Sem 1",
@@ -271,6 +302,48 @@ const ugPgDetailsDocuments = [
     type: "file",
     folder: "client",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["4"] }
+  },
+  {
+    label: "PG Sem 1",
+    name: "ugpgInfo.pgFile1",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.pgDuration", value: ["1" , "2", "3"] }
+  },
+  {
+    label: "PG Sem 2",
+    name: "ugpgInfo.pgFile2",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.pgDuration", value: ["1" , "2", "3"] }
+  },
+  {
+    label: "PG Sem 3",
+    name: "ugpgInfo.pgFile3",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.pgDuration", value: ["2", "3"] }
+  },
+  {
+    label: "PG Sem 4",
+    name: "ugpgInfo.pgFile4",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.pgDuration", value: ["2", "3"] }
+  },
+  {
+    label: "PG Sem 5",
+    name: "ugpgInfo.pgFile5",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.pgDuration", value: ["3"] }
+  },
+  {
+    label: "PG Sem 6",
+    name: "ugpgInfo.pgFile6",
+    type: "file",
+    folder: "client",
+    dependsOn: { field: "ugpgInfo.pgDuration", value: ["3"] }
   },
 ];
 //testasInfo
@@ -378,10 +451,11 @@ const docFields = [
   {
     label: "German Language",
     name: "admissionInfo.germanLanguage",
-    type: "language",
+    type: "select",
     options: [
       { value: "REQUIRED", label: "REQUIRED" },
       { value: "NOT REQUIRED", label: "NOT REQUIRED" },
+      { value: "OTHERS", label: "OTHERS" },
     ],
     required: true,
   },
@@ -523,9 +597,15 @@ const docFields = [
     type: "file",
     required: true,
   },
-  { label: "LOR", name: "admissionInfo.lor", type: "lor", required: true },
-  { label: "LOM", name: "admissionInfo.lom", type: "lom", required: true },
-  { label: "SOP", name: "admissionInfo.sop", type: "sop", required: true },
+  { label: "LOR", name: "admissionInfo.lor", type: "multipleAdd",
+    itemType: "file",
+    folder: "clients" },
+  { label: "LOM", name: "admissionInfo.lom", type: "multipleAdd",
+    itemType: "file",
+    folder: "clients" },
+  { label: "SOP", name: "admissionInfo.sop", type: "multipleAdd",
+    itemType: "file",
+    folder: "clients" },
   { label: "Block Account", name: "admissionInfo.blockAccount", type: "select", 
     options: [
     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
@@ -538,8 +618,10 @@ const docFields = [
 const invoices=[
  {
     label: "Invoice",
-    name: "invoice",
+    name: "invoiceInfo.invoice",
     type: "multipleAdd",
+    itemType: "file",
+    folder: "clients"
   },
   {
     label: "Europass Package",
@@ -921,7 +1003,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion10 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={docFields}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -940,7 +1022,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion11 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={expDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
@@ -959,7 +1041,7 @@ const fetchEmployees = async () => {
           </button>
           {activeAccordion12 && (
             <div className="p-4">
-              <AddEditClient
+              <AddEdit
                 fields={otherDocuments}
                 onSubmit={handleBasicPersonalFormSubmit}
                 initialData={initialData}
