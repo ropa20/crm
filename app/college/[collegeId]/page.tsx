@@ -106,14 +106,16 @@ const CollegePage = () => {
   const handleAddCourse = () => {
     if(college?.country === "INDIA")
       router.push(`/college/${collegeId}/addCourse`);
-    else
+    else if(college?.country !== "INDIA")
       router.push(`/college/${collegeId}/addAbroadCourse`);
   };
 
   const handleEditCourse = (item: any) => {
-    if(item?.country === "INDIA")
+    console.log(item);
+    
+    if(college?.country === "INDIA")
       router.push(`/college/${collegeId}/addCourse?courseId=${item.courseId}`);
-    else
+    else if(college?.country !== "INDIA") 
       router.push(`/college/${collegeId}/addAbroadCourse?courseId=${item.courseId}`);
   };
 

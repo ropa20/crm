@@ -125,69 +125,275 @@ const CollegeTable = () => {
               {expandedCourse === course.courseId && (
                 <div className="p-4 rounded-lg bg-gray-50">
                   <table className="w-full text-left border-collapse">
-                    <tbody>
-                    {Object.entries(course)
-                    .filter(
-                      ([key]) =>
-                        !["courseId", "name", "subcourses"].includes(key) &&
-                        !key.endsWith("_publish")
-                    )
-                    .map(([key, val]) => {
-                      const label = key.startsWith("semester")
-                        ? `Semester Fee`
-                        : convertToSpaceSeparated(key);
+                  <tbody>
+                    {/* 1. Area */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.area_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Area{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">{course.area || "-"}</td>
+                    </tr>
 
-                      const isPublished = Boolean((course as any)[`${key}_publish`]);
+                    {/* 2. Application Date */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.applicationDate_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Application Date{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {course.applicationDate ? new Date(course.applicationDate).toLocaleDateString() : "-"}
+                      </td>
+                    </tr>
 
-                      // Format values
-                      let displayValue: string = "";
+                    {/* 3. Criteria */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.criteria_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Criteria{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">{course.criteria || "-"}</td>
+                    </tr>
 
-                      if (Array.isArray(val)) {
-                        if (val.length === 0) {
-                          displayValue = "-";
-                        } else if (key === "semester" && val.every(v => typeof v === "string")) {
-                          // ⬅️ special case for semester array
-                          displayValue = val
-                            .map((s, i) => `Semester ${i + 1}: ${s}`)
-                            .join(", ");
-                        } else if (typeof val[0] === "object" && val[0] !== null) {
-                          // Format credit/duration: [{label, value}]
-                          if ("label" in val[0] && "value" in val[0]) {
-                            displayValue = val.map((v: any) => v.label).join(", ");
-                          }
-                          // Format branches: [{location, enrollmentFee, ...}]
-                          else if ("location" in val[0]) {
-                            displayValue = val
-                              .map((b: any) =>
-                                `${b.location} (Enroll: ₹${b.enrollmentFee}, Yearly: ₹${b.totalFeePerYear}, Total: ₹${b.totalCourseFee})`
-                              )
-                              .join(" | ");
-                          } else {
-                            displayValue = val.map((v) => JSON.stringify(v)).join(", ");
-                          }
-                        } else {
-                          displayValue = val.join(", ");
-                        }
-                      } else {
-                        displayValue = String(val);
-                      }
+                    {/* 4. Duration */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.duration_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Duration (years) {" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {(Array.isArray(course.duration) && course.duration.map((d: any) => d.label).join(", ")) ||
+                        course.duration ||
+                        "-"}
+                      </td>
+                    </tr>
 
-                      return (
-                        <tr key={key}>
-                          <td className="border-b p-2 font-medium text-gray-700 capitalize flex items-center gap-2">
-                            <span>{label}</span>
-                            {isPublished && (
-                              <span
-                                className="inline-block w-2 h-2 bg-green-500 rounded-full"
-                                title="Published"
-                              />
-                            )}
-                          </td>
-                          <td className="border-b p-2 text-gray-600">{displayValue}</td>
-                        </tr>
-                      );
-                    })}
-                    </tbody>
+                    {/* 5. Credits */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.credit_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Credits (ECTS){" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {(Array.isArray(course.credit) && course.credit.map((c: any) => c.label).join(", ")) ||
+                        course.credit ||
+                        "-"}
+                      </td>
+                    </tr>
+
+                    {/* 6. Intake Months & Deadlines */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.intakes_publish && (
+                          <span
+                            className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 "
+                            title="Published"
+                          />
+                        )}
+                        Intake Months & Deadlines{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {Array.isArray(course.intakes) && course.intakes.length > 0 ? (
+                          <table className="w-full border-collapse">
+                            <thead>
+                              <tr>
+                                <th className="border-b p-1 text-left">Month</th>
+                                <th className="border-b p-1 text-left">Deadline</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {course.intakes.map((i: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td className="border-b p-1">{i.month}</td>
+                                  <td className="border-b p-1">
+                                    {`${i.deadline.slice(8)}-${i.deadline.slice(5, 8)}`}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        ) : (
+                          "-"
+                        )}
+                      </td>
+                    </tr>
+
+                    {/* 7. Application Fee */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.applicationFee_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Application Fee{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">{course.applicationFee || "-"}</td>
+                    </tr>
+
+                    {/* 8. Branches (with fees) */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.branches_publish && (
+                          <span
+                            className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 "
+                            title="Published"
+                          />
+                        )}
+                        Branch Locations{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {Array.isArray(course.branches) && course.branches.length > 0 ? (
+                          <table className="w-full border-collapse">
+                            <thead>
+                              <tr>
+                                <th className="border-b p-1 text-left">Location</th>
+                                <th className="border-b p-1 text-left">Total Fee / Yr</th>
+                                <th className="border-b p-1 text-left">Total Course Fee</th>
+                                <th className="border-b p-1 text-left">Enrollment Fee</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {course.branches.map((b: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td className="border-b p-1">{b.location || "-"}</td>
+                                  <td className="border-b p-1">{b.totalFeePerYear ?? "-"}</td>
+                                  <td className="border-b p-1">{b.totalCourseFee ?? "-"}</td>
+                                  <td className="border-b p-1">{b.enrollmentFee ?? "-"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        ) : (
+                          "-"
+                        )}
+                      </td>
+                    </tr>
+
+                    {/* 9. Language */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.language_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Course Language{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {Array.isArray(course.language) ? course.language.join(", ") : "-"}
+                      </td>
+                    </tr>
+
+                    {/* 10. Language Requirement */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.languageReq_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Course Language Requirement{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">{course.languageReq || "-"}</td>
+                    </tr>
+
+                    {/* 11. Admission Documents */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.admissionDoc_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Admission Documents{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {Array.isArray(course.admissionDoc)
+                          ? course.admissionDoc.map((d: any) => d.label || d).join(", ")
+                          : "-"}
+                      </td>
+                    </tr>
+
+                    {/* 12. Admission Eligibility */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.admissionEligibility_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Admission Eligibility Requirements{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {Array.isArray(course.admissionEligibility)
+                          ? course.admissionEligibility.join(", ")
+                          : course.admissionEligibility || "-"}
+                      </td>
+                    </tr>
+
+                    {/* 13. Financial Requirement */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.financialRequirement_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Financial Requirement{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">{course.financialRequirement || "-"}</td>
+                    </tr>
+
+                    {/* 14. Future Career */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.futureCareer_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Your Future Career{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">{course.futureCareer || "-"}</td>
+                    </tr>
+
+                    {/* 15. Average CTC */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.avgCtc_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Average CTC{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">{course.avgCtc || "-"}</td>
+                    </tr>
+
+                    {/* 16. Scholarship */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.scholarship_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Scholarship{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">{course.scholarship || "-"}</td>
+                    </tr>
+
+                    {/* 17. Semester Fees */}
+                    <tr>
+                      <td className="border-b p-2 font-medium text-gray-700">
+                        {course.semester_publish && (
+                          <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2 " title="Published" />
+                        )}
+                        Semester Fees{" "}
+                      </td>
+                      <td className="border-b p-2 text-gray-600">
+                        {Array.isArray(course.semester) && course.semester.length > 0
+                          ? course.semester
+                              .map((amt: string, idx: number) => `Sem ${idx + 1}: ${amt}`)
+                              .join(", ")
+                          : "-"}
+                      </td>
+                    </tr>
+                  </tbody>
+
                   </table>
 
                   {Array.isArray(course.subcourses) && course.subcourses.length > 0 && (

@@ -349,11 +349,11 @@ function CollegeAddPageContent() {
 
           {/* Stream */}
           <FieldWithPublish label="Stream" publishName="stream_publish">
-            <input
-              {...register("stream")}
-              type="text"
-              className="w-full border p-2 rounded"
-            />
+            <select {...register("stream")} className="w-full border p-2 rounded">
+              <option value="">Select</option>
+              <option value="REQUIRED">Required</option>
+              <option value="NOT REQUIRED">Not Required</option>
+            </select>
           </FieldWithPublish>
 
           {/* Admission Documents */}

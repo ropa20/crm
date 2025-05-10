@@ -13,7 +13,11 @@ import {
 import SearchableSelect from "@/app/components/searchableSelect";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
-import Select from "react-select";
+import Select, {
+  MultiValue,
+  MultiValueRemoveProps,
+  components as RSComponents
+} from "react-select";
 
 const admissionOptions = [
   "10TH MARKSHEET",
@@ -545,27 +549,55 @@ function CollegeForm() {
             <Controller
               name="language"
               control={control}
-              render={({ field }) => (
-                <SearchableSelect
-                  {...field}
+              render={({ field: { value, onChange, ref } }) => (
+                <Select
+                  inputRef={ref}
                   options={languageOptions}
-                  placeholder="Select or search…"
                   isMulti
-                  onDelete={(v) =>
-                    deleteLookup(
-                      "/api/college/languages",
-                      languageOptions,
-                      setLanguageOptions,
-                      v, 
-                      //@ts-ignore        
-                      "language"   
-                    )
-                  }    
+                  closeMenuOnSelect={false}
+                  className="react-select-container"
+                  classNamePrefix="react-select"
+                  placeholder="Select languages..."
+                  value={languageOptions.filter(opt => (value || []).includes(opt.value))}
+                  //@ts-ignore
+                  onChange={(selected: MultiValue<{ label: string; value: string }>) => {
+                    onChange(selected.map(o => o.value));
+                  }}
+                  components={{
+                    MultiValueRemove: (props: MultiValueRemoveProps<{ label: string; value: string }>) => {
+                      const val = props.data.value;
+                      return (
+                        <RSComponents.MultiValueRemove {...props}>
+                          <span
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              // call your delete API
+                              await deleteLookup(
+                                "/api/college/languages",
+                                languageOptions,
+                                setLanguageOptions,
+                                val,
+                                // @ts-ignore
+                                "language"
+                              );
+                              // also remove it from the form value
+                              onChange((value || []).filter((v: string) => v !== val));
+                            }}
+                          >
+                            ×
+                          </span>
+                        </RSComponents.MultiValueRemove>
+                      );
+                    }
+                  }}
                 />
               )}
             />
-            <div className="flex gap-2 mt-2">
+
+            {/* Add-new input + button (disabled when empty) */}
+            <div className="flex gap-2 mt-3">
               <input
+                type="text"
                 value={newLanguage}
                 onChange={(e) => setNewLanguage(e.target.value)}
                 placeholder="Add new language"
@@ -579,7 +611,7 @@ function CollegeForm() {
                     languageOptions,
                     setLanguageOptions,
                     newLanguage,
-                    //@ts-ignore
+                    // @ts-ignore
                     "language"
                   )
                 }
