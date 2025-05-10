@@ -199,6 +199,27 @@ function CollegeForm() {
     setter([...list, opt]);
     setValue(fieldKey as any, list === languageOptions ? [...watch("language"), newVal] : newVal);
   };
+  const deleteLookup = async (
+    endpoint: string,
+    list: { label: string; value: string }[],
+    setter: (v: { label: string; value: string }[]) => void,
+    val: string,
+    fieldKey: keyof typeof methods.reset
+  ) => {
+    if (!val) return;
+    try {
+      await apiClient.delete(`${endpoint}?name=${encodeURIComponent(val)}`);
+      const updated = list.filter((o) => o.value !== val);
+      setter(updated);
+      // if current form value equals the deleted value, clear it:
+      if (watch(fieldKey as any) === val) {
+        setValue(fieldKey as any, "");
+      }
+    } catch (err) {
+      console.error("Delete failed", err);
+      alert("Delete failed");
+    }
+  };
 
   if (loading) return <Loader />;
 
@@ -225,9 +246,16 @@ function CollegeForm() {
                   {...field}
                   options={areaOptions}
                   placeholder="Select or search…"
-                  //@ts-ignore
-                  onDelete={(v) => addLookup("/api/college/streams", areaOptions, setAreaOptions, "", "area")}
-                />
+                  onDelete={(v) =>
+                    deleteLookup(
+                      "/api/college/streams",
+                      areaOptions,
+                      setAreaOptions,
+                      v, 
+                      //@ts-ignore        
+                      "area"   
+                    )
+                  }                />
               )}
             />
             <div className="flex gap-2 mt-2">
@@ -288,10 +316,16 @@ function CollegeForm() {
                   {...field}
                   options={streamOptions}
                   placeholder="Select or search…"
-                  onDelete={() =>
-                    //@ts-ignore
-                    addLookup("/api/college/courses", streamOptions, setStreamOptions, "", "name")
-                  }
+                  onDelete={(v) =>
+                    deleteLookup(
+                      "/api/college/courses",
+                      streamOptions,
+                      setStreamOptions,
+                      v, 
+                      //@ts-ignore        
+                      "name"   
+                    )
+                  }    
                 />
               )}
             />
@@ -510,9 +544,15 @@ function CollegeForm() {
                   placeholder="Select or search…"
                   isMulti
                   onDelete={(v) =>
-                    //@ts-ignore
-                    addLookup("/api/college/languages", languageOptions, setLanguageOptions, "", "language")
-                  }
+                    deleteLookup(
+                      "/api/college/languages",
+                      languageOptions,
+                      setLanguageOptions,
+                      v, 
+                      //@ts-ignore        
+                      "language"   
+                    )
+                  }    
                 />
               )}
             />
@@ -592,9 +632,15 @@ function CollegeForm() {
                   options={admReqOptions}
                   placeholder="Select or search…"
                   onDelete={(v) =>
-                    //@ts-ignore
-                    addLookup("/api/college/admReqs", admReqOptions, setAdmReqOptions, "", "admissionEligibility")
-                  }
+                    deleteLookup(
+                      "/api/college/admReqs",
+                      admReqOptions,
+                      setAdmReqOptions,
+                      v, 
+                      //@ts-ignore        
+                      "admissionEligibility"   
+                    )
+                  }  
                 />
               )}
             />
