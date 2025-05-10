@@ -90,15 +90,12 @@ function CollegeForm() {
       languageReq: "", languageReq_publish: false,
       admissionDoc: [] as string[], admissionDoc_publish: true,
       admissionEligibility: [] as string[], admissionEligibility_publish: false,
-      totalFeePerYear: "",    // kept for backwards compatibility but unused
-      totalCourseFee: "",
-      enrollmentFee: "",
       financialRequirement: "", financialRequirement_publish: true,
       futureCareer: "", futureCareer_publish: true,
       avgCtc: "", avgCtc_publish: true,
       scholarship: "", scholarship_publish: true,
       semester: [] as string[], semester_publish: false,
-      criteria: "", criteria_publish: true,
+      criteria: "", criteria_publish: false,
     },
   });
   const {
