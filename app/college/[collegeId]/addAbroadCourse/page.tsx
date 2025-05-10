@@ -98,6 +98,7 @@ function CollegeForm() {
       avgCtc: "", avgCtc_publish: true,
       scholarship: "", scholarship_publish: true,
       semester: [] as string[], semester_publish: false,
+      criteria: "", criteria_publish: true,
     },
   });
   const {
@@ -259,6 +260,15 @@ function CollegeForm() {
                 Add
               </button>
             </div>
+          </Section>
+          <Section label="Criteria" publish="criteria_publish">
+            <select {...register("criteria")} className="w-full border p-2 rounded">
+            <option value="">Select</option>
+              <option>UG</option>
+              <option>PG</option>
+              <option>MBA</option>
+              <option>MEDICINE</option>
+            </select>
           </Section>
 
           {/* 2. Degree */}
