@@ -35,7 +35,7 @@ const admissionOptions = [
   "INTERNSHIP CERTIFICATE",
   "EXPERIENCE LETTER",
   "TESTAS (MIN MARKS 110)",
-  "IELTS (MIN BAND 6.0)",
+  "IELTS",
 ];
 
 // durations 1, 1.5, …, 6
@@ -299,8 +299,13 @@ function CollegeForm() {
             </div>
           </Section>
           <Section label="Criteria" publish="criteria_publish">
-            <select {...register("criteria")} className="w-full border p-2 rounded">
-            <option value="">Select</option>
+            <select
+              {...register("criteria", { required: "Please select a criteria" })}
+              className="w-full border p-2 rounded"
+            >
+              <option value="" disabled>
+                Select
+              </option>
               <option>UG</option>
               <option>PG</option>
               <option>MBA</option>

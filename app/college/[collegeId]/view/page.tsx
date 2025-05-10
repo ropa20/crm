@@ -216,7 +216,7 @@ const CollegeTable = () => {
                                 <tr key={idx}>
                                   <td className="border-b p-1">{i.month}</td>
                                   <td className="border-b p-1">
-                                    {`${i.deadline.slice(8)}-${i.deadline.slice(5, 8)}`}
+                                    {`${i.deadline.slice(9)} ${i.deadline.slice(5, 8)}`}
                                   </td>
                                 </tr>
                               ))}
