@@ -44,7 +44,9 @@ const admissionOptions = [
   "Tuberculosis Tests Result",
   "Medical Certificate",
   "Police Clearance Certificate",
-  "CISIA"
+  "CISIA",
+  "LOM",
+  "CV"
 ];
 
 // durations 1, 1.5, …, 6
@@ -330,6 +332,7 @@ function CollegeForm() {
               <option>PG</option>
               <option>MBA</option>
               <option>PHD</option>
+              <option>DIPLOMA</option>
             </select>
           </Section>
 
@@ -395,7 +398,7 @@ function CollegeForm() {
                   {...field}
                   options={[
                     //@ts-ignore
-                    { label: "60", value: "60" },{ label: "90", value: "90" },{ label: "120", value: "120" },{ label: "180", value: "180" },{ label: "210", value: "210" },
+                    { label: "60", value: "60" },{ label: "90", value: "90" },{ label: "120", value: "120" },{ label: "180", value: "180" },{ label: "210", value: "210" },{ label: "240", value: "270" }, { label: "300", value: "300" }, { label: "330", value: "330" }
                   ]}
                   isMulti
                   closeMenuOnSelect={false}
