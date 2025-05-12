@@ -10,6 +10,7 @@ import { faEdit } from "@fortawesome/free-solid-svg-icons";
 import ViewClient from "@/app/components/viewClient";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
+import View from "@/app/components/view";
 const ClientViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -122,10 +123,10 @@ const ClientViewPage = () => {
     { label: "PG Sem 6", value: "ugpgInfo.pgFile6", type: "file" },
     { label: "TestAS", value: "testasInfo.testas"},
     { label: "IELTS", value: "ieltsInfo.ielts"},
-   {
+    {
       label: "Invoice",
-      value: "invoice",
-      type: "invoice",
+      value: "invoiceInfo.invoice",
+      type: "fileArray",
     },
     {
       label: "Europass Package",
@@ -227,7 +228,7 @@ if (loading) {
       </div>
       {selectedItem && (
       <div className="my-4">
-        <ViewClient
+        <View
           item={selectedItem}
           //@ts-ignore
           fields={studentInfo}

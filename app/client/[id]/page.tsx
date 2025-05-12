@@ -9,6 +9,7 @@ import { faEdit } from "@fortawesome/free-solid-svg-icons";
 import ViewClient from "@/app/components/viewClient";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
+import View from "@/app/components/view";
 const ClientViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -233,15 +234,15 @@ const studentInfo = [
     value: "admissionInfo.releaseForm",
     type: "file",  
   },
-  { label: "LOR", value: "admissionInfo.lor", type: "lor",  },
-  { label: "LOM", value: "admissionInfo.lom", type: "lom",  },
-  { label: "SOP", value: "admissionInfo.sop", type: "sop",  },
+  { label: "LOR", value: "admissionInfo.lor", type: "fileArray"  },
+  { label: "LOM", value: "admissionInfo.lom", type: "fileArray"  },
+  { label: "SOP", value: "admissionInfo.sop", type: "fileArray",  },
   { label: "Block Account", value: "admissionInfo.blockAccount" },
 //invoiceInfo
  {
     label: "Invoice",
-    value: "invoice",
-    type: "array",
+    value: "invoiceInfo.invoice",
+    type: "fileArray",
   },
   {
     label: "Europass Package",
@@ -275,8 +276,6 @@ const studentInfo = [
   { label: "Experience letter", value: "expInfo.expLetter", type: "file" },
 ];
 
-  
-const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
 
 const checkEditPermission = (key: string) =>
@@ -353,7 +352,7 @@ if (loading) {
         </div>
       </div>
       <div className="my-4">
-        <ViewClient
+        <View
           item={selectedItem}
           //@ts-ignore
           fields={studentInfo}
