@@ -16,7 +16,7 @@ import apiClient from "@/app/utils/apiClient";
 import Select, {
   MultiValue,
   MultiValueRemoveProps,
-  components as RSComponents
+  components
 } from "react-select";
 
 const admissionOptions = [
@@ -36,6 +36,15 @@ const admissionOptions = [
   "EXPERIENCE LETTER",
   "TESTAS (MIN MARKS 110)",
   "IELTS",
+  "UG Degree/Certificate",
+  "UG Semester Certificate",
+  "UG Transcript",
+  "UG College Leaving Certificate",
+  "SAT/ACT",
+  "Tuberculosis Tests Result",
+  "Medical Certificate",
+  "Police Clearance Certificate",
+  "CISIA"
 ];
 
 // durations 1, 1.5, …, 6
@@ -147,9 +156,9 @@ function CollegeForm() {
         // branches if any
         const branchEntries = (c.branches || []).map((b: any) => ({
           location: b.location,
-          totalFeePerYear: String(b.totalFeePerYear || ""),
-          totalCourseFee: String(b.totalCourseFee || ""),
-          enrollmentFee: String(b.enrollmentFee || ""),
+          totalFeePerYear: (b.totalFeePerYear || ""),
+          totalCourseFee: (b.totalCourseFee || ""),
+          enrollmentFee: (b.enrollmentFee || ""),
         }));
 
         const base = { ...c };
@@ -175,9 +184,9 @@ function CollegeForm() {
     // flatten branches
     data.branches = data.branches.map((b: any) => ({
       location: b.location,
-      totalFeePerYear: Number(b.totalFeePerYear || 0),
-      totalCourseFee: Number(b.totalCourseFee || 0),
-      enrollmentFee: Number(b.enrollmentFee || 0),
+      totalFeePerYear: (b.totalFeePerYear || ""),
+      totalCourseFee: (b.totalCourseFee || ""),
+      enrollmentFee: (b.enrollmentFee || ""),
     }));
 
     const method = courseId ? "PUT" : "POST";
@@ -319,6 +328,7 @@ function CollegeForm() {
               <option value="">Select</option>
               <option>UG</option>
               <option>PG</option>
+              <option>MBA</option>
               <option>PHD</option>
             </select>
           </Section>
@@ -551,84 +561,97 @@ function CollegeForm() {
 
           {/* 9. Course Language */}
           <Section label="Course Language" publish="language_publish">
-            <Controller
-              name="language"
-              control={control}
-              render={({ field: { value, onChange, ref } }) => (
-                <Select
-                  inputRef={ref}
-                  options={languageOptions}
-                  isMulti
-                  closeMenuOnSelect={false}
-                  className="react-select-container"
-                  classNamePrefix="react-select"
-                  placeholder="Select languages..."
-                  value={languageOptions.filter(opt => (value || []).includes(opt.value))}
-                  //@ts-ignore
-                  onChange={(selected: MultiValue<{ label: string; value: string }>) => {
-                    onChange(selected.map(o => o.value));
+  <Controller
+    name="language"
+    control={control}
+    render={({ field: { value = [], onChange, ref } }) => (
+      <Select
+        //@ts-ignore
+        inputRef={ref}
+        options={languageOptions}
+        isMulti
+        closeMenuOnSelect={false}
+        classNamePrefix="react-select"
+        placeholder="Select languages..."
+        value={languageOptions.filter(opt => value.includes(opt.value))}
+        onChange={(selected: any) => onChange(selected.map((o: any) => o.value))}
+        components={{
+          Option: (props: any) => {
+            const val = props.data.value;
+            return (
+              <components.Option {...props}>
+                <span className="flex-1">{props.data.label}</span>
+                <button
+                  type="button"
+                  onClick={async e => {
+                    e.stopPropagation();
+                    await deleteLookup(
+                      "/api/college/languages",
+                      languageOptions,
+                      setLanguageOptions,
+                      val,
+                      //@ts-ignore
+                      "language"
+                    );
                   }}
-                  components={{
-                    MultiValueRemove: (props: MultiValueRemoveProps<{ label: string; value: string }>) => {
-                      const val = props.data.value;
-                      return (
-                        <RSComponents.MultiValueRemove {...props}>
-                          <span
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              // call your delete API
-                              await deleteLookup(
-                                "/api/college/languages",
-                                languageOptions,
-                                setLanguageOptions,
-                                val,
-                                // @ts-ignore
-                                "language"
-                              );
-                              // also remove it from the form value
-                              onChange((value || []).filter((v: string) => v !== val));
-                            }}
-                          >
-                            ×
-                          </span>
-                        </RSComponents.MultiValueRemove>
-                      );
-                    }
+                  className="text-red-500 ml-2 hover:text-red-700"
+                >
+                  ×
+                </button>
+              </components.Option>
+            );
+          },
+          MultiValueRemove: (props: any) => {
+            const val = props.data.value;
+            return (
+              <components.MultiValueRemove {...props}>
+                <span
+                  onClick={async e => {
+                    onChange((value || []).filter((v: string) => v !== val));
                   }}
-                />
-              )}
-            />
+                >
+                  ×
+                </span>
+              </components.MultiValueRemove>
+            );
+          }
+        }}
+        
+      />
+    )}
+  />
 
-            {/* Add-new input + button (disabled when empty) */}
-            <div className="flex gap-2 mt-3">
-              <input
-                type="text"
-                value={newLanguage}
-                onChange={(e) => setNewLanguage(e.target.value)}
-                placeholder="Add new language"
-                className="border p-2 rounded flex-1"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  addLookup(
-                    "/api/college/languages",
-                    languageOptions,
-                    setLanguageOptions,
-                    newLanguage,
-                    // @ts-ignore
-                    "language"
-                  )
-                }
-                disabled={!newLanguage.trim()}
-                className={`bg-deepblue text-white px-4 rounded ${
-                  !newLanguage.trim() ? "opacity-50 cursor-not-allowed" : ""
-                }`}
-              >
-                Add
-              </button>
-            </div>
-          </Section>
+  {/* Add-new input + button */}
+  <div className="flex gap-2 mt-3">
+    <input
+      type="text"
+      value={newLanguage}
+      onChange={e => setNewLanguage(e.target.value)}
+      placeholder="Add new language"
+      className="border p-2 rounded flex-1"
+    />
+    <button
+      type="button"
+      onClick={() =>
+        addLookup(
+          "/api/college/languages",
+          languageOptions,
+          setLanguageOptions,
+          newLanguage,
+          // @ts-ignore
+          "language"
+        )
+      }
+      disabled={!newLanguage.trim()}
+      className={`bg-deepblue text-white px-4 rounded ${
+        !newLanguage.trim() ? "opacity-50 cursor-not-allowed" : ""
+      }`}
+    >
+      Add
+    </button>
+  </div>
+</Section>
+
 
           {/* 10. Language Requirement */}
           <Section label="Course Language Requirement" publish="languageReq_publish">
