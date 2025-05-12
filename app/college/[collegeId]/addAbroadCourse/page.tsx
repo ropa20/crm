@@ -561,96 +561,96 @@ function CollegeForm() {
 
           {/* 9. Course Language */}
           <Section label="Course Language" publish="language_publish">
-  <Controller
-    name="language"
-    control={control}
-    render={({ field: { value = [], onChange, ref } }) => (
-      <Select
-        //@ts-ignore
-        inputRef={ref}
-        options={languageOptions}
-        isMulti
-        closeMenuOnSelect={false}
-        classNamePrefix="react-select"
-        placeholder="Select languages..."
-        value={languageOptions.filter(opt => value.includes(opt.value))}
-        onChange={(selected: any) => onChange(selected.map((o: any) => o.value))}
-        components={{
-          Option: (props: any) => {
-            const val = props.data.value;
-            return (
-              <components.Option {...props}>
-                <span className="flex-1">{props.data.label}</span>
-                <button
-                  type="button"
-                  onClick={async e => {
-                    e.stopPropagation();
-                    await deleteLookup(
-                      "/api/college/languages",
-                      languageOptions,
-                      setLanguageOptions,
-                      val,
-                      //@ts-ignore
-                      "language"
-                    );
+            <Controller
+              name="language"
+              control={control}
+              render={({ field: { value = [], onChange, ref } }) => (
+                <Select
+                  //@ts-ignore
+                  inputRef={ref}
+                  options={languageOptions}
+                  isMulti
+                  closeMenuOnSelect={false}
+                  classNamePrefix="react-select"
+                  placeholder="Select languages..."
+                  value={languageOptions.filter(opt => value.includes(opt.value))}
+                  onChange={(selected: any) => onChange(selected.map((o: any) => o.value))}
+                  components={{
+                    Option: (props: any) => {
+                      const val = props.data.value;
+                      return (
+                        <components.Option {...props}>
+                          <span className="flex-1">{props.data.label}</span>
+                          <button
+                            type="button"
+                            onClick={async e => {
+                              e.stopPropagation();
+                              await deleteLookup(
+                                "/api/college/languages",
+                                languageOptions,
+                                setLanguageOptions,
+                                val,
+                                //@ts-ignore
+                                "language"
+                              );
+                            }}
+                            className="text-red-500 ml-2 hover:text-red-700"
+                          >
+                            ×
+                          </button>
+                        </components.Option>
+                      );
+                    },
+                    MultiValueRemove: (props: any) => {
+                      const val = props.data.value;
+                      return (
+                        <components.MultiValueRemove {...props}>
+                          <span
+                            onClick={async e => {
+                              onChange((value || []).filter((v: string) => v !== val));
+                            }}
+                          >
+                            ×
+                          </span>
+                        </components.MultiValueRemove>
+                      );
+                    }
                   }}
-                  className="text-red-500 ml-2 hover:text-red-700"
-                >
-                  ×
-                </button>
-              </components.Option>
-            );
-          },
-          MultiValueRemove: (props: any) => {
-            const val = props.data.value;
-            return (
-              <components.MultiValueRemove {...props}>
-                <span
-                  onClick={async e => {
-                    onChange((value || []).filter((v: string) => v !== val));
-                  }}
-                >
-                  ×
-                </span>
-              </components.MultiValueRemove>
-            );
-          }
-        }}
-        
-      />
-    )}
-  />
+                  
+                />
+              )}
+            />
 
-  {/* Add-new input + button */}
-  <div className="flex gap-2 mt-3">
-    <input
-      type="text"
-      value={newLanguage}
-      onChange={e => setNewLanguage(e.target.value)}
-      placeholder="Add new language"
-      className="border p-2 rounded flex-1"
-    />
-    <button
-      type="button"
-      onClick={() =>
-        addLookup(
-          "/api/college/languages",
-          languageOptions,
-          setLanguageOptions,
-          newLanguage,
-          // @ts-ignore
-          "language"
-        )
-      }
-      disabled={!newLanguage.trim()}
-      className={`bg-deepblue text-white px-4 rounded ${
-        !newLanguage.trim() ? "opacity-50 cursor-not-allowed" : ""
-      }`}
-    >
-      Add
-    </button>
-  </div>
-</Section>
+            {/* Add-new input + button */}
+            <div className="flex gap-2 mt-3">
+              <input
+                type="text"
+                value={newLanguage}
+                onChange={e => setNewLanguage(e.target.value)}
+                placeholder="Add new language"
+                className="border p-2 rounded flex-1"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  addLookup(
+                    "/api/college/languages",
+                    languageOptions,
+                    setLanguageOptions,
+                    newLanguage,
+                    // @ts-ignore
+                    "language"
+                  )
+                }
+                disabled={!newLanguage.trim()}
+                className={`bg-deepblue text-white px-4 rounded ${
+                  !newLanguage.trim() ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+              >
+                Add
+              </button>
+            </div>
+          </Section>
 
 
           {/* 10. Language Requirement */}
