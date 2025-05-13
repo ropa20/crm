@@ -90,18 +90,23 @@ export default function AddEdit({
 
   // helpers
   const openPDF = (url: string) => window.open(url, "_blank")?.focus();
-  const download = async (url: string, name: string) => {
+  
+  const handleDownload = async (fileUrl: string, filename: string) => {
     try {
-      const res = await fetch(`/api/download?url=${encodeURIComponent(url)}&filename=${name}`);
-      if (!res.ok) throw Error();
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
+      const proxyUrl = `/api/download?url=${encodeURIComponent(
+        fileUrl
+      )}&filename=${encodeURIComponent(filename)}`;
+      const response = await fetch(proxyUrl);
+      if (!response.ok) throw new Error("Failed to download");
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = blobUrl;
-      a.download = name;
+      a.download = filename;
       a.click();
-    } catch {
-      console.error("Download failed");
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      console.error("Download failed", err);
     }
   };
 
@@ -448,7 +453,7 @@ export default function AddEdit({
                                                   <button
                                                     type="button"
                                                     onClick={() =>
-                                                      download(existingUrl, f.name)
+                                                      handleDownload(existingUrl, f.name)
                                                     }
                                                     className="flex items-center text-blue-500"
                                                   >
@@ -551,7 +556,7 @@ export default function AddEdit({
                             <button type="button" onClick={() => openPDF(existing)} className="flex items-center text-blue-500">
                               <FontAwesomeIcon icon={faEye} className="mr-1" /> View
                             </button>
-                            <button type="button" onClick={() => download(existing, f.name)} className="flex items-center text-blue-500">
+                            <button type="button" onClick={() => handleDownload(existing, f.name)} className="flex items-center text-blue-500">
                               <FontAwesomeIcon icon={faDownload} className="mr-1" /> Download
                             </button>
                           </div>

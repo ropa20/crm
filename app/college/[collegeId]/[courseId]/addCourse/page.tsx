@@ -1,45 +1,20 @@
-// app/college/[collegeId]/course/[courseId]/courses/add/page.tsx
+// app/college/[collegeId]/course/page.tsx
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import { useForm, useFieldArray, Controller, SubmitHandler } from "react-hook-form";
-import Loader from "@/app/components/loader";
+import {
+  useForm,
+  FormProvider,
+  useFieldArray,
+  Controller,
+  useFormContext,
+} from "react-hook-form";
 import SearchableSelect from "@/app/components/searchableSelect";
+import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
 import Select from "react-select";
 
-interface Semester {
-  amount: number;
-}
-interface FormValues {
-  name: string;
-  eligibility: string;
-  applicationDate: string;
-  duration: string;
-  applicationFee: number;
-  admissionCharges: number;
-  erpFee: number;
-  libraryMedicalFee: number;
-  internalExamFee: number;
-  tuitionFeePerYear: number;
-  totalFeePerYear: number;
-  registrationFee: number;
-  academicFee: number;
-  softSkills: string;
-  unitFee: number;
-  totalFeeFullCourse: number;
-  degree: "UG" | "PG" | "PHD" | "";
-  languageRequired: "REQUIRED" | "NOT REQUIRED" | "";
-  language?: string;
-  admissionDoc: string[];
-  finProof: string;
-  career: string;
-  scholarship: string;
-  avgCtc: number;
-  semester: Semester[];
-  intake: string;
-}
 const admissionOptions = [
   { label: "10TH MARKSHEET", value: "10TH MARKSHEET" },
   { label: "10TH CERTIFICATE", value: "10TH CERTIFICATE" },
@@ -55,341 +30,450 @@ const admissionOptions = [
   { label: "EXTRACURRICULAR CERTIFICATE", value: "EXTRACURRICULAR CERTIFICATE" },
   { label: "INTERNSHIP CERTIFICATE", value: "INTERNSHIP CERTIFICATE" },
   { label: "EXPERIENCE LETTER", value: "EXPERIENCE LETTER" },
-  { label: "TESTAS (MIN MARKS 110)", value: "TESTAS (MIN MARKS 110)" },
-  { label: "IELTS (MIN BAND 6.0)", value: "IELTS (MIN BAND 6.0)" },
-];
-const contactFields = [
-  { label: "Eligibility",         name: "eligibility",        type: "text",     placeholder: "Eligibility",    required: true },
-  { label: "Application Date",    name: "applicationDate",    type: "date",     placeholder: "" },
-  { label: "Stream Duration",     name: "duration",           type: "text",     placeholder: "Duration" },
-  { label: "Intake Month",        name: "intake",             type: "text",     placeholder: "" },
-  { label: "Application Fee",     name: "applicationFee",     type: "number",   placeholder: "" },
-  { label: "Admission Charges",   name: "admissionCharges",   type: "number",   placeholder: "" },
-  { label: "ERP (Per Year)",      name: "erpFee",             type: "number",   placeholder: "" },
-  { label: "Library/Medical Fee", name: "libraryMedicalFee",  type: "number",   placeholder: "" },
-  { label: "Internal Exam Fee",   name: "internalExamFee",    type: "number",   placeholder: "" },
-  { label: "Tuition Fee (Per Yr)",name: "tuitionFeePerYear",  type: "number",   placeholder: "" },
-  { label: "Total Fee (Per Yr)",  name: "totalFeePerYear",    type: "number",   placeholder: "" },
-  { label: "Registration Fee",    name: "registrationFee",    type: "number",   placeholder: "" },
-  { label: "Academic Fee",        name: "academicFee",        type: "number",   placeholder: "" },
-  { label: "Soft Skills",         name: "softSkills",         type: "textarea", placeholder: "" },
-  { label: "Unit Fee",            name: "unitFee",            type: "number",   placeholder: "" },
-  { label: "Total Course Fee",    name: "totalFeeFullCourse", type: "number",   placeholder: "" },
-  { label: "Degree",              name: "degree",            type: "select",   options: [
-    { value: "",   label: "Select" },
-    { value: "UG", label: "UG" },
-    { value: "PG", label: "PG" },
-    { value: "PHD",label: "PHD" },
-  ]},
 ];
 
-const SubCourseAddPageContent: React.FC = () => {
+// Helper: generate durations 1,1.5,…,6
+const durationOptions = Array.from({ length: 11 }, (_, i) => 1 + 0.5 * i).map((v) => ({
+  label: `${v}`, value: `${v}`,
+}));
+
+export default function CollegeAddPage() {
+  return (
+    <Suspense fallback={<Loader />}>
+      <CollegeAddPageContent />
+    </Suspense>
+  );
+}
+
+function CollegeAddPageContent() {
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
   const { collegeId, courseId } = params as { collegeId: string; courseId: string };
   const subCourseId = searchParams.get("subCourseId");
-
   const [loading, setLoading] = useState(false);
   const [courseOptions, setCourseOptions] = useState<{ label: string; value: string }[]>([]);
   const [newCourseName, setNewCourseName] = useState("");
 
-  const { register, control, handleSubmit, reset, watch, setValue } = useForm<FormValues>({
+  // ------ form setup ------
+  const methods = useForm({
     defaultValues: {
-      name: "",
-      eligibility: "",
-      applicationDate: "",
-      duration: "",
-      applicationFee: 0,
-      admissionCharges: 0,
-      erpFee: 0,
-      libraryMedicalFee: 0,
-      internalExamFee: 0,
-      tuitionFeePerYear: 0,
-      totalFeePerYear: 0,
-      registrationFee: 0,
-      academicFee: 0,
-      softSkills: "",
-      unitFee: 0,
-      totalFeeFullCourse: 0,
-      degree: "",
-      languageRequired: "",
-      language: "",
-      admissionDoc: [],
-      finProof: "",
-      intake:"",
-      career: "",
-      scholarship: "",
-      avgCtc: 0,
-      semester: [],
+      // everything + publish flags
+      name: "", name_publish: false,
+      admissionEligibility: "", admissionEligibility_publish: false,
+      applicationDate: "", applicationDate_publish: false,
+      criteria: "", criteria_publish: false,
+      duration: "", duration_publish: false,
+      applicationFee: "", applicationFee_publish: false,
+      admissionCharges: "", admissionCharges_publish: false,
+      erpFeePerYear: "", erpFeePerYear_publish: false,
+      libraryMedicalFee: "", libraryMedicalFee_publish: false,
+      internalExamFee: "", internalExamFee_publish: false,
+      tuitionFeePerYear: "", tuitionFeePerYear_publish: false,
+      totalFeePerYear: "", totalFeePerYear_publish: false,
+      registrationFee: "", registrationFee_publish: false,
+      academicFee: "", academicFee_publish: false,
+      softSkills: "", softSkills_publish: false,
+      unitFee: "", unitFee_publish: false,
+      totalFeeFullCourse: "", totalFeeFullCourse_publish: false,
+      degree: "", degree_publish: false,
+      languageReq: "", languageReq_publish: false,
+      admissionDoc: [] as string[], admissionDoc_publish: false,
+      career: "", career_publish: false,
+      intake: "", intake_publish: false,
+      scholarship: "", scholarship_publish: false,
+      avgCtc: "", avgCtc_publish: false,
+      semester: [] as string[], semester_publish: false,
     },
   });
+  const { register, control, handleSubmit, reset, setValue, watch } = methods;
 
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "semester",
-  });
+  //@ts-ignore
+  const semesters = useFieldArray<string>({ control, name: "semester" });
 
-  // Fetch stream options and (if editing) sub-course data
+  // load courses & existing course (if editing)
   useEffect(() => {
-    const fetchStreams = async () => {
-      try {
-        const res = await apiClient.get<string[]>("/api/college/courses");
-        setCourseOptions(res.data.map(n => ({ label: n, value: n })));
-      } catch (err) {
-        console.error(err);
-      }
-    };
+    apiClient.get<string[]>("/api/college/courses").then((res) =>
+      setCourseOptions(res.data.map((n) => ({ label: n, value: n })))
+    );
 
-    const fetchData = async () => {
-      if (!subCourseId) return;
-      setLoading(true);
-      try {
-        const res = await apiClient.get(`/api/college/${collegeId}/course/${courseId}/courses?subCourseId=${subCourseId}`);
-        const course = res.data.subCourse;
-        // Extract semesterX into array
-        const semKeys = Object.keys(course).filter(k => /^semester\d+$/.test(k));
-        const semArr = semKeys
-          .sort((a,b) => +a.replace("semester","") - +b.replace("semester",""))
-          .map(key => ({ amount: course[key] }));
-        const base = {...course};
-        semKeys.forEach(k => delete base[k]);
-        reset({...base, semester: semArr});
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchStreams();
-    fetchData();
-  }, [collegeId, courseId, subCourseId, reset]);
-
-  const onSubmit = async (vals: any) => {
+    if (!courseId) return;
     setLoading(true);
-    try {
-      // flatten semester
-      const semPayload: Record<string, number> = {};
-      vals.semester.forEach((s:any, i:number) => semPayload[`semester${i}`] = Number(s.amount));
-      const payload = { ...vals, ...semPayload };
-      delete payload.semester;
-  
-      const url = `/api/college/${collegeId}/course/${courseId}/courses`;
-      const res = await fetch(url + (subCourseId ? `?subCourseId=${subCourseId}` : ""), {
-        method: subCourseId ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        router.push(`/college/${collegeId}/${courseId}`);
-      } else {
-        console.error(await res.json());
-      }
-    } catch(e) { console.error(e); }
-    finally { setLoading(false); }
+    apiClient.get(`/api/college/${collegeId}/course/${courseId}/courses?subCourseId=${subCourseId}`)
+      .then((res) => {
+        const c = res.data.subCourse;
+        const base = { ...c };
+        reset({ ...base });
+      })
+      .finally(() => setLoading(false));
+  }, [collegeId, courseId, reset]);
+
+  const onSubmit = async (data: any) => {
+    const method = courseId ? "PUT" : "POST";
+    const url = `/api/college/${collegeId}/course/${courseId}/courses`;
+    await fetch(url + (subCourseId ? `?subCourseId=${subCourseId}` : ""), {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data }),
+    });
+    router.push(`/college/${collegeId}/${subCourseId}`);
   };
 
-  // new stream
-  const handleAddNewCourse = async () => {
-    if (!newCourseName.trim()) return;
-    try {
-      await apiClient.post("/api/college/courses",{name:newCourseName});
-      setCourseOptions(prev => [...prev,{label:newCourseName,value:newCourseName}]);
-      setValue("name", newCourseName);
-      setNewCourseName("");
-    } catch(e){
-      console.error(e);
-    }
+  const deleteCourse = async (name: string) => {
+    if (!confirm(`Delete course "${name}"?`)) return;
+    await apiClient.delete(`/api/college/courses?name=${encodeURIComponent(name)}`);
+    setCourseOptions((prev) => prev.filter((o) => o.value !== name));
   };
-
+  const addLookup = async (
+    endpoint: string,
+    list: any[],
+    setter: (v: any[]) => void,
+    newVal: string,
+    fieldKey: keyof typeof methods.reset
+  ) => {
+    if (!newVal.trim()) return;
+    await apiClient.post(endpoint, { name: newVal });
+    const opt = { label: newVal, value: newVal };
+    setter([...list, opt]);
+    setValue(fieldKey as any, newVal);
+    setNewCourseName("");
+  };
   if (loading) return <Loader />;
 
-  const languageReq = watch("languageRequired");
-
   return (
-    <div className="container mx-auto p-6">
-      <button className="text-blue-600 underline mb-4" onClick={() => router.back()}>
-        Back
-      </button>
+    <FormProvider {...methods}>
+      <div className="container mx-auto p-4">
+        <button
+          className="text-blue-500 underline mb-4"
+          onClick={() => router.back()}
+        >
+          Back
+        </button>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 rounded-lg shadow">
-        {/* Stream Name */}
-        <div className="col-span-full lg:col-span-1">
-          <label className="block mb-1 font-medium">Stream Name</label>
-          <Controller
-            name="name"
-            control={control}
-            render={({ field:{value,onChange} }) => (
-              <SearchableSelect
-                options={courseOptions}
-                value={value}
-                onChange={onChange}
-                placeholder="Select or search…"
-                className="w-full"
-              />
-            )}
-          />
-          <div className="flex gap-2 mt-2">
-            <input
-              type="text"
-              value={newCourseName}
-              onChange={e=>setNewCourseName(e.target.value)}
-              placeholder="Add new stream"
-              className="border p-2 rounded flex-1"
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 bg-white p-6 rounded"
+        >
+          {/* Course Name with Publish */}
+          <FieldWithPublish label="Course Name" publishName="name_publish">
+            <Controller
+              name="name"
+              control={control}
+              render={({ field: { value, onChange } }) => (
+                <SearchableSelect
+                  options={courseOptions}
+                  value={value}
+                  onChange={onChange}
+                  placeholder="Select or search..."
+                  onDelete={deleteCourse}
+                />
+              )}
             />
-            <button type="button" onClick={handleAddNewCourse} className="bg-deepblue text-white px-4 rounded">
-              Add
-            </button>
-          </div>
-        </div>
-
-        {/* Existing fields */}
-        {contactFields.map(f=>(
-          <div key={f.name}>
-            <label className="block mb-1 font-medium text-deepblue">{f.label}</label>
-            {f.type==="select" ? (
-              <select {...register(f.name as any)} className="w-full border p-2 rounded">
-                {f.options!.map(o=>(
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-            ) : f.type==="textarea" ? (
-              <textarea {...register(f.name as any)} className="w-full border p-2 rounded" />
-            ) : (
+            <div className="flex gap-2 mt-2">
               <input
-                type={f.type}
-                {...register(f.name as any)}
-                placeholder={f.placeholder}
-                className="w-full border p-2 rounded"
+                value={newCourseName}
+                onChange={(e) => setNewCourseName(e.target.value)}
+                placeholder="Add new area"
+                className="border p-2 rounded flex-1"
               />
-            )}
-          </div>
-        ))}
+              <button
+                type="button"
+                onClick={() =>
+                  addLookup(
+                    "/api/college/courses",
+                    courseOptions,
+                    setCourseOptions,
+                    newCourseName,
+                    // @ts-ignore
+                    "name"
+                  )
+                }
+                disabled={!newCourseName.trim()}
+                className={`bg-deepblue text-white px-4 rounded ${
+                  !newCourseName.trim() ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+              >
+                Add
+              </button>
+            </div>
+          </FieldWithPublish>
 
-        {/* 1. Language requirement */}
-        <div>
-          <label className="block mb-1 font-medium">Language Requirement</label>
-          <select {...register("languageRequired")} className="w-full border p-2 rounded">
-            <option value="">Select</option>
-            <option value="REQUIRED">REQUIRED</option>
-            <option value="NOT REQUIRED">NOT REQUIRED</option>
-          </select>
-        </div>
-        {languageReq==="REQUIRED" && (
-          <div>
-            <label className="block mb-1 font-medium">Language</label>
+          {/* Eligibility */}
+          <FieldWithPublish label="Admission Eligibility" publishName="admissionEligibility_publish">
             <input
+              {...register("admissionEligibility")}
               type="text"
-              {...register("language", { required: true })}
-              placeholder="Enter language"
               className="w-full border p-2 rounded"
             />
+          </FieldWithPublish>
+
+          {/* Application Date */}
+          <FieldWithPublish label="Application Date" publishName="applicationDate_publish">
+            <input
+              {...register("applicationDate")}
+              type="date"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Criteria */}
+          <FieldWithPublish label="Criteria" publishName="criteria_publish">
+            <select {...register("criteria")} className="w-full border p-2 rounded">
+              <option value="">Select</option>
+              {["UG","PG","MBA","MEDICINE"].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </FieldWithPublish>
+
+          {/* Duration */}
+          <FieldWithPublish label="Duration (yrs)" publishName="duration_publish">
+            <select {...register("duration")} className="w-full border p-2 rounded">
+              <option value="">Select</option>
+              {durationOptions.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </FieldWithPublish>
+
+          {/* Application Fee */}
+          <FieldWithPublish label="Application Fee" publishName="applicationFee_publish">
+            <input
+              {...register("applicationFee")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Admission Charges */}
+          <FieldWithPublish label="Admission Charges" publishName="admissionCharges_publish">
+            <input
+              {...register("admissionCharges")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* ERP Fee */}
+          <FieldWithPublish label="ERP Fee (Per Yr)" publishName="erpFeePerYear_publish">
+            <input
+              {...register("erpFeePerYear")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Library/Med Fee */}
+          <FieldWithPublish label="Library/Medical Fee" publishName="libraryMedicalFee_publish">
+            <input
+              {...register("libraryMedicalFee")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Internal Exam Fee */}
+          <FieldWithPublish label="Internal Exam Fee" publishName="internalExamFee_publish">
+            <input
+              {...register("internalExamFee")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Tuition Fee */}
+          <FieldWithPublish label="Tuition Fee (Per Yr)" publishName="tuitionFeePerYear_publish">
+            <input
+              {...register("tuitionFeePerYear")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Total Fee / Yr */}
+          <FieldWithPublish label="Total Fee (Per Yr)" publishName="totalFeePerYear_publish">
+            <input
+              {...register("totalFeePerYear")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Registration Fee */}
+          <FieldWithPublish label="Registration Fee" publishName="registrationFee_publish">
+            <input
+              {...register("registrationFee")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Academic Fee */}
+          <FieldWithPublish label="Academic Fee" publishName="academicFee_publish">
+            <input
+              {...register("academicFee")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Soft Skills */}
+          <FieldWithPublish label="Soft Skills" publishName="softSkills_publish">
+            <textarea
+              {...register("softSkills")}
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Unit Fee */}
+          <FieldWithPublish label="Unit Fee" publishName="unitFee_publish">
+            <input
+              {...register("unitFee")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Total Course Fee */}
+          <FieldWithPublish label="Total Course Fee" publishName="totalFeeFullCourse_publish">
+            <input
+              {...register("totalFeeFullCourse")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Degree */}
+          <FieldWithPublish label="Degree" publishName="degree_publish">
+            <select {...register("degree")} className="w-full border p-2 rounded">
+              <option value="">Select</option>
+              {["UG","PG","PHD"].map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          </FieldWithPublish>
+
+          {/* Admission Documents */}
+          <FieldWithPublish label="Admission Documents" publishName="admissionDoc_publish">
+            <Controller
+              name="admissionDoc"
+              control={control}
+              render={({ field: { value, onChange, ref } }) => (
+                <Select
+                  //@ts-ignore
+                  inputRef={ref}
+                  options={admissionOptions}
+                  isMulti
+                  classNamePrefix="react-select"
+                  value={admissionOptions.filter((o) => value?.includes(o.value))}
+                  onChange={(sel) => onChange(sel.map((o) => o.value))}
+                />
+              )}
+            />
+          </FieldWithPublish>
+
+          {/* Career */}
+          <FieldWithPublish label="Your Future Career" publishName="career_publish">
+            <input
+              {...register("career")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Scholarship */}
+          <FieldWithPublish label="Scholarship" publishName="scholarship_publish">
+            <input
+              {...register("scholarship")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Average CTC */}
+          <FieldWithPublish label="Average CTC" publishName="avgCtc_publish">
+            <input
+              {...register("avgCtc")}
+              type="text"
+              className="w-full border p-2 rounded"
+            />
+          </FieldWithPublish>
+
+          {/* Semester Fees */}
+          <FieldWithPublish label="Semester Fees" publishName="semester_publish">
+          {semesters.fields.map((_, i) => (
+              <div key={semesters.fields[i].id} className="flex items-center gap-2 mb-2">
+                <label className="w-1/6">Sem {i + 1}</label>
+                <Controller
+                  name={`semester.${i}`}
+                  control={control}
+                  render={({ field }) => (
+                    <input
+                      type="text"
+                      {...field}
+                      placeholder="Amount"
+                      className="border p-2 rounded flex-1"
+                    />
+                  )}
+                />
+                <button
+                  type="button"
+                  onClick={() => semesters.remove(i)}
+                  className="text-red-500"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              //@ts-ignore
+              onClick={() => semesters.append("")}
+              className="bg-deepblue text-white px-4 py-2 rounded"
+            >
+              Add Semester
+            </button>
+          </FieldWithPublish>
+
+          {/* Submit */}
+          <div className="col-span-full text-right">
+            <button
+              type="submit"
+              className="bg-deepblue text-white px-6 py-2 rounded-lg"
+            >
+              Save
+            </button>
           </div>
-        )}
-
-        <div>
-          <label className="block mb-1 font-medium">Admission Documents</label>
-          <Controller
-            name="admissionDoc"
-            control={control}
-            render={({ field: { value, onChange, ref } }) => (
-              <Select
-                //@ts-ignore
-                inputRef={ref}
-                options={admissionOptions}
-                isMulti
-                className="react-select-container"
-                classNamePrefix="react-select"
-                value={admissionOptions.filter((opt) => value?.includes(opt.value))}
-                onChange={(selected) =>
-                  onChange(selected.map((opt) => opt.value))
-                }
-                placeholder="Select admission documents..."
-              />
-            )}
-          />
-        </div>
-
-        {/* 3. Financial Proof */}
-        <div>
-          <label className="block mb-1 font-medium">Financial Proof</label>
-          <input
-            type="text"
-            {...register("finProof")}
-            placeholder="e.g. Bank statement"
-            className="w-full border p-2 rounded"
-          />
-        </div>
-
-        {/* 4. Career Info */}
-        <div>
-          <label className="block mb-1 font-medium">Career</label>
-          <input
-            type="text"
-            {...register("career")}
-            placeholder="Brief career summary"
-            className="w-full border p-2 rounded"
-          />
-        </div>
-
-        {/* 5. Scholarship */}
-        <div>
-          <label className="block mb-1 font-medium">Scholarship</label>
-          <input
-            type="text"
-            {...register("scholarship")}
-            placeholder="Scholarship details"
-            className="w-full border p-2 rounded"
-          />
-        </div>
-
-        {/* 6. Average CTC */}
-        <div>
-          <label className="block mb-1 font-medium">Avg CTC</label>
-          <input
-            type="number"
-            {...register("avgCtc", { valueAsNumber: true })}
-            placeholder="e.g. 5.5 LPA"
-            className="w-full border p-2 rounded"
-          />
-        </div>
-
-        {/* Semester Fees */}
-        <div className="lg:col-span-3">
-          <label className="block mb-1 font-medium text-deepblue">Semester Fees</label>
-          {fields.map((fld, i) => (
-            <div key={fld.id} className="flex items-center gap-2 mb-2">
-              <label className="w-1/4">Semester {i+1}</label>
-              <input
-                type="number"
-                {...register(`semester.${i}.amount` as const, { valueAsNumber: true })}
-                placeholder="Amount"
-                className="flex-1 border p-2 rounded"
-              />
-              <button type="button" onClick={()=>remove(i)} className="text-red-500">✕</button>
-            </div>
-          ))}
-          <button type="button" onClick={()=>append({amount:0})} className="bg-deepblue text-white px-4 py-2 rounded">
-            Add Semester
-          </button>
-        </div>
-
-        {/* Submit */}
-        <div className="lg:col-span-3 text-right">
-          <button type="submit" disabled={loading} className="bg-deepblue text-white px-6 py-2 rounded hover:opacity-90">
-            {subCourseId ? "Update Stream" : "Create Stream"}
-          </button>
-        </div>
-      </form>
-    </div>
+        </form>
+      </div>
+    </FormProvider>
   );
-};
+}
 
-export default function SubCourseAddPage() {
+// ------------------------------------------------------------------------
+// small helper wrapper to avoid repeating label + publish checkbox
+// ------------------------------------------------------------------------
+function FieldWithPublish({
+  label,
+  publishName,
+  children,
+}: {
+  label: string;
+  publishName: string;
+  children: React.ReactNode;
+}) {
+  // grabs register() from the nearest FormProvider
+  const { register } = useFormContext();
   return (
-    <Suspense fallback={<Loader />}>
-      <SubCourseAddPageContent />
-    </Suspense>
+    <div className="space-y-1">
+      <div className="flex items-center justify-between">
+        <h3 className="font-semibold">{label}</h3>
+        <label className="flex items-center gap-1 text-sm">
+          <input type="checkbox" {...register(publishName)} />
+          <span>Publish</span>
+        </label>
+      </div>
+      {children}
+    </div>
   );
 }

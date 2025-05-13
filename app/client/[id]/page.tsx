@@ -6,7 +6,6 @@ import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
-import ViewClient from "@/app/components/viewClient";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
 import View from "@/app/components/view";

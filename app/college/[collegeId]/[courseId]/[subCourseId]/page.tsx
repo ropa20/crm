@@ -35,14 +35,8 @@ const CollegeViewPage: React.FC = () => {
     { label: "Unit Fee", value: "unitFee" },
     { label: "Total Fee (Full Course)", value: "totalFeeFullCourse" },
     { label: "Degree Applying for (UG/PG/PHD)", value: "degree" },
-    // New: Language Requirement
-    { label: "Language Requirement", value: "languageRequired" },
-    // New: Language (only if required)
-    { label: "Language", value: "language" },
     // New multi-select Admission Documents
     { label: "Admission Documents", value: "admissionDoc", type: "array" },
-    // New: Financial Proof
-    { label: "Financial Proof", value: "finProof" },
     // New: Career
     { label: "Career", value: "career" },
     // New: Scholarship
@@ -50,7 +44,7 @@ const CollegeViewPage: React.FC = () => {
     // New: Average CTC
     { label: "Average CTC", value: "avgCtc" },
     // Semester fees
-    { label: "Semester Fees", value: "semester", type: "semester" },
+    { label: "Semester Fees", value: "semester", type: "dateArray" },
   ];
 
   useEffect(() => {

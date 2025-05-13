@@ -7,9 +7,9 @@ import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
-import ViewClient from "@/app/components/viewClient";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
+import View from "@/app/components/view";
 const ClientViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -140,10 +140,10 @@ const ClientViewPage = () => {
     { label: "PG Sem 4", value: "ugpgInfo.pgFile4", type: "file" },
     { label: "PG Sem 5", value: "ugpgInfo.pgFile5", type: "file" },
     { label: "PG Sem 6", value: "ugpgInfo.pgFile6", type: "file" },
-   {
+    {
       label: "Invoice",
-      value: "invoice",
-      type: "invoice",
+      value: "invoiceInfo.invoice",
+      type: "fileArray",
     },
     {
       label: "Europass Package",
@@ -247,7 +247,7 @@ const ClientViewPage = () => {
       </div>
       {selectedItem && (
       <div className="my-4">
-        <ViewClient
+        <View
           item={selectedItem}
           //@ts-ignore
           fields={studentInfo}

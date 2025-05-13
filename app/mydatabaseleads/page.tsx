@@ -19,6 +19,7 @@ import { usePersistentPage } from "../hooks/usePersistentPage";
 import ReminderModal from "../components/reminderModal";
 import EmployeeListModal from "../components/employeeModal";
 import apiClient from "../utils/apiClient";
+import usePersistentState from "../hooks/usePersistentState";
 
 const options = [
   { value: "LEADS", label: "GROUND LEADS" },
@@ -75,8 +76,8 @@ const DatabaseContentPage = () => {
 
   const [leads, setLeads] = useState<any[]>();
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = usePersistentState("mydatabaseleads-filter-search",  "");
+  const [statusFilter, setStatusFilter] = usePersistentState("mydatabaseleads-filter-status",  "");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const { activeTab, changeTab } = usePersistentTab("GROUND LEADS");
@@ -91,7 +92,7 @@ const DatabaseContentPage = () => {
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
   const [totalStatus, setTotalStatus] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [lookingFor, setLookingFor] = useState<string>("")
+  const [lookingFor, setLookingFor] = usePersistentState("mydatabaseleads-filter-course",  "");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
 

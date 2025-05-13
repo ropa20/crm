@@ -30,8 +30,6 @@ const admissionOptions = [
   { label: "EXTRACURRICULAR CERTIFICATE", value: "EXTRACURRICULAR CERTIFICATE" },
   { label: "INTERNSHIP CERTIFICATE", value: "INTERNSHIP CERTIFICATE" },
   { label: "EXPERIENCE LETTER", value: "EXPERIENCE LETTER" },
-  { label: "TESTAS (MIN MARKS 110)", value: "TESTAS (MIN MARKS 110)" },
-  { label: "IELTS (MIN BAND 6.0)", value: "IELTS (MIN BAND 6.0)" },
 ];
 
 // Helper: generate durations 1,1.5,…,6
@@ -59,41 +57,38 @@ function CollegeAddPageContent() {
   const methods = useForm({
     defaultValues: {
       // everything + publish flags
-      name: "", name_publish: true,
-      admissionEligibility: "", admissionEligibility_publish: true,
-      applicationDate: "", applicationDate_publish: true,
-      criteria: "", criteria_publish: true,
-      duration: "", duration_publish: true,
-      applicationFee: "", applicationFee_publish: true,
-      admissionCharges: "", admissionCharges_publish: true,
-      erpFeePerYear: "", erpFeePerYear_publish: true,
-      libraryMedicalFee: "", libraryMedicalFee_publish: true,
-      internalExamFee: "", internalExamFee_publish: true,
-      tuitionFeePerYear: "", tuitionFeePerYear_publish: true,
-      totalFeePerYear: "", totalFeePerYear_publish: true,
-      registrationFee: "", registrationFee_publish: true,
-      academicFee: "", academicFee_publish: true,
-      softSkills: "", softSkills_publish: true,
-      unitFee: "", unitFee_publish: true,
-      totalFeeFullCourse: "", totalFeeFullCourse_publish: true,
-      degree: "", degree_publish: true,
-      languageReq: "", languageReq_publish: true,
-      language: "", language_publish: true,
-      stream: "", stream_publish: true,
-      admissionDoc: [] as string[], admissionDoc_publish: true,
-      finProof: "", finProof_publish: true,
-      career: "", career_publish: true,
-      intake: "", intake_publish: true,
-      scholarship: "", scholarship_publish: true,
-      avgCtc: "", avgCtc_publish: true,
-      semester: [] as { amount: string }[], semester_publish: true,
+      name: "", name_publish: false,
+      admissionEligibility: "", admissionEligibility_publish: false,
+      applicationDate: "", applicationDate_publish: false,
+      criteria: "", criteria_publish: false,
+      duration: "", duration_publish: false,
+      applicationFee: "", applicationFee_publish: false,
+      admissionCharges: "", admissionCharges_publish: false,
+      erpFeePerYear: "", erpFeePerYear_publish: false,
+      libraryMedicalFee: "", libraryMedicalFee_publish: false,
+      internalExamFee: "", internalExamFee_publish: false,
+      tuitionFeePerYear: "", tuitionFeePerYear_publish: false,
+      totalFeePerYear: "", totalFeePerYear_publish: false,
+      registrationFee: "", registrationFee_publish: false,
+      academicFee: "", academicFee_publish: false,
+      softSkills: "", softSkills_publish: false,
+      unitFee: "", unitFee_publish: false,
+      totalFeeFullCourse: "", totalFeeFullCourse_publish: false,
+      degree: "", degree_publish: false,
+      languageReq: "", languageReq_publish: false,
+      stream: "", stream_publish: false,
+      admissionDoc: [] as string[], admissionDoc_publish: false,
+      career: "", career_publish: false,
+      intake: "", intake_publish: false,
+      scholarship: "", scholarship_publish: false,
+      avgCtc: "", avgCtc_publish: false,
+      semester: [] as string[], semester_publish: false,
     },
   });
   const { register, control, handleSubmit, reset, setValue, watch } = methods;
-  const languageReq = watch("languageReq");
 
-  // dynamic arrays
-  const semesters = useFieldArray({ control, name: "semester" });
+  //@ts-ignore
+  const semesters = useFieldArray<string>({ control, name: "semester" });
 
   // load courses & existing course (if editing)
   useEffect(() => {
@@ -106,30 +101,18 @@ function CollegeAddPageContent() {
     apiClient.get(`/api/college/${collegeId}/course?courseId=${courseId}`)
       .then((res) => {
         const c = res.data.course;
-        // pull out semester0, semester1…
-        const semKeys = Object.keys(c).filter((k) => /^semester\d+$/.test(k));
-        const semArr = semKeys
-          .sort((a, b) => +a.replace("semester", "") - +b.replace("semester", ""))
-          .map((k) => ({ amount: String(c[k]) }));
         const base = { ...c };
-        semKeys.forEach((k) => delete (base as any)[k]);
-        reset({ ...base, semester: semArr });
+        reset({ ...base });
       })
       .finally(() => setLoading(false));
   }, [collegeId, courseId, reset]);
 
   const onSubmit = async (data: any) => {
-    // flatten semester
-    const semPayload: Record<string, number> = {};
-    data.semester.forEach((s: any, i: number) => {
-      semPayload[`semester${i}`] = Number(s.amount || 0);
-    });
-    delete data.semester;
     const method = courseId ? "PUT" : "POST";
     await fetch(`/api/college/${collegeId}/course`, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...data, ...semPayload }),
+      body: JSON.stringify({ ...data }),
     });
     router.push(`/college/${collegeId}`);
   };
@@ -139,7 +122,20 @@ function CollegeAddPageContent() {
     await apiClient.delete(`/api/college/courses?name=${encodeURIComponent(name)}`);
     setCourseOptions((prev) => prev.filter((o) => o.value !== name));
   };
-
+  const addLookup = async (
+    endpoint: string,
+    list: any[],
+    setter: (v: any[]) => void,
+    newVal: string,
+    fieldKey: keyof typeof methods.reset
+  ) => {
+    if (!newVal.trim()) return;
+    await apiClient.post(endpoint, { name: newVal });
+    const opt = { label: newVal, value: newVal };
+    setter([...list, opt]);
+    setValue(fieldKey as any, newVal);
+    setNewCourseName("");
+  };
   if (loading) return <Loader />;
 
   return (
@@ -171,6 +167,33 @@ function CollegeAddPageContent() {
                 />
               )}
             />
+            <div className="flex gap-2 mt-2">
+              <input
+                value={newCourseName}
+                onChange={(e) => setNewCourseName(e.target.value)}
+                placeholder="Add new area"
+                className="border p-2 rounded flex-1"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  addLookup(
+                    "/api/college/courses",
+                    courseOptions,
+                    setCourseOptions,
+                    newCourseName,
+                    // @ts-ignore
+                    "name"
+                  )
+                }
+                disabled={!newCourseName.trim()}
+                className={`bg-deepblue text-white px-4 rounded ${
+                  !newCourseName.trim() ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+              >
+                Add
+              </button>
+            </div>
           </FieldWithPublish>
 
           {/* Eligibility */}
@@ -328,25 +351,6 @@ function CollegeAddPageContent() {
             </select>
           </FieldWithPublish>
 
-          {/* Language Req */}
-          <FieldWithPublish label="Language Requirement" publishName="languageReq_publish">
-            <select {...register("languageReq")} className="w-full border p-2 rounded">
-              <option value="">Select</option>
-              <option value="REQUIRED">Required</option>
-              <option value="NOT REQUIRED">Not Required</option>
-            </select>
-          </FieldWithPublish>
-
-          {languageReq === "REQUIRED" && (
-            <FieldWithPublish label="Language" publishName="language_publish">
-              <input
-                {...register("language")}
-                type="text"
-                className="w-full border p-2 rounded"
-              />
-            </FieldWithPublish>
-          )}
-
           {/* Stream */}
           <FieldWithPublish label="Stream" publishName="stream_publish">
             <select {...register("stream")} className="w-full border p-2 rounded">
@@ -372,15 +376,6 @@ function CollegeAddPageContent() {
                   onChange={(sel) => onChange(sel.map((o) => o.value))}
                 />
               )}
-            />
-          </FieldWithPublish>
-
-          {/* FinProof */}
-          <FieldWithPublish label="Financial Proof" publishName="finProof_publish">
-            <input
-              {...register("finProof")}
-              type="text"
-              className="w-full border p-2 rounded"
             />
           </FieldWithPublish>
 
@@ -413,17 +408,24 @@ function CollegeAddPageContent() {
 
           {/* Semester Fees */}
           <FieldWithPublish label="Semester Fees" publishName="semester_publish">
-            {semesters.fields.map((fld, idx) => (
-              <div key={fld.id} className="flex items-center gap-2 mb-2">
-                <label className="w-1/6">Sem {idx + 1}</label>
-                <input
-                  {...register(`semester.${idx}.amount` as const)}
-                  type="text"
-                  className="border p-2 rounded flex-1"
+          {semesters.fields.map((_, i) => (
+              <div key={semesters.fields[i].id} className="flex items-center gap-2 mb-2">
+                <label className="w-1/6">Sem {i + 1}</label>
+                <Controller
+                  name={`semester.${i}`}
+                  control={control}
+                  render={({ field }) => (
+                    <input
+                      type="text"
+                      {...field}
+                      placeholder="Amount"
+                      className="border p-2 rounded flex-1"
+                    />
+                  )}
                 />
                 <button
                   type="button"
-                  onClick={() => semesters.remove(idx)}
+                  onClick={() => semesters.remove(i)}
                   className="text-red-500"
                 >
                   ✕
@@ -432,7 +434,8 @@ function CollegeAddPageContent() {
             ))}
             <button
               type="button"
-              onClick={() => semesters.append({ amount: "" })}
+              //@ts-ignore
+              onClick={() => semesters.append("")}
               className="bg-deepblue text-white px-4 py-2 rounded"
             >
               Add Semester

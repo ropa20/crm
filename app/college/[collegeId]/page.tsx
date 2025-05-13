@@ -1,136 +1,139 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
 import Table from "@/app/components/table";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit, faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "@/app/components/deletemodel";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
+import Pagination from "@/app/components/pagination";
+import { usePersistentPage } from "@/app/hooks/usePersistentPage";
+
 const columns = [
   { header: "Course Name", accessor: "name", type: "text" },
-  {
-    header: "Duration",
-    accessor: "eligibdurationility",
-    type: "text",
-  },
+  { header: "Duration", accessor: "duration", type: "text" },
 ];
 
 const CollegePage = () => {
   const router = useRouter();
-  const params = useParams();
+  const { collegeId } = useParams();
   const { permissions } = usePermissions();
 
-  const { collegeId } = params;
-  const [course, setCourse] = useState<any[]>([]);
-  const [originalCourses, setOriginalCourses] = useState<any[]>([]); // To store the original list of courses
-  const [college, setCollege] = useState<any>();
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(true);
+  const [originalCourses, setOriginalCourses] = useState<any[]>([]);
+  const [pageCourses, setPageCourses] = useState<any[]>([]);
+  const [college, setCollege] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [showModal, setShowModal] = useState<boolean>(false);
+  const [showModal, setShowModal] = useState(false);
 
-  const fetchCollege = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await apiClient.get(`/api/college?id=${collegeId}`);
-      const courses = response?.data?.colleges?.[0]?.courses || [];
-      const coursesWithStreamCount = courses?.map((course: any) => ({
-        ...course,
-        streamCount: course.subcourses?.length || 0,
-      }));
-      setCourse(coursesWithStreamCount);
-      setOriginalCourses(courses); // Save the original list
-      setCollege(response?.data?.colleges?.[0] || "College Details");
-    } catch (err) {
-      setError("Failed to load college data.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // pagination state
+  const { currentPage, changePage } = usePersistentPage(1);
+  const [pageLimit, setPageLimit] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
 
+  // fetch once on mount
   useEffect(() => {
-    if (collegeId) {
-      fetchCollege();
-    }
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const res = await apiClient.get(`/api/college?id=${collegeId}`);
+        const col = res.data.colleges?.[0];
+        setCollege(col);
+
+        // normalize duration & credit arrays:
+        const courses = (col?.courses || []).map((c: any) => ({
+          ...c,
+          duration: Array.isArray(c.duration)
+            ? c.duration.map((d: any) => d.label).join(", ")
+            : c.duration,
+          credit: Array.isArray(c.credit)
+            ? c.credit.map((d: any) => d.label).join(", ")
+            : c.credit,
+          streamCount: c.subcourses?.length || 0,
+        }));
+
+        setOriginalCourses(courses);
+      } catch {
+        setError("Failed to load data.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (collegeId) fetchData();
   }, [collegeId]);
 
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-    if (query === "") {
-      setCourse(originalCourses); // Reset to the original list
-    } else {
-      const filteredCourses = originalCourses.filter((item) =>
-        item.name.toLowerCase().includes(query.toLowerCase())
-      );
-      setCourse(filteredCourses);
-    }
+  // whenever originalCourses, searchQuery, currentPage, or pageLimit changes, recompute pageCourses
+  useEffect(() => {
+    const filtered = searchQuery
+      ? originalCourses.filter((c) =>
+          c.name.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      : originalCourses;
+
+    const total = Math.ceil(filtered.length / pageLimit);
+    setTotalPages(total);
+
+    const start = (currentPage - 1) * pageLimit;
+    setPageCourses(filtered.slice(start, start + pageLimit));
+  }, [originalCourses, searchQuery, currentPage, pageLimit]);
+
+  const handleSearch = (q: string) => {
+    setSearchQuery(q);
+    changePage(1);
   };
 
   const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await apiClient.delete(`/api/college/${collegeId}/course?id=${collegeId}`, {
-          headers: { "Content-Type": "application/json" },
-          data: { courseId: selectedItem?.courseId },
-        });
-        setCourse((prevCourses: any[]) =>
-          prevCourses.filter((c) => c.courseId !== selectedItem?.courseId)
-        );
-        setOriginalCourses((prevCourses: any[]) =>
-          prevCourses.filter((c) => c.courseId !== selectedItem?.courseId)
-        ); // Update originalCourses as well
-        setShowModal(false);
-      } catch (error) {
-        console.error("Failed to delete course:", error);
-        setError("Failed to delete course. Please try again later.");
-      }
+    if (!selectedItem) return;
+    try {
+      await apiClient.delete(`/api/college/${collegeId}/course?id=${collegeId}`, {
+        data: { courseId: selectedItem.courseId },
+      });
+      setOriginalCourses((prev) =>
+        prev.filter((c) => c.courseId !== selectedItem.courseId)
+      );
+      setShowModal(false);
+    } catch {
+      setError("Delete failed.");
     }
-  };
-
-  const openDeleteModal = (item: any) => {
-    setSelectedItem(item);
-    setShowModal(true);
-  };
-
-  const handleView = (item: any) => {
-    router.push(`/college/${collegeId}/${item.courseId}`);
-  };
-
-  const handleAddCourse = () => {
-    if(college?.country === "INDIA")
-      router.push(`/college/${collegeId}/addCourse`);
-    else if(college?.country !== "INDIA")
-      router.push(`/college/${collegeId}/addAbroadCourse`);
-  };
-
-  const handleEditCourse = (item: any) => {
-    console.log(item);
-    
-    if(college?.country === "INDIA")
-      router.push(`/college/${collegeId}/addCourse?courseId=${item.courseId}`);
-    else if(college?.country !== "INDIA") 
-      router.push(`/college/${collegeId}/addAbroadCourse?courseId=${item.courseId}`);
   };
 
   const renderActions = (item: any) => (
     <>
-      {item?.stream=== "REQUIRED" &&<button className="underline hover:text-bloodred" onClick={() => handleView(item)}>
-        {item?.subcourses?.length} Streams
-      </button>}
-      {checkButtonVisibility(permissions, "college", "edit") && (<button className="h-5 w-5 hover:text-bloodred" onClick={() => handleEditCourse(item)}>
-        <FontAwesomeIcon icon={faEdit} />
-      </button>)}
+      {item.stream === "REQUIRED" && (
+        <button
+          className="underline hover:text-bloodred"
+          onClick={() => router.push(`/college/${collegeId}/${item.courseId}`)}
+        >
+          {item.streamCount} Streams
+        </button>
+      )}
+      {checkButtonVisibility(permissions, "college", "edit") && (
+        <button
+          className="h-5 w-5 hover:text-bloodred"
+          onClick={() =>
+            router.push(
+              college?.country === "INDIA"
+                ? `/college/${collegeId}/addCourse?courseId=${item.courseId}`
+                : `/college/${collegeId}/addAbroadCourse?courseId=${item.courseId}`
+            )
+          }
+        >
+          <FontAwesomeIcon icon={faEdit} />
+        </button>
+      )}
       {checkButtonVisibility(permissions, "college", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"
-          onClick={() => openDeleteModal(item)}
+          onClick={() => {
+            setSelectedItem(item);
+            setShowModal(true);
+          }}
         >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
@@ -138,46 +141,69 @@ const CollegePage = () => {
     </>
   );
 
-  if (loading) {
-    return <Loader />;
-  }
+  if (loading) return <Loader />;
+  if (error) return <p className="text-red-500">{error}</p>;
 
   return (
     <div className="container mx-auto p-4">
       <button
-        className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-        onClick={() => router.push(`/college`)}
+        className="text-blue-500 underline hover:text-deepblue mb-6"
+        onClick={() => router.push("/college")}
       >
         Back
       </button>
-      <div className="flex items-center justify-between mt-6">
-        <h1 className="lg:text-lg font-bold text-deepblue">{college?.name}</h1>
+
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-xl font-bold">{college?.name}</h1>
         {checkButtonVisibility(permissions, "college", "add") && (
           <button
-          className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg"
-          onClick={handleAddCourse}
-        >
-          + Add Course
-        </button>)}
+            className="bg-gradient-to-r from-blue-900 to-deepblue text-white px-4 py-2 rounded-lg"
+            onClick={() =>
+              router.push(
+                college?.country === "INDIA"
+                  ? `/college/${collegeId}/addCourse`
+                  : `/college/${collegeId}/addAbroadCourse`
+              )
+            }
+          >
+            + Add Course
+          </button>
+        )}
       </div>
-      <div className="my-4">
+
+      <div className="flex gap-4 mb-6">
         <input
           type="text"
+          placeholder="Search by course…"
+          className="border p-2 rounded-lg flex-1"
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Search by course"
-          className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
       </div>
-      <div className="my-6">
-        {error && <div className="text-red-500">{error}</div>}
-        <Table
-          data={course}
-          //@ts-ignore
-          columns={columns}
-          actions={renderActions}
+
+      <Table
+        data={pageCourses}
+        // @ts-ignore
+        columns={columns}
+        actions={renderActions}
+        itemsPerPage={pageLimit}
+        pagination="manual"
+        db={currentPage - 1}
+      />
+
+      <div className="flex justify-center mt-6">
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageLimit={pageLimit}
+          onPageChange={changePage}
+          onPageLimitChange={(l) => {
+            setPageLimit(l);
+            changePage(1);
+          }}
         />
       </div>
+
       <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}

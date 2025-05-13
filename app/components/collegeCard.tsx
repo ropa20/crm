@@ -36,7 +36,7 @@ const CollegeCard = ({
 
       <h3 className="md:text-md font-bold text-deepblue mt-4">{col.name}</h3>
       <p className="text-sm text-gray-600">
-        {col.country} • {col.state}, {col.city}
+        {col.country}  {col.state} {col.city}
       </p>
       {/* Published green dot */}
       <div className="mt-2 flex items-center">

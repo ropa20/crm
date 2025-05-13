@@ -7,9 +7,9 @@ import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEdit } from "@fortawesome/free-solid-svg-icons";
-import ViewClient from "@/app/components/viewClient";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
+import View from "@/app/components/view";
 const ClientViewPage = () => {
   const params = useParams();
   const { id } = params;
@@ -133,10 +133,10 @@ const ClientViewPage = () => {
     { label: "PG Sem 4", value: "ugpgInfo.pgFile4", type: "file" },
     { label: "PG Sem 5", value: "ugpgInfo.pgFile5", type: "file" },
     { label: "PG Sem 6", value: "ugpgInfo.pgFile6", type: "file" },
-   {
+    {
       label: "Invoice",
-      value: "invoice",
-      type: "invoice",
+      value: "invoiceInfo.invoice",
+      type: "fileArray",
     },
     {
       label: "Europass Package",
@@ -243,9 +243,9 @@ const ClientViewPage = () => {
       value: "admissionInfo.releaseForm",
       type: "file",
     },
-    { label: "LOR", value: "admissionInfo.lor" },
-    { label: "LOM", value: "admissionInfo.lom" },
-    { label: "SOP", value: "admissionInfo.sop" },
+    { label: "LOR", value: "admissionInfo.lor", type:"fileArray" },
+    { label: "LOM", value: "admissionInfo.lom", type:"fileArray" },
+    { label: "SOP", value: "admissionInfo.sop", type:"fileArray" },
     { label: "Block Account", value: "admissionInfo.blockAccount"},
     { label: "Other Docs", value: "otherInfo.otherDoc", type: "file" },
     { label: "Experience letter", value: "expInfo.expLetter", type: "file" },
@@ -322,7 +322,7 @@ const ClientViewPage = () => {
       </div>
       {selectedItem && (
       <div className="my-4">
-        <ViewClient
+        <View
           item={selectedItem}
           //@ts-ignore
           fields={studentInfo}
