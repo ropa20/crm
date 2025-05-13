@@ -131,6 +131,33 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                   <p className="text-deepblue md:font-medium font-xs">
                     {Array.isArray(val) ? val.join(", ") : "N/A"}
                   </p>
+                 ) : field.type === "objArray" ? (
+                  <div className="text-deepblue md:font-medium space-y-2">
+                    {Array.isArray(val) && val.length > 0 ? (
+                      val.map((reminder, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50"
+                        >
+                          <p className="font-semibold">🔔 Reminder {idx + 1}</p>
+                          <p>
+                            <span className="font-semibold">Message:</span>{" "}
+                            {reminder.message || "N/A"}
+                          </p>
+                          <p>
+                            <span className="font-semibold">Time:</span>{" "}
+                            🕒 {reminder.time ? reminder.time.replace("T", ", ") : "N/A"}
+                          </p>
+                          {/* <p>
+                            <span className="font-semibold">Employee ID:</span>{" "}
+                            {reminder.employeeId || "N/A"}
+                          </p> */}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-gray-500">No reminders available.</p>
+                    )}
+                  </div>
                 ) : field.type === "fileArray" ? (
                   <div className="text-deepblue md:font-medium space-y-4">
                     {Array.isArray(val) && val.length > 0 ? (
