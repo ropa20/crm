@@ -475,13 +475,14 @@ const LeadsContentPage = () => {
       <section className="my-5 mx-2">
         
         {/* Delete Selected Button */}
+        {checkButtonVisibility(permissions, "lead", "delete") && (
         <button
           className={`p-1 mb-2 rounded-lg ${selectedRows?.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300 cursor-not-allowed"}`}
           onClick={openEmployeeSelectModal}
           disabled={selectedRows?.length === 0}
         >
           Delete Selected
-        </button>
+        </button>)}
 
         {/* Leads Table */}
         <Table

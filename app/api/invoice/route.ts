@@ -24,6 +24,7 @@ export async function POST(request: Request) {
       invoiceFor,
       courseApplyingFor,
       countryApplyingFor,
+      by,
       paymentMode
     } = await request.json();
 
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
       invoiceFor,
       countryApplyingFor,
       courseApplyingFor,
+      by,
       createdAt: now,
       updatedAt: now, // Set updatedAt to now on creation
     };

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useRef, Suspense } from "react";
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {

@@ -1,9 +1,9 @@
 "use client";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { faDownload, faTrashCan, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
+import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import axios from "axios";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useState, useCallback, Suspense } from "react";
 import Table from "../components/table";
 import Link from "next/link";
@@ -15,6 +15,8 @@ import { usePersistentPage } from "../hooks/usePersistentPage";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";  // Import DatePicker CSS
 import apiClient from "../utils/apiClient";
+import axios from "axios";
+import Loader from "../components/loader";
 
 const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
@@ -26,6 +28,9 @@ const columns = [
   { header: "Paid Amount", accessor: "paidAmount", type: "number" },
   { header: "Balance Amount", accessor: "balanceAmount", type: "number" },
 ];
+
+const MY_WHATSAPP_NUMBER = "7667896481"; // hard-coded “from” number
+const PREWRITTEN_MESSAGE = `Hello! This is a message from ${MY_WHATSAPP_NUMBER}. How can I help you today?`;
 
 const InvoiceContentPage = () => {
   const router = useRouter();
@@ -48,7 +53,7 @@ const InvoiceContentPage = () => {
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
-
+  const [url, setUrl] = useState("");
   const lookingForOptions = [
     "",
     "BACHELORS",
@@ -158,7 +163,6 @@ const InvoiceContentPage = () => {
   }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
 
   useEffect(() => {
-
     const timeoutId = setTimeout(() => {
       fetchInvoices();
     }, 300);
@@ -176,6 +180,27 @@ const InvoiceContentPage = () => {
       } catch (err) {
         setError("Failed to delete invoice.");
       }
+    }
+  };
+  const handleFileUpload = async (
+    file: File,
+    name: string,
+    setFieldValue: (f: string, v: any) => void,
+    folderNameFromConfig?: string
+  ) => {
+    setLoading(true);
+    const folder = folderNameFromConfig || name.split(".").pop();
+    try {
+      const { uploadURL, fileURL } = (await apiClient.post(
+        "/api/auth/sign_s3",
+        { fileName: file.name, fileType: file.type, folderName: folder }
+      )).data;
+      await fetch(uploadURL, { method: "PUT", body: file });
+      setFieldValue(name, fileURL);
+    } catch {
+      alert("Upload failed");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -205,7 +230,15 @@ const InvoiceContentPage = () => {
           link.href = URL.createObjectURL(blob);
           link.download = "invoice.pdf";
           link.click();
+          const file = new File([blob], "invoice.pdf", { type: blob.type });
 
+          // now you can call your existing upload helper
+          await handleFileUpload(
+            file,
+            "invoice.pdf",        // this becomes file.name in your helper
+            (field, url) => { /* … whatever you do with the returned URL … */ },
+            "whatsappLinks"       // or whichever S3 folder you want
+          );
           // Update the `pdfDownloadedAt` property in the database
           await apiClient.put(`/api/invoice?id=${item?._id}`, {
             pdfDownloadedAt: createdAt,
@@ -244,6 +277,65 @@ const InvoiceContentPage = () => {
     changePage(1);
   };
 
+  const handleWhatsapp = async (item: any) => {
+    setLoading(true)
+    try {
+      // 1️⃣ Fetch the invoice & generate PDF
+      const invoiceRes = await apiClient.get(`/api/invoice?id=${item._id}`);
+      const invoice = invoiceRes.data;
+      const genRes = await fetch("/api/invoice/generate-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: JSON.stringify(invoice) }),
+      });
+      if (!genRes.ok) throw new Error("PDF generation failed");
+      const blob = await genRes.blob();
+  
+      // 2️⃣ Create a File from Blob
+      const file = new File([blob], "invoice.pdf", { type: blob.type });
+  
+      // 3️⃣ Upload to S3 and get the uploaded URL directly (not via setState)
+      let uploadedUrl = "";
+      await handleFileUpload(
+        file,
+        file.name,
+        (_field, url) => { uploadedUrl = url; }, // ← use a local variable
+        "whatsappLinks"
+      );
+  
+      if (!uploadedUrl) throw new Error("Upload failed");
+  
+      // 4️⃣ Format recipient number
+      let toNumber = item.mobile || "";
+      if (!toNumber) throw new Error("Invalid phone number");
+      toNumber = toNumber.replace(/\D+/g, ''); // remove non-digits
+      if (!toNumber.startsWith("+") && !toNumber.startsWith("00")) {
+        toNumber = "91" + toNumber;
+      }
+  
+      // 5️⃣ Build and open WhatsApp message
+      const message = [
+        `Hi ${item.name || ""},`,
+        "",
+        `Here's your invoice: ${uploadedUrl}`,
+        "",
+        "Thank you!",
+      ].join("\n");
+  
+      const waUrl =
+        "https://api.whatsapp.com/send" +
+        `?phone=${encodeURIComponent(toNumber)}` +
+        `&text=${encodeURIComponent(message)}`;
+  
+      window.open(waUrl, "_blank");
+      setLoading(false)
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Could not generate WhatsApp link.");
+    }
+  };
+  
+  
   const clearInvoiceForFilter = () => {
     setInvoiceForFilter("");
     changePage(1);
@@ -264,6 +356,12 @@ const InvoiceContentPage = () => {
       <button className="h-5 w-5 text-deepblue" onClick={() => handlePdf(item)}>
         <FontAwesomeIcon icon={faDownload} />
       </button>
+      <button
+        className="h-8 w-8 text-green-500"
+        onClick={() => handleWhatsapp(item)}
+      >
+        <FontAwesomeIcon icon={faWhatsapp} />
+      </button>
       {checkButtonVisibility(permissions, "invoice", "delete") && (
         <button
           className="h-5 w-5 text-bloodred"
@@ -283,6 +381,7 @@ const InvoiceContentPage = () => {
     setPageLimit(limit);
     changePage(1);
   };
+  if (loading && !searchQuery) return <Loader />;
 
   return (
     <RouteGuard requiredPermission="invoice">

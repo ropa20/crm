@@ -7,6 +7,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import Pagination from "@/app/components/pagination";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 // Define the type for Invoice fields
 interface InvoiceItem {
@@ -43,10 +44,13 @@ interface InvoiceFields {
   paymentMode: string;
   items: InvoiceItem[];
   createdAt: string; // Added createdAt field
+  by: any;
 }
 
 const InvoiceAddPageInvoice = () => {
   const router = useRouter();
+  const { employeeId, employeeName } = useEmployeeContext();
+  
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState<InvoiceFields | null>(null);
@@ -247,10 +251,16 @@ const InvoiceAddPageInvoice = () => {
       const formData = {
         ...data,
         createdAt: new Date().toISOString(), // Add createdAt here
+        by:{
+          employeeName: employeeName,
+          employeeId: employeeId
+        }
       };
       // Remove _id if it's an update (PUT request)
       if (id) {
         delete formData._id;
+        //@ts-ignore
+        delete formData.by
       }
 
       const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for adding

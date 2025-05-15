@@ -7,7 +7,7 @@ import Loader from "@/app/components/loader";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload, faEdit, faPrint } from "@fortawesome/free-solid-svg-icons";
-import { daysToWeeks } from "date-fns";
+import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import apiClient from "@/app/utils/apiClient";
 
 const SalarySlipPage = () => {
@@ -20,6 +20,7 @@ const SalarySlipPage = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
   const [userError, setUserError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
 
   useEffect(() => {
@@ -48,7 +49,7 @@ const SalarySlipPage = () => {
     setIsGeneratingPDF(true);
     setUserError(null);
     try {
-      // Fetch the invoice data
+      // Fetch the salary data
       const response = await apiClient.get(`/api/salary?id=${selectedItem?._id}`);
       const salary = response.data;
   
@@ -75,7 +76,7 @@ const SalarySlipPage = () => {
         return;
       }
 
-      // Generate PDF by sending the invoice data
+      // Generate PDF by sending the salary data
       const res = await fetch("/api/salary/generate-pdf", {
         method: "POST",
         headers: {
@@ -126,7 +127,84 @@ const SalarySlipPage = () => {
       console.error("Printable section not found.");
     }
   };
+  const handleFileUpload = async (
+    file: File,
+    name: string,
+    setFieldValue: (f: string, v: any) => void,
+    folderNameFromConfig?: string
+  ) => {
+    setLoading(true);
+    const folder = folderNameFromConfig || name.split(".").pop();
+    try {
+      const { uploadURL, fileURL } = (await apiClient.post(
+        "/api/auth/sign_s3",
+        { fileName: file.name, fileType: file.type, folderName: folder }
+      )).data;
+      await fetch(uploadURL, { method: "PUT", body: file });
+      setFieldValue(name, fileURL);
+    } catch {
+      alert("Upload failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+const handleWhatsapp = async () => {
+  setLoading(true)
+  try {
+    // 1️⃣ Fetch the salary & generate PDF
+    const salaryRes = await apiClient.get(`/api/salary?id=${id}`);
+    const salary = salaryRes.data;
+    const genRes = await fetch("/api/salary/generate-pdf", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: JSON.stringify(salary) }),
+    });
+    if (!genRes.ok) throw new Error("PDF generation failed");
+    const blob = await genRes.blob();
 
+    // 2️⃣ Create a File from Blob
+    const file = new File([blob], "salary.pdf", { type: blob.type });
+
+    // 3️⃣ Upload to S3 and get the uploaded URL directly (not via setState)
+    let uploadedUrl = "";
+    await handleFileUpload(
+      file,
+      file.name,
+      (_field, url) => { uploadedUrl = url; }, // ← use a local variable
+      "whatsappLinks"
+    );
+
+    if (!uploadedUrl) throw new Error("Upload failed");
+
+    // 4️⃣ Format recipient number
+    let toNumber = salary.phoneNumber || "";
+    if (!toNumber) throw new Error("Invalid phone number");
+    toNumber = toNumber.replace(/\D+/g, ''); // remove non-digits
+    if (!toNumber.startsWith("+") && !toNumber.startsWith("00")) {
+      toNumber = "91" + toNumber;
+    }
+
+    // 5️⃣ Build and open WhatsApp message
+    const message = [
+      `Hi ${salary.name || ""},`,
+      "",
+      `Here's your salary: ${uploadedUrl}`,
+      "",
+      "Thank you!",
+    ].join("\n");
+
+    const waUrl =
+      "https://api.whatsapp.com/send" +
+      `?phone=${encodeURIComponent(toNumber)}` +
+      `&text=${encodeURIComponent(message)}`;
+
+    window.open(waUrl, "_blank");
+    setLoading(false)
+  } catch (err: any) {
+    console.error(err);
+    setError(err.message || "Could not generate WhatsApp link.");
+  }
+};
   // Function to format date to DD/MM/YYYY
 /*   const formatDate = (dateString: any) => {
     if (!dateString) return '';
@@ -195,7 +273,13 @@ const SalarySlipPage = () => {
         >
           <FontAwesomeIcon icon={faPrint} />
         </button>
-        </div>  
+        <button
+          className="text-green-500"
+          onClick={handleWhatsapp}
+          >
+          <FontAwesomeIcon className="h-8 w-8 " icon={faWhatsapp} />
+        </button>
+      </div>  
       </div>
       {/* Display User Error */}
       {userError && (

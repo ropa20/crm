@@ -2,7 +2,7 @@
 import { usePermissions } from "@/app/contexts/permissionContext";
 import { faDownload, faEdit, faPrint } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import axios from "axios";
+import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import Loader from "@/app/components/loader";
@@ -11,8 +11,12 @@ import { toDate, format, isToday, isPast, isValid } from "date-fns";
 import { formatInTimeZone } from 'date-fns-tz';
 import { isToday as isTodayDateFns } from 'date-fns';  // Import isToday from date-fns
 import apiClient from "@/app/utils/apiClient";
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
 
 const InvoiceViewPage = () => {
+
+  const MY_WHATSAPP_NUMBER = "7667896481"; // hard-coded “from” number
+  const PREWRITTEN_MESSAGE = `Hello! This is a message from ${MY_WHATSAPP_NUMBER}. How can I help you today?`;
   const router = useRouter();
   const { permissions } = usePermissions();
   const params = useParams();
@@ -22,6 +26,7 @@ const InvoiceViewPage = () => {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
   const [userError, setUserError] = useState<string | null>(null);
   const [showGstColumn, setShowGstColumn] = useState(true); // State to control GST column visibility
+  const [error, setError] = useState<string | null>(null);
 
   // Function to format date based on whether it's the date from 'date' or not
   const formatDate = (selectedDateString: string, createdAtString: string): string => {
@@ -176,7 +181,84 @@ const InvoiceViewPage = () => {
       console.error("Printable section not found.");
     }
   };
-
+    const handleFileUpload = async (
+      file: File,
+      name: string,
+      setFieldValue: (f: string, v: any) => void,
+      folderNameFromConfig?: string
+    ) => {
+      setLoading(true);
+      const folder = folderNameFromConfig || name.split(".").pop();
+      try {
+        const { uploadURL, fileURL } = (await apiClient.post(
+          "/api/auth/sign_s3",
+          { fileName: file.name, fileType: file.type, folderName: folder }
+        )).data;
+        await fetch(uploadURL, { method: "PUT", body: file });
+        setFieldValue(name, fileURL);
+      } catch {
+        alert("Upload failed");
+      } finally {
+        setLoading(false);
+      }
+    };
+  const handleWhatsapp = async () => {
+    setLoading(true)
+    try {
+      // 1️⃣ Fetch the invoice & generate PDF
+      const invoiceRes = await apiClient.get(`/api/invoice?id=${id}`);
+      const invoice = invoiceRes.data;
+      const genRes = await fetch("/api/invoice/generate-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: JSON.stringify(invoice) }),
+      });
+      if (!genRes.ok) throw new Error("PDF generation failed");
+      const blob = await genRes.blob();
+  
+      // 2️⃣ Create a File from Blob
+      const file = new File([blob], "invoice.pdf", { type: blob.type });
+  
+      // 3️⃣ Upload to S3 and get the uploaded URL directly (not via setState)
+      let uploadedUrl = "";
+      await handleFileUpload(
+        file,
+        file.name,
+        (_field, url) => { uploadedUrl = url; }, // ← use a local variable
+        "whatsappLinks"
+      );
+  
+      if (!uploadedUrl) throw new Error("Upload failed");
+  
+      // 4️⃣ Format recipient number
+      let toNumber = selectedItem.mobile || "";
+      if (!toNumber) throw new Error("Invalid phone number");
+      toNumber = toNumber.replace(/\D+/g, ''); // remove non-digits
+      if (!toNumber.startsWith("+") && !toNumber.startsWith("00")) {
+        toNumber = "91" + toNumber;
+      }
+  
+      // 5️⃣ Build and open WhatsApp message
+      const message = [
+        `Hi ${selectedItem.name || ""},`,
+        "",
+        `Here's your invoice: ${uploadedUrl}`,
+        "",
+        "Thank you!",
+      ].join("\n");
+  
+      const waUrl =
+        "https://api.whatsapp.com/send" +
+        `?phone=${encodeURIComponent(toNumber)}` +
+        `&text=${encodeURIComponent(message)}`;
+  
+      window.open(waUrl, "_blank");
+      setLoading(false)
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Could not generate WhatsApp link.");
+    }
+  };
   useEffect(() => {
     if (id && typeof id === "string") {
       fetchInvoice(id); // Ensure the id is a string
@@ -223,6 +305,7 @@ const InvoiceViewPage = () => {
   };
 
   const { paidAmountTotal, balanceAmountTotal } = calculateInvoiceTotals();
+  if (loading ) return <Loader />;
 
   return (
     <div className="container invoice-container p-5 my-10">
@@ -234,12 +317,13 @@ const InvoiceViewPage = () => {
           Back
         </Link>
         <div className="flex gap-5">
+          {checkButtonVisibility(permissions, "edit", "delete") && (
           <button
             className="text-blue-500 hover:text-deepblue cursor-pointer"
             onClick={handleEdit}
           >
             <FontAwesomeIcon icon={faEdit} />
-          </button>
+          </button>)}
           <button
             className="text-blue-500 hover:text-deepblue cursor-pointer"
             onClick={handlePdf}
@@ -251,6 +335,12 @@ const InvoiceViewPage = () => {
             onClick={handlePrint}
           >
             <FontAwesomeIcon icon={faPrint} />
+          </button>
+          <button
+            className="text-green-500"
+            onClick={handleWhatsapp}
+          >
+            <FontAwesomeIcon className="h-8 w-8 " icon={faWhatsapp} />
           </button>
         </div>
       </div>
@@ -301,6 +391,10 @@ const InvoiceViewPage = () => {
             <p>
               <span className="font-bold">Course Applying For:</span>{" "}
               {selectedItem.courseApplyingFor}
+            </p>
+            <p>
+              <span className="font-bold">Created By:</span>{" "}
+              {selectedItem.by?.employeeName}
             </p>
             {/* <p>
               <span className="font-bold">Payment Mode:</span>{" "}

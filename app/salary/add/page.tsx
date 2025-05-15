@@ -38,6 +38,7 @@ interface SalarySlipFields {
   professionalTax: string;
   netSalary: string;
   salaryDate: string;
+  phoneNumber: string;
 }
 interface Employee {
   bankField: any;
@@ -51,6 +52,7 @@ interface Employee {
   bankAccountNumber: string;
   ifsc: string;
   pan: string;
+  phoneNumber: string;
 }
 
 const SalarySlipPage = () => {
@@ -117,6 +119,7 @@ const SalarySlipPage = () => {
           setValue("incomeTax", data?.incomeTax);
           setValue("providentFund", data?.providentFund);
           setValue("professionalTax", data?.professionalTax);
+          setValue("phoneNumber", data?.phoneNumber);
         } catch (error) {
           console.error("Error fetching salary slip data:", error);
         } finally {
@@ -155,6 +158,8 @@ const SalarySlipPage = () => {
             setValue("incomeTax", employee.tax?.incomeTax || "");
             setValue("providentFund", employee.tax?.providentFund || "");
             setValue("professionalTax", employee.tax?.professionalTax || "");
+            setValue("phoneNumber", employee.basicField?.phoneNumber || "");
+
         }
     };
 
