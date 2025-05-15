@@ -31,6 +31,8 @@ import {
   faEye,
   faTimes,
   faGraduationCap,
+  faChevronDown,
+  faChevronRight,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -63,35 +65,38 @@ const SidebarContent = () => {
   const [hasRedirected, setHasRedirected] = useState(false);
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
   const [errorapi, setError] = useState<string | null>(null);
-
+  const [leadOpen, setLeadOpen] = useState(true);
+  const [coachOpen, setCoachOpen] = useState(false);
+  const [leadSelected, setLeadSelected] = useState(false);
+  const [coachSelected, setCoachSelected] = useState(false);
   const prevRemindersRef = useRef(new Set());
   const audioRef = useRef(null);
 
   const adminNavigations = [
-    { icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" },
-    { icon: faTv, label: "Dashboard", link: "/dashboard", permission: "dashboard", showFor: "ALL" },
-    { icon: faTableList, label: "Tasks Management", link: "/taskmanage", permission: "taskmanage", showFor: "ALL" },
-    { icon: faDatabase, label: "Database Management", link: "/database", permission: "database", showFor: "ALL" },
-    { icon: faBook, label: "Ground Leads Management", link: "/leadmanage", permission: "leadmanage", showFor: "ALL" },
-    { icon: faBell, label: "Reminder Management", link: "/reminder", permission: "reminder", showFor: "ALL" },
-    { icon: faListCheck, label: "My Tasks", link: "/mytask", permission: "mytask", showFor: "EMPLOYEE" },
-    { icon: faTable, label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase", showFor: "EMPLOYEE" },
-    { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee", showFor: "ALL" },
-    { icon: faStore, label: "Clients", link: "/client", permission: "client", showFor: "ALL" },
-    { icon: faPlantWilt, label: "Ground Leads", link: "/leads", permission: "lead", showFor: "ALL" },
-    { icon: faExchangeAlt, label: "Transferred Leads", link: "/transfer", permission: "transfer", showFor: "EMPLOYEE" },
-    { icon: faUserFriends, label: "Users & Admission Enquiries", link: "/userAdmission", permission: "userAdmission", showFor: "ALL" },
-    { icon: faBuilding, label: "Colleges", link: "/college", permission: "college", showFor: "ALL" },
-    { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
-    { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice", showFor: "ALL" },
-    { icon: faFile, label: "Document Format", link: "/format", permission: "format", showFor: "ALL" },
-    { icon: faFileAlt, label: "Salary Slip", link: "/salary", permission: "salary", showFor: "ALL" },
-    { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer", showFor: "ALL" },
-    { icon: faSuitcase, label: "Jobs", link: "/job", permission: "job", showFor: "ALL" },
-    { icon: faSync, label: "Forex", link: "/forex", permission: "forex", showFor: "ALL" },
-    { icon: faBank, label: "Loan", link: "/loan", permission: "loan", showFor: "ALL" },
-    { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid", showFor: "ALL" },
-    { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog", showFor: "ALL" },
+    { icon: faUser,           label: "Profile",                   link: "/profile",        permission: "profile",     showFor: "ALL" },
+    { icon: faTv,             label: "Dashboard",                 link: "/dashboard",      permission: "dashboard",   showFor: "ALL" },
+    { icon: faTableList,      label: "Tasks Management",         link: "/taskmanage",     permission: "taskmanage",  showFor: "ALL" },
+    { icon: faDatabase,       label: "Database Management",      link: "/database",       permission: "database",    showFor: "ALL" },
+    { icon: faBook,           label: "Ground Leads Management",  link: "/leadmanage",     permission: "leadmanage",  showFor: "ALL" },
+    { icon: faBell,           label: "Reminder Management",      link: "/reminder",       permission: "reminder",    showFor: "ALL" },
+    { icon: faListCheck,      label: "My Tasks",                 link: "/mytask",         permission: "mytask",      showFor: "EMPLOYEE" },
+    { icon: faTable,          label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase",  showFor: "EMPLOYEE" },
+    { icon: faPeopleGroup,    label: "Employees",                link: "/employee",       permission: "employee",    showFor: "ALL" },
+    { icon: faStore,          label: "Clients",                  link: "/client",         permission: "client",      showFor: "ALL" },
+    { icon: faPlantWilt,      label: "Ground Leads",             link: "/leads",          permission: "lead",        showFor: "ALL" },
+    { icon: faExchangeAlt,    label: "Transferred Leads",        link: "/transfer",       permission: "transfer",    showFor: "EMPLOYEE" },
+    { icon: faUserFriends,    label: "Users & Admission Enquiries", link: "/userAdmission", permission: "userAdmission", showFor: "ALL" },
+    { icon: faBuilding,       label: "Colleges",                 link: "/college",        permission: "college",     showFor: "ALL" },
+    { icon: faPhone,          label: "Enquiry",                  link: "/enquiry",        permission: "enquiry",     showFor: "ALL" },
+    { icon: faFileInvoice,    label: "Invoice",                  link: "/invoice",        permission: "invoice",     showFor: "ALL" },
+    { icon: faFile,           label: "Document Format",          link: "/format",         permission: "format",      showFor: "ALL" },
+    { icon: faFileAlt,        label: "Salary Slip",              link: "/salary",         permission: "salary",      showFor: "ALL" },
+    { icon: faSuitcase,       label: "Offers",                   link: "/offer",          permission: "offer",       showFor: "ALL" },
+    { icon: faSuitcase,       label: "Jobs",                     link: "/job",            permission: "job",         showFor: "ALL" },
+    { icon: faSync,           label: "Forex",                    link: "/forex",          permission: "forex",       showFor: "ALL" },
+    { icon: faBank,           label: "Loan",                     link: "/loan",           permission: "loan",        showFor: "ALL" },
+    { icon: faMoneyBill,      label: "Paid",                     link: "/paid",           permission: "paid",        showFor: "ALL" },
+    { icon: faBlog,           label: "Blogs",                    link: "/blog",           permission: "blog",        showFor: "ALL" },
   ];
 
   useEffect(() => {
@@ -225,11 +230,21 @@ const SidebarContent = () => {
       (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav))
     );
   });
-  const handleClick = (link: any) => {
+  const handleNav = (link: string) => {
     changePage(1);
-    console.log("clicked");
     router.push(link);
   };
+ const canShow = (nav: any) => {
+    if (nav.showFor === "ALL") return true;
+    if (nav.showFor === "EMPLOYEE" && role === "EMPLOYEE") return true;
+    return false;
+  };
+  // highlight if any child under leadSystem is active
+  useEffect(() => {
+    const isLead = pathname.startsWith("/leadSystem/");
+    setLeadSelected(isLead);
+    setCoachSelected(pathname.startsWith("/coachSystem/"));
+  }, [pathname]);
 
   return (
     <>
@@ -242,62 +257,146 @@ const SidebarContent = () => {
         onClickReminder={handleViewReminders}
         onClickTask={handleViewtasks}
       />
-      <div className="sidebar h-full absolute md:w-[20%] w-[12%] flex flex-col items-center md:items-start">
-        <div className="flex-grow bg-white md:p-2 p-0.5 flex flex-col items-center md:items-start w-full shadow-lg ">
-          <img
-            src="/europass.logo.png"
-            alt="App Logo"
-            className="object-contain my-2 mx-2 hidden md:flex"
-            height={100}
-            width={200}
-          />
-          <img
-            src="/logo.png"
-            alt="App Logo"
-            className="h-6 w-auto md:hidden m-1"
-          />
-          {filteredNavigations.map((nav) => (
-            <div
-              key={nav.label}
-              className="my-2 rounded-lg cursor-pointer transition-colors duration-200 w-full"
-            >
-              <button
-                onClick={() => handleClick(nav.link)}
-                className={`flex items-center w-full h-14 px-2 rounded-lg ${
-                  pathname?.includes(nav.link)
-                    ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                    : "md:bg-gray-50 text-gray-700 hover:bg-gradient-to-r hover:from-blue-900 hover:to-deepblue hover:text-white"
-                }`}
-              >
-                <div className="flex items-center gap-1 w-full justify-center md:justify-start">
-                  <div className="flex items-center justify-center w-8 h-8 p-1">
-                    <FontAwesomeIcon icon={nav.icon} className="md:text-xl text-base" />
-                  </div>
-                  <span className="hidden md:block text-base font-semibold truncate">
-                    {nav.label}
-                  </span>
-                </div>
-              </button>
-            </div>
-          ))}
-        </div>
-        <Link
-          href={`/`}
-          onClick={logout}
-          className="my-2 rounded-lg cursor-pointer w-full"
+        <div
+          className="sidebar h-full fixed md:relative top-0 left-0 flex flex-col bg-white shadow md:w-1/5 w-12 transition-all space-y-1 md:space-y-2"
         >
-          <div className="text-gray-200 hover:bg-gradient-to-r from-blue-900 to-deepblue hover:text-white bg-gray-800 flex items-center justify-center w-full h-14 rounded-md">
-            <div className="flex gap-2 items-center">
-              <span className="hidden md:block text-base font-semibold">
-                Logout
-              </span>
-              <FontAwesomeIcon icon={faSignOut} className="h-5 w-5 md:text-lg" />
-            </div>
+          {/* Logo */}
+          <div className="flex items-center justify-center md:justify-start p-2 md:p-4">
+            <img
+              src="/europass.logo.png"
+              alt="Logo"
+              className="hidden md:block h-12"
+            />
+            <img
+              src="/logo.png"
+              alt="Logo"
+              className="block md:hidden h-6"
+            />
           </div>
-        </Link>
-        {/* @ts-ignore */}
-        <button className="text-transparent" onClick={() => audioRef.current?.play()}>Play Sound</button>
-      </div>
+
+          {/* Profile & Dashboard */}
+          {adminNavigations.slice(0, 2).map(tab => (
+            <button
+              key={tab.label}
+              onClick={() => handleNav(tab.link)}
+              className={`
+                flex items-center w-full
+                py-5
+                h-12 md:h-16
+                px-2 md:px-6
+                ${pathname === tab.link
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                  : "text-gray-700 hover:bg-gray-100"}
+              `}
+            >
+              <FontAwesomeIcon icon={tab.icon} className="w-6 h-6 md:w-7 md:h-7" />
+              <span className="hidden md:inline ml-4 text-sm">{tab.label}</span>
+            </button>
+          ))}
+
+          {/* Lead Management System */}
+          <button
+            onClick={() => setLeadOpen(!leadOpen)}
+            className={`
+              flex items-center w-full
+              py-5
+              h-12 md:h-16
+              px-2 md:px-6
+              mt-1
+              justify-between
+              ${leadSelected
+                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                : "text-gray-700 hover:bg-gray-100"}
+            `}
+          >
+            <span className="hidden md:inline ml-4 text-sm">
+              Lead Management System
+            </span>
+            <FontAwesomeIcon
+              icon={leadOpen ? faChevronDown : faChevronRight}
+              className="w-4 h-4"
+            />
+          </button>
+            {leadOpen &&
+              adminNavigations
+                .slice(2)
+                .filter(canShow)
+                .map((nav, i) => {
+                  const isActive = pathname === `/leadSystem${nav.link}`;
+                  return (
+                    <button
+                      key={nav.label}
+                      onClick={() => handleNav(`/leadSystem${nav.link}`)}
+                      className={`
+                        flex items-center w-full
+                        py-5
+                        h-10 md:h-14
+                        pl-3 md:pl-16
+                        pr-2 md:pr-6
+                        ${isActive
+                          ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                          : `text-gray-700 hover:bg-gray-200 ${i % 2 === 0 ? "bg-gray-50" : ""}`}
+                      `}
+                    >
+                      <FontAwesomeIcon
+                        icon={nav.icon}
+                        className="w-5 h-5 md:w-6 md:h-6"
+                      />
+                      <span className="hidden md:inline ml-3 text-base text-sm">
+                        {nav.label}
+                      </span>
+                    </button>
+                  );
+                })}
+
+            {/* Coaching Management System */}
+            <button
+              onClick={() => setCoachOpen(!coachOpen)}
+              className={`
+                flex items-center w-full
+                h-12 md:h-16
+                px-2 md:px-6
+                mt-1
+                justify-between
+                ${coachSelected
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                  : "text-gray-700 hover:bg-gray-100"}
+              `}
+            >
+              <span className="hidden md:inline ml-4 text-sm">
+                Coaching Management System
+              </span>
+              <FontAwesomeIcon
+                icon={coachOpen ? faChevronDown : faChevronRight}
+                className="w-4 h-4"
+              />
+            </button>
+            {coachOpen && (
+              <div className="pl-3 md:pl-16 py-2 md:py-4 text-gray-500 italic text-base">
+                No entries yet
+              </div>
+            )}
+
+            {/* Fill space */}
+            <div className="flex-grow" />
+
+            {/* Logout */}
+            <Link href="/" onClick={logout} className="w-full">
+              <button
+                className="
+                  flex items-center w-full
+                  h-12 md:h-16
+                  px-2 md:px-6
+                  bg-gray-800 text-gray-200
+                  hover:bg-gradient-to-r hover:from-blue-900 hover:to-deepblue
+                "
+              >
+                <FontAwesomeIcon icon={faSignOut} className="w-6 h-6 md:w-7 md:h-7" />
+                <span className="hidden md:inline ml-4 text-lg">Logout</span>
+              </button>
+            </Link>
+          </div>
+
       {/* Notification Panel for Reminders */}
       {pollData && (
       <NotificationPopup
