@@ -131,7 +131,7 @@ const VisitAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/enquiry");
+        router.push("/leadSystem/enquiry");
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);

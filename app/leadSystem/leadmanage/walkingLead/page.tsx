@@ -185,8 +185,8 @@ const LeadsPage = () => {
 
   // --- Handlers ---
   const handleNavigation = (tab: string) => {
-    if (tab === "EMPLOYEE LEADS") router.push("/leadmanage/employeeLead");
-    if (tab === "ALL LEADS") router.push("/leadmanage");
+    if (tab === "EMPLOYEE LEADS") router.push("/leadSystem/leadmanage/employeeLead");
+    if (tab === "ALL LEADS") router.push("/leadSystem/leadmanage");
   };
 
   const handleSearch = (query: string) => {
@@ -255,7 +255,7 @@ const LeadsPage = () => {
   };
 
   const handleView = (item: any) => {
-    router.push(`/leadmanage/${item?.by?.employeeId}/${item?._id}`);
+    router.push(`/leadSystem/leadmanage/${item?.by?.employeeId}/${item?._id}`);
   };
 
   const renderActions = (item: any) => (

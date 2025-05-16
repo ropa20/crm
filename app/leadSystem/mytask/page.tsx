@@ -65,7 +65,7 @@ const MyTaskPageContent = () => {
   }, [employeeId, selectedStatus, currentPage, pageLimit]);
 
   const handleView = (item: any) => {
-    router.push(`/mytask/${item._id}`);
+    router.push(`/leadSystem/mytask/${item._id}`);
   };
   const handleStatus = async (status: string) => {
     if (selectedItem) {

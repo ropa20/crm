@@ -119,7 +119,7 @@ const InvoiceViewPage = () => {
   // Handle edit functionality
   const handleEdit = () => {
     if (selectedItem && selectedItem._id) {
-      router.push(`/invoice/add?id=${id}`);
+      router.push(`/leadSystem/invoice/add?id=${id}`);
     }
   };
   // Generate PDF

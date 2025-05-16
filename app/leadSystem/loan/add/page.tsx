@@ -108,7 +108,7 @@ const LoanAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Loan enquiry submitted successfully:", result);
-        router.push("/loan"); // Navigate back to the loan list page after submission
+        router.push("/leadSystem/loan"); // Navigate back to the loan list page after submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting loan enquiry:", errorData.error);

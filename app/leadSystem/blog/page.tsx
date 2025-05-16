@@ -50,7 +50,7 @@ const BlogPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/blog/${item._id}`);
+    router.push(`/leadSystem/blog/${item._id}`);
   };
 
   const handleDelete = async () => {

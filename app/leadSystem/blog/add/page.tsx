@@ -84,7 +84,7 @@ const BlogAddPageContent = () => {
       } else {
         await apiClient.post("/api/blogs", payload);
       }
-      router.push("/blog");
+      router.push("/leadSystem/blog");
     } catch {
       setError("Save failed.");
     } finally {

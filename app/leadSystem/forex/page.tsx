@@ -49,7 +49,7 @@ const ForexPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/forex/${item._id}`);
+    router.push(`/leadSystem/forex/${item._id}`);
   };
   const handleDelete = async () => {
     if (selectedItem) {

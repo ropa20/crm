@@ -47,7 +47,7 @@ const OfferPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/offer/${item._id}`);
+    router.push(`/leadSystem/offer/${item._id}`);
   };
   const handleDelete = async () => {
     if (selectedItem) {

@@ -61,7 +61,7 @@ const LoanViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/loan/add?id=${item._id}`);
+    router.push(`/leadSystem/loan/add?id=${item._id}`);
   };
 
   if (loading) {

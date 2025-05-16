@@ -226,7 +226,7 @@ const leadsPage = () => {
   };
 
   const handleView = (item: any) => {
-    router.push(`/leadmanage/${id}/${item._id}`);
+    router.push(`/leadSystem/leadmanage/${id}/${item._id}`);
   };
 
   const renderActions = (item: any) => (

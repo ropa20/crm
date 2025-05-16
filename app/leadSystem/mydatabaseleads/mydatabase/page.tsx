@@ -225,7 +225,7 @@ const DatabaseContentPage = () => {
   };
   const handleView = (item: any) => {
     changePage(1)
-    router.push(`/mydatabaseleads/mydatabase/${item._id}`);
+    router.push(`/leadSystem/mydatabaseleads/mydatabase/${item._id}`);
   };
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
@@ -315,7 +315,7 @@ const DatabaseContentPage = () => {
   const handleNavigation = (tab: string) => {
     setActiveTab(tab)
     changePage(1)
-    if (tab !== "DATABASE") router.push("/mydatabaseleads");
+    if (tab !== "DATABASE") router.push("/leadSystem/mydatabaseleads");
   };
   const renderActions = (item: any) => (
     <>

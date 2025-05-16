@@ -63,7 +63,7 @@ const JobPage = () => {
   }, [filterDate, jobs]);
 
   const handleView = (item: any) => {
-    router.push(`/job/${item._id}`);
+    router.push(`/leadSystem/job/${item._id}`);
   };
 
   const handleDelete = async () => {

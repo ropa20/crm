@@ -475,7 +475,7 @@ const InvoiceContentPage = () => {
             //@ts-ignore
             columns={columns}
             actions={renderActions}
-            handleView={(item) => router.push(`/invoice/${item._id}`)}
+            handleView={(item) => router.push(`/leadSystem/invoice/${item._id}`)}
             pagination="manual"
             itemsPerPage={pageLimit}
             db={currentPage - 1}

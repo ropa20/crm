@@ -154,7 +154,7 @@ const LeadsContentPage = () => {
     setShowModal(true);
   };
   const handleView = (item: any) => {
-    router.push(`/leads/${item._id}`);
+    router.push(`/leadSystem/leads/${item._id}`);
   };
   const renderActions = (item: any) => (
     <>

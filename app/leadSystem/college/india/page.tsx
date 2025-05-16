@@ -202,13 +202,13 @@ const CollegePageContent = () => {
     changePage(1);
     router.push(
       tab === "ALL"
-        ? "/college"
-        : `/college/${tab.toLowerCase()}`
+        ? "/leadSystem/college"
+        : `/leadSystem/college/${tab.toLowerCase()}`
     );
   };
 
-  const handleOverView = (id: any) => router.push(`/college/${id}/view`);
-  const handleView     = (it: any) => router.push(`/college/${it._id}`);
+  const handleOverView = (id: any) => router.push(`/leadSystem/college/${id}/view`);
+  const handleView     = (it: any) => router.push(`/leadSystem/college/${it._id}`);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { value, selectionStart } = e.target;

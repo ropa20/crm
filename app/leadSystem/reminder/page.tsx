@@ -142,7 +142,7 @@ const ReminderPageContent = () => {
   };
 
   const handleView = (id) => {
-    router.push(`/reminder/${id}`);
+    router.push(`/leadSystem/reminder/${id}`);
   };
 
   if (loading && !searchTerm) return <Loader />;

@@ -45,7 +45,7 @@ const VisitPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/visit/${item._id}`);
+    router.push(`/leadSystem/visit/${item._id}`);
   };
 
   const handleDelete = async () => {

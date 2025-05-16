@@ -65,7 +65,7 @@ const ContactPage = () => {
   }, [filterDate, contacts]);
 
   const handleView = (item: any) => {
-    router.push(`/contact/${item._id}`);
+    router.push(`/leadSystem/contact/${item._id}`);
   };
 
   const handleDelete = async () => {

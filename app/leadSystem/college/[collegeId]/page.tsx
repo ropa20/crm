@@ -108,7 +108,7 @@ const CollegePage = () => {
       {item.stream === "REQUIRED" && (
         <button
           className="underline hover:text-bloodred"
-          onClick={() => router.push(`/college/${collegeId}/${item.courseId}`)}
+          onClick={() => router.push(`/leadSystem/college/${collegeId}/${item.courseId}`)}
         >
           {item.streamCount} Streams
         </button>
@@ -119,8 +119,8 @@ const CollegePage = () => {
           onClick={() =>
             router.push(
               college?.country === "INDIA"
-                ? `/college/${collegeId}/addCourse?courseId=${item.courseId}`
-                : `/college/${collegeId}/addAbroadCourse?courseId=${item.courseId}`
+                ? `/leadSystem/college/${collegeId}/addCourse?courseId=${item.courseId}`
+                : `/leadSystem/college/${collegeId}/addAbroadCourse?courseId=${item.courseId}`
             )
           }
         >
@@ -148,7 +148,7 @@ const CollegePage = () => {
     <div className="container mx-auto p-4">
       <button
         className="text-blue-500 underline hover:text-deepblue mb-6"
-        onClick={() => router.push("/college")}
+        onClick={() => router.push("/leadSystem/college")}
       >
         Back
       </button>
@@ -161,8 +161,8 @@ const CollegePage = () => {
             onClick={() =>
               router.push(
                 college?.country === "INDIA"
-                  ? `/college/${collegeId}/addCourse`
-                  : `/college/${collegeId}/addAbroadCourse`
+                  ? `/leadSystem/college/${collegeId}/addCourse`
+                  : `/leadSystem/college/${collegeId}/addAbroadCourse`
               )
             }
           >

@@ -262,12 +262,12 @@ const DatabaseContentPage = () => {
     );
   };
   const handleView = (item: any) => {
-    router.push(`/mydatabaseleads/myleads/${item._id}`);
+    router.push(`/leadSystem/mydatabaseleads/myleads/${item._id}`);
   };
   const handleNavigation = (tab: string) => {
     changePage(1)
     if (tab === "DATABASE LEADS"){
-      router.push("/mydatabaseleads/mydatabase");
+      router.push("/leadSystem/mydatabaseleads/mydatabase");
     }
     else {
       changeTab(tab)

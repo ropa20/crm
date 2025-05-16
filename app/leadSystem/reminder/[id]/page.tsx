@@ -79,7 +79,7 @@ const LeadViewPage = () => {
         <button
             className="text-blue-500 underline hover:text-deepblue cursor-pointer"
             onClick={() => {
-            router.push("/reminder");
+            router.push("/leadSystem/reminder");
             }}
         >
             Back
@@ -88,7 +88,7 @@ const LeadViewPage = () => {
         <div className="flex float-right justify-between items-center">
           <button 
             className="p-2 px-4 bg-deepblue text-white rounded-lg hover:bg-green-700 transition"
-            onClick={() => router.push(`/reminder/edit?id=${id}`)}
+            onClick={() => router.push(`/leadSystem/reminder/edit?id=${id}`)}
           >
             <FontAwesomeIcon icon={faEdit} className="h-5 w-5" />
           </button>

@@ -142,7 +142,7 @@ const EnquiryPageContent = () => {
   }, [filterDate, enquiries]);
   const handleView = (item: any) => {
     const url = getUrlByValue(activeTab)
-    router.push(`/${url}/${item._id}`);
+    router.push(`/leadSystem/${url}/${item._id}`);
   };
   const handleDelete = async () => {
     if (selectedItem) {

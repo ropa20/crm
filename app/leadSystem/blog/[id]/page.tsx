@@ -39,7 +39,7 @@ const BlogViewPage = () => {
   const handleEdit = () => {
     if (!selectedItem) return;
     setLoading(true);
-    router.push(`/blog/add?id=${selectedItem._id}`);
+    router.push(`/leadSystem/blog/add?id=${selectedItem._id}`);
     setLoading(false);
   };
 

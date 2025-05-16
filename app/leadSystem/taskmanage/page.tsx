@@ -208,8 +208,8 @@ const TaskManagePageContent = () => {
   }
 
   // Handlers & utils
-  function handleView(item: any) {
-    router.push(`/taskmanage/${item._id}`);
+  const handleView = (item: any) => {
+    router.push(`/leadSystem/taskmanage/${item._id}`);
   }
   function handleEdit(item: any) {
     setShowTaskManageModal(true);

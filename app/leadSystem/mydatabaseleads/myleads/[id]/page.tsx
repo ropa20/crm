@@ -134,7 +134,7 @@ const ContactViewPage = () => {
   };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/mydatabaseleads/myleads/edit?id=${item._id}`);
+    router.push(`/leadSystem/mydatabaseleads/myleads/edit?id=${item._id}`);
   };
   useEffect(() => {
     if (id) {

@@ -92,7 +92,7 @@ const CheckoutAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/enquiry"); // Redirect after successful submission
+        router.push("/leadSystem/enquiry"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);

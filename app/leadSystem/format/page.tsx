@@ -71,7 +71,7 @@ const FormatPage = () => {
   };
 
   const handleView = (item: any) => {
-    router.push(`/format/${item._id}`);
+    router.push(`/leadSystem/format/${item._id}`);
   };
 
   const handleDelete = async () => {

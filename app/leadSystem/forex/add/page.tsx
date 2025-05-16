@@ -90,7 +90,7 @@ const ForedAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/forex"); // Navigate back to forex list after success
+        router.push("/leadSystem/forex"); // Navigate back to forex list after success
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);

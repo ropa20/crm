@@ -290,7 +290,7 @@ const DatabaseContentPage = () => {
     setShowTransferModal(true);
   };
   const handleView = (item: any) => {
-    router.push(`/mydatabaseleads/mydatabase/${id}/${item._id}`);
+    router.push(`/leadSystem/mydatabaseleads/mydatabase/${id}/${item._id}`);
   };
   const renderActions = (item: any) => (
     <>

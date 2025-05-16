@@ -264,7 +264,7 @@ const fetchTotalByStatus = async () => {
     fetchInterestedFollowClients(currentPage, statusFilter, searchQuery)
   }, [!isEditing, selectedItem, pageLimit]);
   // Handle actions
-  const handleView = (item: any) => router.push(`/database/${item._id}`);
+  const handleView = (item: any) => router.push(`/leadSystem/database/${item._id}`);
   const handleEdit = (item: any) => {fetchDatabaseId(item._id)};
 
   const handleDelete = async () => {

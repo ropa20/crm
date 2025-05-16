@@ -300,7 +300,7 @@ const ContactAddPageContent = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/leads"); // Redirect after successful submission
+        router.push("/leadSystem/leads"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         alert("Duplicate phone number");

@@ -147,7 +147,7 @@ const UserPage = () => {
   };
 
  // Handle actions
-  const handleView = (item: any) => router.push(`/user/${item._id}`);
+  const handleView = (item: any) => router.push(`/leadSystem/user/${item._id}`);
 
   const handleDelete = async () => {
     if (selectedItem) {

@@ -73,7 +73,7 @@ const ContactViewPage = () => {
   };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/database/${id}/edit/?id=${item._id}`);
+    router.push(`/leadSystem/database/${id}/edit/?id=${item._id}`);
   };
   useEffect(() => {
     if (id) {

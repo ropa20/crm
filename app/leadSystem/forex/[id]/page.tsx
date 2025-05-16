@@ -57,7 +57,7 @@ const ForexViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/forex/add?id=${item._id}`);
+    router.push(`/leadSystem/forex/add?id=${item._id}`);
   };
 
   if (loading) {

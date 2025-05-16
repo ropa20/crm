@@ -123,14 +123,14 @@ const CollegePage = () => {
   };
 
   const handleView = (item: any) => {
-    router.push(`/college/${collegeId}/${courseId}/${item.subCourseId}`);
+    router.push(`/leadSystem/college/${collegeId}/${courseId}/${item.subCourseId}`);
   };
 
   const handleAddCourse = () => {
-    router.push(`/college/${collegeId}/${courseId}/addCourse`);
+    router.push(`/leadSystem/college/${collegeId}/${courseId}/addCourse`);
   };
   const handleEdit = (item: any) => {
-    router.push(`/college/${collegeId}/${courseId}/addCourse?subCourseId=${item.subCourseId}`);
+    router.push(`/leadSystem/college/${collegeId}/${courseId}/addCourse?subCourseId=${item.subCourseId}`);
   };
 
   const renderActions = (item: any) => (

@@ -215,7 +215,7 @@ const LeadEditPageContent = () => {
       });
 
       alert("Lead updated successfully!");
-      router.push(`/reminder/${id}`);
+      router.push(`/leadSystem/reminder/${id}`);
     } catch (error) {
       console.error("Error updating lead:", error);
       alert("Failed to update lead.");

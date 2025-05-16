@@ -50,7 +50,7 @@ const JobViewPage = () => {
   };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/job/add?id=${item._id}`);
+    router.push(`/leadSystem/job/add?id=${item._id}`);
   };
   useEffect(() => {
     if (id) {

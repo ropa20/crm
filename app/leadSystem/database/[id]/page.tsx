@@ -302,7 +302,7 @@ const DatabasePageContent = () => {
     setShowCallModal(true);
   };
   const handleView = (item: any) => {
-    router.push(`/database/${id}/${item._id}`);
+    router.push(`/leadSystem/database/${id}/${item._id}`);
   };
   const renderActions = (item: any) => (
     <>

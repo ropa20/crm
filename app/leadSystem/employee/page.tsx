@@ -89,7 +89,7 @@ const EmployeePageContent = () => {
 
   const handleView = (item: any) => {
     setSelectedItem(item);
-    router.push(`/employee/${item._id}`);
+    router.push(`/leadSystem/employee/${item._id}`);
   };
 
   const handleDelete = async () => {

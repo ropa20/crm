@@ -99,7 +99,7 @@ const AdmissionPageContent = () => {
   }, [statusFilter, currentPage, pageLimit]);
 
   const handleView = (item: any) => {
-    router.push(`/admission/${item._id}`);
+    router.push(`/leadSystem/admission/${item._id}`);
   };
   const handleStatus = async (status: string) => {
     if (selectedItem) {
@@ -203,7 +203,7 @@ const AdmissionPageContent = () => {
   const handleNavigation = (tab: string) => {
     // changePage(1)
     if (tab === "USER"){
-      router.push("/userAdmission");
+      router.push("/leadSystem/userAdmission");
     }
   };  
   const openDeleteModal = (item: any) => {

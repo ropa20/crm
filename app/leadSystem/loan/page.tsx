@@ -47,7 +47,7 @@ const LoanPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/loan/${item._id}`);
+    router.push(`/leadSystem/loan/${item._id}`);
   };
 
   const handleDelete = async () => {

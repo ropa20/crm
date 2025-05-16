@@ -237,7 +237,7 @@ const SalarySlipPage = () => {
                 const result = await response.json();
                 console.log("Salary Slip Data Submitted Successfully:", result);
                 //@ts-ignore
-                router.push(`/salary/${result?.id}`); // Redirect after successful submission 
+                router.push(`/leadSystem/salary/${result?.id}`); // Redirect after successful submission 
             }
         } catch (error) {
             console.error("Error submitting form:", error);

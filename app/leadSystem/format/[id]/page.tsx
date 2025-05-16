@@ -46,7 +46,7 @@ const FormatViewPage = () => {
   };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/format/add?id=${item._id}`);
+    router.push(`/leadSystem/format/add?id=${item._id}`);
   };
   useEffect(() => {
     if (id) {

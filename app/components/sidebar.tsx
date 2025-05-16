@@ -207,10 +207,10 @@ const SidebarContent = () => {
   }, [pollData]);   
 
   const handleViewReminders = () => {
-    router.push(`/reminder`);
+    router.push(`/leadSystem/reminder`);
   };
   const handleViewtasks = () => {
-    router.push(`/mytask`);
+    router.push(`/leadSystem/mytask`);
   };
   const isAdminSpecific = (nav: any) =>
     nav.permission === "mydatabase" || nav.permission === "transfer" || nav.permission === "mytask";
@@ -322,7 +322,7 @@ const SidebarContent = () => {
                 .slice(1)
                 .filter(canShow)
                 .map((nav, i) => {
-                  const isActive = pathname === `/leadSystem${nav.link}`;
+                  const isActive = pathname.includes(nav.link);
                   return (
                     <button
                       key={nav.label}

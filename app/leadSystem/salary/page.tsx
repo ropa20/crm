@@ -84,7 +84,7 @@ const SalaryPage = () => {
 
 
     const handleView = (item: any) => {
-        router.push(`/salary/${item._id}`);
+        router.push(`/leadSystem/salary/${item._id}`);
     };
 
     const handleDelete = async () => {

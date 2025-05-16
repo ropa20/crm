@@ -116,7 +116,7 @@ function CollegeAddPageContent() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...data }),
     });
-    router.push(`/college/${collegeId}/${subCourseId}`);
+    router.push(`/leadSystem/college/${collegeId}/${subCourseId}`);
   };
 
   const deleteCourse = async (name: string) => {

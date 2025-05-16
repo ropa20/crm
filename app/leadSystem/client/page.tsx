@@ -143,9 +143,9 @@ const ClientPageContent = () => {
   const handleView = (item: any) => {
     const lowerTab = activeTab.toLowerCase(); // Convert activeTab to lowercase
     if (lowerTab === "abroad")
-      router.push(`/client/${item._id}`);
+      router.push(`/leadSystem/client/${item._id}`);
     else
-      router.push(`/client/${lowerTab}/${item._id}`);
+      router.push(`/leadSystem/client/${lowerTab}/${item._id}`);
   };  
   const handleDelete = async () => {
     if (selectedItem) {

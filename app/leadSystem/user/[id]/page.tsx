@@ -54,7 +54,7 @@ const UserViewPage = () => {
       }
     }
   const handleView = (item: any) => {
-    router.push(`/college/${item._id}`);
+    router.push(`/leadSystem/college/${item._id}`);
   };
   const renderActions = (item: any) => (    
     <>
@@ -74,7 +74,7 @@ const UserViewPage = () => {
     </>
   );
   const handleOverView = (item: any) => {
-    router.push(`/college/${item._id}/view`);
+    router.push(`/leadSystem/college/${item._id}/view`);
   };
   useEffect(() => {
     if (id) {
@@ -132,7 +132,7 @@ const UserViewPage = () => {
             <div className="flex-shrink-0 mt-4 md:mt-0">
               <button
                 className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3 z-20"
-                onClick={() => {router.push(`/user/edit?id=${user._id}`)}}
+                onClick={() => {router.push(`/leadSystem/user/edit?id=${user._id}`)}}
               >
                 Manage Applications
               </button>

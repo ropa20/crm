@@ -197,7 +197,7 @@ function CollegeForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
-    router.push(`/college/${collegeId}`);
+    router.push(`/leadSystem/college/${collegeId}`);
   };
 
   // helpers to add / delete from lookups

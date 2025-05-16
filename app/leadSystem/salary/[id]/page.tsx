@@ -41,7 +41,7 @@ const SalarySlipPage = () => {
   // Handle edit functionality
   const handleEdit = () => {
     if (selectedItem && selectedItem._id) {
-      router.push(`/salary/add?id=${selectedItem._id}`);
+      router.push(`/leadSystem/salary/add?id=${selectedItem._id}`);
     }
   };
   // Generate PDF

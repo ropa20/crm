@@ -293,9 +293,9 @@ const TransferContentPage = () => {
   };
   const handleView = (item: any) => {
     if(activeTab === "GROUND LEADS")
-      router.push(`/leads/${item._id}`);
+      router.push(`/leadSystem/leads/${item._id}`);
     else
-      router.push(`/database/${item.databaseId}/${item._id}`);
+      router.push(`/leadSystem/database/${item.databaseId}/${item._id}`);
   };
   const renderActions = (item: any) => (
     <>
