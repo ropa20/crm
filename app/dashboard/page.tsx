@@ -7,11 +7,11 @@ import dynamic from "next/dynamic";
 import RouteGuard from "../components/routegaurd";
 import { usePermissions } from "../contexts/permissionContext";
 import View from "../components/view";
+import PaidAmountChart from "@/app/components/paidAmountChart";
 
 // Dynamic Imports for Code Splitting (load these components only when needed)
 const Table = dynamic(() => import("../components/table"), { ssr: false });
 const Loader = dynamic(() => import("../components/loader"), { ssr: false });
-const ECommerce = dynamic(() => import("../components/Dashboard/E-commerce"), { ssr: false });
 const DeleteModal = dynamic(() => import("../components/deletemodel"), { ssr: false });
 const Pagination = dynamic(() => import("../components/pagination"), { ssr: false });
 const CircularProgressBar = dynamic(() => import("../components/circularProgressBar"), { ssr: false });
@@ -202,6 +202,7 @@ const Dashboard = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
+  const [invoices, setInvoices] = useState<any[]>([]);
 
   /**
    * Updated handleButtonClick accepts a clientType parameter.
@@ -221,9 +222,22 @@ const Dashboard = () => {
     }
   };
 
-  // useEffect(() => {
-  //   fetchCombined();
-  // }, [currentPage, pageLimit]);
+
+  useEffect(() => {
+    const fetchInvoices = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get(`/api/invoice?pagination=manual`);
+      setInvoices(response.data?.invoices);
+    } catch (err) {
+      setError("Failed to load invoices.");
+    } finally {
+      setLoading(false);
+    }
+    };
+    fetchInvoices()
+  }, []);
 
   const handleButtonClick = useCallback(
     async (
@@ -549,7 +563,10 @@ const Dashboard = () => {
             </div>
           </div>
         )}
-        <ECommerce />
+        <div className="p-8">
+      <h1 className="text-2xl font-bold mb-4">Revenue</h1>
+      <PaidAmountChart invoices={invoices} />
+    </div>
       </div>
     </RouteGuard>
   );
