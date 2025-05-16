@@ -189,7 +189,7 @@ const SalaryPage = () => {
                 <div className="text-3xl text-deepblue">Salary</div>
                 <div className="flex items-center w-full justify-end pr-4">
                     <Link
-                        href={`/salary/add`}
+                        href={`/leadSystem/salary/add`}
                         className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
                     >
                         + Add Salary

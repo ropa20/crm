@@ -94,7 +94,7 @@ const VisitPage = () => {
           <div className="text-3xl text-deepblue">Visit Enquiries</div>
           <div className="flex items-center w-full justify-end pr-4">
             <Link
-              href={`/visit/add`}
+              href={`/leadSystem/visit/add`}
               className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
             >
               + Add Visit

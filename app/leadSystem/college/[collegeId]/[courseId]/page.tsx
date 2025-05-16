@@ -165,7 +165,7 @@ const CollegePage = () => {
     <div className="container mx-auto p-4">
       <Link
         className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-        href={`/college/${collegeId}`}
+        href={`/leadSystem/college/${collegeId}`}
       >
         Back
       </Link>

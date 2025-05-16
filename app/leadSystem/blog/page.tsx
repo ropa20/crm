@@ -98,7 +98,7 @@ const BlogPage = () => {
           <div className="flex items-center w-full justify-end pr-2 md:pr-4">
             {checkButtonVisibility(permissions, "blog", "add") && (
               <Link
-                href={`/blog/add`}
+                href={`/leadSystem/blog/add`}
                 className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
               >
                 + Add Blog

@@ -94,7 +94,7 @@ const OfferPage = () => {
           <div className="flex items-center w-full justify-end pr-4">
             {checkButtonVisibility(permissions, "offer", "add") && (
               <Link
-                href={`/offer/add`}
+                href={`/leadSystem/offer/add`}
                 className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-6 py-4 rounded-xl"
               >
                 + Add Offer

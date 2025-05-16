@@ -115,7 +115,7 @@ const ContactPage = () => {
           <div className="text-3xl text-deepblue">Contacts</div>
           <div className="flex items-center w-full justify-end pr-4">
             <Link
-              href={`/contact/add`}
+              href={`/leadSystem/contact/add`}
               className="ml-4 bg-gradient-to-r from-blue-900 to-deepblue text-white px-6 py-4 rounded-xl hover:bg-parrotgreen"
             >
               + Add Contact

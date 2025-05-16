@@ -362,7 +362,7 @@ const LeadsContentPage = () => {
         {checkButtonVisibility(permissions, "lead", "add") && (
           <div className="flex flex-wrap justify-end gap-3">
             <Link
-              href="/leads/add"
+              href="/leadSystem/leads/add"
               className="bg-gradient-to-r from-blue-900 to-deepblue text-white px-2 lg:px-6 py-2 lg:py-4 rounded-lg hover:bg-parrotgreen transition"
             >
               + Add Lead

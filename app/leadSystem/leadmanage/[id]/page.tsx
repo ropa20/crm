@@ -5,7 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faTrashCan, faDatabase } from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/app/components/loader";
-import Link from "next/link";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Table from "../../../components/table";

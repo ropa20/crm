@@ -312,7 +312,7 @@ const InvoiceViewPage = () => {
       <div className="flex justify-between mb-4">
         <Link
           className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-          href={"/invoice"}
+          href={"/leadSystem/invoice"}
         >
           Back
         </Link>

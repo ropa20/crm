@@ -2,7 +2,6 @@
 import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import Table from "../../components/table";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDatabase, faEye, faPhone, faTrashCan, faUser } from "@fortawesome/free-solid-svg-icons";
