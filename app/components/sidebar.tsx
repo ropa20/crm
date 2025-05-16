@@ -98,7 +98,10 @@ const SidebarContent = () => {
     { icon: faMoneyBill,      label: "Paid",                     link: "/paid",           permission: "paid",        showFor: "ALL" },
     { icon: faBlog,           label: "Blogs",                    link: "/blog",           permission: "blog",        showFor: "ALL" },
   ];
-
+  const coachingNavigations = [
+    { icon: faUser,           label: "Students",                   link: "/student",        permission: "profile",     showFor: "ALL" },
+    { icon: faTv,             label: "Faculty",                 link: "/faculty",      permission: "dashboard",   showFor: "ALL" },
+  ];
   useEffect(() => {
     if (!loading && !role && !hasRedirected) {
       console.warn("Role is missing. Fetching permissions...");
@@ -243,7 +246,7 @@ const SidebarContent = () => {
   useEffect(() => {
     const isLead = pathname.startsWith("/leadSystem/");
     setLeadSelected(isLead);
-    setCoachSelected(pathname.startsWith("/coachSystem/"));
+    setCoachSelected(pathname.startsWith("/coachingSystem/"));
   }, [pathname]);
 
   return (
@@ -348,7 +351,7 @@ const SidebarContent = () => {
                       </span>
                     </button>
                   );
-                })}
+            })}
 
             {/* Coaching Management System */}
             <button
@@ -372,11 +375,36 @@ const SidebarContent = () => {
                 className="w-4 h-4"
               />
             </button>
-            {coachOpen && (
-              <div className="pl-3 md:pl-16 py-2 md:py-4 text-gray-500 italic text-base">
-                No entries yet
-              </div>
-            )}
+            {coachOpen &&
+              coachingNavigations
+                .map((nav, i) => {
+                  const isActive = pathname.includes(nav.link);
+                  return (
+                    <button
+                      key={nav.label}
+                      onClick={() => handleNav(`/coachingSystem${nav.link}`)}
+                      className={`
+                        flex items-center w-full
+                        py-5
+                        h-10 md:h-14
+                        pl-3 md:pl-16
+                        pr-2 md:pr-6
+                        rounded-lg
+                        ${isActive
+                          ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                          : `text-gray-700 hover:bg-gray-200 ${i % 2 === 0 ? "bg-gray-50" : ""}`}
+                      `}
+                    >
+                      <FontAwesomeIcon
+                        icon={nav.icon}
+                        className="w-5 h-5 md:w-6 md:h-6"
+                      />
+                      <span className="hidden md:inline ml-3 text-base text-sm">
+                        {nav.label}
+                      </span>
+                    </button>
+                  );
+            })}
 
             {/* Fill space */}
             <div className="flex-grow" />
