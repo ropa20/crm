@@ -166,14 +166,12 @@ export default function PaidAmountChart({ invoices }: PaidAmountChartProps) {
           </p>
           <p className="mt-1 text-2xl font-semibold">₹{yearlyRevenue.toLocaleString()}</p>
         </div>
-        <div className="p-4 bg-gray-100 rounded">
+        {monthFilter >= 0 && <div className="p-4 bg-gray-100 rounded">
           <p className="text-sm text-gray-600">
-            {monthFilter < 0
-              ? "Monthly View"
-              : `${MONTHS[monthFilter + 1].label} ${yearFilter < 0 ? "" : yearFilter}`}
+            {`${MONTHS[monthFilter + 1].label} ${yearFilter < 0 ? "" : yearFilter}`} Revenue
           </p>
           <p className="mt-1 text-2xl font-semibold">₹{monthlyRevenue.toLocaleString()}</p>
-        </div>
+        </div>}
       </div>
 
       {/* Chart */}
