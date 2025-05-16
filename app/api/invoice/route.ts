@@ -128,10 +128,11 @@ export async function GET(request: Request) {
     const dateRangeParam = searchParams.get("dateRange");
     const invoiceFor = searchParams.get("invoiceFor");
     const countryApplyingFor = searchParams.get("countryApplyingFor");
+    const pagination = searchParams.get("pagination");  // Get the pagination query parameter
 
-    // ——————————————
+    // —————————————— 
     // Single‐invoice fetch
-    // ——————————————
+    // —————————————— 
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
@@ -149,75 +150,131 @@ export async function GET(request: Request) {
       return NextResponse.json(invoice);
     }
 
-    // ——————————————
+    // —————————————— 
     // Paginated, filtered list
-    // ——————————————
-    const pageNumber = parseInt(page || "1", 10);
-    const limitNumber = parseInt(limit || "10", 10);
-    if (isNaN(pageNumber) || isNaN(limitNumber)) {
-      return NextResponse.json(
-        { error: "Invalid page or limit value" },
-        { status: 400 }
-      );
-    }
-    const skip = (pageNumber - 1) * limitNumber;
-
-    const filter: any = {};
-
-    // Text search
-    if (search) {
-      filter.$or = [
-        { to: { $regex: search, $options: "i" } },
-        { mobile: { $regex: search, $options: "i" } },
-        { invoiceNumber: { $regex: search, $options: "i" } },
-      ];
-    }
-
-    // Date‐range filter
-    if (dateRangeParam) {
-      try {
-        const { startDate, endDate } = JSON.parse(dateRangeParam);
-        const start = new Date(startDate);
-        const end = new Date(endDate);
-        if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-          return NextResponse.json(
-            { error: "Invalid date format in dateRange" },
-            { status: 400 }
-          );
-        }
-        filter.date = {
-          $gte: start.toISOString(),
-          $lte: end.toISOString(),
-        };
-      } catch {
+    // —————————————— 
+    // If pagination is set to "manual", skip pagination
+    if (pagination !== "manual") {
+      const pageNumber = parseInt(page || "1", 10);
+      const limitNumber = parseInt(limit || "10", 10);
+      if (isNaN(pageNumber) || isNaN(limitNumber)) {
         return NextResponse.json(
-          { error: "Invalid dateRange format" },
+          { error: "Invalid page or limit value" },
           { status: 400 }
         );
       }
+      const skip = (pageNumber - 1) * limitNumber;
+
+      const filter: any = {};
+
+      // Text search
+      if (search) {
+        filter.$or = [
+          { to: { $regex: search, $options: "i" } },
+          { mobile: { $regex: search, $options: "i" } },
+          { invoiceNumber: { $regex: search, $options: "i" } },
+        ];
+      }
+
+      // Date‐range filter
+      if (dateRangeParam) {
+        try {
+          const { startDate, endDate } = JSON.parse(dateRangeParam);
+          const start = new Date(startDate);
+          const end = new Date(endDate);
+          if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+            return NextResponse.json(
+              { error: "Invalid date format in dateRange" },
+              { status: 400 }
+            );
+          }
+          filter.date = {
+            $gte: start.toISOString(),
+            $lte: end.toISOString(),
+          };
+        } catch {
+          return NextResponse.json(
+            { error: "Invalid dateRange format" },
+            { status: 400 }
+          );
+        }
+      }
+
+      // invoiceFor filter
+      if (invoiceFor) {
+        filter.invoiceFor = { $regex: invoiceFor, $options: "i" };
+      }
+      // countryApplyingFor filter
+      if (countryApplyingFor) {
+        filter.countryApplyingFor = { $regex: countryApplyingFor, $options: "i" };
+      }
+
+      const totalInvoices = await collection.countDocuments(filter);
+      const totalPages = Math.ceil(totalInvoices / limitNumber);
+
+      // Sort by updatedAt desc, then createdAt desc
+      const invoices = await collection
+        .find(filter)
+        .sort({ updatedAt: -1, createdAt: -1 })
+        .skip(skip)
+        .limit(limitNumber)
+        .toArray();
+
+      return NextResponse.json({ invoices, totalPages });
+    } else {
+      // If pagination is "manual", skip the pagination logic
+      const filter: any = {};
+
+      // Text search
+      if (search) {
+        filter.$or = [
+          { to: { $regex: search, $options: "i" } },
+          { mobile: { $regex: search, $options: "i" } },
+          { invoiceNumber: { $regex: search, $options: "i" } },
+        ];
+      }
+
+      // Date‐range filter
+      if (dateRangeParam) {
+        try {
+          const { startDate, endDate } = JSON.parse(dateRangeParam);
+          const start = new Date(startDate);
+          const end = new Date(endDate);
+          if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+            return NextResponse.json(
+              { error: "Invalid date format in dateRange" },
+              { status: 400 }
+            );
+          }
+          filter.date = {
+            $gte: start.toISOString(),
+            $lte: end.toISOString(),
+          };
+        } catch {
+          return NextResponse.json(
+            { error: "Invalid dateRange format" },
+            { status: 400 }
+          );
+        }
+      }
+
+      // invoiceFor filter
+      if (invoiceFor) {
+        filter.invoiceFor = { $regex: invoiceFor, $options: "i" };
+      }
+      // countryApplyingFor filter
+      if (countryApplyingFor) {
+        filter.countryApplyingFor = { $regex: countryApplyingFor, $options: "i" };
+      }
+
+      // Sort by updatedAt desc, then createdAt desc
+      const invoices = await collection
+        .find(filter)
+        .sort({ updatedAt: -1, createdAt: -1 })
+        .toArray();
+
+      return NextResponse.json({ invoices });
     }
-
-    // invoiceFor filter
-    if (invoiceFor) {
-      filter.invoiceFor = { $regex: invoiceFor, $options: "i" };
-    }
-    // countryApplyingFor filter
-    if (countryApplyingFor) {
-      filter.countryApplyingFor = { $regex: countryApplyingFor, $options: "i" };
-    }
-
-    const totalInvoices = await collection.countDocuments(filter);
-    const totalPages = Math.ceil(totalInvoices / limitNumber);
-
-    // Sort by updatedAt desc, then createdAt desc
-    const invoices = await collection
-      .find(filter)
-      .sort({ updatedAt: -1, createdAt: -1 })
-      .skip(skip)
-      .limit(limitNumber)
-      .toArray();
-
-    return NextResponse.json({ invoices, totalPages });
   } catch (error) {
     console.error("Error retrieving invoices:", error);
     return NextResponse.json(
@@ -226,6 +283,7 @@ export async function GET(request: Request) {
     );
   }
 }
+
 export async function PUT(request: Request) {
   try {
       const client = await clientPromise;

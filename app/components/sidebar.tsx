@@ -274,8 +274,8 @@ const SidebarContent = () => {
             />
           </div>
 
-          {/* Profile & Dashboard */}
-          {adminNavigations.slice(0, 2).map(tab => (
+          {/* Profile */}
+          {filteredNavigations.slice(0, 1).map(tab => (
             <button
               key={tab.label}
               onClick={() => handleNav(tab.link)}
@@ -318,8 +318,8 @@ const SidebarContent = () => {
             />
           </button>
             {leadOpen &&
-              adminNavigations
-                .slice(2)
+              filteredNavigations
+                .slice(1)
                 .filter(canShow)
                 .map((nav, i) => {
                   const isActive = pathname === `/leadSystem${nav.link}`;
@@ -333,6 +333,7 @@ const SidebarContent = () => {
                         h-10 md:h-14
                         pl-3 md:pl-16
                         pr-2 md:pr-6
+                        rounded-lg
                         ${isActive
                           ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
                           : `text-gray-700 hover:bg-gray-200 ${i % 2 === 0 ? "bg-gray-50" : ""}`}
