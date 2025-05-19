@@ -3,14 +3,13 @@
 import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import axios from "axios";
 import apiClient from "@/app/utils/apiClient";
 
 const StudentPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const [initialData, setInitialData] = useState([]);
+  const [initialData, setInitialData] = useState({});
 
   const studentFields = [
     {
@@ -22,14 +21,13 @@ const StudentPage = () => {
     {
       label: "Mobile",
       name: "phoneNumber",
-      type: "text",
+      type: "phoneNumber",
       required: true,
     },
     {
       label: "Email",
       name: "email",
       type: "text",
-      required: false,
     },
     {
       label: "D.O.B.",
@@ -37,23 +35,54 @@ const StudentPage = () => {
       type: "date",
       required: true,
     },
+    {
+      label: "Address",
+      name: "address",
+      type: "text",
+      required: true,
+    },
+    {
+      label: "Parent's mobile",
+      name: "parentPhoneNumber",
+      type: "phoneNumber",
+    },
+    {
+      label: "Reg. Date",
+      name: "regDate",
+      type: "date",
+      required: true,
+    },
+    {
+      label: "Batch",
+      name: "batch",
+      type: "text",
+    },
+    {
+      label: "Aadhaar Card",
+      name: "aadhar",
+      type: "file",
+      folder: "students"
+    },
   ];
-  useEffect(() => {
-    const fetchStudentData = async () => {
-      if (id) {
-        const response = await apiClient.get(`/api/students?id=${id}`);
-        setInitialData(response.data);
-      }
-    };
-    fetchStudentData();
-  }, [id]);
+  
+useEffect(() => {
+  const fetchStudentData = async () => {
+    if (id) {
+      const response = await apiClient.get(`/api/students?id=${id}`);
+      const student = Array.isArray(response.data) ? response.data[0] : response.data;
+      setInitialData(student);
+    }
+  };
+  fetchStudentData();
+}, [id]);
 
-
-  const handleFormSubmit = async (data: { [key: string]: any }) => {
+  const handleFormSubmit = async (data : any) => {
     try {
       if (id) {
         delete data._id;
       }
+      console.log("data", data);
+      
       const payload = data;
       const method = id ? "PUT" : "POST"; // Use PUT for edit, POST for add
       const url = id ? `/api/students?id=${id}` : "/api/students";
@@ -68,7 +97,7 @@ const StudentPage = () => {
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
-        router.push("/leadSystem/student"); // Redirect after successful submission
+        router.push("/coachingSystem/student"); // Redirect after successful submission
       } else {
         const errorData = await response.json();
         console.error("Error submitting form:", errorData.error);
@@ -88,6 +117,7 @@ const StudentPage = () => {
       >
         Back
       </button>
+      {/* @ts-ignore */}
       <AddEdit fields={studentFields} onSubmit={handleFormSubmit} initialData={initialData}/>
     </div>
   );

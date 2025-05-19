@@ -14,10 +14,10 @@ import Loader from "../../components/loader";
 import apiClient from "../../utils/apiClient";
 
 const columns = [
-  { header: "Title", accessor: "title" },
-  { header: "Author", accessor: "author" },
-  { header: "Date", accessor: "date" },
-  { header: "Category", accessor: "category" },
+  { header: "Name", accessor: "name" },
+  { header: "Mobile", accessor: "phoneNumber" },
+  { header: "Batch", accessor: "batch" },
+  { header: "Reg Date", accessor: "regDate" },
 ];
 
 const StudentPage = () => {
@@ -50,7 +50,7 @@ const StudentPage = () => {
   }, []);
 
   const handleView = (item: any) => {
-    router.push(`/leadSystem/student/${item._id}`);
+    router.push(`/coachingSystem/student/${item._id}`);
   };
 
   const handleDelete = async () => {

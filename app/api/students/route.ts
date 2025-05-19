@@ -55,12 +55,12 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("students");
 
-    const { name, email, phoneNumber, action } = await request.json();
+    const { name, email, phoneNumber, parentPhoneNumber, address, aadhar, regDate, dob, batch } = await request.json();
 
     // Basic validation
-    if (!name || !email || !phoneNumber || !action) {
+    if (!name || !email || !phoneNumber) {
       return NextResponse.json(
-        { error: "Name, email, mobile, and action are required." },
+        { error: "Name, email, mobile are required." },
         { status: 400 }
       );
     }
@@ -70,8 +70,12 @@ export async function POST(request: Request) {
       name,
       email,
       phoneNumber,
-      type: "student", //  default type
-      action,
+      parentPhoneNumber,
+      address,
+      aadhar,
+      regDate,
+      dob,
+      batch
     });
 
     return NextResponse.json({
@@ -107,19 +111,30 @@ export async function PUT(request: Request) {
     }
 
     // Parse the incoming request data
-    const { name, email, phoneNumber, action } = await request.json();
+    const { name, email, phoneNumber, parentPhoneNumber, address, aadhar, regDate, dob, batch } = await request.json();
 
     // Ensure there's at least one field to update
     const updates: Partial<{
       name: string;
       email: string;
       phoneNumber: string;
-      action: string;
+      parentPhoneNumber: string;
+      address : string;
+      regDate: string;
+      dob: string;
+      batch: any;
+      aadhar: string;
     }> = {};
     if (name) updates.name = name;
     if (email) updates.email = email;
     if (phoneNumber) updates.phoneNumber = phoneNumber;
-    if (action) updates.action = action;
+    if (parentPhoneNumber) updates.phoneNumber = phoneNumber;
+    if (address) updates.address = address;
+    if (regDate) updates.regDate = regDate;
+    if (dob) updates.dob = dob;
+    if (batch) updates.batch = batch;
+    if (aadhar) updates.aadhar = aadhar;
+
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "No fields to update" },

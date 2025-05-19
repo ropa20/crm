@@ -45,7 +45,7 @@ export default function AddEdit({
 
   // Utility: get nested by dot
   const getIn = (obj: any, path: string) =>
-    path.split(".").reduce((a, k) => (a ? a[k] : undefined), obj);
+    path?.split(".")?.reduce((a, k) => (a ? a[k] : undefined), obj);
 
   // strip out file fields from initial
   // useEffect(() => {
@@ -221,6 +221,7 @@ export default function AddEdit({
                   }
 
                   // normal dropdown
+                    console.log("Form Values", values); // ← add this
                   return (
                     <div key={f.name} className="flex flex-col">
                       <label className="text-sm font-semibold text-deepblue">
