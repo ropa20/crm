@@ -2,12 +2,9 @@
 import AddEdit from "@/app/components/addedit";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { contacts } from "@/app/utils/validation.utils";
-import { useForm } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
-import { employeeAddFields } from "@/app/constants/fields";
+import { facultyAddFields } from "@/app/constants/fields";
 const FacultyAddPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -21,15 +18,6 @@ const FacultyAddPage = () => {
   const [initialData, setInitialData] = useState(null);
   const [loading, setLoading] = useState<boolean>(false);
 
-  // Setup react-hook-form with Yup validation
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm({
-    resolver: yupResolver(contacts), // Use the Yup schema
-  });
 
   useEffect(() => {
     const fetchContactData = async () => {
@@ -44,11 +32,9 @@ const FacultyAddPage = () => {
           setLoading(false); // Ensure loading is set to false even on error
         }
       }
-    
-      
     };
     fetchContactData();
-  }, [id, reset]);
+  }, [id]);
 
   if(loading){
     return <Loader />
@@ -180,7 +166,7 @@ const FacultyAddPage = () => {
           <div className="p-4">
             <AddEdit
               //@ts-ignore
-              fields={employeeAddFields.basicFields}
+              fields={facultyAddFields.basicFields}
               onSubmit={handleBasicFormSubmit}
               initialData={initialData}
             />
@@ -200,7 +186,7 @@ const FacultyAddPage = () => {
         {activeAccordion2 && (
           <div className="p-4">
             <AddEdit
-              fields={employeeAddFields.bankFields}
+              fields={facultyAddFields.bankFields}
               onSubmit={handleBankFormSubmit}
               initialData={initialData}
             />
@@ -220,7 +206,7 @@ const FacultyAddPage = () => {
         {activeAccordion3 && (
           <div className="p-4">
             <AddEdit
-              fields={employeeAddFields.docFields}
+              fields={facultyAddFields.docFields}
               onSubmit={handleDocFormSubmit}
               initialData={initialData}
             />
@@ -240,7 +226,7 @@ const FacultyAddPage = () => {
         {activeAccordion4 && (
           <div className="p-4">
             <AddEdit
-              fields={employeeAddFields.companyFields}
+              fields={facultyAddFields.companyFields}
               onSubmit={handleCompDocFormSubmit}
               initialData={initialData}
             />
@@ -261,13 +247,13 @@ const FacultyAddPage = () => {
           <div className="p-4">
            <span className="py-2 text-lg">Earnings</span> 
             <AddEdit
-              fields={employeeAddFields.salaryFields}
+              fields={facultyAddFields.salaryFields}
               onSubmit={handleCompDocFormSubmit}
               initialData={initialData}
             />
             <span className="py-2 text-lg">Deductions</span>
             <AddEdit
-              fields={employeeAddFields.taxFields}
+              fields={facultyAddFields.taxFields}
               onSubmit={handleCompDocFormSubmit}
               initialData={initialData}
             />

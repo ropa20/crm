@@ -426,7 +426,7 @@ export const employeeAddFields = {
           label: "Bank Passbook",
           name: "bankField.passbook",
           type: "file",
-          folder: "Bankpassbook",
+          folder: "employee",
         },
       ],
       docFields : [
@@ -435,14 +435,14 @@ export const employeeAddFields = {
           name: "docField.adharDocument",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
         },
         {
           label: "PAN Document ",
           name: "docField.panDocument",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
@@ -450,7 +450,7 @@ export const employeeAddFields = {
           name: "docField.tenthMarksheet",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
@@ -458,7 +458,7 @@ export const employeeAddFields = {
           name: "docField.twelvethMarksheet",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
@@ -466,7 +466,7 @@ export const employeeAddFields = {
           name: "docField.ugMarksheet",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
@@ -474,7 +474,7 @@ export const employeeAddFields = {
           name: "docField.pgMarksheet",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
@@ -482,7 +482,7 @@ export const employeeAddFields = {
           name: "docField.resume",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
@@ -490,7 +490,7 @@ export const employeeAddFields = {
           name: "docField.salarySlip",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
@@ -498,14 +498,14 @@ export const employeeAddFields = {
           name: "docField.expLetter",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
           label: "Last Company Internship Certificate (if applicable) ",
           name: "docField.intershipcert",
           type: "file",
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
         {
@@ -513,14 +513,14 @@ export const employeeAddFields = {
           name: "docField.offerLetter",
           type: "file",
           required: true,
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         }, 
         {
           label: "Other Documents ",
           name: "docField.otherdoc",
           type: "file",
-          folder:"EmployeeOnbording",
+          folder:"employee",
     
         },
       ],
@@ -530,13 +530,13 @@ export const employeeAddFields = {
           name: "companyField.contract",
           type: "file",
           required: true,
-          folder: "EmployeeEuropassDocuments",
+          folder: "employee",
         },
         {
           label: "Internship Certificate ",
           name: "docField.intershipcert",
           type: "file",
-          folder: "EmployeeEuropassDocuments",
+          folder: "employee",
     
         },
         {
@@ -544,28 +544,28 @@ export const employeeAddFields = {
           name: "companyField.offerLetter",
           type: "file",
           required: true,
-          folder: "EmployeeEuropassDocuments",
+          folder: "employee",
     
         },
         {
           label: "Company ID",
           name: "companyField.idCard",
           type: "file",
-          folder: "EmployeeEuropassDocuments",
+          folder: "employee",
     
         },
         {
           label: "Relieving letter",
           name: "companyField.relievingLetter",
           type: "file",
-          folder: "EmployeeEuropassDocuments",
+          folder: "employee",
     
         },
         {
           label: "Experience letter",
           name: "companyField.expLetter",
           type: "file",
-          folder: "EmployeeEuropassDocuments",
+          folder: "employee",
     
         },
     
@@ -573,14 +573,458 @@ export const employeeAddFields = {
           label: "Salary slip",
           name: "companyField.salarySlip",
           type: "file",
-          folder: "EmployeeEuropassDocuments",
+          folder: "employee",
     
         },
         {
           label: "Other Documents ",
           name: "docField.otherdoc",
           type: "file",
-          folder: "EmployeeEuropassDocuments",
+          folder: "employee",
+    
+        },
+      ],
+      salaryFields : [
+        {
+          label: "Basic Salary",
+          name: "earning.basicSalary",
+          type: "number",
+          required: true,
+        },
+        {
+          label: "HRA (House Rent Allowance)",
+          name: "earning.hra",
+          type: "number",
+        },
+        {
+          label: "Telephone Reimbursement",
+          name: "earning.telephoneReimbursement",
+          type: "number",
+        },
+        {
+          label: "Bonus",
+          name: "earning.bonus",
+          type: "number",
+        },
+        {
+          label: "LTA (Leave Travel Allowance)",
+          name: "earning.lta",
+          type: "number",
+        },
+        {
+          label: "Special Allowance / Petrol Allowance",
+          name: "earning.specialAllowancePetrolAllowance",
+          type: "number",
+        },
+        {
+          label: "Incentive",
+          name: "earning.incentive",
+          type: "number",
+        },
+      ],
+      taxFields : [
+        {
+          label: "Income Tax",
+          name: "tax.incomeTax",
+          type: "number",
+          required: true,
+        },
+        {
+          label: "Provident Fund",
+          name: "tax.providentFund",
+          type: "number",
+        },
+        {
+          label: "Professional Tax",
+          name: "tax.professionalTax",
+          type: "number",
+        },
+      ]
+}
+
+
+export const facultyAddFields = {
+      basicFields : [
+        {
+          label: "Name",
+          name: "basicField.name",
+          type: "text",
+          placeholder: "Name",
+          required: true,
+        }, 
+        {
+          label: "Employee Id", 
+          name: "basicField.empId", 
+          type: "text", 
+          placeholder: "Employee Id",
+          required: true, 
+        },
+        {
+          label: "Company Email",
+          name: "basicField.email",
+          type: "text",
+          placeholder: "Email",
+          required: true,
+        },
+        {
+          label: "Password",
+          name: "basicField.password",
+          type: "text",
+          placeholder: "Password",
+          required: true,
+        },
+        {
+          label: "Mobile",
+          name: "basicField.phoneNumber",
+          type: "phoneNumber",
+          placeholder: "Mobile",
+          required: true,
+        },
+        {
+          label: " Parant's Contact Number",
+          name: "basicField.parantNumber",
+          type: "phoneNumber",
+          placeholder: "Parant's Contact Number",
+          required: true,
+        },
+        {
+          label: " Emergency Contact Number",
+          name: "basicField.emengencyNumber",
+          type: "phoneNumber",
+          placeholder: "Emergency Contact Number",
+          required: true,
+        },
+        {
+          label: "D.O.B.",
+          name: "basicField.dob",
+          type: "date",
+          placeholder: "D.O.B",
+          required: true,
+        },
+        {
+          label: "Designation",
+          name: "basicField.jobRole",
+          type: "text",
+          placeholder: "Designation",
+          required: true,
+        },
+        {
+          label: "Department",
+          name: "basicField.department",
+          type: "text",
+          placeholder: "Department",
+          required: true,
+        },
+        {
+          label: "Job Location",
+          name: "basicField.jobLocation",
+          type: "select",
+          placeholder: "Job Location",
+          options: [
+            { value: "BIHAR", label: "BIHAR" },
+            { value: "DEHRADUN", label: "DEHRADUN" },
+          ],
+          required: true,
+        },
+        {
+          label: "Personal Email id",
+          name: "basicField.personalEmail",
+          type: "text",
+          placeholder: "Email",
+          required: true,
+        },
+        {
+          label: "CTC",
+          name: "basicField.ctc",
+          type: "text",
+          placeholder: "CTC",
+          required: true,
+        },
+        {
+          label: "PAN Card Number",
+          name: "basicField.pan",
+          type: "text",
+          placeholder: "PAN Card Number",
+          required: true,
+        },
+        {
+          label: "Aadhar Card Number",
+          name: "basicField.aadhar",
+          type: "number",
+          placeholder: "Aadhar Card Number",
+          required: true,
+        },
+        {
+          label: "Address",
+          name: "basicField.address",
+          type: "textarea",
+          placeholder: "Address",
+          required: true,
+        },
+        {
+          label: "Gender",
+          name: "basicField.gender",
+          type: "select",
+          options: [
+            { value: "Male", label: "Male" },
+            { value: "Female", label: "Female" },
+            { value: "Other", label: "Other" },
+          ],
+          required: true,
+        },
+        {
+          label: "Status",
+          name: "basicField.status",
+          type: "select",
+          options: [
+            { value: "ACTIVE", label: "Active" },
+            { value: "INACTIVE", label: "Inactive" },
+          ],
+          required: true,
+        },
+        {
+          label: "Joining Date",
+          name: "basicField.doj",
+          type: "date",
+          placeholder: "Joining Date",
+          required: true,
+        },
+        {
+          label: "Last Working Date (if applicable)",
+          name: "basicField.lwd",
+          type: "date",
+          placeholder: "Last Working Date",
+          required: false,
+        },
+        {
+          label: "Role",
+          name: "basicField.role",
+          type: "select",
+          options: [
+            // { value: "ADMIN", label: "admin" },
+            { value: "EMPLOYEE", label: "EMPLOYEE" },    
+          ],
+          required: true,
+        },
+        {
+          label: "Give all permissions",
+          name: "permissions",
+          type: "checkbox",
+          trueValue: "all",
+          falseValue: "choose",
+        },
+        {
+          label: "Students",
+          name: "permissions.student",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],          
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Faculty",
+          name: "permissions.faculty",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Profile picture",
+          name: "basicField.profilePic",
+          type: "file",
+          required: true,
+        },
+      ],
+      bankFields : [
+        {
+          label: "Bank Account name",
+          name: "bankField.bankName",
+          type: "text",
+          required: true,
+        },
+        {
+          label: "Bank Account number",
+          name: "bankField.bankAccountNumber",
+          type: "text",
+          required: true,
+        },
+        {
+          label: "IFSC code",
+          name: "bankField.ifscCode",
+          type: "text",
+          required: true,
+          
+        },
+        {
+          label: "Bank Passbook",
+          name: "bankField.passbook",
+          type: "file",
+          folder: "faculty",
+        },
+      ],
+      docFields : [
+        {
+          label: "Aadhar Document ",
+          name: "docField.adharDocument",
+          type: "file",
+          required: true,
+          folder:"faculty",
+        },
+        {
+          label: "PAN Document ",
+          name: "docField.panDocument",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        },
+        {
+          label: "10th Marksheet ",
+          name: "docField.tenthMarksheet",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        },
+        {
+          label: "12th Marksheet ",
+          name: "docField.twelvethMarksheet",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        },
+        {
+          label: "UG Marksheet ",
+          name: "docField.ugMarksheet",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        },
+        {
+          label: "PG Marksheet ",
+          name: "docField.pgMarksheet",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        },
+        {
+          label: "Resume ",
+          name: "docField.resume",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        },
+        {
+          label: "Last Company salary slip ",
+          name: "docField.salarySlip",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        },
+        {
+          label: "Last Company Experience letter ",
+          name: "docField.expLetter",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        },
+        {
+          label: "Last Company Internship Certificate (if applicable) ",
+          name: "docField.intershipcert",
+          type: "file",
+          folder:"faculty",
+    
+        },
+        {
+          label: "Last Company Offer letter",
+          name: "docField.offerLetter",
+          type: "file",
+          required: true,
+          folder:"faculty",
+    
+        }, 
+        {
+          label: "Other Documents ",
+          name: "docField.otherdoc",
+          type: "file",
+          folder:"faculty",
+    
+        },
+      ],
+      companyFields : [
+        {
+          label: "Company Contract",
+          name: "companyField.contract",
+          type: "file",
+          required: true,
+          folder: "faculty",
+        },
+        {
+          label: "Internship Certificate ",
+          name: "docField.intershipcert",
+          type: "file",
+          folder: "faculty",
+    
+        },
+        {
+          label: "Company Offer letter",
+          name: "companyField.offerLetter",
+          type: "file",
+          required: true,
+          folder: "faculty",
+    
+        },
+        {
+          label: "Company ID",
+          name: "companyField.idCard",
+          type: "file",
+          folder: "faculty",
+    
+        },
+        {
+          label: "Relieving letter",
+          name: "companyField.relievingLetter",
+          type: "file",
+          folder: "faculty",
+    
+        },
+        {
+          label: "Experience letter",
+          name: "companyField.expLetter",
+          type: "file",
+          folder: "faculty",
+    
+        },
+    
+        {
+          label: "Salary slip",
+          name: "companyField.salarySlip",
+          type: "file",
+          folder: "faculty",
+    
+        },
+        {
+          label: "Other Documents ",
+          name: "docField.otherdoc",
+          type: "file",
+          folder: "faculty",
     
         },
       ],

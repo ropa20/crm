@@ -53,11 +53,6 @@ const StudentPage = () => {
       required: true,
     },
     {
-      label: "Batch",
-      name: "batch",
-      type: "text",
-    },
-    {
       label: "Aadhaar Card",
       name: "aadhar",
       type: "file",

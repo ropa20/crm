@@ -1,11 +1,12 @@
+// pages/coachingSystem/student/index.tsx
 "use client";
-import { useEffect, useState } from "react";
-import axios from "axios"; // Import Axios
+
+import React, { useEffect, useState } from "react";
 import Table from "../../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faTrashCan, faUserPlus } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import RouteGuard from "../../components/routegaurd";
 import { checkButtonVisibility } from "../../utils/helperFunc";
@@ -16,7 +17,6 @@ import apiClient from "../../utils/apiClient";
 const columns = [
   { header: "Name", accessor: "name" },
   { header: "Mobile", accessor: "phoneNumber" },
-  { header: "Batch", accessor: "batch" },
   { header: "Reg Date", accessor: "regDate" },
 ];
 
@@ -24,97 +24,134 @@ const StudentPage = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
 
-  const [data, setData] = useState<any[]>([]); // State to hold student data
-  const [loading, setLoading] = useState<boolean>(false); // Loading state
-  const [error, setError] = useState<string | null>(null); // Error state
-  const [selectedItem, setSelectedItem] = useState<any>(null); // Selected visit for deletion
-  const [showModal, setShowModal] = useState<boolean>(false); // Modal visibility
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [showModal, setShowModal] = useState(false);
 
-  // Fetch the students data from the API
+  const [batchOptions, setBatchOptions] = useState<{ label: string; value: string }[]>([]);
+
+  // fetch students
   const fetchStudents = async () => {
     setLoading(true);
     try {
-      const response = await apiClient.get("/api/students"); // Replace with your actual API endpoint
-      setData(response.data); // Assuming the response contains an array of student data
-    } catch (error) {
-      console.error("Error fetching students:", error);
+      const resp = await apiClient.get("/api/students");
+      setData(resp.data);
+    } catch (e) {
+      console.error(e);
       setError("Failed to load students.");
     } finally {
       setLoading(false);
     }
   };
 
-  // Fetch data when the component mounts
-  useEffect(() => {
-    fetchStudents();
-  }, []);
-
-  const handleView = (item: any) => {
-    router.push(`/coachingSystem/student/${item._id}`);
-  };
-
-  const handleDelete = async () => {
-    if (selectedItem) {
-      try {
-        await apiClient.delete(`/api/students?id=${selectedItem._id}`); // Make DELETE request with ID
-        setData(data.filter((item) => item._id !== selectedItem._id)); // Remove from state
-        setShowModal(false); // Close modal
-      } catch (error) {
-        console.error("Error deleting student:", error);
-      }
+  // fetch batches
+  const fetchBatches = async () => {
+    try {
+      const resp = await apiClient.get<{ _id: string; name: string }[]>("/api/batch");
+      setBatchOptions(resp.data.map(b => ({ label: b.name, value: b._id })));
+    } catch (e) {
+      console.error("Failed to load batches", e);
     }
   };
 
+  useEffect(() => {
+    fetchStudents();
+    fetchBatches();
+  }, []);
+
+  const handleView = (item: any) => router.push(`/coachingSystem/student/${item._id}`);
+
   const openDeleteModal = (item: any) => {
-    setSelectedItem(item); // Set the selected visit for deletion
-    setShowModal(true); // Show modal
+    setSelectedItem(item);
+    setShowModal(true);
+  };
+  const handleDelete = async () => {
+    if (!selectedItem) return;
+    try {
+      await apiClient.delete(`/api/students?id=${selectedItem._id}`);
+      setData(d => d.filter(s => s._id !== selectedItem._id));
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setShowModal(false);
+    }
+  };
+
+  // assign to batch
+  const handleAssign = async (studentId: string, batchName: string, batchId: string) => {
+    try {
+      await apiClient.put(`/api/students?id=${studentId}`, {
+        batch: { id: batchId, name: batchName },
+      });
+      fetchStudents();
+    } catch (e) {
+      console.error("Assign failed", e);
+      alert("Failed to assign batch");
+    }
   };
 
   const renderActions = (item: any) => (
-    <>
-      {/* <button className="h-5 w-5" onClick={() => handleView(item)}>
-        <FontAwesomeIcon icon={faEye} />
-      </button> */}
+    <div className="flex items-center gap-2">
+      {checkButtonVisibility(permissions, "student", "edit") && (
+          <select
+            // if they already had one, defaultValue picks it up; otherwise blank
+            defaultValue={item.batch?.id || ""}
+            onChange={(e) => {
+              const batchId = e.target.value;
+              if (!batchId) return;
+              const batchName = e.target.options[e.target.selectedIndex].text;
+              handleAssign(item._id, batchName, batchId);
+            }}
+            className="border rounded p-1 text-sm"
+          >
+            <option value="">{item.batch?.id ? `${item?.batch?.name}` : "Assign…"}</option>
+            {batchOptions.map((b) => (
+              <option key={b.value} value={b.value}>
+                {b.label}
+              </option>
+            ))}
+          </select>
+      )}
+
       {checkButtonVisibility(permissions, "student", "delete") && (
         <button
-          className="h-5 w-5 text-bloodred"
+          className="h-5 w-5 text-red-600"
           onClick={() => openDeleteModal(item)}
         >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
-    </>
+    </div>
   );
 
-  if (loading) {
-    return <Loader />; // Show loading while data is being fetched
-  }
+  if (loading) return <Loader />;
 
   return (
     <RouteGuard requiredPermission="student">
-      <div className="container">
-        <div className="flex items-center justify-between px-4 mt-10">
-          <div className="md:text-3xl text-lg text-deepblue">Students</div>
-          <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-            {checkButtonVisibility(permissions, "student", "add") && (
-              <Link
-                href={`/coachingSystem/student/add`}
-                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
-              >
-                + Add Student
-              </Link>
-            )}
-          </div>
+      <div className="container mx-auto p-4">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold text-deepblue">Students</h1>
+          {checkButtonVisibility(permissions, "student", "add") && (
+            <Link
+              href="/coachingSystem/student/add"
+              className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-4 py-2 rounded-lg"
+            >
+              + Add Student
+            </Link>
+          )}
         </div>
-        <div className="my-10 px-2">
-          <Table
-            data={data}
-            columns={columns}
-            actions={renderActions}
-            handleView={handleView}
-          />
-        </div>
-        {/* Delete Modal */}
+
+        {error && <p className="text-red-600 mb-4">{error}</p>}
+
+        <Table
+          data={data}
+          columns={columns}
+          actions={renderActions}
+          handleView={handleView}
+        />
+
         <DeleteModal
           show={showModal}
           onClose={() => setShowModal(false)}

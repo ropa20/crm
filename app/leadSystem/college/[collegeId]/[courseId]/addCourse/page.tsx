@@ -62,7 +62,6 @@ function CollegeAddPageContent() {
       name: "", name_publish: false,
       admissionEligibility: "", admissionEligibility_publish: false,
       applicationDate: "", applicationDate_publish: false,
-      criteria: "", criteria_publish: false,
       duration: "", duration_publish: false,
       applicationFee: "", applicationFee_publish: false,
       admissionCharges: "", admissionCharges_publish: false,
@@ -97,7 +96,7 @@ function CollegeAddPageContent() {
       setCourseOptions(res.data.map((n) => ({ label: n, value: n })))
     );
 
-    if (!courseId) return;
+    if (!subCourseId) return;
     setLoading(true);
     apiClient.get(`/api/college/${collegeId}/course/${courseId}/courses?subCourseId=${subCourseId}`)
       .then((res) => {
@@ -106,17 +105,17 @@ function CollegeAddPageContent() {
         reset({ ...base });
       })
       .finally(() => setLoading(false));
-  }, [collegeId, courseId, reset]);
+  }, [collegeId, subCourseId, reset]);
 
   const onSubmit = async (data: any) => {
-    const method = courseId ? "PUT" : "POST";
+    const method = subCourseId ? "PUT" : "POST";
     const url = `/api/college/${collegeId}/course/${courseId}/courses`;
     await fetch(url + (subCourseId ? `?subCourseId=${subCourseId}` : ""), {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...data }),
     });
-    router.push(`/leadSystem/college/${collegeId}/${subCourseId}`);
+    router.push(`/college/${collegeId}/${courseId}`);
   };
 
   const deleteCourse = async (name: string) => {
@@ -214,16 +213,6 @@ function CollegeAddPageContent() {
               type="date"
               className="w-full border p-2 rounded"
             />
-          </FieldWithPublish>
-
-          {/* Criteria */}
-          <FieldWithPublish label="Criteria" publishName="criteria_publish">
-            <select {...register("criteria")} className="w-full border p-2 rounded">
-              <option value="">Select</option>
-              {["UG","PG","MBA","MEDICINE"].map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
           </FieldWithPublish>
 
           {/* Duration */}

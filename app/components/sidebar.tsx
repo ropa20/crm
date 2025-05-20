@@ -42,6 +42,7 @@ import axios from "axios";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import NotificationPopup from "./NotificationPopup";
 import apiClient from "../utils/apiClient";
+import { faSquareLetterboxd } from "@fortawesome/free-brands-svg-icons";
 
 type MarkAsReadOptions = {
   endpoint: string; // e.g., "/api/reminders"
@@ -91,7 +92,7 @@ const SidebarContent = () => {
     { icon: faFileInvoice,    label: "Invoice",                  link: "/invoice",        permission: "invoice",     showFor: "ALL" },
     { icon: faFile,           label: "Document Format",          link: "/format",         permission: "format",      showFor: "ALL" },
     { icon: faFileAlt,        label: "Salary Slip",              link: "/salary",         permission: "salary",      showFor: "ALL" },
-    { icon: faSuitcase,       label: "Offers",                   link: "/offer",          permission: "offer",       showFor: "ALL" },
+    { icon: faFaceLaughBeam,  label: "Offers",                   link: "/offer",          permission: "offer",       showFor: "ALL" },
     { icon: faSuitcase,       label: "Jobs",                     link: "/job",            permission: "job",         showFor: "ALL" },
     { icon: faSync,           label: "Forex",                    link: "/forex",          permission: "forex",       showFor: "ALL" },
     { icon: faBank,           label: "Loan",                     link: "/loan",           permission: "loan",        showFor: "ALL" },
@@ -100,8 +101,11 @@ const SidebarContent = () => {
   ];
   const coachingNavigations = [
     { icon: faUser,           label: "Students",                   link: "/student",        permission: "profile",     showFor: "ALL" },
-    { icon: faTv,             label: "Faculty",                 link: "/faculty",      permission: "dashboard",   showFor: "ALL" },
+    { icon: faTv,             label: "Faculty",                    link: "/faculty",        permission: "faculty",   showFor: "ALL" },
+    { icon: faSquareLetterboxd,label: "Batch Management",          link: "/batch",          permission: "batch",   showFor: "ALL" },
+    { icon: faTableList,      label: "Attendance",                 link: "/attendance",     permission: "attendance",   showFor: "ALL" },
   ];
+
   useEffect(() => {
     if (!loading && !role && !hasRedirected) {
       console.warn("Role is missing. Fetching permissions...");

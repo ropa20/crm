@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
-import bcrypt from "bcryptjs"; // Use bcrypt for password hashing
 
 // Function to connect to MongoDB and get the facultys collection
 async function getFacultysCollection() {
