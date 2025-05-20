@@ -104,6 +104,8 @@ const SidebarContent = () => {
     { icon: faTv,             label: "Faculty",                    link: "/faculty",        permission: "faculty",   showFor: "ALL" },
     { icon: faSquareLetterboxd,label: "Batch Management",          link: "/batch",          permission: "batch",   showFor: "ALL" },
     { icon: faTableList,      label: "Attendance",                 link: "/attendance",     permission: "attendance",   showFor: "ALL" },
+    { icon: faMoneyBill,      label: "Fees",                 link: "/fee",     permission: "fee",   showFor: "ALL" },
+
   ];
 
   useEffect(() => {
