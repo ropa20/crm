@@ -54,7 +54,7 @@ useEffect(() => {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const response = await apiClient.get("api/client");
+      const response = await apiClient.get("/api/client");
       const apiData = response.data;
 
       if (!Array.isArray(apiData)) {

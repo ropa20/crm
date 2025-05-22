@@ -147,7 +147,7 @@ const ChartOne: React.FC = () => {
   useEffect(() => {
     const fetchCollegeData = async () => {
       try {
-        const response = await apiClient.get("api/college");
+        const response = await apiClient.get("/api/college");
         const colleges = response.data;
 
         // Initialize empty counts for each month

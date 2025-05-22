@@ -54,7 +54,7 @@ const FacultyPageContent = () => {
     setLoading(true);
     try {
       const response = await apiClient.get(
-        `api/facultys?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}&status=${selectedStatus}`
+        `/api/facultys?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}&status=${selectedStatus}`
       );
   
       let updatedFacultys = response.data?.facultys || [];
