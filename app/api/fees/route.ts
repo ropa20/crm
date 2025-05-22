@@ -71,7 +71,7 @@ export async function DELETE(request: Request) {
 
   // 3) Perform deletion
   const client = await clientPromise;
-  const db = client.db("your_db_name");
+  const db = client.db("fees");
   const result = await db
     .collection("fees")
     .deleteOne({ _id: new ObjectId(id) });
