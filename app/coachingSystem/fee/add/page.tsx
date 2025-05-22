@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import apiClient from "@/app/utils/apiClient";
@@ -18,7 +18,7 @@ interface FormValues {
   remark?: string;
 }
 
-export default function FeeAddPage() {
+const FeeAddPage = () => {
   const router = useRouter();
   const params = useSearchParams();
   const recordId = params.get("id");
@@ -181,3 +181,12 @@ export default function FeeAddPage() {
     </div>
   );
 }
+const FeePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <FeeAddPage />
+    </Suspense>
+  );
+};
+
+export default FeePage;
