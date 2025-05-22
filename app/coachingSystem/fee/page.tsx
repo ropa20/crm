@@ -13,8 +13,8 @@ import apiClient from "@/app/utils/apiClient";
 const columns = [
   { header: "Student", accessor: "student.name" },
   { header: "Batch",   accessor: "batch.name"   },
-  { header: "Amount",  accessor: "amount"       },
-  { header: "Date",    accessor: "date"         },
+  { header: "Month",  accessor: "monthPaid.month"       },
+  { header: "Date",    accessor: "paymentDate"         },
 ];
 
 export default function FeesPage() {
@@ -33,8 +33,7 @@ export default function FeesPage() {
 
   useEffect(() => { fetchAll(); }, []);
 
-  const onView   = (r:any) => router.push(`/coachingSystem/fee/${r._id}`);
-  const onEdit   = (r:any) => router.push(`/coachingSystem/fee/${r._id}/edit`);
+  const handleView   = (r:any) => router.push(`/coachingSystem/fee/${r._id}`);
   const onDelete = async () => {
     await apiClient.delete(`/api/fees?id=${sel._id}`);
     setDelShow(false);
@@ -43,8 +42,6 @@ export default function FeesPage() {
 
   const renderActions = (r:any) => (
     <div className="flex gap-2">
-      <button onClick={()=>onView(r)} className="text-blue-500">View</button>
-      <button onClick={()=>onEdit(r)} className="text-green-500">Edit</button>
       <button onClick={()=>{ setSel(r); setDelShow(true); }} className="text-red-600">
         <FontAwesomeIcon icon={faTrashCan}/>
       </button>
@@ -58,11 +55,11 @@ export default function FeesPage() {
         <div className="flex justify-between mb-4">
           <h1 className="text-2xl font-bold">Fees</h1>
           <Link
-            href="/coachingSystem/fees/add"
-            className="bg-blue-700 text-white px-4 py-2 rounded"
+            href="/coachingSystem/fee/add"
+            className="bg-gradient-to-r from-blue-900 to-deepblue text-white px-4 py-2 rounded"
           >+ Add Fee</Link>
         </div>
-        <Table data={rows} columns={columns} actions={renderActions} />
+        <Table data={rows} columns={columns} actions={renderActions} handleView={handleView}/>
         <DeleteModal
           show={delShow}
           onClose={()=>setDelShow(false)}

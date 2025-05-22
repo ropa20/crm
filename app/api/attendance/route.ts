@@ -11,24 +11,43 @@ function parseId(req: Request): ObjectId | null {
 }
 
 export async function GET(req: Request) {
-  const db = (await clientPromise).db();
-  const id = parseId(req);
-
-  if (id) {
-    const record = await db.collection("attendance").findOne({ _id: id });
-    if (!record) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const client = await clientPromise;
+  const db = client.db();
+  const url = new URL(req.url);
+  
+  // Exact document lookup by its _id
+  const idParam = url.searchParams.get('id');
+  if (idParam) {
+    if (!ObjectId.isValid(idParam)) {
+      return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 });
     }
-    return NextResponse.json(record);
-  } else {
-    const all = await db
-      .collection("attendance")
-      .find()
-      .sort({ date: -1 })
-      .toArray();
-    return NextResponse.json(all);
+    const rec = await db.collection('attendance').findOne({ _id: new ObjectId(idParam) });
+    if (!rec) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+    return NextResponse.json(rec);
   }
+
+  // Filter by batchId if provided
+  const batchId = url.searchParams.get('batchId');
+  let filter = {};
+  if (batchId) {
+    if (!ObjectId.isValid(batchId)) {
+      return NextResponse.json({ error: 'Invalid batchId format' }, { status: 400 });
+    }
+    filter = { 'batchId': batchId };
+  }
+
+  // Fetch and sort
+  const records = await db
+    .collection('attendance')
+    .find(filter)
+    .sort({ date: -1 })
+    .toArray();
+
+  return NextResponse.json(records);
 }
+
 
 export async function POST(req: Request) {
   try {
@@ -37,7 +56,6 @@ export async function POST(req: Request) {
     const now = new Date();
     const doc = {
       ...payload,
-      date: new Date(payload.date),
       createdAt: now,
       updatedAt: now,
     };

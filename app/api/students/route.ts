@@ -9,41 +9,49 @@ export async function GET(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("students");
 
-    // Extract the student ID from the request URL if provided
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
+    const batchId = url.searchParams.get("batchId");
+    const slotParam = url.searchParams.get("slot"); // expects "Day|Time"
 
+    // 1) Single-student by _id
     if (id) {
-      // Validate if the id is a valid ObjectId before querying the database
       if (!ObjectId.isValid(id)) {
-        return NextResponse.json(
-          { error: "Invalid ID format" },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
       }
-
-      // Fetch a single student enquiry by ID
       const student = await collection.findOne({ _id: new ObjectId(id) });
-
       if (!student) {
-        return NextResponse.json(
-          { error: "No document found with that ID" },
-          { status: 404 }
-        );
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
       }
-
       return NextResponse.json(student);
-    } else {
-      // Fetch all student enquiries if no ID is provided
-      const studentList = await collection.find({}).toArray();
-      return NextResponse.json(studentList);
     }
+
+    // 2) Filtered list by batchId & slot
+    let filter: any = {};
+    if (batchId && slotParam) {
+      const [day, time] = slotParam.split("|");
+      if (!day || !time) {
+        return NextResponse.json({ error: "Invalid slot format" }, { status: 400 });
+      }
+      filter = {
+        batches: {
+          $elemMatch: {
+            id: batchId,
+            schedules: {
+              $elemMatch: { day, time }
+            }
+          }
+        }
+      };
+    }
+
+    // 3) Fetch matching students (all if no filter)
+    const students = await collection.find(filter).toArray();
+    return NextResponse.json(students);
+
   } catch (e) {
     console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
@@ -55,7 +63,7 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("students");
 
-    const { name, email, phoneNumber, parentPhoneNumber, address, aadhar, regDate, dob, batch } = await request.json();
+    const { name, email, phoneNumber, parentPhoneNumber, address, aadhar, regDate, dob, batches } = await request.json();
 
     // Basic validation
     if (!name || !email || !phoneNumber) {
@@ -75,7 +83,7 @@ export async function POST(request: Request) {
       aadhar,
       regDate,
       dob,
-      batch
+      batches
     });
 
     return NextResponse.json({
@@ -111,7 +119,7 @@ export async function PUT(request: Request) {
     }
 
     // Parse the incoming request data
-    const { name, email, phoneNumber, parentPhoneNumber, address, aadhar, regDate, dob, batch } = await request.json();
+    const { name, email, phoneNumber, parentPhoneNumber, address, aadhar, regDate, dob, batches } = await request.json();
 
     // Ensure there's at least one field to update
     const updates: Partial<{
@@ -122,7 +130,7 @@ export async function PUT(request: Request) {
       address : string;
       regDate: string;
       dob: string;
-      batch: any;
+      batches: any;
       aadhar: string;
     }> = {};
     if (name) updates.name = name;
@@ -132,7 +140,7 @@ export async function PUT(request: Request) {
     if (address) updates.address = address;
     if (regDate) updates.regDate = regDate;
     if (dob) updates.dob = dob;
-    if (batch) updates.batch = batch;
+    if (batches) updates.batches = batches;
     if (aadhar) updates.aadhar = aadhar;
 
     if (Object.keys(updates).length === 0) {
