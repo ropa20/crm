@@ -1,7 +1,7 @@
 // app/coachingSystem/batch/[add|edit]/page.tsx
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import apiClient from "@/app/utils/apiClient";
@@ -29,7 +29,7 @@ const defaultValues: BatchForm = {
   capacity: 0,
 };
 
-export default function BatchAddPage() {
+const BatchAddPage = () => {
   const router = useRouter();
   const params = useSearchParams();
   const id = params.get("id");
@@ -224,3 +224,12 @@ export default function BatchAddPage() {
     </div>
   );
 }
+const BatchPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <BatchAddPage />
+    </Suspense>
+  );
+};
+
+export default BatchPage;

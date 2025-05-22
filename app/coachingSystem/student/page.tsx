@@ -1,5 +1,5 @@
 "use client"
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Table from "../../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,7 +23,7 @@ const columns = [
   { header: "Reg Date", accessor: "regDate" },
 ];
 
-const StudentPage: React.FC = () => {
+const StudentPageContent: React.FC = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
 
@@ -242,6 +242,14 @@ const StudentPage: React.FC = () => {
         )}
       </div>
     </RouteGuard>
+  );
+};
+
+const StudentPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <StudentPageContent />
+    </Suspense>
   );
 };
 

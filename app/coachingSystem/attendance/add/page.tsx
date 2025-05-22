@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import apiClient from "@/app/utils/apiClient";
@@ -19,7 +19,7 @@ type FormValues = {
   faculty?: { id: string; name: string };
 };
 
-export default function AttendanceAdd() {
+const AttendanceAdd = () => {
   const router = useRouter();
   const params = useSearchParams();
   const recordId = params.get("id");
@@ -215,3 +215,12 @@ export default function AttendanceAdd() {
     </div>
   );
 }
+const AttendancePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <AttendanceAdd />
+    </Suspense>
+  );
+};
+
+export default AttendancePage;
