@@ -56,7 +56,7 @@ const EmployeePageContent = () => {
     setLoading(true);
     try {
       const response = await apiClient.get(
-        `api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}&status=${selectedStatus}`
+        `/api/employees?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}&status=${selectedStatus}`
       );
   
       let updatedEmployees = response.data?.employees || [];
