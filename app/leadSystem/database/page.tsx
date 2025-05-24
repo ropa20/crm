@@ -72,7 +72,7 @@ const DatabasePage = () => {
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
     try {
-      const response = await apiClient.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees?status=ACTIVE`);
       let employeesData = response.data || [];
 
       // Map the data into { label, value } format
@@ -311,7 +311,7 @@ const fetchTotalByStatus = async () => {
       // If transferTo.id exists, fetch employee details and update transferTo.name
       if (data.transferTo?.id) {
         try {
-          const employeeResponse = await fetch(`/api/employees?id=${data.transferTo.id}`);
+          const employeeResponse = await fetch(`/api/employees??status=ACTIVE&id=${data.transferTo.id}`);
           if (employeeResponse.ok) {
             const employeeData = await employeeResponse.json();
             data.transferTo.name = employeeData?.basicField?.name; // Update transferTo.name

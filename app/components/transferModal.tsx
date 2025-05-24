@@ -20,7 +20,7 @@ const TransferModal: React.FC<StatusModalProps> = ({
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const response = await fetch("/api/employees");
+        const response = await fetch("/api/employees?status=ACTIVE");
         if (!response.ok) throw new Error(`Error: ${response.statusText}`);
 
         const contentType = response.headers.get("Content-Type");

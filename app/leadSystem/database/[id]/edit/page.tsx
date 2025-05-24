@@ -24,7 +24,7 @@ const ContactAddPageContent = () => {
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
     try {
-      const response = await apiClient.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees?status=ACTIVE`);
       let employeesData = response.data || [];
 
       // Map the data into { label, value } format
@@ -151,7 +151,7 @@ const ContactAddPageContent = () => {
       if (data.transferTo?.id) {
         try {
           // Fetch employee details using transferTo.id
-          const employeeResponse = await fetch(`/api/employees?id=${data.transferTo.id}`);
+          const employeeResponse = await fetch(`/api/employees?status=ACTIVE&id=${data.transferTo.id}`);
           if (employeeResponse.ok) {
             const employeeData = await employeeResponse.json();
             // Update transferTo.name with the employee's name

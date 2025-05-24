@@ -683,7 +683,7 @@ const fetchEmployees = async () => {
   setLoading(true);
   setError(null);
   try {
-    const response = await apiClient.get("/api/employees");
+    const response = await apiClient.get("/api/employees?status=ACTIVE");
     const res= await apiClient.get("/api/states")
     const resCity= await apiClient.get("/api/cities")
 

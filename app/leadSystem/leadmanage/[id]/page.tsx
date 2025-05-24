@@ -134,7 +134,7 @@ const leadsPage = () => {
   // Fetch employee list for assignment dropdown
   const fetchEmployees = async () => {
     try {
-      const response = await apiClient.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees?status=ACTIVE`);
       if (!response.data || !Array.isArray(response.data)) {
         throw new Error("Unexpected API response format");
       }

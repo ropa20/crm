@@ -78,7 +78,7 @@ const SalarySlipPage = () => {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const response = await apiClient.get("/api/employees"); // Your employee API endpoint
+        const response = await apiClient.get("/api/employees?status=ACTIVE"); // Your employee API endpoint
         setEmployees(response.data); // Set the fetched employee data
       } catch (error) {
         console.error("Error fetching employees:", error);

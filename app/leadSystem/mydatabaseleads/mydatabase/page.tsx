@@ -191,7 +191,7 @@ const DatabaseContentPage = () => {
   const fetchEmployees = async () => {
     setLoading(true);
     try {
-      const response = await apiClient.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees?status=ACTIVE`);
       let employeesData = response.data || [];
       const segmentedData = employeesData.map((employee: any) => ({
         label: employee.basicField.name,

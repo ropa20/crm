@@ -27,7 +27,7 @@ const ContactAddPageContent = () => {
   const fetchEmployees = async () => {
     setLoading(true); // Set loading true when fetching employees
     try {
-      const response = await apiClient.get(`/api/employees`);
+      const response = await apiClient.get(`/api/employees?status=ACTIVE`);
       let employeesData = response.data || [];
 
       // Map the data into { label, value } format

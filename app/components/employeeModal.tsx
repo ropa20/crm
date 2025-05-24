@@ -29,7 +29,7 @@ const EmployeeListModal: React.FC<EmployeeListModalProps> = ({
     if (show) {
       const fetchEmployees = async () => {
         try {
-          const response = await apiClient.get("/api/employees");
+          const response = await apiClient.get("/api/employees?status=ACTIVE");
           setEmployees(response.data);
           setLoading(false);
         } catch (error: any) {
