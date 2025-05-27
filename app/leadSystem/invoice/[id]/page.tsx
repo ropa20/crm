@@ -119,7 +119,7 @@ const InvoiceViewPage = () => {
   // Handle edit functionality
   const handleEdit = () => {
     if (selectedItem && selectedItem._id) {
-      router.push(`/leadSystem/invoice/add?id=${id}`);
+      router.push(`/invoice/add?id=${id}`);
     }
   };
   // Generate PDF
@@ -312,11 +312,19 @@ const InvoiceViewPage = () => {
       <div className="flex justify-between mb-4">
         <Link
           className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-          href={"/leadSystem/invoice"}
+          href={"/invoice"}
         >
           Back
         </Link>
         <div className="flex gap-5">
+          {checkButtonVisibility(permissions, "invoice", "add") && (
+            <Link
+              href={`/invoice/add`}
+              className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
+            >
+              + Add Invoice
+            </Link>
+          )}
           {checkButtonVisibility(permissions, "edit", "delete") && (
           <button
             className="text-blue-500 hover:text-deepblue cursor-pointer"

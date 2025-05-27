@@ -95,7 +95,6 @@ const SidebarContent = () => {
     { icon: faPhone,          label: "Enquiry",                  link: "/enquiry",        permission: "enquiry",     showFor: "ALL" },
     { icon: faFileInvoice,    label: "Invoice",                  link: "/invoice",        permission: "invoice",     showFor: "ALL" },
     { icon: faFile,           label: "Document Format",          link: "/format",         permission: "format",      showFor: "ALL" },
-    { icon: faFileAlt,        label: "Salary Slip",              link: "/salary",         permission: "salary",      showFor: "ALL" },
     { icon: faFaceLaughBeam,  label: "Offers",                   link: "/offer",          permission: "offer",       showFor: "ALL" },
     { icon: faSuitcase,       label: "Jobs",                     link: "/job",            permission: "job",         showFor: "ALL" },
     { icon: faSync,           label: "Forex",                    link: "/forex",          permission: "forex",       showFor: "ALL" },
@@ -112,7 +111,7 @@ const SidebarContent = () => {
   ];
     const hrNavigations = [
     { icon: faCalendarCheck,  label: "Leave",             link: "/leave",      permission: "leave",      showFor: "ALL" },
-    { icon: faFileInvoiceDollar,label: "Payroll",          link: "/payroll",    permission: "payroll",    showFor: "ALL" },
+    { icon: faFileAlt,        label: "Salary Slip",              link: "/salary",         permission: "salary",      showFor: "ALL" },
   ];
 
   useEffect(() => {
