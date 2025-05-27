@@ -33,6 +33,8 @@ import {
   faGraduationCap,
   faChevronDown,
   faChevronRight,
+  faCalendarCheck,
+  faFileInvoiceDollar
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -70,6 +72,8 @@ const SidebarContent = () => {
   const [coachOpen, setCoachOpen] = useState(false);
   const [leadSelected, setLeadSelected] = useState(false);
   const [coachSelected, setCoachSelected] = useState(false);
+  const [hrSelected, setHrSelected] = useState(false);
+
   const prevRemindersRef = useRef(new Set());
   const audioRef = useRef(null);
 
@@ -105,7 +109,10 @@ const SidebarContent = () => {
     { icon: faSquareLetterboxd,label: "Batch Management",          link: "/batch",          permission: "batch",   showFor: "ALL" },
     { icon: faTableList,      label: "Attendance",                 link: "/attendance",     permission: "attendance",   showFor: "ALL" },
     { icon: faMoneyBill,      label: "Fees",                 link: "/fee",     permission: "fee",   showFor: "ALL" },
-
+  ];
+    const hrNavigations = [
+    { icon: faCalendarCheck,  label: "Leave",             link: "/leave",      permission: "leave",      showFor: "ALL" },
+    { icon: faFileInvoiceDollar,label: "Payroll",          link: "/payroll",    permission: "payroll",    showFor: "ALL" },
   ];
 
   useEffect(() => {
@@ -411,7 +418,58 @@ const SidebarContent = () => {
                     </button>
                   );
             })}
-
+            {/* HR Management System */}
+            <button
+              onClick={() => setHrSelected(!coachOpen)}
+              className={`
+                flex items-center w-full
+                h-12 md:h-16
+                px-2 md:px-6
+                mt-1
+                justify-between
+                ${hrSelected
+                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                  : "text-gray-700 hover:bg-gray-100"}
+              `}
+            >
+              <span className="hidden md:inline ml-4 text-sm">
+                HR Management System
+              </span>
+              <FontAwesomeIcon
+                icon={hrSelected ? faChevronDown : faChevronRight}
+                className="w-4 h-4"
+              />
+            </button>
+            {hrSelected &&
+              hrNavigations
+                .map((nav, i) => {
+                  const isActive = pathname.includes(nav.link);
+                  return (
+                    <button
+                      key={nav.label}
+                      onClick={() => handleNav(`/hrSystem${nav.link}`)}
+                      className={`
+                        flex items-center w-full
+                        py-5
+                        h-10 md:h-14
+                        pl-3 md:pl-16
+                        pr-2 md:pr-6
+                        rounded-lg
+                        ${isActive
+                          ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                          : `text-gray-700 hover:bg-gray-200 ${i % 2 === 0 ? "bg-gray-50" : ""}`}
+                      `}
+                    >
+                      <FontAwesomeIcon
+                        icon={nav.icon}
+                        className="w-5 h-5 md:w-6 md:h-6"
+                      />
+                      <span className="hidden md:inline ml-3 text-base text-sm">
+                        {nav.label}
+                      </span>
+                    </button>
+                  );
+            })}
             {/* Fill space */}
             <div className="flex-grow" />
 

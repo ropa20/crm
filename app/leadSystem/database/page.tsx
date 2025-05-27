@@ -264,7 +264,12 @@ const fetchTotalByStatus = async () => {
     fetchInterestedFollowClients(currentPage, statusFilter, searchQuery)
   }, [!isEditing, selectedItem, pageLimit]);
   // Handle actions
-  const handleView = (item: any) => router.push(`/leadSystem/database/${item._id}`);
+  const handleView = (item: any) => {
+    if(item.type === "SHARED")
+      router.push(`/leadSystem/database/shared?id=${item._id}`)
+    else
+      router.push(`/leadSystem/database/${item._id}`)
+  };
   const handleEdit = (item: any) => {fetchDatabaseId(item._id)};
 
   const handleDelete = async () => {
@@ -280,16 +285,16 @@ const fetchTotalByStatus = async () => {
     }
   };
   
-  const handleAddDatabase = async (name: string) => {
+  const handleAddDatabase = async (name: string, type: string) => {
     try {
       //@ts-ignore
       if (databaseName?._id) {
         // Update existing database
         //@ts-ignore
-        await apiClient.put(`/api/database?id=${databaseName?._id}`, { name });
+        await apiClient.put(`/api/database?id=${databaseName?._id}`, { name, type });
       } else {
         // Create new database
-        await apiClient.post("/api/database", { name });
+        await apiClient.post("/api/database", { name, type });
       }
   
       // Refresh the database list after the operation
@@ -594,6 +599,7 @@ const fetchTotalByStatus = async () => {
           name="Database"
           //@ts-ignore
           defaultValue={databaseName?.name}
+          // defaultType={datab}
         />
         <EmployeeListModal
           show={showEmployeeModal}

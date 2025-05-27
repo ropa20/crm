@@ -277,64 +277,38 @@ const InvoiceContentPage = () => {
     changePage(1);
   };
 
-  const handleWhatsapp = async (item: any) => {
-    setLoading(true)
-    try {
-      // 1️⃣ Fetch the invoice & generate PDF
-      const invoiceRes = await apiClient.get(`/api/invoice?id=${item._id}`);
-      const invoice = invoiceRes.data;
-      const genRes = await fetch("/api/invoice/generate-pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: JSON.stringify(invoice) }),
-      });
-      if (!genRes.ok) throw new Error("PDF generation failed");
-      const blob = await genRes.blob();
-  
-      // 2️⃣ Create a File from Blob
-      const file = new File([blob], "invoice.pdf", { type: blob.type });
-  
-      // 3️⃣ Upload to S3 and get the uploaded URL directly (not via setState)
-      let uploadedUrl = "";
-      await handleFileUpload(
-        file,
-        file.name,
-        (_field, url) => { uploadedUrl = url; }, // ← use a local variable
-        "whatsappLinks"
-      );
-  
-      if (!uploadedUrl) throw new Error("Upload failed");
-  
-      // 4️⃣ Format recipient number
-      let toNumber = item.mobile || "";
-      if (!toNumber) throw new Error("Invalid phone number");
-      toNumber = toNumber.replace(/\D+/g, ''); // remove non-digits
-      if (!toNumber.startsWith("+") && !toNumber.startsWith("00")) {
-        toNumber = "91" + toNumber;
-      }
-  
-      // 5️⃣ Build and open WhatsApp message
-      const message = [
-        `Hi ${item.name || ""},`,
-        "",
-        `Here's your invoice: ${uploadedUrl}`,
-        "",
-        "Thank you!",
-      ].join("\n");
-  
-      const waUrl =
-        "https://api.whatsapp.com/send" +
-        `?phone=${encodeURIComponent(toNumber)}` +
-        `&text=${encodeURIComponent(message)}`;
-  
-      window.open(waUrl, "_blank");
-      setLoading(false)
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Could not generate WhatsApp link.");
+// wherever you have your button handler:
+const handleWhatsapp = async (item: any) => {
+  setLoading(true);
+  try {
+    const toNumberRaw = item.mobile || "";
+    let toNumber = toNumberRaw.replace(/\D+/g, "");
+    if (!toNumber.startsWith("00") && !toNumber.startsWith("+")) {
+      toNumber = "91" + toNumber;        // add country code if needed
     }
-  };
-  
+
+    const res = await fetch("/api/invoice/send-whatsapp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        invoiceId: item._id,
+        toNumber,
+        customerName: item.to,
+      }),
+    });
+
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Failed to send via WhatsApp");
+
+    alert("Invoice sent successfully via WhatsApp!");
+  } catch (err: any) {
+    console.error(err);
+    alert(err.message || "Could not send invoice");
+  } finally {
+    setLoading(false);
+  }
+};
+
   
   const clearInvoiceForFilter = () => {
     setInvoiceForFilter("");

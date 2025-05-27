@@ -121,7 +121,7 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("database");
 
-    const { name } = await request.json();
+    const { name, type } = await request.json();
 
     if (!name) {
       return NextResponse.json({ error: "Name is required." }, { status: 400 });
@@ -133,6 +133,7 @@ export async function POST(request: Request) {
     ); // Use native JS for timezone handling
     const result = await collection.insertOne({
       name,
+      type,
       createdAt,
     });
 
