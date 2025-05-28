@@ -116,6 +116,7 @@ export async function GET(request: Request) {
     const sort = url.searchParams.get("sort"); // e.g. "ascending" or "descending"
     const transferId = url.searchParams.get("transferId");
     const course = url.searchParams.get("course");
+    const updated = url.searchParams.get("updated") || "ALL"
 
     // If an ID is provided, return that document only.
     if (id) {
@@ -183,6 +184,18 @@ export async function GET(request: Request) {
     }
     if (assigned) {
       query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };
+    }
+    if (updated === "UPDATED") {
+      // status exists and is not null
+      query.status = { $exists: true, $ne: null };
+    }
+
+    if (updated === "NOT UPDATED") {
+      // status either doesn’t exist, or exists but is null
+      query.$or = [
+        { status: { $exists: false } },
+        { status: null }
+      ];
     }
 
     // Build sorting query.

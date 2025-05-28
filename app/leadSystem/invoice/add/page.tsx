@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import Pagination from "@/app/components/pagination";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
@@ -45,6 +45,7 @@ interface InvoiceFields {
   items: InvoiceItem[];
   createdAt: string; // Added createdAt field
   by: any;
+  salesEmployee: string;
 }
 
 const InvoiceAddPageInvoice = () => {
@@ -60,7 +61,8 @@ const InvoiceAddPageInvoice = () => {
   );
   const [showInvoiceNumberAlert, setShowInvoiceNumberAlert] =
     useState<boolean>(false);
- 
+  const [employeeData, setEmployeeData] = useState<any[]>([]);
+  
     const paymentOptions = [
       "",
       "ONLINE",
@@ -119,7 +121,8 @@ const InvoiceAddPageInvoice = () => {
     gstNumber: "10AAHCE6130D1ZD",
     invoiceFor: "", // Initialize invoiceFor
     CountryApplyingfor: "",
-    paymentMode: ""
+    paymentMode: "",
+    salesEmployee: ""
   };
 
   // React Hook Form setup WITH validation
@@ -236,7 +239,32 @@ const InvoiceAddPageInvoice = () => {
     };
     fetchInvoiceData();
   }, [id, reset]);
+const fetchEmployees = async () => {
+  setLoading(true);
+  try {
+    const response = await apiClient.get("/api/employees?status=ACTIVE");
+    // Transform data into label and value format
+    const employeesData = response.data.map((employee: any) => {
+      if (!employee.basicField?.email || !employee._id) {
+        console.warn("Skipping employee with missing data:", employee);
+        return null;
+      }
+      return {
+        label: employee.basicField.email,
+        value: employee.basicField._id,
+      };
+    }).filter(Boolean); // Remove null entries
 
+    setEmployeeData(employeesData);
+  } catch (err) {
+    console.error("Failed to load.");
+  } finally {
+    setLoading(false);
+  }
+};
+  useEffect(() => {
+    fetchEmployees();
+  },[]);
   if (loading) {
     return <Loader />;
   }
@@ -246,6 +274,7 @@ const InvoiceAddPageInvoice = () => {
     try {
       setInvoiceNumberError(null); // Clear any previous error
       setShowInvoiceNumberAlert(false); // Hide alert
+      const selected = employeeData.find(e => e.label === data.salesEmployee);
 
       // Add createdAt to the form data before submitting
       const formData = {
@@ -254,7 +283,7 @@ const InvoiceAddPageInvoice = () => {
         by:{
           employeeName: employeeName,
           employeeId: employeeId
-        }
+        },
       };
       // Remove _id if it's an update (PUT request)
       if (id) {
@@ -572,6 +601,48 @@ const InvoiceAddPageInvoice = () => {
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
           </div>
+          <div>
+          <Controller
+            name="salesEmployee"
+            control={control}
+            rules={{ required: "Sales Employee is required" }}
+            render={({ field, fieldState }) => {
+              // field.value is an object { id, name }
+              //@ts-ignore
+              const selectedId = field.value || ""; 
+
+              return (
+                <div>
+                  <label htmlFor="salesEmployee">Sales Employee:</label>
+                  <select
+                    id="salesEmployee"
+                    value={selectedId}
+                    onChange={(e) => {
+                      const newId = e.target.value;
+                      // lookup the label/name from your employeeData
+                      const found = employeeData.find((opt) => opt.value === newId);
+                      field.onChange( newId );
+                    }}
+                    className="w-full border px-4 py-2 rounded-md mt-2"
+                  >
+                    <option value="">Select Sales Employee</option>
+                    {employeeData.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldState.error && (
+                    <p className="text-red-600">{fieldState.error.message}</p>
+                  )}
+                </div>
+              );
+            }}
+          />
+        {/* {errors.salesEmployee && (
+          <p className="text-red-600 text-sm mt-1">{errors.salesEmployee.message}</p>
+        )} */}
+      </div>
         </div>
 
         {/* Items Table */}

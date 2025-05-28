@@ -21,14 +21,6 @@ import EmployeeListModal from "../../components/employeeModal";
 import apiClient from "../../utils/apiClient";
 import usePersistentState from "../../hooks/usePersistentState";
 
-const options = [
-  { value: "LEADS", label: "GROUND LEADS" },
-  { value: "DATABASE LEADS", label: "DATABASE" },
-];
-const leadsOptions = [
-  { value: "GROUND LEADS", label: "GROUND LEADS" },
-  { value: "WALKING LEADS", label: "WALKING LEADS" },
-];
 const statusOptions = [
   "ALL",
   "CONVERTED",
@@ -54,6 +46,10 @@ const courseOptions = [
   { label: "GERMAN LANGUAGE COURSE", value: "GERMAN LANGUAGE COURSE" },
   { label: "WORKING VISA", value: "WORKING VISA" },
   { label: "OTHERS", value: "OTHERS" },
+]
+const updatedOptions = [
+  { label: "UPDATED", value: "UPDATED" },
+  { label: "NOT UPDATED", value: "NOT UPDATED" },
 ]
 const leadsColumns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -93,38 +89,20 @@ const DatabaseContentPage = () => {
   const [totalStatus, setTotalStatus] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [lookingFor, setLookingFor] = usePersistentState("mydatabaseleads-filter-course",  "");
+  const [updated, setUpdated] = usePersistentState("mydatabaseleads-filter-update",  "");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
 
   // Fetch leads for a given status and page
-  const fetchLeads = async (status: string, currentPage: number) => {
+  const fetchLeads = async (status: string, page: number) => {
     setLoading(true);
-    try {
-      if (!employeeId) return;
-      // Build the base URL with common query parameters
-      let url = `/api/leads/student-leads?assignId=${employeeId}&status=${status}&page=${currentPage}&limit=${limit}&searchTerm=${searchQuery}&course=${lookingFor}&sort=sort`;
-      // Append category based on the activeTab
-      if (activeTab === "GROUND LEADS") {
-        url += "&category=GROUND";
-      } else if (activeTab === "WALKING LEADS") {
-        url += "&category=WALKING";
-      }
-      console.log("Fetching leads from URL:", url); // Debug log
-      const response = await apiClient.get(url);
-      setLeads({
-        //@ts-ignore
-        data: response.data.students || [],
-        totalStatusCount: response.data.totalStatusCount || 0,
-        totalCount: response.data.totalCount || 0,
-      });
-      setTotalPages(response.data.totalPages);
-    } catch (err) {
-      console.error("Error fetching leads:", err);
-      setError("Failed to fetch leads.");
-    } finally {
-      setLoading(false);
-    }
+    const params = { assignId: employeeId, status, page, limit, searchTerm: searchQuery, course: lookingFor, updated: updated };
+    const res = await apiClient.get('/api/merged/students', { params });
+    setLeads(res.data);
+    setTotalPages(res.data.totalPages);
+    setLoading(false);
   };
+
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
     changePage(1)
@@ -142,7 +120,7 @@ const DatabaseContentPage = () => {
       };
       try {
         const response = await apiClient.put(
-          `/api/leads/student-leads?id=${selectedItem._id}`,
+          `/api/merged/students?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
@@ -166,7 +144,7 @@ const DatabaseContentPage = () => {
       };
       try {
         const response = await apiClient.put(
-          `/api/leads/student-leads?id=${selectedItem._id}`,
+          `/api/merged/students?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
@@ -183,7 +161,7 @@ const DatabaseContentPage = () => {
       const payload = { ...selectedItem, course: course };
       try {
         const response = await apiClient.put(
-          `/api/leads/student-leads?id=${selectedItem._id}`,
+          `/api/merged/students?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
@@ -207,7 +185,7 @@ const DatabaseContentPage = () => {
       };
       try {
         const response = await apiClient.put(
-          `/api/leads/student-leads?id=${selectedItem._id}`,
+          `/api/merged/students?id=${selectedItem._id}`,
           payload
         );
         const phoneNumber = selectedItem.phoneNumber;
@@ -239,7 +217,7 @@ const DatabaseContentPage = () => {
       };
       try {
         const response = await apiClient.put(
-          `/api/leads/student-leads?id=${selectedItem._id}`,
+          `/api/merged/students?id=${selectedItem._id}`,
           payload
         );
         if (response.status === 200) {
@@ -253,7 +231,7 @@ const DatabaseContentPage = () => {
   };
   const handleSelectAll = (isChecked: boolean) => {
     //@ts-ignore
-    const allIds = isChecked ? leads?.data?.map((item : any) => item._id) : [];
+    const allIds = isChecked ? leads?.students?.map((item : any) => item._id) : [];
     setSelectedRows(allIds);
   };
   const handleRowSelect = (isChecked: boolean, rowId: string) => {
@@ -264,43 +242,33 @@ const DatabaseContentPage = () => {
   const handleView = (item: any) => {
     router.push(`/leadSystem/mydatabaseleads/myleads/${item._id}`);
   };
-  const handleNavigation = (tab: string) => {
-    changePage(1)
-    if (tab === "DATABASE LEADS"){
-      router.push("/leadSystem/mydatabaseleads/mydatabase");
-    }
-    else {
-      changeTab(tab)
-      setStatusFilter("ALL")
-      fetchLeads("ALL", 1)
-    }
-  };
+
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       changePage(page);
       // fetchClientsByStatus(statusFilter, searchQuery, page);
     }
   };
-  const handleEmployee = async (empId: string, empName: string) => {
-    if (!selectedRows.length) {
-      console.warn("No selected rows to assign.");
-      return;
-    }
-    const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-    const payload = { transferTo: { id: empId, name: empName }, transferFrom: { id: employeeId, name: employeeName }, transferAt: istDate, ids: selectedRows };
-    try {
-      const response = await apiClient.post(`/api/leads/student-leads/transfer`, payload);
-      if (response.status === 200) {
-        fetchLeads(statusFilter, currentPage)
-        setShowEmployeeModal(false);
-        setSelectedRows([]);
-      } else {
-        console.error("Failed to assign employee:", response.statusText);
-      }
-    } catch (error) {
-      console.error("Error updating status:", error);
-    }
-  };  
+
+  //   if (!selectedRows.length) {
+  //     console.warn("No selected rows to assign.");
+  //     return;
+  //   }
+  //   const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  //   const payload = { transferTo: { id: empId, name: empName }, transferFrom: { id: employeeId, name: employeeName }, transferAt: istDate, ids: selectedRows };
+  //   try {
+  //     const response = await apiClient.put(`/api/merge/students`, payload);
+  //     if (response.status === 200) {
+  //       fetchLeads(statusFilter, currentPage)
+  //       setShowEmployeeModal(false);
+  //       setSelectedRows([]);
+  //     } else {
+  //       console.error("Failed to assign employee:", response.statusText);
+  //     }
+  //   } catch (error) {
+  //     console.error("Error updating status:", error);
+  //   }
+  // };  
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
     setShowStatusModal(true);
@@ -336,7 +304,7 @@ const DatabaseContentPage = () => {
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [employeeId, activeTab, statusFilter, currentPage, limit,showCourseModal, searchQuery, lookingFor]);
+  }, [employeeId, activeTab, statusFilter, currentPage, limit,showCourseModal, searchQuery, lookingFor, updated]);
 
   const renderActions = (item: any) => (
     <>
@@ -360,47 +328,6 @@ const DatabaseContentPage = () => {
     <h1 className="md:text-2xl text-base text-deepblue w-full">
       My Database & Ground Leads
     </h1>
-  </div>
-
-  <div className="flex space-x-2 mt-5 md:gap-3 items-center mx-2">
-    {options.map((location) => (
-      <div
-        key={location.value}
-        onClick={() => handleNavigation(location.value)}
-        className={`cursor-pointer px-1 py-1 md:px-2 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
-          location.value === "LEADS"
-            ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-            : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-        }`}
-      >
-        <div className="flex items-center justify-start gap-1">
-          <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
-            <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-4 w-4" />
-          </div>
-          <div className="lg:text-xs text-[8px] font-semibold text-center">
-            {location.label}
-          </div>
-        </div>
-      </div>
-    ))}
-  </div>
-
-  <div className="flex w-full mt-3 mx-2 gap-2">
-    {leadsOptions.map((lead, index) => (
-      <div
-        key={index}
-        onClick={() => handleNavigation(lead.value)}
-        className={`px-3 py-1 rounded-lg ${
-          lead.value === "GROUND LEADS"
-            ? "bg-green-400 hover:bg-green-900"
-            : "bg-red-400 hover:bg-red-500"
-        } text-white text-xs font-medium shadow-sm cursor-pointer ${
-          activeTab === lead.value ? "outline outline-1 outline-deepblue" : ""
-        }`}
-      >
-        {lead.value}
-      </div>
-    ))}
   </div>
 
   <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
@@ -438,14 +365,14 @@ const DatabaseContentPage = () => {
         statusColor =
           "rounded-lg bg-green-900 text-white text-xs font-medium hover:bg-green-800 hover:text-white";
       //@ts-ignore
-      const statusCount = totalStatus?.[status] || 0;
+      const statusCount = leads?.totalStatusCount?.[status] || 0;
       let countToShow = 0;
       if (status === "ALL") {
         //@ts-ignore
         countToShow = leads?.totalCount || 0;
       } else {
         //@ts-ignore
-        countToShow = leads?.totalStatusCount?.[status || 0];
+        countToShow = statusCount;
       }
       return (
         <button
@@ -492,6 +419,28 @@ const DatabaseContentPage = () => {
           </button>
         )}
       </div>
+      <div className="relative">
+        <select
+          value={updated}
+          onChange={(e) => setUpdated(e.target.value)}
+          className="border p-1 rounded-lg w-full text-xs"
+        >
+          <option value="">All Statuses</option>
+          {updatedOptions.map((status, index) => (
+            <option key={index} value={status.value}>
+              {status.value}
+            </option>
+          ))}
+        </select>
+        {updated && (
+          <button
+            onClick={() => setUpdated("")}
+            className="absolute right-3 top-1 text-gray-500 hover:text-bloodred text-xs"
+          >
+            <FontAwesomeIcon icon={faTimes} />
+          </button>
+        )}
+      </div>
     </div>
   </div>
   {/* Action Buttons */}
@@ -501,7 +450,7 @@ const DatabaseContentPage = () => {
       className={`py-2 px-4 rounded-lg ${
       selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
       }`}
-      onClick={openEmployeeSelectModal}
+      onClick={openTransferModal}
       >
         Transfer to Employee
     </button>
@@ -509,7 +458,7 @@ const DatabaseContentPage = () => {
   <div className="my-1 mx-2">
     <Table
       //@ts-ignore
-      data={leads?.data}
+      data={leads?.students}
       //@ts-ignore
       columns={leadsColumns}
       onStatusChangeClick={openStatusModal}
@@ -535,11 +484,11 @@ const DatabaseContentPage = () => {
       pageLimit={limit}
     />
   </div>
-  <EmployeeListModal
+  {/* <EmployeeListModal
     show={showEmployeeModal}
     onClose={() => setShowEmployeeModal(false)}
     handleEmployee={handleEmployee}
-  />
+  /> */}
   <CourseModal
     show={showCourseModal}
     onClose={() => setShowCourseModal(false)}

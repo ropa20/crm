@@ -17,6 +17,8 @@ import "react-datepicker/dist/react-datepicker.css";  // Import DatePicker CSS
 import apiClient from "../../utils/apiClient";
 import axios from "axios";
 import Loader from "../../components/loader";
+import SearchableSelect from "@/app/components/searchableSelect";
+import usePersistentState from "@/app/hooks/usePersistentState";
 
 const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
@@ -41,6 +43,7 @@ const InvoiceContentPage = () => {
 
   const [invoiceForFilter, setInvoiceForFilter] = useState<string>("");
   const [countryApplyingForFilter, setCountryApplyingForFilter] = useState<string>("");
+  const [saleEmp, setSaleEmp] = useState<string>("");
 
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -49,6 +52,8 @@ const InvoiceContentPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
+  const [employeeData, setEmployeeData] = useState<any[]>([]);
+  const [selectedEmployee, setSelectedEmployee] = usePersistentState("invoice-filter-employee",  "");
 
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
@@ -115,7 +120,9 @@ const InvoiceContentPage = () => {
       if (countryApplyingForFilter) {
         apiUrl += `&countryApplyingFor=${countryApplyingForFilter}`;
       }
-
+      if (selectedEmployee) {
+        apiUrl += `&saleEmp=${selectedEmployee}`;
+      }
       const response = await apiClient.get(apiUrl);
       if (response.data && Array.isArray(response.data.invoices)) {
 
@@ -160,15 +167,41 @@ const InvoiceContentPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+  }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter, selectedEmployee]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       fetchInvoices();
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+  }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter, selectedEmployee]);
 
+const fetchEmployees = async () => {
+  setLoading(true);
+  try {
+    const response = await apiClient.get("/api/employees?status=ACTIVE");
+    // Transform data into label and value format
+    const employeesData = response.data.map((employee: any) => {
+      if (!employee.basicField?.email || !employee._id) {
+        console.warn("Skipping employee with missing data:", employee);
+        return null;
+      }
+      return {
+        label: employee.basicField.email,
+        value: employee.basicField._id,
+      };
+    }).filter(Boolean); // Remove null entries
+
+    setEmployeeData(employeesData);
+  } catch (err) {
+    console.error("Failed to load.");
+  } finally {
+    setLoading(false);
+  }
+};
+  useEffect(() => {
+    fetchEmployees();
+  },[]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -277,6 +310,10 @@ const InvoiceContentPage = () => {
     changePage(1);
   };
 
+  const handleInvoiceForSaleEmp = (filterString: string) => {
+    setSaleEmp(filterString);
+    changePage(1);
+  };
 // wherever you have your button handler:
 const handleWhatsapp = async (item: any) => {
   setLoading(true);
@@ -320,6 +357,10 @@ const handleWhatsapp = async (item: any) => {
     changePage(1);
   };
 
+  const clearSaleEmpFilter = () => {
+    setSaleEmp("");
+    changePage(1);
+  };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -416,7 +457,25 @@ const handleWhatsapp = async (item: any) => {
               </button>
             )}
           </div>
-
+          <div className="relative w-full md:w-1/6">
+            <div className="relative w-full">
+              <SearchableSelect
+                options={employeeData}
+                //@ts-ignore
+                value={selectedEmployee} onChange={setSelectedEmployee}
+                placeholder="Select Employee"
+              />
+                {selectedEmployee && (
+                  <button
+                    className="absolute right-1 top-3 text-gray-500 hover:text-red-500 text-xs"
+                    //@ts-ignore
+                    onClick={() => setSelectedEmployee("")}
+                  >
+                    ✕
+                  </button>
+                )}
+            </div>
+          </div>
 
           <div className="relative w-full lg:w-1/6">
             <select
