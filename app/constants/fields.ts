@@ -396,6 +396,84 @@ export const employeeAddFields = {
           dependsOn: { field: "permissions", valueIsNot: "all" }
         },
         {
+          label: "Attendance",
+          name: "permissions.attendance",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Batch",
+          name: "permissions.batch",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Faculty",
+          name: "permissions.faculty",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Fees",
+          name: "permissions.fee",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Students",
+          name: "permissions.student",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "Leaves",
+          name: "permissions.leave",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
           label: "Profile picture",
           name: "basicField.profilePic",
           type: "file",

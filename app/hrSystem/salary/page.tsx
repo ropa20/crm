@@ -183,7 +183,7 @@ const SalaryPage = () => {
     }
 
     return (
-        // <RouteGuard requiredPermission="profile">
+    <RouteGuard requiredPermission="salary">
         <div className="container">
             <div className="flex items-center justify-between px-4 mt-10">
                 <div className="text-3xl text-deepblue">Salary</div>
@@ -230,7 +230,7 @@ const SalaryPage = () => {
                 onDelete={handleDelete}
             />
         </div>
-        // </RouteGuard>
+     </RouteGuard>
     );
 };
 

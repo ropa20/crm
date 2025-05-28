@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useState, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { usePermissions } from "../contexts/permissionContext";
+import Link from "next/link";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBank,
   faBlog,
@@ -36,49 +37,120 @@ import {
   faCalendarCheck,
   faFileInvoiceDollar
 } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Link from "next/link";
-import InfoCard from "./infoCard";
-import { useEmployeeContext } from "../contexts/employeeContext";
-import axios from "axios";
-import { usePersistentPage } from "../hooks/usePersistentPage";
-import NotificationPopup from "./NotificationPopup";
-import apiClient from "../utils/apiClient";
 import { faSquareLetterboxd } from "@fortawesome/free-brands-svg-icons";
 
-type MarkAsReadOptions = {
-  endpoint: string; // e.g., "/api/reminders"
-  id: string;
-  payload?: Record<string, any>; // e.g., { notified: true }
-  onSuccess?: () => void; // e.g., fetchReminders
-};
-const POLLING_INTERVAL = 60 * 1000; // Poll every 60 seconds
+import InfoCard from "./infoCard";
+import NotificationPopup from "./NotificationPopup";
+import { usePermissions } from "../contexts/permissionContext";
+import { useEmployeeContext } from "../contexts/employeeContext";
+import { usePersistentPage } from "../hooks/usePersistentPage";
+import apiClient from "../utils/apiClient";
 
-const types = [
-  { value: true, label: "SEEN" },
-  { value: false, label: "UNSEEN" },
-];
+const POLLING_INTERVAL = 60 * 1000;
 
 const SidebarContent = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const [pollData, setPollData] = useState([]);
+
   const { currentPage, changePage } = usePersistentPage(1);
-  const { permissions, role, loading, error, resetPermissions, fetchPermissions, email } = usePermissions();
-  const [hasRedirected, setHasRedirected] = useState(false);
+  const { permissions, role, loading, error, fetchPermissions } = usePermissions();
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
-  const [errorapi, setError] = useState<string | null>(null);
+
+  const [pollData, setPollData] = useState([]);
+  const [hasRedirected, setHasRedirected] = useState(false);
   const [leadOpen, setLeadOpen] = useState(true);
   const [coachOpen, setCoachOpen] = useState(false);
-  const [leadSelected, setLeadSelected] = useState(false);
-  const [coachSelected, setCoachSelected] = useState(false);
-  const [hrSelected, setHrSelected] = useState(false);
+  const [hrOpen, setHrOpen] = useState(false);
 
-  const prevRemindersRef = useRef(new Set());
+  const prevIdsRef = useRef(new Set());
   const audioRef = useRef(null);
 
-  const adminNavigations = [
-    { icon: faUser,           label: "Profile",                   link: "/profile",        permission: "profile",     showFor: "ALL" },
+  // Permission refetch
+  useEffect(() => {
+    if (!loading && !role && !hasRedirected) {
+      fetchPermissions();
+      setHasRedirected(true);
+    }
+  }, [loading, role, fetchPermissions, hasRedirected]);
+
+  // Session expiry
+  useEffect(() => {
+    if (error) {
+      alert("Session expired or invalid. Redirecting to login.");
+      router.push("/");
+    }
+  }, [error, router]);
+
+  // Audio init
+  // useEffect(() => {
+  //   if (typeof window !== "undefined") {
+  //     const audio = new Audio("/notify.mp3");
+  //     audio.crossOrigin = "anonymous";
+  //     audioRef.current = audio;
+  //     audio.load();
+  //   }
+  // }, []);
+
+  const fetchReminders = async () => {
+    if (!employeeId) return;
+    try {
+      const res = await apiClient.get(`/api/poll`, { params: { employeeId } });
+      setPollData(res.data.data || []);
+    } catch (e) {
+      console.error("Error fetching poll data:", e);
+    }
+  };
+
+  useEffect(() => {
+    fetchReminders();
+    const id = setInterval(fetchReminders, role === "EMPLOYEE" ? 30000 : POLLING_INTERVAL);
+    return () => clearInterval(id);
+  }, [employeeId, role]);
+
+  // useEffect(() => {
+  //   if (!audioRef.current || !pollData) return;
+  //   const allItems = [
+  //     pollData.reminders,
+  //     pollData.contacts,
+  //     pollData.visit,
+  //     pollData.payments,
+  //     pollData.admissions,
+  //     pollData.users,
+  //     pollData.tasks
+  //   ];
+  //   const currentIds = new Set(allItems.map((i) => i?._id));
+  //   const hasNew = allItems.some((i) => !prevIdsRef.current.has(i?._id));
+  //   if (hasNew) audioRef.current.play().catch(console.error);
+  //   prevIdsRef.current = currentIds;
+  // }, [pollData]);
+
+  //@ts-ignore
+  const markAsRead = async ({ endpoint, id, payload = { notified: true }, onSuccess }) => {
+    try {
+      const res = await fetch(`${endpoint}?id=${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok && onSuccess) onSuccess();
+    } catch (e) {
+      console.error(`Error marking as read for ${endpoint}:`, e);
+    }
+  };
+
+  // Navigation definitions
+  const navSections = [
+    {
+      title: null,
+      prefix: "",
+      items: [
+        { icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" }
+      ]
+    },
+    {
+      title: "Lead Management System",
+      prefix: "/leadSystem",
+      items: [
     { icon: faTv,             label: "Dashboard",                 link: "/dashboard",      permission: "dashboard",   showFor: "ALL" },
     { icon: faTableList,      label: "Tasks Management",         link: "/taskmanage",     permission: "taskmanage",  showFor: "ALL" },
     { icon: faDatabase,       label: "Database Management",      link: "/database",       permission: "database",    showFor: "ALL" },
@@ -100,413 +172,143 @@ const SidebarContent = () => {
     { icon: faBank,           label: "Loan",                     link: "/loan",           permission: "loan",        showFor: "ALL" },
     { icon: faMoneyBill,      label: "Paid",                     link: "/paid",           permission: "paid",        showFor: "ALL" },
     { icon: faBlog,           label: "Blogs",                    link: "/blog",           permission: "blog",        showFor: "ALL" },
-  ];
-  const coachingNavigations = [
-    { icon: faUser,           label: "Students",                   link: "/student",        permission: "profile",     showFor: "ALL" },
+  ]
+    },
+    {
+      title: "Coaching Management System",
+      prefix: "/coachingSystem",
+      items:  [
+    { icon: faUser,           label: "Students",                   link: "/student",        permission: "student",     showFor: "ALL" },
     { icon: faTv,             label: "Faculty",                    link: "/faculty",        permission: "faculty",   showFor: "ALL" },
     { icon: faSquareLetterboxd,label: "Batch Management",          link: "/batch",          permission: "batch",   showFor: "ALL" },
     { icon: faTableList,      label: "Attendance",                 link: "/attendance",     permission: "attendance",   showFor: "ALL" },
     { icon: faMoneyBill,      label: "Fees",                 link: "/fee",     permission: "fee",   showFor: "ALL" },
-  ];
-    const hrNavigations = [
+  ]
+    },
+    {
+      title: "HR Management System",
+      prefix: "/hrSystem",
+      items: [
     { icon: faPeopleGroup,    label: "Employees",                link: "/employee",       permission: "employee",    showFor: "ALL" },
     { icon: faCalendarCheck,  label: "Leave",             link: "/leave",      permission: "leave",      showFor: "ALL" },
     { icon: faFileAlt,        label: "Salary",              link: "/salary",         permission: "salary",      showFor: "ALL" },
+  ]
+    }
   ];
 
-  useEffect(() => {
-    if (!loading && !role && !hasRedirected) {
-      console.warn("Role is missing. Fetching permissions...");
-      fetchPermissions();
-      setHasRedirected(true);
-    }
-  }, [loading, role, fetchPermissions, hasRedirected]);
+const filterNav = (nav : any) => {
+  // Always show Profile to everyone
+  if (nav.permission === "profile") {
+    return true;
+  }
 
-  useEffect(() => {
-    if (error) {
-      alert("Session expired or invalid. Redirecting to login.");
-      router.push("/");
-    }
-  }, [error, router]);
+  // Only employees see these, regardless of other permissions
+  if (["mydatabase", "transfer", "mytask"].includes(nav.permission)) {
+    return role === "EMPLOYEE";
+  }
 
-  // Initialize the audio instance only on the client side.
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const audio = new Audio("/notify.mp3");
-      audio.crossOrigin = "anonymous";
-      //@ts-ignore
-      audioRef.current = audio;
-      audio.load();
-    }
-  }, []);
-  
-  const fetchReminders = async () => {
-    if (!employeeId) {
-      return;
-    }
-    try {
-      const response = await apiClient.get(`/api/poll`, {
-        params: { employeeId },
-      });
-      if (response?.data) {
-        setPollData(response?.data?.data);
-      }
-    } catch (error) {
-      console.error("❌ Error fetching poll data:", error);
-    }
-  };
-  
-  const markAsRead = async ({
-    endpoint,
-    id,
-    payload = { notified: true },
-    onSuccess,
-  }: MarkAsReadOptions) => {
-    try {
-      const response = await fetch(`${endpoint}?id=${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-  
-      if (response.ok && onSuccess) {
-        onSuccess();
-      }
-    } catch (error) {
-      console.error(`Error marking as read for ${endpoint}:`, error);
-    }
-  };
-  
-  useEffect(() => {
-    fetchReminders();
-    const interval = setInterval(fetchReminders, POLLING_INTERVAL);
-    return () => clearInterval(interval);
-  }, [employeeId]);
-
-  useEffect(() => {
-    if (role === "EMPLOYEE") {
-      fetchReminders();
-      const interval = setInterval(fetchReminders, 30000);
-      return () => clearInterval(interval);
-    }
-  }, [employeeId, role]);
-
-  useEffect(() => {
-    if (!audioRef.current || !pollData) return;
-  
-    const types = ["reminders", "contacts", "visit", "payments", "admissions", "users", "tasks"];
-    const allItems = types.reduce((acc: any[], type: string) => {
-      //@ts-ignore
-      const items = pollData[type];
-      if (Array.isArray(items)) {
-        acc = acc.concat(items);
-      }
-      return acc;
-    }, []);
-  
-    const prevIds = prevRemindersRef.current;
-    const currentIds = new Set(allItems.map((item: any) => item._id));
-    const hasNewItem = allItems.some((item: any) => !prevIds.has(item._id));
-  
-    if (hasNewItem) {
-      console.log("🔔 New item detected, attempting sound");
-      //@ts-ignore
-      audioRef.current
-      //@ts-ignore
-        .play()
-        .then(() => console.log("Audio played"))
-        .catch((err: any) => console.error("Audio play error:", err));
-    }
-  
-    prevRemindersRef.current = currentIds;
-  }, [pollData]);   
-
-  const handleViewReminders = () => {
-    router.push(`/leadSystem/reminder`);
-  };
-  const handleViewtasks = () => {
-    router.push(`/leadSystem/mytask`);
-  };
-  const isAdminSpecific = (nav: any) =>
-    nav.permission === "mydatabase" || nav.permission === "transfer" || nav.permission === "mytask";
-  const filteredNavigations = adminNavigations.filter((nav) => {
-    const isEmployee = role === "EMPLOYEE";
-    const isAdmin = role === "ADMIN";
-    const isProfile = nav.permission === "profile";
-    const isEmployeeSpecific =
-      (nav.permission === "mydatabase" || nav.permission === "transfer" || nav.permission === "mytask") && isEmployee;
-    const isGroundLeads = nav.permission === "lead";
-    const hasGeneralPermission =
-      permissions === "all" || permissions[nav.permission]?.includes("view");
-    if (isAdmin && isGroundLeads) return false;
-    return (
-      isProfile ||
-      isEmployeeSpecific ||
-      (nav.showFor === "ALL" && hasGeneralPermission && !isAdminSpecific(nav))
-    );
-  });
-  const handleNav = (link: string) => {
-    changePage(1);
-    router.push(link);
-  };
- const canShow = (nav: any) => {
-    if (nav.showFor === "ALL") return true;
-    if (nav.showFor === "EMPLOYEE" && role === "EMPLOYEE") return true;
+  // Honor any showFor constraints (e.g. only ADMIN or only EMPLOYEE)
+  if (nav.showFor && nav.showFor !== "ALL" && nav.showFor !== role) {
     return false;
+  }
+
+  // Otherwise require explicit “view” permission (or global “all”)
+  const hasPerm = permissions === "all" || permissions[nav.permission]?.includes("view");
+  return hasPerm;
+};
+
+
+  const handleNav = (path  : any) => {
+    changePage(1);
+    router.push(path);
   };
-  // highlight if any child under leadSystem is active
+
   useEffect(() => {
-    const isLead = pathname.startsWith("/leadSystem/");
-    setLeadSelected(isLead);
-    setCoachSelected(pathname.startsWith("/coachingSystem/"));
+    setLeadOpen(pathname.startsWith("/leadSystem/"));
+    setCoachOpen(pathname.startsWith("/coachingSystem/"));
+    setHrOpen(pathname.startsWith("/hrSystem/"));
   }, [pathname]);
 
   return (
-    <>
+    <>      
       <InfoCard
-        name={employeeName || "Employee loading..."}
-        email={employeeEmail || "Email loading..."}
+        name={employeeName || ""}
+        email={employeeEmail || ""}
         role={role}
         //@ts-ignore
-        tasksAssigned={pollData?.tasks?.length || 0}
-        onClickReminder={handleViewReminders}
-        onClickTask={handleViewtasks}
+        tasksAssigned={pollData.tasks?.length || 0}
+        onClickReminder={() => handleNav(`/leadSystem/reminder`)}
+        onClickTask={() => handleNav(`/leadSystem/mytask`)}
       />
-        <div
-          className="sidebar h-full fixed md:relative top-0 left-0 flex flex-col bg-white shadow md:w-1/5 w-12 transition-all space-y-1 md:space-y-2"
-        >
-          {/* Logo */}
-          <div className="flex items-center justify-center md:justify-start p-2 md:p-4">
-            <img
-              src="/europass.logo.png"
-              alt="Logo"
-              className="hidden md:block h-12"
-            />
-            <img
-              src="/logo.png"
-              alt="Logo"
-              className="block md:hidden h-6"
-            />
-          </div>
-
-          {/* Profile */}
-          {filteredNavigations.slice(0, 1).map(tab => (
-            <button
-              key={tab.label}
-              onClick={() => handleNav(tab.link)}
-              className={`
-                flex items-center w-full
-                py-5
-                h-12 md:h-16
-                px-2 md:px-6
-                ${pathname === tab.link
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                  : "text-gray-700 hover:bg-gray-100"}
-              `}
-            >
-              <FontAwesomeIcon icon={tab.icon} className="w-6 h-6 md:w-7 md:h-7" />
-              <span className="hidden md:inline ml-4 text-sm">{tab.label}</span>
-            </button>
-          ))}
-
-          {/* Lead Management System */}
-          <button
-            onClick={() => setLeadOpen(!leadOpen)}
-            className={`
-              flex items-center w-full
-              py-5
-              h-12 md:h-16
-              px-2 md:px-6
-              mt-1
-              justify-between
-              ${leadSelected
-                ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                : "text-gray-700 hover:bg-gray-100"}
-            `}
-          >
-            <span className="hidden md:inline ml-4 text-sm">
-              Lead Management System
-            </span>
-            <FontAwesomeIcon
-              icon={leadOpen ? faChevronDown : faChevronRight}
-              className="w-4 h-4"
-            />
-          </button>
-            {leadOpen &&
-              filteredNavigations
-                .slice(1)
-                .filter(canShow)
-                .map((nav, i) => {
-                  const isActive = pathname.includes(nav.link);
-                  return (
-                    <button
-                      key={nav.label}
-                      onClick={() => handleNav(`/leadSystem${nav.link}`)}
-                      className={`
-                        flex items-center w-full
-                        py-5
-                        h-10 md:h-14
-                        pl-3 md:pl-16
-                        pr-2 md:pr-6
-                        rounded-lg
-                        ${isActive
-                          ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                          : `text-gray-700 hover:bg-gray-200 ${i % 2 === 0 ? "bg-gray-50" : ""}`}
-                      `}
-                    >
-                      <FontAwesomeIcon
-                        icon={nav.icon}
-                        className="w-5 h-5 md:w-6 md:h-6"
-                      />
-                      <span className="hidden md:inline ml-3 text-base text-sm">
-                        {nav.label}
-                      </span>
-                    </button>
-                  );
-            })}
-
-            {/* Coaching Management System */}
-            <button
-              onClick={() => setCoachOpen(!coachOpen)}
-              className={`
-                flex items-center w-full
-                h-12 md:h-16
-                px-2 md:px-6
-                mt-1
-                justify-between
-                ${coachSelected
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                  : "text-gray-700 hover:bg-gray-100"}
-              `}
-            >
-              <span className="hidden md:inline ml-4 text-sm">
-                Coaching Management System
-              </span>
-              <FontAwesomeIcon
-                icon={coachOpen ? faChevronDown : faChevronRight}
-                className="w-4 h-4"
-              />
-            </button>
-            {coachOpen &&
-              coachingNavigations
-                .map((nav, i) => {
-                  const isActive = pathname.includes(nav.link);
-                  return (
-                    <button
-                      key={nav.label}
-                      onClick={() => handleNav(`/coachingSystem${nav.link}`)}
-                      className={`
-                        flex items-center w-full
-                        py-5
-                        h-10 md:h-14
-                        pl-3 md:pl-16
-                        pr-2 md:pr-6
-                        rounded-lg
-                        ${isActive
-                          ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                          : `text-gray-700 hover:bg-gray-200 ${i % 2 === 0 ? "bg-gray-50" : ""}`}
-                      `}
-                    >
-                      <FontAwesomeIcon
-                        icon={nav.icon}
-                        className="w-5 h-5 md:w-6 md:h-6"
-                      />
-                      <span className="hidden md:inline ml-3 text-base text-sm">
-                        {nav.label}
-                      </span>
-                    </button>
-                  );
-            })}
-            {/* HR Management System */}
-            <button
-              onClick={() => setHrSelected(!coachOpen)}
-              className={`
-                flex items-center w-full
-                h-12 md:h-16
-                px-2 md:px-6
-                mt-1
-                justify-between
-                ${hrSelected
-                  ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                  : "text-gray-700 hover:bg-gray-100"}
-              `}
-            >
-              <span className="hidden md:inline ml-4 text-sm">
-                HR Management System
-              </span>
-              <FontAwesomeIcon
-                icon={hrSelected ? faChevronDown : faChevronRight}
-                className="w-4 h-4"
-              />
-            </button>
-            {hrSelected &&
-              hrNavigations
-                .map((nav, i) => {
-                  const isActive = pathname.includes(nav.link);
-                  return (
-                    <button
-                      key={nav.label}
-                      onClick={() => handleNav(`/hrSystem${nav.link}`)}
-                      className={`
-                        flex items-center w-full
-                        py-5
-                        h-10 md:h-14
-                        pl-3 md:pl-16
-                        pr-2 md:pr-6
-                        rounded-lg
-                        ${isActive
-                          ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
-                          : `text-gray-700 hover:bg-gray-200 ${i % 2 === 0 ? "bg-gray-50" : ""}`}
-                      `}
-                    >
-                      <FontAwesomeIcon
-                        icon={nav.icon}
-                        className="w-5 h-5 md:w-6 md:h-6"
-                      />
-                      <span className="hidden md:inline ml-3 text-base text-sm">
-                        {nav.label}
-                      </span>
-                    </button>
-                  );
-            })}
-            {/* Fill space */}
-            <div className="flex-grow" />
-
-            {/* Logout */}
-            <Link href="/" onClick={logout} className="w-full">
+      <div className="sidebar h-full fixed md:relative top-0 left-0 flex flex-col bg-white shadow md:w-1/5 w-12 transition-all space-y-1 md:space-y-2">
+        <div className="flex items-center justify-center md:justify-start p-2 md:p-4">
+          <img src="/europass.logo.png" alt="Logo" className="hidden md:block h-12" />
+          <img src="/logo.png" alt="Logo" className="block md:hidden h-6" />
+        </div>
+        {navSections.map((sec, si) => (
+          <React.Fragment key={si}>
+            {sec.title ? (
               <button
-                className="
-                  flex items-center w-full
-                  h-12 md:h-16
-                  px-2 md:px-6
-                  bg-gray-800 text-gray-200
-                  hover:bg-gradient-to-r hover:from-blue-900 hover:to-deepblue
-                "
+                onClick={() => sec.title === "Lead Management System" ? setLeadOpen(!leadOpen)
+                  : sec.title === "Coaching Management System" ? setCoachOpen(!coachOpen)
+                  : setHrOpen(!hrOpen)
+                }
+                className={`flex items-center w-full py-5 h-12 md:h-16 px-2 md:px-6 mt-1 justify-between
+                  ${((sec.title === "Lead Management System" && leadOpen) ||
+                      (sec.title === "Coaching Management System" && coachOpen) ||
+                      (sec.title === "HR Management System" && hrOpen))
+                      ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                      : "text-gray-700 hover:bg-gray-100"}`}
               >
-                <FontAwesomeIcon icon={faSignOut} className="w-6 h-6 md:w-7 md:h-7" />
-                <span className="hidden md:inline ml-4 text-lg">Logout</span>
+                <span className="hidden md:inline ml-4 text-sm">{sec.title}</span>
+                <FontAwesomeIcon
+                  icon={(sec.title === "Lead Management System" && leadOpen)
+                    || (sec.title === "Coaching Management System" && coachOpen)
+                    || (sec.title === "HR Management System" && hrOpen)
+                    ? faChevronDown : faChevronRight}
+                  className="w-4 h-4"
+                />
               </button>
-            </Link>
-          </div>
-
-      {/* Notification Panel for Reminders */}
+            ) : null}
+            {(sec.title ? (sec.title === "Lead Management System" ? leadOpen
+                : sec.title === "Coaching Management System" ? coachOpen
+                : hrOpen) : true) && sec.items.filter(filterNav).map((nav) => {
+              const fullLink = sec.prefix + nav.link;
+              const isActive = pathname.includes(fullLink);
+              return (
+                <button
+                  key={nav.label}
+                  onClick={() => handleNav(fullLink)}
+                  className={`flex items-center w-full py-5 h-10 md:h-14 pl-3 md:pl-16 pr-2 md:pr-6 rounded-lg
+                    ${isActive ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                      : "text-gray-700 hover:bg-gray-200"}`}
+                >
+                  <FontAwesomeIcon icon={nav.icon} className="w-5 h-5 md:w-6 md:h-6" />
+                  <span className="hidden md:inline ml-3 text-base text-sm">{nav.label}</span>
+                </button>
+              );
+            })}
+          </React.Fragment>
+        ))}
+        <div className="flex-grow" />
+        <Link href="/" onClick={logout} className="w-full">
+          <button className="flex items-center w-full h-12 md:h-16 px-2 md:px-6 bg-gray-800 text-gray-200 hover:bg-gradient-to-r hover:from-blue-900 hover:to-deepblue">
+            <FontAwesomeIcon icon={faSignOut} className="w-6 h-6 md:w-7 md:h-7" />
+            <span className="hidden md:inline ml-4 text-lg">Logout</span>
+          </button>
+        </Link>
+      </div>
       {pollData && (
-      <NotificationPopup
-        pollData={pollData}
-        markAsRead={markAsRead}
-        fetchReminders={fetchReminders}
-      />
-    )}
+        <NotificationPopup pollData={pollData} markAsRead={markAsRead} fetchReminders={fetchReminders} />
+      )}
     </>
   );
 };
 
-const Sidebar = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <SidebarContent />
-    </Suspense>
-  );
-};
+const Sidebar = () => (
+  <Suspense fallback={<div>Loading...</div>}>
+    <SidebarContent />
+  </Suspense>
+);
 
 export default Sidebar;

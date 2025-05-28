@@ -6,6 +6,7 @@ import Loader from "@/app/components/loader";
 import { useRouter } from "next/navigation";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import RouteGuard from "@/app/components/routegaurd";
 
 interface Employee {
   _id: string;
@@ -86,6 +87,7 @@ const LeaveTablePage = () => {
   if (loading) return <Loader />;
 
   return (
+  <RouteGuard requiredPermission="leave">
     <div className="container mx-auto p-6 bg-white rounded shadow">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl">Leave Summary ({new Date().getFullYear()})</h1>
@@ -116,6 +118,7 @@ const LeaveTablePage = () => {
         itemsPerPage={100}
       />
     </div>
+  </RouteGuard>
   );
 };
 

@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import DeleteModal from "@/app/components/deletemodel";
 import { usePermissions } from "@/app/contexts/permissionContext";
 import Loader from "@/app/components/loader";
+import RouteGuard from "@/app/components/routegaurd";
 
 const columns = [
   { header: "Date", accessor: "date", type: "date" },
@@ -92,6 +93,7 @@ export default function AttendanceIndex() {
   if(loading) return <Loader/>
 
   return (
+  <RouteGuard requiredPermission="attendance">
     <div className="container mx-auto p-4">
       {/* Header */}
       <div className="flex justify-between items-center mb-4">
@@ -142,5 +144,6 @@ export default function AttendanceIndex() {
         onDelete={handleDelete}
       />
     </div>
+  </RouteGuard>
   );
 }
