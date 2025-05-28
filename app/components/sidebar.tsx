@@ -86,7 +86,6 @@ const SidebarContent = () => {
     { icon: faBell,           label: "Reminder Management",      link: "/reminder",       permission: "reminder",    showFor: "ALL" },
     { icon: faListCheck,      label: "My Tasks",                 link: "/mytask",         permission: "mytask",      showFor: "EMPLOYEE" },
     { icon: faTable,          label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase",  showFor: "EMPLOYEE" },
-    { icon: faPeopleGroup,    label: "Employees",                link: "/employee",       permission: "employee",    showFor: "ALL" },
     { icon: faStore,          label: "Clients",                  link: "/client",         permission: "client",      showFor: "ALL" },
     { icon: faPlantWilt,      label: "Ground Leads",             link: "/leads",          permission: "lead",        showFor: "ALL" },
     { icon: faExchangeAlt,    label: "Transferred Leads",        link: "/transfer",       permission: "transfer",    showFor: "EMPLOYEE" },
@@ -110,8 +109,9 @@ const SidebarContent = () => {
     { icon: faMoneyBill,      label: "Fees",                 link: "/fee",     permission: "fee",   showFor: "ALL" },
   ];
     const hrNavigations = [
+    { icon: faPeopleGroup,    label: "Employees",                link: "/employee",       permission: "employee",    showFor: "ALL" },
     { icon: faCalendarCheck,  label: "Leave",             link: "/leave",      permission: "leave",      showFor: "ALL" },
-    { icon: faFileAlt,        label: "Salary Slip",              link: "/salary",         permission: "salary",      showFor: "ALL" },
+    { icon: faFileAlt,        label: "Salary",              link: "/salary",         permission: "salary",      showFor: "ALL" },
   ];
 
   useEffect(() => {

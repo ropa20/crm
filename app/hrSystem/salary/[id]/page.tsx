@@ -41,7 +41,7 @@ const SalarySlipPage = () => {
   // Handle edit functionality
   const handleEdit = () => {
     if (selectedItem && selectedItem._id) {
-      router.push(`/leadSystem/salary/add?id=${selectedItem._id}`);
+      router.push(`/hrSystem/salary/add?id=${selectedItem._id}`);
     }
   };
   // Generate PDF
@@ -250,7 +250,7 @@ const handleWhatsapp = async () => {
      <div className="flex justify-between mb-4">
         <Link
           className="text-blue-500 underline hover:text-deepblue cursor-pointer"
-          href={'/leadSystem/salary'}
+          href={'/hrSystem/salary'}
         >
           Back
         </Link>

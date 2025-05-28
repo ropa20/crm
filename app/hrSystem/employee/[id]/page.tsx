@@ -315,7 +315,7 @@ const EmployeeViewPage = () => {
 
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/leadSystem/employee/add?id=${item._id}`);
+    router.push(`/hrSystem/employee/add?id=${item._id}`);
   };
 
   if (loading) {
