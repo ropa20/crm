@@ -117,7 +117,7 @@ export default function LeaveViewPage({ params }: { params: { id: string } }) {
               <div className="flex justify-between items-center">
                 <h3 className="font-medium">{rec.month.month} {rec.month.year}</h3>
                 <button
-                  onClick={() => router.push(`hrSystem/leave/add?id=${rec._id}`)}
+                  onClick={() => router.push(`/hrSystem/leave/add?id=${rec._id}`)}
                   className="text-blue-600 underline"
                 >
                   Edit

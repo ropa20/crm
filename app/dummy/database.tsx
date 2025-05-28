@@ -1,10 +1,8 @@
 export const columns = [
     { header: "Name", accessor: "name", type: "text" },
     { header: "Created At", accessor: "createdAt", type: "dateTime" },
-    { header: "Type", accessor: "type", type: "text" },
-    { header: "Assigned to", accessor: "employee.name", type: "employee" },
-
   ];
+
 export const contactFields = [
     {
       label: "Name",

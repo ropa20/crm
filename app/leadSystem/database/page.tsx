@@ -228,6 +228,7 @@ const fetchTotalByStatus = async () => {
   // Assign employee to a database item
   const handleEmployee = async (id: string, name: string, permissions: []) => {
     console.log(id, name, permissions);
+    console.log(selectedItem);
     
     if (selectedItem) {
       const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // Convert to IST
@@ -474,9 +475,24 @@ const fetchTotalByStatus = async () => {
             data={filteredDatabase}
             //@ts-ignore
             columns={searchQuery.length > 0 ? studentFields : columns}
-            onEmployeeSelect={openEmployeeSelectModal}
             actions={(item) => (
-              <div className="flex gap-2">
+              <div className="relative z-10 flex gap-2">
+                {(item?.type !== "SHARED" && checkButtonVisibility(permissions, "database", "edit")) && (
+                  <button
+                    className="bg-parrotgreen rounded-lg p-2 z-10 shadow-lg relative hover:bg-deepblue hover:text-white"
+                    onClick={()=>openEmployeeSelectModal(item)}
+                  >
+                    {item?.employee?.name  || "Assign"}
+                  </button>
+                )}
+                {item?.type === "SHARED" && (
+                  <button
+                    className="bg-parrotgreen rounded-lg p-2"
+                    onClick={openEmployeeSelectModal}
+                  >
+                    SHARED
+                  </button>
+                )}
                 <button className="h-5 w-5" onClick={() => handleView(item)}>
                   <FontAwesomeIcon icon={faEye} />
                 </button>
