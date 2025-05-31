@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 
@@ -7,9 +7,9 @@ interface DatabaseModalProps {
   onClose: () => void;
   onSave: (name: string, desc?: string, priority?: string) => void;
   name: string;
-  defaultValue?: string; 
+  defaultValue?: string;
   defaultDesc?: string;
-  defaultPriority?: string; 
+  defaultPriority?: string;
 }
 
 const TaskModal: React.FC<DatabaseModalProps> = ({
@@ -21,6 +21,21 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
   defaultDesc = "",
   defaultPriority = "MEDIUM",
 }) => {
+  // useEffect to reset form values when the modal is shown
+  useEffect(() => {
+    if (show) {
+      formikRef.current?.resetForm({
+        initialValues: {
+          name: defaultValue,
+          desc: defaultDesc,
+          priority: defaultPriority,
+        },
+      });
+    }
+  }, [show, defaultValue, defaultDesc, defaultPriority]);
+
+  const formikRef = React.useRef<any>(null); // Ref to hold the Formik instance
+
   if (!show) return null;
 
   return (
@@ -30,6 +45,7 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
           {defaultValue ? `Edit ${name}` : `Enter ${name}`}
         </h2>
         <Formik
+          innerRef={formikRef} // Set the innerRef to the Formik instance
           initialValues={{
             name: defaultValue,
             desc: defaultDesc,
@@ -92,7 +108,9 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
                   name="priority"
                   className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
                 >
-                  <option className="bg-red" value="HIGH">HIGH</option>
+                  <option className="bg-red" value="HIGH">
+                    HIGH
+                  </option>
                   <option value="MEDIUM">MEDIUM</option>
                   <option value="LOW">LOW</option>
                 </Field>
