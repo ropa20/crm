@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     }
 
     if (employeeId) {
-      query["transferTo.id"] = employeeId;
+      query["employee.id"] = employeeId;
     }
 
     if (assignId) {

@@ -114,7 +114,7 @@ const DatabasePageContent = () => {
     setError(null);
     try {
       const response = await apiClient.get(
-        `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
+        `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}&employeeId=${selectedEmployee}`
       );
         setTotalStatus(response?.data?.totalStatusCount)
         setTotalAllCount(response?.data?.totalCount)
@@ -155,9 +155,9 @@ const DatabasePageContent = () => {
       fetchStudentDatabasebyDatabaseId();
     }, 500);
     return () => clearTimeout(timer);
-  }, [pageLimit, currentPage]);
+  }, [pageLimit, currentPage, selectedEmployee]);
 
-    const fetchEmployees = async () => {
+  const fetchEmployees = async () => {
       try {
         const response = await apiClient.get(`/api/employees`);
         if (!response.data || !Array.isArray(response.data)) {
@@ -175,10 +175,10 @@ const DatabasePageContent = () => {
         console.error("Error fetching employees:", error.message);
         setError(error.message || "Failed to fetch employee list.");
       }
-    };
-      useEffect(() => {
-        fetchEmployees();
-      }, []); 
+  };
+  useEffect(() => {
+    fetchEmployees();
+  }, []); 
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   // }, []);
@@ -354,7 +354,7 @@ const DatabasePageContent = () => {
     setSelectedItem(item);
     setShowCallModal(true);
   };
-    const openEmployeeSelectModal = (item: any) => {
+  const openEmployeeSelectModal = (item: any) => {
     setSelectedItem(item);
     setShowEmployeeModal(true);
   };
@@ -477,7 +477,7 @@ const DatabasePageContent = () => {
       fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
     }
   }; 
-    const handleEmployee = async (empId: string, empName: string) => {
+  const handleEmployee = async (empId: string, empName: string) => {
       if (!selectedRows.length) {
         console.warn("No selected rows to assign.");
         return;
@@ -496,18 +496,17 @@ const DatabasePageContent = () => {
       } catch (error) {
         console.error("Error updating status:", error);
       }
-    };
-    const handleSelectAll = (isChecked: boolean) => {
+  };
+  const handleSelectAll = (isChecked: boolean) => {
     const allIds = isChecked ? filteredContacts.map((item) => item._id) : [];
     setSelectedRows(allIds);
   };
-
   const handleRowSelect = (isChecked: boolean, rowId: string) => {
     setSelectedRows((prev) =>
       isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId)
     );
   };
-  if (loading) {
+  if (loading && !searchQuery) {
     return <Loader/>;
   }
   return (
@@ -620,14 +619,6 @@ const DatabasePageContent = () => {
       </div>
     {/* Filters */}
     <div className="mx-2 my-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
-      {/* Search Input */}
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => handleSearch(e.target.value)}
-        placeholder="Search..."
-        className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
-      />
       {/* Assigned Filter */}
       <div className="relative w-full md:w-1/6">
         <select

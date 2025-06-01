@@ -377,25 +377,29 @@ const DatabasePageContent = () => {
     }
   }
   };
-  const importContacts = async (data: any[]) => {  
-    try {
-      // Add `employee: database.employee` to each object
-      const updatedData = data.map((contact: any) => ({
-        ...contact,
-        employee: database?.employee || null, // Add employee key from database.employee or null
-      }));
-  
-      console.log("Updated Data with Employee:", updatedData);
-  
-      // Send the updated data array in the request
-      await apiClient.post(`/api/database/student-database/import?id=${id}`, updatedData);
-  
-      fetchStudentDatabasebyDatabaseId(currentPage); // Fetch data for the current page
-    } catch (error) {
-      console.error("Error importing contacts:", error);
-      alert("Missing required headers: name, email, phoneNumber, state");
+  const importContacts = async (data: any[]) => {
+    const updatedData = data.map(contact => ({
+      ...contact,
+      employee: database?.employee || null,
+    }));
+
+    const BATCH_SIZE = 1000; // adjust batch size as needed
+    for (let i = 0; i < updatedData.length; i += BATCH_SIZE) {
+      const chunk = updatedData.slice(i, i + BATCH_SIZE);
+      try {
+        await apiClient.post(
+          `/api/database/student-database/import?id=${id}`,
+          chunk
+        );
+      } catch (err) {
+        console.error(`Error importing chunk ${i / BATCH_SIZE + 1}:`, err);
+        throw err;
+      }
     }
+
+    fetchStudentDatabasebyDatabaseId(currentPage);
   };
+
   const handleDownload = async () => {
     const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx"; // Static URL
     const label = "downloaded-file"; // Static label

@@ -80,7 +80,7 @@ const DatabaseContentPage = () => {
     
   const { currentPage, changePage } = usePersistentPage(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [limit, setPageLimit] = useState(10);
+  const [limit, setPageLimit] = useState(20);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
@@ -240,7 +240,10 @@ const DatabaseContentPage = () => {
     );
   };
   const handleView = (item: any) => {
-    router.push(`/leadSystem/mydatabaseleads/myleads/${item._id}`);
+    if(item.leadCategory)
+      router.push(`/leadSystem/mydatabaseleads/myleads/${item._id}`);
+    else
+      router.push(`/leadSystem/mydatabaseleads/mydatabase/${item._id}`);
   };
 
   const handlePageChange = (page: number) => {
@@ -466,7 +469,7 @@ const DatabaseContentPage = () => {
       onRemarkChangeClick={openRemarkModal}
       actions={renderActions}
       pagination="manual"
-      itemsPerPage={limit}
+      itemsPerPage={limit * 2}
       onEmployeeSelect={openTransferModal}
       db={currentPage - 1}
       checkboxEnabled={true}

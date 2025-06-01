@@ -163,61 +163,40 @@ export async function DELETE(request: Request) {
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
-
-    // Validate the ID
     if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { error: "Invalid or missing ID" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
     }
 
-    // Find the database document to get its databaseId
-    const databaseDoc = await databaseCollection.findOne({
-      _id: new ObjectId(id),
-    });
-
+    // Fetch the parent document
+    const databaseDoc = await databaseCollection.findOne({ _id: new ObjectId(id) });
     if (!databaseDoc) {
-      return NextResponse.json(
-        { error: "No document found with that ID" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "No document found with that ID" }, { status: 404 });
     }
-
-    const databaseId = databaseDoc.databaseId;
 
     // Delete the database document
-    const deleteDatabaseResult = await databaseCollection.deleteOne({
-      _id: new ObjectId(id),
-    });
-
-    if (deleteDatabaseResult.deletedCount === 0) {
-      return NextResponse.json(
-        { error: "Failed to delete the database document" },
-        { status: 500 }
-      );
+    const { deletedCount: dbDeleted } = await databaseCollection.deleteOne({ _id: new ObjectId(id) });
+    if (dbDeleted === 0) {
+      return NextResponse.json({ error: "Failed to delete the database document" }, { status: 500 });
     }
 
-    // Delete related student records
-    const deleteStudentsResult = await studentCollection.deleteMany({
-      databaseId,
+    // Delete related student records by matching the string-typed databaseId
+    const { deletedCount: studentsDeleted } = await studentCollection.deleteMany({
+      databaseId: databaseDoc.databaseId
     });
 
     return NextResponse.json(
       {
         message: "Database and associated student records deleted successfully",
-        deletedStudents: deleteStudentsResult.deletedCount,
+        deletedStudents: studentsDeleted,
       },
       { status: 200 }
     );
   } catch (e) {
     console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
 //PUT API
 export async function PUT(request: Request) {
   try {
