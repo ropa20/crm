@@ -280,7 +280,7 @@ const filterNav = (nav : any) => {
                   key={nav.label}
                   onClick={() => handleNav(fullLink)}
                   className={`flex items-center w-full py-5 h-10 md:h-14 pl-3 md:pl-16 pr-2 md:pr-6 rounded-lg
-                    ${isActive ? "bg-gradient-to-r from-blue-900 to-deepblue text-white"
+                    ${isActive ? "bg-blue-200 text-deepblue"
                       : "text-gray-700 hover:bg-gray-200"}`}
                 >
                   <FontAwesomeIcon icon={nav.icon} className="w-5 h-5 md:w-6 md:h-6" />
