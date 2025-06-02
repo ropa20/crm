@@ -36,6 +36,7 @@ interface SalarySlipFields {
   netSalary: string;
   salaryDate: string; // YYYY-MM-DD
   phoneNumber: string;
+  summary: any;
 }
 
 interface Employee {
@@ -78,7 +79,7 @@ const SalarySlipPage = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
-
+  const [summary, setSummary] = useState<any>("")
   // React Hook Form setup
   const {
     register,
@@ -247,7 +248,7 @@ const SalarySlipPage = () => {
         const daysInMonth = new Date(Number(year), monthIndex + 1, 0).getDate();
 
         // Per-day salary = basicSalary / daysInMonth
-        const perDay = Number(basicSalary) / daysInMonth;
+        const perDay = calculateTotalEarnings() / daysInMonth;
 
         // LOP amount = perDay * totalLOPDays
         const lopAmount = perDay * totalLOPDays;
@@ -260,7 +261,7 @@ const SalarySlipPage = () => {
     }
 
     fetchLeaveAndCalculateLOP();
-  }, [selectedEmployee, setValue]);
+  }, [selectedEmployee, salaryDate, setValue]);
 
   // Calculate Total Earnings
   const calculateTotalEarnings = () => {
@@ -302,6 +303,7 @@ const SalarySlipPage = () => {
 
   // Form submission handler
   const handleFormSubmit = async (data: SalarySlipFields) => {
+    data.summary = summary;
     try {
       const method = initialData ? "PUT" : "POST";
       const url = initialData ? `/api/salary?id=${id}` : "/api/salary";

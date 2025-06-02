@@ -119,8 +119,9 @@ app.prepare().then(() => {
     return handle(req, res); // ✅ NOT this.requestHandler
   });
 
-  const PORT = process.env.PORT || 3000;
-  httpServer.listen(PORT, () => {
-    console.log(`> Server running on http://localhost:${PORT}`);
-  });
+const PORT = process.env.PORT || 4000;
+httpServer.listen(PORT, () => {
+  console.log(`> Server running on http://localhost:${PORT}`);
+});
+
 });
