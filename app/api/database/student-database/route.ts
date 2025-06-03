@@ -1,167 +1,200 @@
 import { NextResponse } from "next/server";
-import clientPromise from "../../../lib/mongodb"; // Adjust the path if necessary
+import clientPromise from "../../../lib/mongodb";
 import { ObjectId } from "mongodb";
 
 // Handle GET requests to fetch all students or a specific student by ID
 export async function GET(request: Request) {
-  try {
-    const client = await clientPromise;
-    const db = client.db("mydatabase");
-    const collection = db.collection("student-database");
+    try {
+        const client = await clientPromise;
+        const db = client.db("mydatabase");
+        const collection = db.collection("student-database");
 
-    const url = new URL(request.url);
-    const id = url.searchParams.get("id");
-    const databaseId = url.searchParams.get("databaseId");
-    const status = url.searchParams.get("status");
-    const searchTerm = url.searchParams.get("searchTerm");
-    const employeeId = url.searchParams.get("employeeId");
-    const itemsPerPageDefault = 10;
-    const sortParam = url.searchParams.get("sort");
-    const assignId = url.searchParams.get("assignId");
-    const course = url.searchParams.get("course");
-    const updated = url.searchParams.get("updated");
-
-    // If 'id' is provided, fetch a single student by ID
-    if (id) {
-      if (!ObjectId.isValid(id)) {
-        return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
-      }
-
-      const student = await collection.findOne({ _id: new ObjectId(id) });
-      if (!student) {
-        return NextResponse.json({ error: "No student found with that ID" }, { status: 404 });
-      }
-      return NextResponse.json(student, { status: 200 });
-    }
-
-    // Build the query
-    const query: any = {};
-
-    if (databaseId) query.databaseId = databaseId;
-
-    if (status && status !== "ALL") {
-      if (status === "TOTAL CALLS") {
-        query.calledAt = { $exists: true };
-      } else if (status === "TRANSFER") {
-        query.transferAt = { $exists: true };
-      } else {
-        query.status = status;
-      }
-    }
-
-    if (employeeId) {
-      query["transferTo.id"] = employeeId;
-    }
-
-    if (assignId) {
-      query["employee.id"] = assignId;
-    }
-
-    if (course && course !== "ALL") {
-      query.course = course;
-    }
-
-    if (updated === "UPDATED") {
-      query.status = { $exists: true, $ne: null };
-    } else if (updated === "NOT UPDATED") {
-      query.$or = [
-        { status: { $exists: false } },
-        { status: null }
-      ];
-    }
-
-    if (searchTerm) {
-      const searchString = searchTerm.toString();
-      query.$or = [
-        { name: { $regex: searchString, $options: "i" } },
-        { email: { $regex: searchString, $options: "i" } },
-        {
-          $expr: {
-            $regexMatch: {
-              input: { $toString: "$phoneNumber" },
-              regex: searchString,
-              options: "i"
+        const url = new URL(request.url);
+        const id = url.searchParams.get("id");
+        const databaseId = url.searchParams.get("databaseId");
+        const status = url.searchParams.get("status");
+        const searchTerm = url.searchParams.get("searchTerm");
+        const employeeId = url.searchParams.get("employeeId");
+        const itemsPerPageDefault = 10;
+        const sortParam = url.searchParams.get("sort");
+        const assignId = url.searchParams.get("assignId");
+        const course = url.searchParams.get("course");
+        const updated = url.searchParams.get("updated");
+        const assigned = url.searchParams.get("assigned"); // Get the assigned value
+        const date = url.searchParams.get("date"); //  date
+        const calledAtDate = url.searchParams.get("calledAtDate");
+        // If 'id' is provided, fetch a single student by ID
+        if (id) {
+            if (!ObjectId.isValid(id)) {
+                return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
             }
+
+            const student = await collection.findOne({ _id: new ObjectId(id) });
+            if (!student) {
+                return NextResponse.json({ error: "No student found with that ID" }, { status: 404 });
+            }
+            return NextResponse.json(student, { status: 200 });
+        }
+
+        // Build the query
+        const query: any = {};
+
+        if (databaseId) query.databaseId = databaseId;
+
+        if (status && status !== "ALL") {
+            if (status === "TOTAL CALLS") {
+                query.calledAt = { $exists: true };
+            } else if (status === "TRANSFER") {
+                query.transferAt = { $exists: true };
+            } else {
+                query.status = status;
+            }
+        }
+
+        if (employeeId) {
+            query["transferTo.id"] = employeeId;
+        }
+
+        if (assignId) {
+            query["employee.id"] = assignId;
+        }
+
+        if (course && course !== "ALL") {
+            query.course = course;
+        }
+
+        if (updated === "UPDATED") {
+            query.status = { $exists: true, $ne: null };
+        } else if (updated === "NOT UPDATED") {
+            query.$or = [
+                { status: { $exists: false } },
+                { status: null }
+            ];
+        }
+         if (date) {
+            // Date Filter Implementation (for statusUpdatedAt)
+            const startOfDay = new Date(date as string);
+            startOfDay.setHours(0, 0, 0, 0);  // Set to the beginning of the day
+            const endOfDay = new Date(date as string);
+            endOfDay.setHours(23, 59, 59, 999); // Set to the end of the day
+      
+            query.statusUpdatedAt = {
+              $gte: startOfDay.toISOString(),
+              $lte: endOfDay.toISOString(),
+            };
           }
+       if (calledAtDate) {
+            const startOfDay = new Date(calledAtDate as string);
+            startOfDay.setHours(0, 0, 0, 0);
+            const endOfDay = new Date(calledAtDate as string);
+            endOfDay.setHours(23, 59, 59, 999);
+
+            query.calledAt = {
+                $elemMatch: {
+                    $gte: startOfDay,
+                    $lte: endOfDay
+                }
+            };
         }
-      ];
-    }
 
-    const sortQuery: any = {};
-    if (sortParam?.toLowerCase() === "descending") {
-      sortQuery._id = -1;
-    } else if (sortParam?.toLowerCase() === "ascending") {
-      sortQuery._id = 1;
-    }
-
-    const hasPagination = url.searchParams.has("page") && url.searchParams.has("limit");
-
-    let students;
-    let totalCount;
-    let currentPage = 1;
-    let totalPages = 1;
-
-    if (hasPagination) {
-      const page = parseInt(url.searchParams.get("page") || "1", 10);
-      const limit = parseInt(url.searchParams.get("limit") || `${itemsPerPageDefault}`, 10);
-
-      if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1) {
-        return NextResponse.json({ error: "Invalid page or limit parameter" }, { status: 400 });
-      }
-
-      const skip = (page - 1) * limit;
-      students = await collection.find(query).sort(sortQuery).skip(skip).limit(limit).toArray();
-      totalCount = await collection.countDocuments(query);
-      currentPage = page;
-      totalPages = Math.ceil(totalCount / limit);
-    } else {
-      students = await collection.find(query).sort(sortQuery).toArray();
-      totalCount = students.length;
-    }
-
-    if (students.length === 0) {
-      return NextResponse.json([], { status: 200 });
-    }
-
-    // Aggregation (ignore status filters)
-    const queryForAggregation = { ...query };
-    delete queryForAggregation.status;
-    delete queryForAggregation.calledAt;
-    delete queryForAggregation.transferAt;
-
-    const statusAggregation = await collection.aggregate([
-      { $match: queryForAggregation },
-      {
-        $group: {
-          _id: "$status",
-          count: { $sum: 1 }
+        if (searchTerm) {
+            const searchString = searchTerm.toString();
+            query.$or = [
+                { name: { $regex: searchString, $options: "i" } },
+                { email: { $regex: searchString, $options: "i" } },
+                {
+                    $expr: {
+                        $regexMatch: {
+                            input: { $toString: "$phoneNumber" },
+                            regex: searchString,
+                            options: "i"
+                        }
+                    }
+                }
+            ];
         }
-      }
-    ]).toArray();
 
-    const totalCallsCount = await collection.countDocuments({
-      ...queryForAggregation,
-      calledAt: { $exists: true }
-    });
+        //  Handle the 'assigned' parameter
+        if (assigned === "ASSIGNED") {
+            query["employee.id"] = { $exists: true }; // Only students with employee.id
+        } else if (assigned === "UNASSIGNED") {
+            query["employee.id"] = { $exists: false }; // Only students WITHOUT employee.id (null or missing)
+        }
+        const sortQuery: any = {};
+        if (sortParam?.toLowerCase() === "descending") {
+            sortQuery._id = -1;
+        } else if (sortParam?.toLowerCase() === "ascending") {
+            sortQuery._id = 1;
+        }
 
-    const statusTotals: { [key: string]: number } = {};
-    statusAggregation.forEach((item: any) => {
-      statusTotals[item._id] = item.count;
-    });
-    statusTotals["TOTAL CALLS"] = totalCallsCount;
+        const hasPagination = url.searchParams.has("page") && url.searchParams.has("limit");
 
-    return NextResponse.json({
-      students,
-      totalCount,
-      totalStatusCount: statusTotals,
-      page: currentPage,
-      totalPages
-    }, { status: 200 });
+        let students;
+        let totalCount;
+        let currentPage = 1;
+        let totalPages = 1;
 
-  } catch (e) {
-    console.error(e);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
+        if (hasPagination) {
+            const page = parseInt(url.searchParams.get("page") || "1", 10);
+            const limit = parseInt(url.searchParams.get("limit") || `${itemsPerPageDefault}`, 10);
+
+            if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1) {
+                return NextResponse.json({ error: "Invalid page or limit parameter" }, { status: 400 });
+            }
+
+            const skip = (page - 1) * limit;
+            students = await collection.find(query).sort(sortQuery).skip(skip).limit(limit).toArray();
+            totalCount = await collection.countDocuments(query);
+            currentPage = page;
+            totalPages = Math.ceil(totalCount / limit);
+        } else {
+            students = await collection.find(query).sort(sortQuery).toArray();
+            totalCount = students.length;
+        }
+
+        if (students.length === 0) {
+            return NextResponse.json([], { status: 200 });
+        }
+
+        // Aggregation (ignore status filters)
+        const queryForAggregation = { ...query };
+        delete queryForAggregation.status;
+        delete queryForAggregation.calledAt;
+        delete queryForAggregation.transferAt;
+
+        const statusAggregation = await collection.aggregate([
+            { $match: queryForAggregation },
+            {
+                $group: {
+                    _id: "$status",
+                    count: { $sum: 1 }
+                }
+            }
+        ]).toArray();
+
+        const totalCallsCount = await collection.countDocuments({
+            ...queryForAggregation,
+            calledAt: { $exists: true }
+        });
+
+        const statusTotals: { [key: string]: number } = {};
+        statusAggregation.forEach((item: any) => {
+            statusTotals[item._id] = item.count;
+        });
+        statusTotals["TOTAL CALLS"] = totalCallsCount;
+
+        return NextResponse.json({
+            students,
+            totalCount,
+            totalStatusCount: statusTotals,
+            page: currentPage,
+            totalPages
+        }, { status: 200 });
+
+    } catch (e) {
+        console.error(e);
+        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    }
 }
 
 
@@ -375,4 +408,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
