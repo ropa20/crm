@@ -101,14 +101,6 @@ const SidebarContent = () => {
     };
   }, [employeeId]);
 
-  // 4️⃣ markAsRead (you can adapt this to update your backend, but UI‐side it just filters out)
-  const markAsRead = (idToMark: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== idToMark));
-    // If you need to inform your API that it's been read, do so here:
-    // fetch("/api/tasks/mark-read", { method: "PUT", body: JSON.stringify({ id: idToMark }) })
-    //   .catch(console.error);
-  };
-
   // 5️⃣ Navigation definitions (unchanged)
   const navSections = [
     {
@@ -272,7 +264,6 @@ const SidebarContent = () => {
       {notifications.length > 0 && (
         <NotificationPopup
           pollData={notifications}
-          markAsRead={markAsRead}
         />
       )}
 
