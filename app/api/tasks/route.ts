@@ -235,17 +235,23 @@ export async function PUT(request: Request) {
     const updatedTask = await collection.findOne({ _id: new ObjectId(id) });
 
     // Emit update event to socket server
-    try {
-      const socketServerUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5000";
-      await axios.post(`${socketServerUrl}/emit-task-event`, {
-        event: "task-updated",
-        //@ts-ignore
-        room: updatedTask.employee?.id || null,
-        data: updatedTask,
-      });
-    } catch (emitErr) {
-      console.error("Socket event emit failed:", emitErr);
-    }
+try {
+  const socketServerUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5000";
+  const emitUrl = `${socketServerUrl}/emit-task-event`;
+  console.log("➡️ Emitting to:", emitUrl);
+
+  const emitResponse = await axios.post(emitUrl, {
+    event: "task-updated",
+    //@ts-ignore
+    room: updatedTask.employee?.id || null,
+    data: updatedTask,
+  });
+
+  console.log("✅ Emit response:", emitResponse.data);
+} catch (emitErr : any) {
+  console.error("❌ Socket event emit failed:", emitErr.message);
+}
+
 
     return NextResponse.json({ message: "Document updated successfully" }, { status: 200 });
   } catch (e) {

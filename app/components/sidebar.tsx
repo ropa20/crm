@@ -78,28 +78,27 @@ const SidebarContent = () => {
   // 3️⃣ Socket listener for "task-updated" → push into notifications state
 // Inside SidebarContent.tsx
 
-  useEffect(() => {
-    if (!employeeId) return;
+useEffect(() => {
+  if (!employeeId) return;
 
-    console.log("SidebarContent -> now subscribing to 'task-updated' for employee:", employeeId);
+  // Only emit join once the socket is truly connected
+  socket.on("connect", () => {
+    console.log("🗸 socket connected, now emitting join for", employeeId);
+    socket.emit("join", employeeId);
+  });
 
-    const onTaskUpdated = (payload: any) => {
-      console.log("⚡️ Received 'task-updated' in SidebarContent:", payload);
+  // Listen for updates
+  const onTaskUpdated = (payload : any) => {
+    console.log("⚡️ Received 'task-updated'", payload);
+    setNotifications((prev) => [payload, ...prev]);
+  };
+  socket.on("task-updated", onTaskUpdated);
 
-      setNotifications((prev) => {
-        const updated = [payload, ...prev];
-        console.log("🔔 notifications array is now:", updated);
-        return updated;
-      });
-    };
+  return () => {
+    socket.off("task-updated", onTaskUpdated);
+  };
+}, [employeeId]);
 
-    socket.on("task-updated", onTaskUpdated);
-
-    return () => {
-      socket.off("task-updated", onTaskUpdated);
-      console.log("🛑 Unsubscribed from 'task-updated' in SidebarContent");
-    };
-  }, [employeeId]);
 
   // 5️⃣ Navigation definitions (unchanged)
   const navSections = [
