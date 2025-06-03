@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
+import axios from "axios";
 
 // Handle GET requests to fetch all task or a specific task by ID
 export async function GET(request: Request) {
@@ -97,53 +98,63 @@ export async function GET(request: Request) {
 
 // Handle POST requests to CREATE a new task
 export async function POST(request: Request) {
-    try {
-        const client = await clientPromise;
-        const db = client.db("mydatabase");
-        const collection = db.collection("tasks");
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("tasks");
 
-        const { name, desc, priority, status, by, employee } = await request.json(); // Destructure employee
+    const { name, desc, priority, status, by, employee } = await request.json();
 
-        if (!name) {
-            return NextResponse.json({ error: "Name is required." }, { status: 400 });
-        }
-
-        const now = new Date();
-        const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
-        const createdAt = new Date(now.getTime() + istOffset);
-
-        const newTask = {
-            name,
-            desc,
-            priority,
-            status,
-            createdAt,
-            by,
-            employee // Include employee details in task (may be null initially)
-        };
-
-        const result = await collection.insertOne(newTask);
-        const insertedTask = await collection.findOne({ _id: result.insertedId });
-
-        const io = global._io;
-        if (io && employee?.id) {
-            io.to(employee.id).emit("newTask", insertedTask); // Emit to specific employee if there's an employeeId
-        }
-
-        return NextResponse.json(
-            {
-                message: "Task saved successfully",
-                result,
-            },
-            { status: 201 }
-        );
-    } catch (e) {
-        console.error(e);
-        return NextResponse.json(
-            { error: "Internal Server Error" },
-            { status: 500 }
-        );
+    if (!name) {
+      return NextResponse.json({ error: "Name is required." }, { status: 400 });
     }
+
+    const now = new Date();
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    const createdAt = new Date(now.getTime() + istOffset);
+
+    const newTask = {
+      name,
+      desc,
+      priority,
+      status,
+      createdAt,
+      by,
+      employee,
+    };
+
+    const result = await collection.insertOne(newTask);
+
+    // Emit socket event via external socket server
+    try {
+      const socketServerUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5000";
+
+      await axios.post(`${socketServerUrl}/emit-task-event`, {
+        event: "newTask",
+        room: employee?.id || null,
+        data: {
+          _id: result.insertedId,
+          ...newTask,
+        },
+      });
+    } catch (emitErr) {
+      console.error("Socket event emit failed:", emitErr);
+    }
+
+    return NextResponse.json(
+      {
+        message: "Task saved successfully",
+        result,
+      },
+      { status: 201 }
+    );
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
 }
 
 export async function DELETE(request: Request) {
@@ -193,68 +204,52 @@ export async function DELETE(request: Request) {
 }
 
 export async function PUT(request: Request) {
-    try {
-        const client = await clientPromise;
-        const db = client.db("mydatabase");
-        const collection = db.collection("tasks");
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("tasks");
 
-        const url = new URL(request.url);
-        const id = url.searchParams.get("id");
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
 
-        if (!id || !ObjectId.isValid(id)) {
-            console.error("Invalid or missing ID");
-            return NextResponse.json(
-                { error: "Invalid or missing ID" },
-                { status: 400 }
-            );
-        }
-
-        const body = await request.json();
-        console.log("Original Request Body:", body);
-
-        if (!body || Object.keys(body).length === 0) {
-            console.error("No update data provided");
-            return NextResponse.json(
-                { error: "No update data provided" },
-                { status: 400 }
-            );
-        }
-
-        // Remove _id from the payload to avoid immutable field error
-        const { _id, ...updateData } = body;
-        console.log("Sanitized Update Data:", updateData);
-
-        const result = await collection.updateOne(
-            { _id: new ObjectId(id) },
-            { $set: updateData }
-        );
-
-        console.log("Update Result:", result);
-
-        // Fetch the updated task to emit the full task object
-        const updatedTask = await collection.findOne({ _id: new ObjectId(id) });
-
-        if (!updatedTask) {
-            console.error("Task not found after update.");
-            return NextResponse.json({ error: "Task not found" }, { status: 404 }); // Or another appropriate status
-        }
-
-        // Emit Socket.IO event only when employee is assigned in put request
-        const io = global._io; // Access the Socket.IO instance
-        if (io && updatedTask.employee?.id) {
-           io.to(updatedTask.employee?.id).emit("taskUpdated", updatedTask); // Emit to the specific employee
-           io.emit("taskManageUpdated", updatedTask); // Also emit to TaskManagePage to update list
-        }
-
-        return NextResponse.json(
-            { message: "Document updated successfully" },
-            { status: 200 }
-        );
-    } catch (e) {
-        console.error("Error occurred during PUT operation:", e);
-        return NextResponse.json(
-            { error: "Internal Server Error" },
-            { status: 500 }
-        );
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
     }
+
+    const body = await request.json();
+
+    if (!body || Object.keys(body).length === 0) {
+      return NextResponse.json({ error: "No update data provided" }, { status: 400 });
+    }
+
+    // Remove _id to avoid immutable field error
+    const { _id, ...updateData } = body;
+
+    const result = await collection.updateOne({ _id: new ObjectId(id) }, { $set: updateData });
+
+    if (result.matchedCount === 0) {
+      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    }
+
+    // Fetch updated task
+    const updatedTask = await collection.findOne({ _id: new ObjectId(id) });
+
+    // Emit update event to socket server
+    try {
+      const socketServerUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5000";
+      await axios.post(`${socketServerUrl}/emit-task-event`, {
+        event: "task-updated",
+        //@ts-ignore
+        room: updatedTask.employee?.id || null,
+        data: updatedTask,
+      });
+    } catch (emitErr) {
+      console.error("Socket event emit failed:", emitErr);
+    }
+
+    return NextResponse.json({ message: "Document updated successfully" }, { status: 200 });
+  } catch (e) {
+    console.error("Error occurred during PUT operation:", e);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }
