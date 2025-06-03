@@ -19,7 +19,6 @@ import Pagination from "../../components/pagination";
 import { usePersistentPage } from "../../hooks/usePersistentPage";
 import SearchableSelect from "../../components/searchableSelect";
 import apiClient from "../../utils/apiClient";
-import socket from "@/app/utils/socket";
 
 const statuses = ["DONE", "PENDING", "PROGRESS"];
 
@@ -227,62 +226,6 @@ const TaskManagePageContent = () => {
         setTaskManageName(null); // Reset the taskManageName state
         setShowTaskManageModal(true);
     };
-
-    // Socket.IO useEffect
-    useEffect(() => {
-        function handleTaskUpdated(task: any) {
-            setTaskManage((prevTasks) => {
-                const existingTaskIndex = prevTasks.findIndex((t) => t._id === task._id);
-
-                if (existingTaskIndex !== -1) {
-                    // If task exists, update it
-                    const updatedTasks = [...prevTasks];
-                    updatedTasks[existingTaskIndex] = task;
-                    return updatedTasks;
-                } else {
-                    // If task doesn't exist, add it (new task)
-                    return [...prevTasks, task];
-                }
-            });
-        }
-
-        function handleTaskDeleted(task: any) {
-            setTaskManage((prevTasks) => prevTasks.filter((t) => t._id !== task._id));
-        }
-
-        function handleNewTask(task: any) {
-            setTaskManage((prevTasks) => [...prevTasks, task]);
-        }
-
-        function handleTaskManageUpdated(updatedTask: any) {
-            setTaskManage((prevTasks) => {
-                const existingTaskIndex = prevTasks.findIndex((t) => t._id === updatedTask._id);
-
-                if (existingTaskIndex !== -1) {
-                    const updatedTasks = [...prevTasks];
-                    updatedTasks[existingTaskIndex] = updatedTask;
-                    return updatedTasks;
-                } else {
-                    return [...prevTasks, updatedTask];
-                }
-            });
-        }
-
-        socket.connect();
-
-        socket.on("taskUpdated", handleTaskUpdated);
-        socket.on("taskDeleted", handleTaskDeleted);
-        socket.on("newTask", handleNewTask);
-        socket.on("taskManageUpdated", handleTaskManageUpdated);
-
-        return () => {
-            socket.off("taskUpdated", handleTaskUpdated);
-            socket.off("taskDeleted", handleTaskDeleted);
-            socket.off("newTask", handleNewTask);
-            socket.off("taskManageUpdated", handleTaskManageUpdated);
-            socket.disconnect();
-        };
-    }, []);
 
     if (loading && !searchQuery) return <Loader />;
 
