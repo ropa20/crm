@@ -8,7 +8,7 @@ interface EmployeeInfoProps {
   email: string;
   role: string;
   tasksAssigned: number;
-  onClickReminder: any;
+  onClickReminder?: any;
   onClickTask: any;
 }
 
