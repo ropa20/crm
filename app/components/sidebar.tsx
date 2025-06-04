@@ -42,21 +42,35 @@ import { usePermissions } from "../contexts/permissionContext";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import socket from "../lib/socket"; // ← your socket instance
+import apiClient from "../utils/apiClient";
+import ReminderPopup from "./ReminderPopup";
 
 const SidebarContent = () => {
   const pathname = usePathname();
   const router = useRouter();
+  const POLLING_INTERVAL = 60 * 1000; // Poll every 60 seconds
 
+  const types = [
+    { value: true, label: "SEEN" },
+    { value: false, label: "UNSEEN" },
+  ];
   const { currentPage, changePage } = usePersistentPage(1);
   const { permissions, role, loading, error, fetchPermissions } = usePermissions();
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
 
   // Now only hold socket-driven notifications:
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifiReminders, setNotifiReminders] = useState<any[]>([]);
   const [hasRedirected, setHasRedirected] = useState(false);
   const [leadOpen, setLeadOpen] = useState(true);
   const [coachOpen, setCoachOpen] = useState(false);
   const [hrOpen, setHrOpen] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [reminders, setReminders] = useState<any[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showReminders, setShowReminders] = useState(false);
+
   const audioRef = useRef<HTMLAudioElement>(null);
 
   // 1️⃣ Permission refetch (unchanged)
@@ -76,29 +90,62 @@ const SidebarContent = () => {
   }, [error, router]);
 
   // 3️⃣ Socket listener for "task-updated" → push into notifications state
-// Inside SidebarContent.tsx
+  useEffect(() => {
+    if (!employeeId) return;
 
-useEffect(() => {
-  if (!employeeId) return;
+    // Only emit join once the socket is truly connected
+    socket.on("connect", () => {
+      console.log("🗸 socket connected, now emitting join for", employeeId);
+      socket.emit("join", employeeId);
+    });
 
-  // Only emit join once the socket is truly connected
-  socket.on("connect", () => {
-    console.log("🗸 socket connected, now emitting join for", employeeId);
-    socket.emit("join", employeeId);
-  });
+    // Listen for updates
+    const onTaskUpdated = (payload : any) => {
+      console.log("⚡️ Received 'task-updated'", payload);
+      setNotifications((prev) => [payload, ...prev]);
+      setShowNotifications(true); // 🔔 Show popup when a new notification arrives
+    };
+    socket.on("task-updated", onTaskUpdated);
+    return () => {
+      socket.off("task-updated", onTaskUpdated);
+    };
+  }, [employeeId]);
 
-  // Listen for updates
-  const onTaskUpdated = (payload : any) => {
-    console.log("⚡️ Received 'task-updated'", payload);
-    setNotifications((prev) => [payload, ...prev]);
+  // 3️⃣ Fetching tasks for count
+  useEffect(() => {
+    fetchTasks();
+  }, [employeeId]);
+
+  useEffect(() => {
+    fetchReminders();
+    const interval = setInterval(fetchReminders, POLLING_INTERVAL);
+    return () => clearInterval(interval);
+  }, [employeeId]);
+
+  const fetchTasks = async () => {
+    if (employeeId) {
+      setErr(null);
+      try {
+        const response = await apiClient.get(`/api/tasks?employeeId=${employeeId}`);
+        setTasks(response.data?.tasks);
+      } catch (err) {
+        setErr("Failed to load tasks.");
+      }
+    }
   };
-  socket.on("task-updated", onTaskUpdated);
-
-  return () => {
-    socket.off("task-updated", onTaskUpdated);
+  const fetchReminders = async () => {
+    if (!employeeId) return;
+    try {
+      const response = await apiClient.get(`/api/poll`, {
+        params: { employeeId },
+      });
+      setReminders(response?.data?.reminders);
+      setShowReminders(true);
+      console.log("Fetched reminders:", response?.data?.reminders);
+    } catch (error) {
+      console.error("❌ Error fetching poll data:", error);
+    }
   };
-}, [employeeId]);
-
 
   // 5️⃣ Navigation definitions (unchanged)
   const navSections = [
@@ -167,6 +214,35 @@ useEffect(() => {
     changePage(1);
     router.push(path);
   };
+  const handleViewReminder = async (id: any, path: any) => {
+    try {
+      // 1️⃣ Call your backend to mark this reminder as read (or delete it)
+      await apiClient.put(`/api/reminders?id=${id}`, 
+       { notified: true }
+      );
+
+    // 2️⃣ Remove it from local state so the popup updates immediately
+    setReminders((prev) => prev.filter((r) => r._id !== id));
+    changePage(1);
+    router.push(path);
+    }catch (err) {
+      console.error("Failed to navigate:", err);
+    }
+  };
+  // Inside SidebarContent (where you manage state)
+  const handleMarkAsRead = async (reminderId: string) => {
+    try {
+      // 1️⃣ Call your backend to mark this reminder as read (or delete it)
+      await apiClient.put(`/api/reminders?id=${reminderId}`, 
+       { notified: true }
+      );
+
+      // 2️⃣ Remove it from local state so the popup updates immediately
+      setReminders((prev) => prev.filter((r) => r._id !== reminderId));
+    } catch (err) {
+      console.error("Failed to mark reminder as read:", err);
+    }
+  };
 
   useEffect(() => {
     setLeadOpen(pathname.startsWith("/leadSystem/"));
@@ -180,9 +256,10 @@ useEffect(() => {
         name={employeeName || ""}
         email={employeeEmail || ""}
         role={role}
-        //@ts-ignore
-        tasksAssigned={notifications.length}
+        tasksAssigned={tasks?.length}
+        reminderCount={reminders?.length}
         onClickTask={() => handleNav(`/leadSystem/mytask`)}
+        onClickReminder={() => handleNav(`/leadSystem/reminder`)}
       />
 
       <div className="sidebar h-full fixed md:relative top-0 left-0 flex flex-col bg-white shadow md:w-1/5 w-12 transition-all space-y-1 md:space-y-2">
@@ -263,9 +340,21 @@ useEffect(() => {
       {notifications.length > 0 && (
         <NotificationPopup
           pollData={notifications}
+          isVisible={showNotifications}
+          onClose={() => {setShowNotifications(false); setNotifications([]);}}
+          onClickTask={() => handleNav(`/leadSystem/mytask`)}
         />
       )}
-
+      {reminders.length > 0 && (
+        <ReminderPopup
+          pollData={reminders}
+          isVisible={showReminders}
+          onClose={() => {setShowReminders(false); setReminders([]);}}
+          //@ts-ignore
+          onClickReminder={(id, leadId) => handleViewReminder(id, `/leadSystem/reminder/${leadId}`)}
+          onMarkAsRead={handleMarkAsRead}
+        />
+      )}
       <audio ref={audioRef} src="/notify.mp3" preload="auto" />
     </>
   );

@@ -103,18 +103,6 @@ const LeadsContentPage = () => {
     return () => clearTimeout(timer);
   }, [employeeId, currentPage, searchQuery, selectedLeadCategory, selectedDate, statusFilter]);  
 
-  useEffect(() => {
-    const ws = new WebSocket("ws://localhost:3000/api/leads/student-leads/import");
-
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      setProgress(data.progress);
-    };
-
-    return () => {
-      ws.close();
-    };
-  }, []);
   const handleDelete = async () => {
     console.log("selected", selectedItem);
     console.log("selected rows", selectedRows);
