@@ -8,6 +8,7 @@ const DB_ENDPOINT    = `${BASE}/api/database/student-database`;
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const query = url.search;
+  const leadCategory = url.searchParams.get("leadCategory");
 
   try {
     const [leadsRes, dbRes] = await Promise.all([
@@ -24,10 +25,15 @@ export async function GET(req: NextRequest) {
     console.log("Leads data:", leadsData);
     console.log("DB data:", dbData);
 
-    const students = [
+    let students = [
       ...(leadsData.students || []),
       ...(dbData.students || [])
     ];
+
+    // Apply leadCategory filter on the server
+    if (leadCategory) {
+      students = students.filter(student => student.leadCategory === leadCategory);
+    }
 
     students.sort((a, b) => {
       const latestA = Math.max(
@@ -41,14 +47,14 @@ export async function GET(req: NextRequest) {
       return latestB - latestA;
     });
 
-    const totalCount = (leadsData.totalCount || 0) + (dbData.totalCount || 0);
-    const totalPages = Math.max(leadsData.totalPages ?? 1, dbData.totalPages ?? 1);
+    const totalCount = students.length; // Correct totalCount calculation
+    const totalPages = Math.ceil(totalCount / 20); // Correct totalPages calculation
     const totalStatusCount: Record<string, number> = {};
 
-    [leadsData.totalStatusCount || {}, dbData.totalStatusCount || {}].forEach(statusMap => {
-      Object.entries(statusMap).forEach(([status, count]) => {
-        totalStatusCount[status] = (totalStatusCount[status] || 0) + (count as number);
-      });
+    // Recalculate totalStatusCount based on filtered students
+    students.forEach(student => {
+      const status = student.status || "OTHERS"; // Ensure a default status exists
+      totalStatusCount[status] = (totalStatusCount[status] || 0) + 1;
     });
 
     return NextResponse.json({ students, totalCount, totalPages, totalStatusCount });
@@ -58,9 +64,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch student data' }, { status: 500 });
   }
 }
-
-
-
 export async function PUT(req: NextRequest) {
   const bodyJson = await req.json();
   // Accept either 'id' or '_id' in payload
