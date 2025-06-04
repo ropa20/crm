@@ -13,7 +13,7 @@ import RemarkModal from "../../components/remarkModal";
 import Pagination from "../../components/pagination";
 import { usePersistentPage } from "../../hooks/usePersistentPage";
 import apiClient from "../../utils/apiClient";
-import socket from "@/app/utils/socket";
+import socket from "@/app/lib/socket";
 const columns = [
     { header: "Task Name", accessor: "name", type: "text" },
     { header: "Assigned At", accessor: "employee.assignedAt", type: "dateTime" },

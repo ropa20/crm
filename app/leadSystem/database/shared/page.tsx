@@ -544,13 +544,14 @@ const DatabasePageContent = () => {
     const allIds = isChecked ? filteredContacts.map((item) => item._id) : [];
     setSelectedRows(allIds);
   };
-
   const handleRowSelect = (isChecked: boolean, rowId: string) => {
     setSelectedRows((prev) =>
       isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId)
     );
   };
-
+  if (loading && !searchQuery) {
+    return <Loader/>;
+  }
   return (
     <div className="container">
       <button
@@ -635,11 +636,9 @@ transition"
           if (status === "TOTAL CALLS")
             statusColor =
               "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
-
           //@ts-ignore
           const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
           let countToShow = 0;
-
           // Determine which count to display based on the status
           if (status === "ALL") {
             countToShow = totalAllCount;
