@@ -205,23 +205,6 @@ const handleWhatsapp = async () => {
     setError(err.message || "Could not generate WhatsApp link.");
   }
 };
-  // Function to format date to DD/MM/YYYY
-/*   const formatDate = (dateString: any) => {
-    if (!dateString) return '';
-    try {
-      const date = new Date(dateString);
-      if (isNaN(date.getTime())) {
-        return 'NA'; // Or handle invalid date strings as you see fit
-      }
-      const day = String(date.getDate()).padStart(2, '0');
-      const month = String(date.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
-      const year = date.getFullYear();
-      return `${day}-${month}-${year}`;
-    } catch (error) {
-      console.error("Error formatting date:", error);
-      return 'NA'; // Handle errors in date parsing
-    }
-}; */
 
   if (loading || !salary || isGeneratingPDF) {
     return <Loader />;
@@ -244,7 +227,33 @@ const handleWhatsapp = async () => {
   );
 
   const netPayment = totalEarnings - totalDeductions;
+  const fetchedSummary = salary.summary as {
+    leavesTakenThisMonth: number;
+    absentsThisMonth: number;
+    entitlementThisMonth: number;
+    carryoverFromPreviousMonths: number;
+    year: string;
+    month: string;
+  };
+  const leavesTaken = fetchedSummary.leavesTakenThisMonth;
+  const absents = fetchedSummary.absentsThisMonth;
 
+  // 1️⃣ Compute overhead leaves = max(leavesTakenThisMonth – 1.5, 0)
+  const overheadLeaves = Math.max(leavesTaken - 1.5, 0);
+
+  // 2️⃣ Total LOP days = absents + overheadLeaves
+  const totalLOPDays = absents + overheadLeaves;
+
+  // 3️⃣ Days in month (derive from salary.salaryDate)
+  let daysInMonth = 0;
+  if (salary.salaryDate) {
+    const dt = new Date(salary.salaryDate);
+    daysInMonth = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+  }
+  const perDaySalary = daysInMonth > 0 ? totalEarnings / daysInMonth : 0;
+
+  // 6️⃣ LOP amount = perDaySalary × totalLOPDays
+  const lopAmount = perDaySalary * totalLOPDays;
   return (
     <div className="container mt-10">
      <div className="flex justify-between mb-4">
@@ -352,6 +361,70 @@ const handleWhatsapp = async () => {
 
             <div className="font-bold">Loss of Pay (LOP):</div>
             <div className="border px-4 py-2 rounded-md">{salary.lop || 'Not Applicable'}</div>
+
+            {salary.summary && (
+              <div className="mt-4 p-4 border border-gray-200 rounded-md bg-gray-50">
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">LOP Calculation Details</h3>
+
+                <div className="text-sm text-gray-700 space-y-1">
+                  {/* 1. Leaves Taken → Overhead */}
+                  <div>
+                    <span className="font-medium">Leaves Taken This Month:</span>{" "}
+                    {leavesTaken}{" "}
+                  </div>
+                  <div>
+                    <span className="font-medium">Overhead Leaves (leavesTaken – 1.5):</span>{" "}
+                    <span className="text-red-600">
+                      {leavesTaken} – 1.5 = {leavesTaken - 1.5 < 0 ? 0 : (leavesTaken - 1.5).toFixed(2)}
+                    </span>{" "}
+                    → <span className="font-semibold">{overheadLeaves.toFixed(2)}</span>
+                  </div>
+
+                  {/* 2. Absents */}
+                  <div>
+                    <span className="font-medium">Absents This Month:</span>{" "}
+                    {absents}{" "}
+                  </div>
+
+                  {/* 3. Total LOP days */}
+                  <div>
+                    <span className="font-medium">Total LOP Days (absents + overhead):</span>{" "}
+                    {absents} + {overheadLeaves.toFixed(2)} ={" "}
+                    <span className="font-semibold">
+                      {totalLOPDays.toFixed(2)}
+                    </span>
+                  </div>
+
+                  {/* 4. Days in month */}
+                  <div>
+                    <span className="font-medium">Days in {new Date(salary.salaryDate).toLocaleString('default',{ month: 'long'})} {new Date(salary.salaryDate).getFullYear()}:</span>{" "}
+                    <span className="font-semibold">{daysInMonth}</span>
+                  </div>
+
+                  {/* 5. Total Earnings */}
+                  <div>
+                    <span className="font-medium">Total Earnings:</span>{" "}
+                    <span className="font-semibold">{totalEarnings.toFixed(2)}</span>
+                  </div>
+
+                  {/* 6. Per-day Salary */}
+                  <div>
+                    <span className="font-medium">Per-day Salary (totalEarnings ÷ daysInMonth):</span>{" "}
+                    {totalEarnings.toFixed(2)} ÷ {daysInMonth} ={" "}
+                    <span className="font-semibold">{perDaySalary.toFixed(2)}</span>
+                  </div>
+
+                  {/* 7. LOP Amount */}
+                  <div>
+                    <span className="font-medium">LOP Amount (perDaySalary × totalLOPDays):</span>{" "}
+                    {perDaySalary.toFixed(2)} × {totalLOPDays.toFixed(2)} ={" "}
+                    <span className="font-semibold text-red-600">
+                      {lopAmount.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
           <div className="space-y-4">
             <div className="font-bold">Employee Name:</div>
