@@ -198,7 +198,7 @@ const ApplicationPageContent = () => {
 
       <div className="flex items-center gap-4">
         <img
-          src={user?.profileImage}
+          src={user?.profileImage || "/profilepic.png"}
           alt="Profile"
           className="h-10 w-10 rounded-full border-2 border-deepblue"
         />
