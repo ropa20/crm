@@ -36,8 +36,8 @@ const columns = [
 ];
 const options = [
   { value: "FREE COUNSELLING", label: "FREE COUNSELLING", url: "contact" },
-  { value: "EXPERT", label: "TALK TO EXPERT", url: "checkout" },
-  { value: "VISIT", label: "VISIT US", url: "visit" },
+  // { value: "EXPERT", label: "TALK TO EXPERT", url: "checkout" },
+  // { value: "VISIT", label: "VISIT US", url: "visit" },
   { value: "CONTACT", label: "CONTACT US", url: "contact" },
 ];
 const statusOptions = [

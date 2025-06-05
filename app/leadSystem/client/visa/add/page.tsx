@@ -86,6 +86,7 @@ const ClientAddPage = () => {
         { value: "AUSTRALIA", label: "AUSTRALIA" },
         { value: "RUSSIA", label: "RUSSIA" },
         { value: "ITALY", label: "ITALY" },
+        { value: "MAURITIUS", label: "MAURITIUS" },
         { value: "OTHERS", label: "OTHERS" }
 
     ],},

@@ -23,6 +23,7 @@ const admissionOptions = [
   { label: "12TH CERTIFICATE", value: "12TH CERTIFICATE" },
   { label: "SECONDARY-SCHOOL LEAVING CERTIFICATE", value: "SECONDARY-SCHOOL LEAVING CERTIFICATE" },
   { label: "12TH ADMIT CARD", value: "12TH ADMIT CARD" },
+  { label: "NEET QUALIFIED", value: "NEET QUALIFIED" },
   { label: "PASSPORT", value: "PASSPORT" },
   { label: "AADHAR CARD", value: "AADHAR CARD" },
   { label: "LETTER OF RECOMMENDATION (MIN 3)", value: "LETTER OF RECOMMENDATION (MIN 3)" },

@@ -86,7 +86,8 @@ const ClientEditPageContent = () => {
         { value: "AUSTRIA", label: "AUSTRIA" },
         { value: "AUSTRALIA", label: "AUSTRALIA" },
         { value: "RUSSIA", label: "RUSSIA" },
-        { value: "ITALY", label: "ITALY" }
+        { value: "ITALY", label: "ITALY" },
+        { value: "MAURITIUS", label: "MAURITIUS" }
       ],     
     },
     {

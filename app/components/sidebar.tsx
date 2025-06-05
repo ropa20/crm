@@ -342,7 +342,6 @@ const SidebarContent = () => {
           pollData={notifications}
           isVisible={showNotifications}
           onClose={() => {setShowNotifications(false); setNotifications([]);}}
-          onClickTask={() => handleNav(`/leadSystem/mytask`)}
         />
       )}
       {reminders.length > 0 && (

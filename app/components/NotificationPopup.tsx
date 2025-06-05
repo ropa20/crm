@@ -6,10 +6,9 @@ interface NotificationPopupProps {
   pollData: any[];
   isVisible: boolean;
   onClose: () => void;
-  onClickTask: any;
 }
 
-export default function NotificationPopup({ pollData, isVisible, onClose, onClickTask }: NotificationPopupProps) {
+export default function NotificationPopup({ pollData, isVisible, onClose }: NotificationPopupProps) {
   const router = useRouter();
 
   console.log("🔔 NotificationPopup received pollData:", pollData);
@@ -29,8 +28,8 @@ export default function NotificationPopup({ pollData, isVisible, onClose, onClic
       <h2 className="text-2xl font-bold text-gray-800 mb-4">You have a new notification!</h2>
       <div className="space-y-4">
         {pollData.map((notification) => (
-          <div key={notification._id} className="p-3 rounded border border-gray-200 shadow-sm cursor-pointer" onClick={() => onClickTask()}>
-            <div className="font-semibold text-gray-900">{notification.name}</div>
+          <div key={notification._id} className="p-3 rounded border border-gray-200 shadow-sm cursor-pointer">
+            <div className="font-semibold text-gray-900"><div dangerouslySetInnerHTML={{ __html: notification.name }} /></div>
             {notification.desc && (
               <div className="text-sm text-gray-600 mt-1">{notification.desc}</div>
             )}
@@ -38,7 +37,7 @@ export default function NotificationPopup({ pollData, isVisible, onClose, onClic
               <div className="text-xs text-red-500 mt-1">Priority: {notification.priority}</div>
             )}
             <div className="text-xs text-gray-400 mt-2">
-              From: {notification.by?.employeeName ?? "System"}
+              From: {notification.by?.employeeName ?? "Website"}
             </div>
           </div>
         ))}

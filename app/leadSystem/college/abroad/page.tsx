@@ -44,7 +44,8 @@ const countries = [
   "SWEDEN",
   "SWITZERLAND",
   "UK",
-  "USA"
+  "USA",
+  "MAURITIUS"
 ];
 const CollegePageContent = () => {
   const router = useRouter();
