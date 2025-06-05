@@ -108,8 +108,7 @@ const ContactAddPageContent = () => {
         { value: "AUSTRIA", label: "AUSTRIA" },
         { value: "AUSTRALIA", label: "AUSTRALIA" },
         { value: "RUSSIA", label: "RUSSIA" },
-        { value: "ITALY", label: "ITALY" },
-        { value: "MAURITIUS", label: "MAURITIUS" }
+        { value: "ITALY", label: "ITALY" }
       ],      
     },
     {

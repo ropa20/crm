@@ -191,7 +191,7 @@ const DatabaseContentPage = () => {
   const fetchEmployees = async () => {
     setLoading(true);
     try {
-      const response = await apiClient.get(`/api/employees?status=ACTIVE`);
+      const response = await apiClient.get(`/api/employees`);
       let employeesData = response.data || [];
       const segmentedData = employeesData.map((employee: any) => ({
         label: employee.basicField.name,
@@ -224,8 +224,12 @@ const DatabaseContentPage = () => {
     fetchClientsByStatus(statusFilter, query, currentPage);
   };
   const handleView = (item: any) => {
+    console.log(item);
     changePage(1)
-    router.push(`/leadSystem/mydatabaseleads/mydatabase/${item._id}`);
+    if(item.type === "SHARED")
+      router.push(`/leadSystem/mydatabaseleads/mydatabase/shared/${item._id}`);
+    else
+      router.push(`/leadSystem/mydatabaseleads/mydatabase/${item._id}`);
   };
   const handleFormSubmit = async (data: { [key: string]: any }) => {
     try {
@@ -385,7 +389,7 @@ const DatabaseContentPage = () => {
         data={database}
         //@ts-ignore 
         columns={columns}
-        //  handleView={handleView}
+        handleView={handleView}
         actions={renderActions}
         pagination="manual"
         itemsPerPage={limit}
