@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import apiClient from "@/app/utils/apiClient";
-
+import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { usePermissions } from "@/app/contexts/permissionContext";
 const columns = [
   { header: "Student", accessor: "student.name" },
   { header: "Batch",   accessor: "batch.name"   },
@@ -23,6 +24,7 @@ export default function FeesPage() {
   const [loading, setLoading] = useState(true);
   const [delShow, setDelShow] = useState(false);
   const [sel, setSel]         = useState<any>(null);
+  const{permissions} = usePermissions();
 
   const fetchAll = async () => {
     setLoading(true);
@@ -42,11 +44,14 @@ export default function FeesPage() {
 
   const renderActions = (r:any) => (
     <div className="flex gap-2">
+      {checkButtonVisibility(permissions,"fee","delete") && (
       <button onClick={()=>{ setSel(r); setDelShow(true); }} className="text-red-600">
         <FontAwesomeIcon icon={faTrashCan}/>
       </button>
+      )}
     </div>
   );
+
 
   if (loading) return <Loader />;
   return (
@@ -54,10 +59,12 @@ export default function FeesPage() {
       <div className="container mx-auto p-4">
         <div className="flex justify-between mb-4">
           <h1 className="text-2xl font-bold">Fees</h1>
+          {checkButtonVisibility(permissions,"fee","add") && (
           <Link
             href="/coachingSystem/fee/add"
             className="bg-gradient-to-r from-blue-900 to-deepblue text-white px-4 py-2 rounded"
           >+ Add Fee</Link>
+          )}
         </div>
         <Table data={rows} columns={columns} actions={renderActions} handleView={handleView}/>
         <DeleteModal
