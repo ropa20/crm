@@ -78,6 +78,8 @@ const DatabasePageContent = () => {
   const id = searchParams.get("id");
   const { employeeId, employeeName } = useEmployeeContext();
 
+  const CHUNK_SIZE = 500;
+
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
@@ -100,6 +102,9 @@ const DatabasePageContent = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [totalChunks, setTotalChunks] = useState<number>(0);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Filter States
   const [assigned, setAssigned] = useState<string>("");
@@ -488,67 +493,75 @@ const DatabasePageContent = () => {
   );
 
   // Handle file import (CSV / Excel)
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.name.endsWith(".csv")) {
-        Papa.parse(file, {
-          header: true,
-          complete: (results: any) => {
-            const importedData = results.data.map((row: any) => {
-              const headers = results.meta.fields;
-              const rowWithEmptyValues: any = {};
-              headers.forEach((header: string) => {
-                rowWithEmptyValues[header] = row[header] || "";
-              });
-              return rowWithEmptyValues;
+    if (!file) return;
+
+    if (file.name.endsWith(".csv")) {
+      Papa.parse(file, {
+        header: true,
+        complete: (results) => {
+          const headers = results.meta.fields || [];
+          const data = results.data.map((row: any) => {
+            const filledRow: any = {};
+            headers.forEach((header: string) => {
+              filledRow[header] = row[header] || "";
             });
-            importContacts(importedData);
-          },
-          error: (error: any) => {
-            console.error("Error parsing CSV file:", error);
-          },
-        });
-      } else if (file.name.endsWith(".xlsx")) {
-        const reader = new FileReader();
-        reader.onload = (event: any) => {
-          const data = event.target.result;
-          const workbook = XLSX.read(data, { type: "binary" });
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-          const headers: any = sheetData[0];
-          //@ts-ignore
-          const processedData = sheetData.slice(1).map((row: any[]) => {
-            const rowWithEmptyValues: any = {};
-            headers.forEach((header: any, index: any) => {
-              rowWithEmptyValues[header] =
-                row[index] !== undefined ? row[index] : "";
-            });
-            return rowWithEmptyValues;
+            return filledRow;
           });
-          importContacts(processedData);
-        };
-        reader.readAsBinaryString(file);
-      }
+          importContacts(data);
+        },
+        error: (err) => setError(`CSV Parsing Error: ${err.message}`),
+      });
+    } else if (file.name.endsWith(".xlsx")) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const workbook = XLSX.read(event.target?.result, { type: "binary" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+        const headers = sheetData[0];
+        //@ts-ignore
+        const data = sheetData.slice(1).map((row: any[]) => {
+          const obj: any = {};
+          //@ts-ignore
+          headers.forEach((header: string, index: number) => {
+            obj[header] = row[index] !== undefined ? row[index] : "";
+          });
+          return obj;
+        });
+        importContacts(data);
+      };
+      reader.readAsBinaryString(file);
     }
   };
 
   const importContacts = async (data: any[]) => {
+    setError(null);
+    setIsUploading(true);
+    const total = Math.ceil(data.length / CHUNK_SIZE);
+    setTotalChunks(total);
+
     try {
-      await apiClient.post(
-        `/api/database/student-database/shared-import?id=${id}`,
-        data
-      );
+      for (let i = 0; i < total; i++) {
+        const chunk = data.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        setUploadProgress(i + 1);
+
+        await apiClient.post(`/api/database/student-database/shared-import?id=${id}`, chunk);
+      }
+
+      setIsUploading(false);
       fetchStudentDatabasebyDatabaseId(
-        currentPage,
-        statusFilter,
-        searchQuery,
-        assigned,
-        selectedEmployee,
-        date
-      );
-    } catch {
-      alert("Missing required headers: name, email, phoneNumber, state");
+      currentPage,
+      statusFilter,
+      searchQuery,
+      assigned,
+      selectedEmployee,
+      date
+    );    
+  } catch (err: any) {
+      console.error("Import error:", err);
+      setError("Import failed. Please check file format and required fields.");
+      setIsUploading(false);
     }
   };
 
@@ -694,7 +707,27 @@ const DatabasePageContent = () => {
           </button>
         </div>
       </div>
+      {isUploading && (
+        <div className="mb-3">
+          <div className="h-3 relative w-full rounded-full overflow-hidden bg-gray-200">
+            <div
+              className="h-full bg-blue-500 transition-all duration-300"
+              style={{
+                width: `${(uploadProgress / totalChunks) * 100}%`,
+              }}
+            />
+          </div>
+          <p className="text-sm text-gray-600 mt-1">
+            Uploading chunk {uploadProgress} of {totalChunks}
+          </p>
+        </div>
+      )}
 
+      {error && <p className="text-red-600 text-sm">{error}</p>}
+
+      {!isUploading && uploadProgress === totalChunks && totalChunks > 0 && (
+        <p className="text-green-600 text-sm mt-2">Import completed successfully.</p>
+      )}
       {/* Status Filter */}
       <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
         {statusOptions.map((status) => {
