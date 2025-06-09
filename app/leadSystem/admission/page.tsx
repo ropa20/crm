@@ -79,7 +79,7 @@ const AdmissionPageContent = () => {
     setError(null);
     try {
       const response = await apiClient.get(`/api/admission?status=${status}&page=${page}&limit=${pageLimit}`);
-      setAdmissions(response?.data);
+      setAdmissions(response?.data?.admissions);
       setTotalPages(totalPages);
       setTotalStatus(response?.data?.statusCounts)      
       setTotalAllCount(response?.data?.totalStatusCount)

@@ -1,9 +1,10 @@
 "use client";
+
 import { Suspense, useEffect, useState, useCallback } from "react";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import Table from "../../../components/table";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faEye,
@@ -19,19 +20,14 @@ import RemarkModal from "@/app/components/remarkModal";
 import TransferModal from "@/app/components/transferModal";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
-import { usePermissions } from "@/app/contexts/permissionContext";
 import Pagination from "@/app/components/pagination";
 import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 import apiClient from "@/app/utils/apiClient";
-import { usePersistentView } from "@/app/hooks/usePersistentView";
 import usePersistentState from "@/app/hooks/usePersistentState";
-import SearchableSelect from "@/app/components/searchableSelect";
-import EmployeeListModal from "@/app/components/employeeModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  // { header: "Email", accessor: "email", type: "text" },
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
   { header: "Assigned to", accessor: "employee.name", type: "text" },
   { header: "Assigned at", accessor: "employee.assignedAt", type: "dateTime" },
@@ -45,6 +41,7 @@ const columns = [
   { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
+
 const statusOptions = [
   "ALL",
   "CONVERTED",
@@ -56,10 +53,11 @@ const statusOptions = [
   "SWITCH OFF",
   "CALL DISCONNECTED",
   "OTHERS",
-  "TOTAL CALLS"
+  "TOTAL CALLS",
 ];
+
 const categories = ["ASSIGNED", "UNASSIGNED"];
-const types = ["GROUND", "WALKING"];
+
 const courses = [
   { label: "BACHELORS", value: "BACHELORS" },
   { label: "MASTERS", value: "MASTERS" },
@@ -73,23 +71,25 @@ const courses = [
   { label: "WORKING VISA", value: "WORKING VISA" },
   { label: "OTHERS", value: "OTHERS" },
 ];
+
 const DatabasePageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-
   const id = searchParams.get("id");
   const { employeeId, employeeName } = useEmployeeContext();
+
+  const CHUNK_SIZE = 500;
 
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [loading, setLoading] = useState<boolean>(false);  // Main loading state
-  const [searchLoading, setSearchLoading] = useState<boolean>(false); // Loading state for search
+  const [loading, setLoading] = useState<boolean>(false);
+  const [searchLoading, setSearchLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [showModal, setShowModal] = useState<boolean>(false);
+  const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
@@ -102,17 +102,34 @@ const DatabasePageContent = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [totalChunks, setTotalChunks] = useState<number>(0);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Filter States
-  const [assigned, setAssigned] = useState("");  // Use useState instead of usePersistentState
-  const [selectedEmployee, setSelectedEmployee] = usePersistentState("shared-filter-employee", null);
+  const [assigned, setAssigned] = useState<string>("");
+  const [selectedEmployee, setSelectedEmployee] = usePersistentState(
+    "shared-filter-employee",
+    null
+  );
   const [date, setDate] = usePersistentState("shared-filter-date", "");
-  const [employees, setEmployees] = useState<any[]>([]);
+  const [dbEmployees, setDbEmployees] = useState<
+    { label: string; value: string }[]
+  >([]);
 
-  const fetchStudentDatabasebyDatabaseId = async (page = currentPage, status = "ALL", searchTerm = "", assignedFilter = "", selectedEmployeeFilter: any = null, dateFilter = "") => {
-    setSearchLoading(true); // Start loading for search
+  // “Assign to Employee” modal visibility
+  const [showAssignModal, setShowAssignModal] = useState<boolean>(false);
 
+  // Fetch student database by database ID, with filters
+  const fetchStudentDatabasebyDatabaseId = async (
+    page = currentPage,
+    status = "ALL",
+    searchTerm = "",
+    assignedFilter = "",
+    selectedEmployeeFilter: any = null,
+    dateFilter = ""
+  ) => {
+    setSearchLoading(true);
     try {
       let url = `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`;
 
@@ -121,7 +138,7 @@ const DatabasePageContent = () => {
       }
 
       if (selectedEmployeeFilter) {
-        url += `&employeeId=${selectedEmployeeFilter?.value}`;
+        url += `&assignId=${selectedEmployeeFilter}`;
       }
 
       if (dateFilter) {
@@ -136,43 +153,59 @@ const DatabasePageContent = () => {
       setContacts(response?.data?.students);
       setFilteredContacts(response?.data?.students);
       setTotalPages(response?.data?.totalPages);
-    } catch (err) {
+    } catch {
       setError("Failed to load student database.");
     } finally {
-      setSearchLoading(false); // Stop loading for search
+      setSearchLoading(false);
     }
   };
 
+  // Fetch the main database object (including its employee array)
   const fetchDatabase = async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await apiClient.get(`/api/database?id=${id}`);
-      setDatabase(response?.data);
-      console.log("database", response?.data);
-    } catch (err) {
+      const db = response?.data;
+      setDatabase(db);
+
+      // Derive dbEmployees from db.employee
+      const mapped = Array.isArray(db.employee)
+        ? db.employee.map((emp: any) => ({
+            label: emp.name || emp.basicField?.name || emp.email,
+            value: emp.id || emp._id,
+          }))
+        : [];
+      setDbEmployees(mapped);
+    } catch {
       setError("Failed to load student database.");
     } finally {
       setLoading(false);
     }
   };
 
-  // Debounce the handleSearch function
+  // Debounce search
   const debouncedHandleSearch = useCallback(
     (query: string) => {
-      fetchStudentDatabasebyDatabaseId(1, statusFilter, query, assigned, selectedEmployee, date);
+      fetchStudentDatabasebyDatabaseId(
+        1,
+        statusFilter,
+        query,
+        assigned,
+        selectedEmployee,
+        date
+      );
     },
     [statusFilter, assigned, selectedEmployee, date]
   );
 
-  // Function to handle search input changes
+  // Handle search input change
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    debouncedHandleSearch(query);  // Call the debounced function
+    debouncedHandleSearch(query);
   };
 
-  // This useEffect is crucial: it ensures the data is fetched when the component mounts
-  // with the initial filter values from persistent storage.
+  // Initial data fetch when component mounts
   useEffect(() => {
     if (id) {
       fetchDatabase();
@@ -187,70 +220,52 @@ const DatabasePageContent = () => {
     }
   }, [id]);
 
+  // Refetch when filters or pagination change
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date);
+      fetchStudentDatabasebyDatabaseId(
+        currentPage,
+        statusFilter,
+        searchQuery,
+        assigned,
+        selectedEmployee,
+        date
+      );
     }, 500);
     return () => clearTimeout(timer);
   }, [pageLimit, currentPage, assigned, selectedEmployee, date, statusFilter, searchQuery]);
 
-  const fetchEmployees = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await apiClient.get(`/api/employees`);
-      if (!response.data || !Array.isArray(response.data)) {
-        throw new Error("Unexpected API response format");
-      }
-      const employeesData = response.data
-        .map((employee: any) =>
-          employee.basicField?.email && employee._id
-            ? { label: employee.basicField.email, value: employee._id }
-            : null
-        )
-        .filter(Boolean);
-      setEmployees(employeesData);
-    } catch (error: any) {
-      console.error("Error fetching employees:", error.message);
-      setError(error.message || "Failed to fetch employee list.");
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    fetchEmployees();
-  }, []);
-
-  // useEffect(() => {
-  //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
-  // }, []);
-  // useEffect(() => {
-  //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS", searchQuery);
-  // }, [searchQuery]);
+  // Handle delete
   const handleDelete = async () => {
     if (selectedItem) {
       try {
         await apiClient.delete(
           `/api/database/student-database?id=${selectedItem._id}`
         );
-        setContacts((prevContacts) =>
-          prevContacts.filter((contact) => contact._id !== selectedItem._id)
+        setContacts((prev) =>
+          prev.filter((c) => c._id !== selectedItem._id)
         );
-        setShowModal(false);
-      } catch (error) {
-        console.error("Error deleting student data:", error);
+        setShowDeleteModal(false);
+      } catch {
         setError("Failed to delete student data.");
       } finally {
-        await fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date);
-
+        fetchStudentDatabasebyDatabaseId(
+          currentPage,
+          statusFilter,
+          searchQuery,
+          assigned,
+          selectedEmployee,
+          date
+        );
       }
     }
   };
+
+  // Handle calling
   const handleCalling = async () => {
     if (selectedItem) {
       const now = new Date();
       const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-      // Ensure calledAt is an array and add the new timestamp (as a string)
       const updatedCalledAt = Array.isArray(selectedItem.calledAt)
         ? [istDate.toISOString(), ...selectedItem.calledAt]
         : [istDate.toISOString()];
@@ -264,21 +279,29 @@ const DatabasePageContent = () => {
           payload
         );
         const phoneNumber = selectedItem.phoneNumber;
-        console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date);
+          fetchStudentDatabasebyDatabaseId(
+            currentPage,
+            statusFilter,
+            searchQuery,
+            assigned,
+            selectedEmployee,
+            date
+          );
           setShowStatusModal(false);
         }
-      } catch (error) {
-        console.error("Error updating status:", error);
+      } catch {
+        console.error("Error updating status");
       }
     }
   };
+
+  // Handle status change
   const handleStatus = async (status: string) => {
     if (selectedItem) {
       const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const istOffset = 5.5 * 60 * 60 * 1000;
       const createdAt = new Date(now.getTime() + istOffset);
       const payload = {
         ...selectedItem,
@@ -291,18 +314,27 @@ const DatabasePageContent = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(
+            currentPage,
+            statusFilter,
+            searchQuery,
+            assigned,
+            selectedEmployee,
+            date
+          );
           setShowStatusModal(false);
         }
-      } catch (error) {
-        console.error("Error updating status:", error);
+      } catch {
+        console.error("Error updating status");
       }
     }
   };
+
+  // Handle transfer
   const handleTransfer = async (transferTo: any) => {
     if (selectedItem && employeeId) {
       const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const istOffset = 5.5 * 60 * 60 * 1000;
       const transferAt = new Date(now.getTime() + istOffset);
 
       const payload = {
@@ -312,8 +344,8 @@ const DatabasePageContent = () => {
         transferFrom: {
           id: employeeId,
           //@ts-ignore
-          name: employeeName
-        }
+          name: employeeName,
+        },
       };
       try {
         const response = await apiClient.put(
@@ -321,14 +353,23 @@ const DatabasePageContent = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date); // Fetch data for previous page
-          setShowStatusModal(false);
+          fetchStudentDatabasebyDatabaseId(
+            currentPage,
+            statusFilter,
+            searchQuery,
+            assigned,
+            selectedEmployee,
+            date
+          );
+          setShowTransferModal(false);
         }
-      } catch (error) {
-        console.error("Error updating transfer:", error);
+      } catch {
+        console.error("Error updating transfer");
       }
     }
   };
+
+  // Handle course change
   const handleCourse = async (course: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
@@ -338,20 +379,29 @@ const DatabasePageContent = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(
+            currentPage,
+            statusFilter,
+            searchQuery,
+            assigned,
+            selectedEmployee,
+            date
+          );
           setShowCourseModal(false);
         }
-      } catch (error) {
-        console.error("Error updating status:", error);
+      } catch {
+        console.error("Error updating course");
       }
     }
   };
+
+  // Handle remark update
   const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {
     if (selectedItem) {
       const payload = {
         ...selectedItem,
         remark: remark,
-        remarkUpdatedAt: remarkUpdatedAt
+        remarkUpdatedAt: remarkUpdatedAt,
       };
       try {
         const response = await apiClient.put(
@@ -359,22 +409,40 @@ const DatabasePageContent = () => {
           payload
         );
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date); // Fetch data for previous page
+          fetchStudentDatabasebyDatabaseId(
+            currentPage,
+            statusFilter,
+            searchQuery,
+            assigned,
+            selectedEmployee,
+            date
+          );
           setShowRemarkModal(false);
         }
-      } catch (error) {
-        console.error("Error updating status:", error);
+      } catch {
+        console.error("Error updating remark");
       }
     }
   };
+
+  // Handle status filter button clicks
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    changePage(1)
-    fetchStudentDatabasebyDatabaseId(1, status, searchQuery, assigned, selectedEmployee, date)
+    changePage(1);
+    fetchStudentDatabasebyDatabaseId(
+      1,
+      status,
+      searchQuery,
+      assigned,
+      selectedEmployee,
+      date
+    );
   };
+
+  // Modal openers
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
-    setShowModal(true);
+    setShowDeleteModal(true);
   };
   const openStatusModal = (item: any) => {
     setSelectedItem(item);
@@ -396,13 +464,17 @@ const DatabasePageContent = () => {
     setSelectedItem(item);
     setShowCallModal(true);
   };
-  const openEmployeeSelectModal = (item: any) => {
+  const openAssignModal = (item: any) => {
     setSelectedItem(item);
-    setShowEmployeeModal(true);
+    setShowAssignModal(true);
   };
+
+  // Handle "View" action
   const handleView = (item: any) => {
     router.push(`/leadSystem/database/${id}/${item._id}`);
   };
+
+  // Render action buttons in the table
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => openCallModal(item)}>
@@ -419,85 +491,84 @@ const DatabasePageContent = () => {
       </button>
     </>
   );
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+
+  // Handle file import (CSV / Excel)
+ const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      // Check if the file is a CSV or Excel file
-      if (file.name.endsWith(".csv")) {
-        Papa.parse(file, {
-          header: true,
-          complete: (results: any) => {
-            const importedData = results.data.map((row: any) => {
-              // Get the headers from the CSV file (from the first row)
-              const headers = results.meta.fields;
-              const rowWithEmptyValues: any = {};
+    if (!file) return;
 
-              // For each header, ensure the value is set, even if missing
-              headers.forEach((header: string) => {
-                rowWithEmptyValues[header] = row[header] || ""; // Replace missing data with ""
-              });
-
-              return rowWithEmptyValues;
+    if (file.name.endsWith(".csv")) {
+      Papa.parse(file, {
+        header: true,
+        complete: (results) => {
+          const headers = results.meta.fields || [];
+          const data = results.data.map((row: any) => {
+            const filledRow: any = {};
+            headers.forEach((header: string) => {
+              filledRow[header] = row[header] || "";
             });
-
-            importContacts(importedData);
-          },
-          error: (error: any) => {
-            console.error("Error parsing CSV file:", error);
-          },
-        });
-      } else if (file.name.endsWith(".xlsx")) {
-        const reader = new FileReader();
-        reader.onload = (event: any) => {
-          const data = event.target.result;
-          const workbook = XLSX.read(data, { type: "binary" });
-
-          // Assuming you want to parse the first sheet
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 }); // Load as array of arrays
-
-          // Get headers (first row of the Excel sheet)
-          const headers: any = sheetData[0];
-          //@ts-ignore
-          const processedData = sheetData.slice(1).map((row: any[]) => {
-            const rowWithEmptyValues: any = {};
-
-            headers.forEach((header: any, index: any) => {
-              // Map the value from the row to the header, if the value is missing, set it to ""
-              rowWithEmptyValues[header] = row[index] !== undefined ? row[index] : "";
-            });
-
-            return rowWithEmptyValues;
+            return filledRow;
           });
+          importContacts(data);
+        },
+        error: (err) => setError(`CSV Parsing Error: ${err.message}`),
+      });
+    } else if (file.name.endsWith(".xlsx")) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const workbook = XLSX.read(event.target?.result, { type: "binary" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+        const headers = sheetData[0];
+        //@ts-ignore
+        const data = sheetData.slice(1).map((row: any[]) => {
+          const obj: any = {};
+          //@ts-ignore
+          headers.forEach((header: string, index: number) => {
+            obj[header] = row[index] !== undefined ? row[index] : "";
+          });
+          return obj;
+        });
+        importContacts(data);
+      };
+      reader.readAsBinaryString(file);
+    }
+  };
 
-          importContacts(processedData);
-        };
-        reader.readAsBinaryString(file);
+  const importContacts = async (data: any[]) => {
+    setError(null);
+    setIsUploading(true);
+    const total = Math.ceil(data.length / CHUNK_SIZE);
+    setTotalChunks(total);
+
+    try {
+      for (let i = 0; i < total; i++) {
+        const chunk = data.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        setUploadProgress(i + 1);
+
+        await apiClient.post(`/api/database/student-database/shared-import?id=${id}`, chunk);
       }
 
+      setIsUploading(false);
+      fetchStudentDatabasebyDatabaseId(
+      currentPage,
+      statusFilter,
+      searchQuery,
+      assigned,
+      selectedEmployee,
+      date
+    );    
+  } catch (err: any) {
+      console.error("Import error:", err);
+      setError("Import failed. Please check file format and required fields.");
+      setIsUploading(false);
     }
   };
-  const importContacts = async (data: any[]) => {
-    try {
-      // Add employee: database.employee to each object
-      const updatedData = data.map((contact: any) => ({
-        ...contact,
-      }));
 
-      console.log("Updated Data with Employee:", updatedData);
-
-      // Send the updated data array in the request
-      await apiClient.post(`/api/database/student-database/shared-import?id=${id}`, updatedData);
-
-      fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date); // Fetch data for the current page
-    } catch (error) {
-      console.error("Error importing contacts:", error);
-      alert("Missing required headers: name, email, phoneNumber, state");
-    }
-  };
+  // Handle file download
   const handleDownload = async () => {
-    const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx"; // Static URL
-    const label = "downloaded-file"; // Static label
+    const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/example.xlsx";
+    const label = "downloaded-file";
     try {
       const response = await fetch(url);
       const blob = await response.blob();
@@ -509,49 +580,88 @@ const DatabasePageContent = () => {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(blobUrl);
-    } catch (error) {
-      console.error("Error downloading the file", error);
+    } catch {
+      console.error("Error downloading the file");
     }
   };
+
+  // Handle page change
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       changePage(page);
       //@ts-ignore
-      fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery, assigned, selectedEmployee, date);
+      fetchStudentDatabasebyDatabaseId(
+        page,
+        statusFilter,
+        searchQuery,
+        assigned,
+        selectedEmployee,
+        date
+      );
     }
   };
-  const handleEmployee = async (empId: string, empName: string) => {
+
+  // Handle “Assign to Employee” via modal confirmation
+  const handleAssignToEmployee = async (empId: string, empName: string) => {
     if (!selectedRows.length) {
       console.warn("No selected rows to assign.");
+      setShowAssignModal(false);
       return;
     }
     const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-    const payload = { employee: { id: empId, name: empName, assignedAt: istDate, permissions: ["edit", "delete"] }, ids: selectedRows };
+    const payload = {
+      employee: {
+        id: empId,
+        name: empName,
+        assignedAt: istDate,
+        permissions: ["edit", "delete"],
+      },
+      ids: selectedRows,
+    };
     try {
-      const response = await apiClient.post(`/api/database/student-database/assign`, payload);
+      const response = await apiClient.post(
+        `/api/database/student-database/assign`,
+        payload
+      );
       if (response.status === 200) {
-        fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, searchQuery, assigned, selectedEmployee, date);
-        setShowEmployeeModal(false);
+        fetchStudentDatabasebyDatabaseId(
+          currentPage,
+          statusFilter,
+          searchQuery,
+          assigned,
+          selectedEmployee,
+          date
+        );
         setSelectedRows([]);
       } else {
         console.error("Failed to assign employee:", response.statusText);
       }
-    } catch (error) {
-      console.error("Error updating status:", error);
+    } catch {
+      console.error("Error updating status");
+    } finally {
+      setShowAssignModal(false);
     }
   };
+
+  // Handle “Select All” checkbox in the table
   const handleSelectAll = (isChecked: boolean) => {
-    const allIds = isChecked ? filteredContacts.map((item) => item._id) : [];
+    const allIds = isChecked
+      ? filteredContacts.map((item) => item._id)
+      : [];
     setSelectedRows(allIds);
   };
+
+  // Handle individual row selection
   const handleRowSelect = (isChecked: boolean, rowId: string) => {
     setSelectedRows((prev) =>
       isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId)
     );
   };
+
   if (loading && !searchQuery) {
-    return <Loader/>;
+    return <Loader />;
   }
+
   return (
     <div className="container">
       <button
@@ -560,14 +670,18 @@ const DatabasePageContent = () => {
       >
         Back
       </button>
-      <div className="flex items-center justify-between px-4 mt-10">
-        <div className="lg:text-3xl text-deepblue w-full">{database?.name}</div>
-        <div className="flex w-full justify-end pr-2 sm:pr-4 gap-2 sm:gap-3">
 
+      <div className="flex items-center justify-between px-4 mt-10">
+        <div className="lg:text-3xl text-deepblue w-full">
+          {database?.name}
+        </div>
+        <div className="flex w-full justify-end pr-2 sm:pr-4 gap-2 sm:gap-3">
           {/* Import Button */}
-          <label className="relative cursor-pointer bg-gradient-to-r from-blue-900 to-deepblue
-hover:from-green-900 hover:to-parrotgreen text-white rounded-lg
-text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5 transition">
+          <label
+            className="relative cursor-pointer bg-gradient-to-r from-blue-900 to-deepblue
+            hover:from-green-900 hover:to-parrotgreen text-white rounded-lg
+            text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5 transition"
+          >
             + Import
             <input
               type="file"
@@ -580,31 +694,44 @@ text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5 tran
           {/* Sample Sheet Download Button */}
           <button
             className="flex items-center bg-gradient-to-r from-blue-900 to-deepblue
-hover:from-green-900 hover:to-parrotgreen text-white rounded-lg
-text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5
-transition"
+            hover:from-green-900 hover:to-parrotgreen text-white rounded-lg
+            text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5
+            transition"
             onClick={handleDownload}
           >
-            <FontAwesomeIcon icon={faDownload} className="text-sm sm:text-base md:text-lg pr-1" />
+            <FontAwesomeIcon
+              icon={faDownload}
+              className="text-sm sm:text-base md:text-lg pr-1"
+            />
             Sample Sheet
           </button>
-
         </div>
       </div>
-      <div className="my-4 flex gap-1">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Search by name"
-          className="border p-2 w-full lg:w-1/3 rounded-lg"
-        />
-      </div>
+      {isUploading && (
+        <div className="mb-3">
+          <div className="h-3 relative w-full rounded-full overflow-hidden bg-gray-200">
+            <div
+              className="h-full bg-blue-500 transition-all duration-300"
+              style={{
+                width: `${(uploadProgress / totalChunks) * 100}%`,
+              }}
+            />
+          </div>
+          <p className="text-sm text-gray-600 mt-1">
+            Uploading chunk {uploadProgress} of {totalChunks}
+          </p>
+        </div>
+      )}
+
+      {error && <p className="text-red-600 text-sm">{error}</p>}
+
+      {!isUploading && uploadProgress === totalChunks && totalChunks > 0 && (
+        <p className="text-green-600 text-sm mt-2">Import completed successfully.</p>
+      )}
       {/* Status Filter */}
       <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
         {statusOptions.map((status) => {
-          // Determine the color for each status
-          let statusColor = "bg-gray-300"; // Default color
+          let statusColor = "bg-gray-300";
           if (status === "ALL") statusColor = "text-sm bg-yellow-500";
           if (status === "CONVERTED")
             statusColor =
@@ -636,20 +763,21 @@ transition"
           if (status === "TOTAL CALLS")
             statusColor =
               "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
+
           //@ts-ignore
-          const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+          const statusCount = totalStatus?.[status] || 0;
           let countToShow = 0;
-          // Determine which count to display based on the status
-          if (status === "ALL") {
-            countToShow = totalAllCount;
-          } else {
-            countToShow = statusCount;
-          }
+          if (status === "ALL") countToShow = totalAllCount;
+          else countToShow = statusCount;
+
           return (
             <button
               key={status}
-              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-                }`}
+              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                statusFilter === status
+                  ? "ring-2 ring-offset-1 ring-deepblue"
+                  : ""
+              }`}
               onClick={() => handleStatusFilter(status)}
             >
               {status} ({countToShow})
@@ -657,6 +785,7 @@ transition"
           );
         })}
       </div>
+
       {/* Filters */}
       <div className="mx-2 my-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
         {/* Search Input */}
@@ -667,21 +796,30 @@ transition"
           placeholder="Search..."
           className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
         />
+
         {/* Assigned Filter */}
         <div className="relative w-full md:w-1/6">
           <select
             className="border rounded-md px-2 py-1 w-full text-xs md:text-sm"
             value={assigned || ""}
-            onChange={(e) => { setAssigned(e.target.value); changePage(1); }}
+            onChange={(e) => {
+              setAssigned(e.target.value);
+              changePage(1);
+            }}
           >
             <option value="">Assigned/Unassigned</option>
             {categories.map((category) => (
-              <option key={category} value={category}>{category}</option>
+              <option key={category} value={category}>
+                {category}
+              </option>
             ))}
           </select>
           {assigned && (
             <button
-              onClick={() => { setAssigned(""); changePage(1); }}
+              onClick={() => {
+                setAssigned("");
+                changePage(1);
+              }}
               className="absolute right-8 top-1 text-gray-400 hover:text-red-500 text-sm"
             >
               ✕
@@ -694,26 +832,44 @@ transition"
           <input
             type="date"
             value={date}
-            onChange={(e) => { setDate(e.target.value); changePage(1); }}
+            onChange={(e) => {
+              setDate(e.target.value);
+              changePage(1);
+            }}
             className="px-2 py-1 border rounded-md w-full text-xs md:text-sm"
           />
           {date && (
             <button
-              onClick={() => { setDate(""); changePage(1); }}
+              onClick={() => {
+                setDate("");
+                changePage(1);
+              }}
               className="absolute right-8 top-2 text-gray-400 hover:text-red-500 text-sm"
             >
               ✕
             </button>
           )}
         </div>
-        {/* Employee Selection */}
+
+        {/* Employee Filter */}
         <div className="relative w-full md:w-1/6">
-          <SearchableSelect
-            options={employees}
+          <select
+            className="border rounded-md px-2 py-1 w-full text-xs md:text-sm"
             //@ts-ignore
-            value={selectedEmployee} onChange={setSelectedEmployee}
-            placeholder="Select Employee"
-          />
+            value={selectedEmployee || ""}
+            onChange={(e) => {
+              //@ts-ignore
+              setSelectedEmployee(e.target.value);
+              changePage(1);
+            }}
+          >
+            <option value="">Select Employee</option>
+            {dbEmployees.map((emp) => (
+              <option key={emp.value} value={emp.value}>
+                {emp.label}
+              </option>
+            ))}
+          </select>
           {selectedEmployee && (
             <button
               className="absolute right-1 top-3 text-gray-500 hover:text-red-500 text-xs"
@@ -725,17 +881,22 @@ transition"
           )}
         </div>
       </div>
-      {/* Action Buttons */}
+
+      {/* Assign to Employee Button */}
       <div className="flex flex-wrap gap-2 md:gap-4 items-center mb-5 mx-2">
         <button
           disabled={selectedRows.length <= 0}
-          className={`px-4 py-2 rounded-lg text-sm ${selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-500"
-            }`}
-          onClick={openEmployeeSelectModal}
+          className={`px-4 py-2 rounded-lg text-sm ${
+            selectedRows.length > 0
+              ? "bg-purple-500 text-white"
+              : "bg-gray-200 text-gray-500"
+          }`}
+          onClick={() => setShowAssignModal(true)}
         >
           Assign to Employee
         </button>
       </div>
+
       {loading ? (
         <Loader />
       ) : (
@@ -751,7 +912,6 @@ transition"
             onEmployeeSelect={openTransferModal}
             //@ts-ignore
             db={currentPage - 1}
-            // handleView={handleView}
             pagination="manual"
             itemsPerPage={pageLimit}
             checkboxEnabled={true}
@@ -764,7 +924,7 @@ transition"
             onPageChange={handlePageChange}
             onPageLimitChange={(limit) => {
               setPageLimit(limit);
-              changePage(1); // Reset to first page when limit changes
+              changePage(1);
             }}
             pageLimit={pageLimit}
           />
@@ -773,10 +933,12 @@ transition"
 
       {/* Delete Modal */}
       <DeleteModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
+        show={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
         onDelete={handleDelete}
       />
+
+      {/* Other Modals */}
       <CourseModal
         show={showCourseModal}
         onClose={() => setShowCourseModal(false)}
@@ -808,19 +970,48 @@ transition"
         onCall={handleCalling}
         contact={selectedItem}
       />
-      <EmployeeListModal
-        show={showEmployeeModal}
-        onClose={() => setShowEmployeeModal(false)}
-        handleEmployee={handleEmployee}
-      />
+
+      {/* Inline “Assign to Employee” Modal */}
+      {showAssignModal && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg">
+            <h2 className="text-lg text-center mb-4">Select Employee</h2>
+            <div className="max-h-64 overflow-y-auto border rounded-lg p-3">
+              {dbEmployees.length > 0 ? (
+                dbEmployees.map((emp) => (
+                  <button
+                    key={emp.value}
+                    className="w-full text-left py-2 px-4 rounded-lg text-gray-700 font-medium hover:bg-gray-100"
+                    onClick={() =>
+                      handleAssignToEmployee(emp.value, emp.label)
+                    }
+                  >
+                    {emp.label}
+                  </button>
+                ))
+              ) : (
+                <div className="text-center text-gray-500">No employees.</div>
+              )}
+            </div>
+            <div className="flex justify-end mt-6">
+              <button
+                className="py-2 px-4 rounded-lg bg-gray-300 text-gray-700 hover:bg-gray-400"
+                onClick={() => setShowAssignModal(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
-const DatabasePage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <DatabasePageContent />
-    </Suspense>
-  );
-};
+
+const DatabasePage = () => (
+  <Suspense fallback={<div>Loading...</div>}>
+    <DatabasePageContent />
+  </Suspense>
+);
+
 export default DatabasePage;

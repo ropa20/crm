@@ -85,7 +85,8 @@ const studentInfo = [
     { value: "AUSTRIA", label: "AUSTRIA" },
     { value: "AUSTRALIA", label: "AUSTRALIA" },
     { value: "RUSSIA", label: "RUSSIA" },
-    { value: "ITALY", label: "ITALY" }
+    { value: "ITALY", label: "ITALY" },
+    { value: "MAURITIUS", label: "MAURITIUS" }
   ],},
   { label: "Course Applying For", name: "studentInfo.courseApplyingFor", type: "text", required: true },
   {

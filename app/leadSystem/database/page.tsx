@@ -17,6 +17,7 @@ import InterestedClientsModal from "../../components/interestedClientModal";
 import { useEmployeeContext } from "../../contexts/employeeContext";
 import Pagination from "../../components/pagination";
 import apiClient from "../../utils/apiClient";
+import MultiEmployeeListModal from "@/app/components/multiEmployeeListModal";
 
 interface DatabaseItem {
   _id: string;
@@ -43,6 +44,7 @@ const DatabasePage = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showDatabaseModal, setShowDatabaseModal] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
+  const [showMultiEmployeeModal, setShowMultiEmployeeModal] = useState(false);
 
   const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
   const [showInterestedClients, setShowInterestedClients] = useState(false);
@@ -247,6 +249,35 @@ const fetchTotalByStatus = async () => {
       }
     }
   };
+  const handleMultiEmployee = async (employeeArray: any[]) => {
+    if (selectedItem) {
+      const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // IST time
+
+      // Add assignedAt to each employee
+      const updatedEmployees = employeeArray.map((emp) => ({
+        id: emp.id,
+        name: emp.name,
+        permissions: emp.permissions,
+        assignedAt: istDate,
+      }));
+
+      const payload = {
+        ...selectedItem,
+        employee: updatedEmployees,
+      };
+
+      try {
+        const response = await apiClient.put(`/api/database?id=${selectedItem._id}`, payload);
+        if (response.status === 200) {
+          fetchDatabase();
+          setShowEmployeeModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
+
   const fetchContactData = async () => {
     if (selectedItem) {
       setLoading(true); // Set loading true when fetching contact data
@@ -413,6 +444,10 @@ const fetchTotalByStatus = async () => {
     setSelectedItem(item);
     setShowEmployeeModal(true);
   };
+  const openMultiEmployeeSelectModal = (item: any) => {
+    setSelectedItem(item);
+    setShowMultiEmployeeModal(true);
+  };
   // Lifecycle hooks
   useEffect(() => {
     fetchDatabase();
@@ -488,7 +523,7 @@ const fetchTotalByStatus = async () => {
                 {item?.type === "SHARED" && (
                   <button
                     className="bg-parrotgreen rounded-lg p-2"
-                    onClick={openEmployeeSelectModal}
+                    onClick={()=>openMultiEmployeeSelectModal(item)}
                   >
                     SHARED
                   </button>
@@ -622,6 +657,15 @@ const fetchTotalByStatus = async () => {
           onClose={() => setShowEmployeeModal(false)}
           //@ts-ignore
           handleEmployee={handleEmployee}
+        />
+        <MultiEmployeeListModal
+          show={showMultiEmployeeModal}
+          onClose={() => setShowMultiEmployeeModal(false)}
+          enablePermissions={true}
+          selectedInitial={selectedItem?.employee}
+          handleEmployees={(selected) => {
+            handleMultiEmployee(selected)
+          }}
         />
       </div>
     </RouteGuard>

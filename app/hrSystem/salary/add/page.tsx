@@ -2,13 +2,13 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import apiClient from "@/app/utils/apiClient";
 import Loader from "@/app/components/loader";
 import EmployeeListModal from "@/app/components/employeeModal";
 
 interface SalarySlipFields {
-  _id: any;
+  _id?: any;
   employeeName: string;
   employeeId: string;
   gender: string;
@@ -17,7 +17,7 @@ interface SalarySlipFields {
   doj: string;
   department: string;
   location: string;
-  lop: string; // this will be auto‐populated
+  lop: string; // auto‐populated or from initialData
   bankName: string;
   bankAccountNumber: string;
   ifsc: string;
@@ -36,22 +36,42 @@ interface SalarySlipFields {
   netSalary: string;
   salaryDate: string; // YYYY-MM-DD
   phoneNumber: string;
-  summary: any;
+  summary?: any; // may or may not exist in initialData
 }
 
 interface Employee {
-  bankField: any;
-  earning: any;
-  tax: any;
-  basicField: any;
+  basicField: {
+    empId: string;
+    name: string;
+    jobRole: string;
+    gender: string;
+    dob: string;
+    doj: string;
+    department: string;
+    jobLocation: string;
+    pan: string;
+    phoneNumber: string;
+  };
+  bankField: {
+    bankName: string;
+    bankAccountNumber: string;
+    ifscCode: string;
+  };
+  earning: {
+    basicSalary: string;
+    hra: string;
+    telephoneReimbursement: string;
+    bonus: string;
+    lta: string;
+    specialAllowancePetrolAllowance: string;
+    incentive: string;
+  };
+  tax: {
+    incomeTax: string;
+    providentFund: string;
+    professionalTax: string;
+  };
   _id: string;
-  name: string;
-  designation: string;
-  bankName: string;
-  bankAccountNumber: string;
-  ifsc: string;
-  pan: string;
-  phoneNumber: string;
 }
 
 interface LeaveSummary {
@@ -66,21 +86,33 @@ interface LeaveSummary {
 
 // Month names array for converting between index and name
 const monthNames = [
-  "January","February","March","April","May","June",
-  "July","August","September","October","November","December"
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 const SalarySlipPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+
   const [initialData, setInitialData] = useState<SalarySlipFields | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
-  const [summary, setSummary] = useState<any>("")
-  // React Hook Form setup
+  const [summary, setSummary] = useState<LeaveSummary | null>(null);
+
+  // React Hook Form
   const {
     register,
     control,
@@ -91,135 +123,37 @@ const SalarySlipPage = () => {
     formState: { errors },
   } = useForm<SalarySlipFields>({});
 
-  // Fetch all active employees on mount
+  // ─── Determine if we're in edit mode and if initialData.summary is non‐empty ───
+  const isEditMode = initialData !== null;
+  const hasExistingSummary =
+    isEditMode &&
+    initialData?.summary !== undefined &&
+    initialData.summary !== null &&
+    Object.keys(initialData.summary).length > 0;
+
+  // Move watch(...) ABOVE any early return
+  const salaryDate = watch("salaryDate"); // YYYY-MM-DD
+  const basicSalary = watch("basicSalary") || "0"; // string
+
+  // ─── LOP Calculation Effect ───
   useEffect(() => {
-    async function fetchEmployees() {
-      try {
-        const response = await apiClient.get("/api/employees?status=ACTIVE");
-        setEmployees(response.data);
-      } catch (err) {
-        console.error("Error fetching employees:", err);
-      }
+    // If editing and a proper summary already exists, just populate lop from initialData
+    if (isEditMode && hasExistingSummary) {
+      setValue("lop", initialData!.lop || "0");
+      return; // skip fetching /api/leaves
     }
-    fetchEmployees();
-  }, []);
 
-  // On mount (or when `id` changes), fetch existing slip if editing
-  useEffect(() => {
-    async function fetchSalarySlipData() {
-      if (!id) return;
-      setLoading(true);
-      try {
-        const response = await apiClient.get(`/api/salary?id=${id}`);
-        const data: SalarySlipFields = response.data;
-        setInitialData(data);
-
-        // populate form fields
-        const toFormatted = (dateString: any) => {
-          if (!dateString) return "";
-          const d = new Date(dateString);
-          const day = String(d.getDate()).padStart(2, "0");
-          const month = String(d.getMonth() + 1).padStart(2, "0");
-          const year = d.getFullYear();
-          return `${year}-${month}-${day}`; // for <input type="date">
-        };
-
-        setValue("employeeId", data.employeeId);
-        setValue("employeeName", data.employeeName);
-        setValue("dob", toFormatted(data.dob));
-        setValue("gender", data.gender);
-        setValue("doj", toFormatted(data.doj));
-        setValue("salaryDate", data.salaryDate);
-        setValue("lop", data.lop);
-        setValue("designation", data.designation);
-        setValue("bankName", data.bankName);
-        setValue("bankAccountNumber", data.bankAccountNumber);
-        setValue("ifsc", data.ifsc);
-        setValue("pan", data.pan);
-        setValue("department", data.department);
-        setValue("location", data.location);
-        setValue("basicSalary", data.basicSalary);
-        setValue("bonus", data.bonus);
-        setValue("hra", data.hra);
-        setValue("telephoneReimbursement", data.telephoneReimbursement);
-        setValue("lta", data.lta);
-        setValue("specialAllowancePetrolAllowance", data.specialAllowancePetrolAllowance);
-        setValue("incentive", data.incentive);
-        setValue("incomeTax", data.incomeTax);
-        setValue("providentFund", data.providentFund);
-        setValue("professionalTax", data.professionalTax);
-        setValue("phoneNumber", data.phoneNumber);
-      } catch (err) {
-        console.error("Error fetching salary slip data:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchSalarySlipData();
-  }, [id, setValue]);
-
-  // When an employee is chosen from the modal, populate their fields
-  const handleEmployeeChange = (employeeId: string) => {
-    const emp = employees.find((e) => e._id === employeeId);
-    if (!emp) return;
-    setSelectedEmployee(emp);
-
-    setValue("employeeId", emp.basicField?.empId || "");
-    setValue("employeeName", emp.basicField?.name || "");
-    setValue("designation", emp.basicField?.jobRole || "");
-    setValue("gender", emp.basicField?.gender || "");
-    setValue("dob", emp.basicField?.dob ? formatForInput(emp.basicField.dob) : "");
-    setValue("doj", emp.basicField?.doj ? formatForInput(emp.basicField.doj) : "");
-    setValue("bankName", emp.bankField?.bankName || "");
-    setValue("bankAccountNumber", emp.bankField?.bankAccountNumber || "");
-    setValue("ifsc", emp.bankField?.ifscCode || "");
-    setValue("pan", emp.basicField?.pan || "");
-    setValue("department", emp.basicField?.department || "");
-    setValue("location", emp.basicField?.jobLocation || "");
-    setValue("basicSalary", emp.earning?.basicSalary || "0");
-    setValue("bonus", emp.earning?.bonus || "0");
-    setValue("hra", emp.earning?.hra || "0");
-    setValue("telephoneReimbursement", emp.earning?.telephoneReimbursement || "0");
-    setValue("lta", emp.earning?.lta || "0");
-    setValue("specialAllowancePetrolAllowance", emp.earning?.specialAllowancePetrolAllowance || "0");
-    setValue("incentive", emp.earning?.incentive || "0");
-    setValue("incomeTax", emp.tax?.incomeTax || "0");
-    setValue("providentFund", emp.tax?.providentFund || "0");
-    setValue("professionalTax", emp.tax?.professionalTax || "0");
-    setValue("phoneNumber", emp.basicField?.phoneNumber || "");
-  };
-
-  // Helper: format a date string “YYYY-MM-DD” for input[type="date"]
-  const formatForInput = (dateString: any) => {
-    if (!dateString) return "";
-    const d = new Date(dateString);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
-
-  if (loading) return <Loader />;
-
-  // Watch fields needed for LOP calculation
-  const salaryDate = watch("salaryDate");                // YYYY-MM-DD
-  const basicSalary = watch("basicSalary") || "0";        // string
-
-  // Whenever salaryDate or basicSalary or employeeId changes, recalc LOP
-  useEffect(() => {
-    console.log(selectedEmployee);
-    
+    // Otherwise (new slip, or edit but no summary), fetch leave summary & recalc LOP
     async function fetchLeaveAndCalculateLOP() {
-      //@ts-ignore
-      if (!selectedEmployee?._id) {
+      // Must have a selected employee and a valid salaryDate
+      if (!selectedEmployee?._id || !salaryDate) {
         setValue("lop", "0");
         return;
       }
 
-      // Extract year & month index from salaryDate
       const [yearStr, monthStr] = salaryDate.split("-");
       const year = yearStr;
-      const monthIndex = Number(monthStr) - 1;            // 0-based
+      const monthIndex = Number(monthStr) - 1; // 0-based
       if (monthIndex < 0 || monthIndex > 11) {
         setValue("lop", "0");
         return;
@@ -227,43 +161,47 @@ const SalarySlipPage = () => {
       const monthName = monthNames[monthIndex];
 
       try {
-        // Call /api/leaves?employeeId=...&year=...&month=...
-        const res = await apiClient.get<{ records: any[]; summary: LeaveSummary }>(
-          //@ts-ignore
+        // Call your leaves API
+        const res = await apiClient.get<{
+          records: any[];
+          summary: LeaveSummary;
+        }>(
           `/api/leaves?employeeId=${selectedEmployee._id}&year=${year}&month=${monthName}`
         );
-        const summary = res.data.summary;
-        if (!summary) {
+        const fetchedSummary = res.data.summary;
+        if (!fetchedSummary) {
           setValue("lop", "0");
           return;
         }
 
+        setSummary(fetchedSummary);
+
         // Compute overhead leaves: leavesTakenThisMonth - 1.5 (min 0)
-        const overheadLeaves = Math.max(summary.leavesTakenThisMonth - 1.5, 0);
+        const overheadLeaves = Math.max(fetchedSummary.leavesTakenThisMonth - 1.5, 0);
 
         // Total LOP days = absents + overhead
-        const totalLOPDays = summary.absentsThisMonth + overheadLeaves;
+        const totalLOPDays = fetchedSummary.absentsThisMonth + overheadLeaves;
 
-        // Determine how many days in that month
+        // Days in month
         const daysInMonth = new Date(Number(year), monthIndex + 1, 0).getDate();
 
-        // Per-day salary = basicSalary / daysInMonth
-        const perDay = calculateTotalEarnings() / daysInMonth;
+        // Per-day salary = total earnings / daysInMonth
+        const totalEarnings = calculateTotalEarnings();
+        const perDay = totalEarnings / daysInMonth;
 
         // LOP amount = perDay * totalLOPDays
         const lopAmount = perDay * totalLOPDays;
-
         setValue("lop", lopAmount.toFixed(2));
       } catch (err) {
-        console.error("Error fetching leave summary for LOP calculation:", err);
+        console.error("Error fetching leave summary for LOP:", err);
         setValue("lop", "0");
       }
     }
 
     fetchLeaveAndCalculateLOP();
-  }, [selectedEmployee, salaryDate, setValue]);
+  }, [selectedEmployee, salaryDate, isEditMode, hasExistingSummary, initialData, setValue]);
 
-  // Calculate Total Earnings
+  // ─── Helper: Calculate Total Earnings ───
   const calculateTotalEarnings = () => {
     const earningsFields: Array<keyof SalarySlipFields> = [
       "basicSalary",
@@ -280,13 +218,13 @@ const SalarySlipPage = () => {
     }, 0);
   };
 
-  // Calculate Total Deductions (including LOP)
+  // ─── Helper: Calculate Total Deductions ───
   const calculateTotalDeductions = () => {
     const deductionFields: Array<keyof SalarySlipFields> = [
       "incomeTax",
       "providentFund",
       "professionalTax",
-      "lop", // now includes computed LOP
+      "lop", // now includes computed LOP or initialData.lop
     ];
     return deductionFields.reduce((sum, field) => {
       const val = Number(watch(field) || 0);
@@ -294,14 +232,139 @@ const SalarySlipPage = () => {
     }, 0);
   };
 
-  // Net Salary = Earnings – Deductions
+  // ─── Helper: Net Salary ───
   const calculateNetSalary = () => {
     const totalEarnings = calculateTotalEarnings();
     const totalDeductions = calculateTotalDeductions();
     return totalEarnings - totalDeductions;
   };
 
-  // Form submission handler
+  // ─── Employee List Fetch ───
+  useEffect(() => {
+    async function fetchEmployees() {
+      try {
+        const response = await apiClient.get("/api/employees?status=ACTIVE");
+        setEmployees(response.data);
+      } catch (err) {
+        console.error("Error fetching employees:", err);
+      }
+    }
+    fetchEmployees();
+  }, []);
+
+  // ─── Fetch existing salary slip if editing ───
+  useEffect(() => {
+    if (!id) return;
+
+    async function fetchSalarySlipData() {
+      setLoading(true);
+      try {
+        const response = await apiClient.get(`/api/salary?id=${id}`);
+        const data: SalarySlipFields = response.data;
+        setInitialData(data);
+
+        // Populate form fields from fetched data
+        const toFormatted = (dateString: any) => {
+          if (!dateString) return "";
+          const d = new Date(dateString);
+          const day = String(d.getDate()).padStart(2, "0");
+          const month = String(d.getMonth() + 1).padStart(2, "0");
+          const year = d.getFullYear();
+          return `${year}-${month}-${day}`; // for <input type="date">
+        };
+
+        setValue("employeeId", data.employeeId);
+        setValue("employeeName", data.employeeName);
+        setValue("dob", toFormatted(data.dob));
+        setValue("gender", data.gender);
+        setValue("doj", toFormatted(data.doj));
+        setValue("salaryDate", data.salaryDate);
+        setValue("lop", data.lop || "0");
+        setValue("designation", data.designation);
+        setValue("bankName", data.bankName);
+        setValue("bankAccountNumber", data.bankAccountNumber);
+        setValue("ifsc", data.ifsc);
+        setValue("pan", data.pan);
+        setValue("department", data.department);
+        setValue("location", data.location);
+        setValue("basicSalary", data.basicSalary);
+        setValue("bonus", data.bonus);
+        setValue("hra", data.hra);
+        setValue("telephoneReimbursement", data.telephoneReimbursement);
+        setValue("lta", data.lta);
+        setValue(
+          "specialAllowancePetrolAllowance",
+          data.specialAllowancePetrolAllowance
+        );
+        setValue("incentive", data.incentive);
+        setValue("incomeTax", data.incomeTax);
+        setValue("providentFund", data.providentFund);
+        setValue("professionalTax", data.professionalTax);
+        setValue("phoneNumber", data.phoneNumber);
+
+        // Store existing summary into state (if it exists)
+        if (data.summary) {
+          setSummary(data.summary);
+        }
+      } catch (err) {
+        console.error("Error fetching salary slip data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchSalarySlipData();
+  }, [id, setValue]);
+
+  // ─── Handle Employee Selection from Modal ───
+  const handleEmployeeChange = (employeeId: string) => {
+    const emp = employees.find((e) => e._id === employeeId);
+    if (!emp) return;
+    setSelectedEmployee(emp);
+
+    // Populate form fields from chosen employee
+    setValue("employeeId", emp?.basicField?.empId);
+    setValue("employeeName", emp?.basicField?.name);
+    setValue("designation", emp?.basicField?.jobRole);
+    setValue("gender", emp?.basicField?.gender);
+    setValue("dob", emp?.basicField?.dob ? formatForInput(emp?.basicField?.dob) : "");
+    setValue("doj", emp?.basicField?.doj ? formatForInput(emp?.basicField?.doj) : "");
+    setValue("bankName", emp?.bankField.bankName);
+    setValue("bankAccountNumber", emp?.bankField.bankAccountNumber);
+    setValue("ifsc", emp?.bankField.ifscCode);
+    setValue("pan", emp?.basicField?.pan);
+    setValue("department", emp?.basicField?.department);
+    setValue("location", emp?.basicField?.jobLocation);
+    setValue("basicSalary", emp?.earning?.basicSalary || "0");
+    setValue("bonus", emp?.earning?.bonus || "0");
+    setValue("hra", emp?.earning?.hra || "0");
+    setValue("telephoneReimbursement", emp?.earning?.telephoneReimbursement || "0");
+    setValue("lta", emp?.earning?.lta || "0");
+    setValue(
+      "specialAllowancePetrolAllowance",
+      emp?.earning?.specialAllowancePetrolAllowance || "0"
+    );
+    setValue("incentive", emp?.earning?.incentive || "0");
+    setValue("incomeTax", emp?.tax?.incomeTax || "0");
+    setValue("providentFund", emp?.tax?.providentFund || "0");
+    setValue("professionalTax", emp?.tax?.professionalTax || "0");
+    setValue("phoneNumber", emp?.basicField?.phoneNumber);
+  };
+
+  // ─── Helper to format “YYYY-MM-DD” ───
+  const formatForInput = (dateString: any) => {
+    if (!dateString) return "";
+    const d = new Date(dateString);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  // ─── Back‐button / Loading early‐return ───
+  if (loading) return <Loader />;
+
+  // ─── Handle form submission ───
   const handleFormSubmit = async (data: SalarySlipFields) => {
     data.summary = summary;
     try {
@@ -321,13 +384,7 @@ const SalarySlipPage = () => {
     }
   };
 
-  // Format date for header display ("Month Year")
-  const formatHeaderDate = (dateString: string) => {
-    if (!dateString) return "";
-    const d = new Date(dateString);
-    return `${d.toLocaleString("default", { month: "long" })} ${d.getFullYear()}`;
-  };
-
+  // ─── JSX ───
   return (
     <div className="container">
       <button
@@ -365,7 +422,11 @@ const SalarySlipPage = () => {
               <p>
                 PAYSLIP OF THE MONTH{" "}
                 <span className="font-normal text-deepblue font-bold">
-                  {salaryDate ? `(${formatHeaderDate(salaryDate)})` : "Select a Salary Date"}
+                  {salaryDate
+                    ? `(${new Date(salaryDate).toLocaleString("default", {
+                        month: "long",
+                      })} ${new Date(salaryDate).getFullYear()})`
+                    : "Select a Salary Date"}
                 </span>
               </p>
             </div>
@@ -642,7 +703,9 @@ const SalarySlipPage = () => {
                     <input
                       id={field}
                       type="number"
-                      {...register(field as keyof SalarySlipFields, { valueAsNumber: true })}
+                      {...register(field as keyof SalarySlipFields, {
+                        valueAsNumber: true,
+                      })}
                       className="w-full border px-3 py-1 rounded-md text-sm"
                     />
                   </td>
@@ -704,7 +767,9 @@ const SalarySlipPage = () => {
                     <input
                       id={field}
                       type="number"
-                      {...register(field as keyof SalarySlipFields, { valueAsNumber: true })}
+                      {...register(field as keyof SalarySlipFields, {
+                        valueAsNumber: true,
+                      })}
                       className="w-full border px-3 py-1 rounded-md"
                     />
                   </td>

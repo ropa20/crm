@@ -120,7 +120,8 @@ const ContactAddPageContent = () => {
           { value: "SWEDEN", label: "SWEDEN" },
           { value: "SWITZERLAND", label: "SWITZERLAND" },
           { value: "UK", label: "UK" },
-          { value: "USA", label: "USA" }      
+          { value: "USA", label: "USA" },
+         { value: "MAURITIUS", label: "MAURITIUS" }     
       ],      
     },
     {
