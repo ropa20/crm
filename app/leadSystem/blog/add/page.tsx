@@ -184,9 +184,9 @@ const BlogAddPageContent = () => {
                 Select Category
               </option>
               <option value="Test Prep & Visa">Test Prep & Visa</option>
-              <option value="Admissions">Admissions</option>
+              <option value="Admission">Admission</option>
               <option value="Scholarships">Scholarships</option>
-              <option value="Destinations">Destinations</option>
+              <option value="Latest News">Latest News</option>
               {/* add any more as needed */}
             </select>
           </div>
