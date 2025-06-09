@@ -28,10 +28,11 @@ import axios, {
   apiClient.interceptors.response.use(
     (res: AxiosResponse) => res,
     async (error: AxiosError) => {
-      if (error.response?.status === 401) {
+      if (error.response?.status === 401 || error.response?.status === 403) {
         // token expired or invalid
+        alert("Session expired. Please log in again.");
         localStorage.removeItem('token');
-        window.location.href = '/login';
+        window.location.href = '/';
       }
       return Promise.reject(error);
     },

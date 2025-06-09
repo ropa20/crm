@@ -522,10 +522,10 @@ const fetchTotalByStatus = async () => {
                 )}
                 {item?.type === "SHARED" && (
                   <button
-                    className="bg-parrotgreen rounded-lg p-2"
+                    className="bg-orange-500 rounded-lg p-2"
                     onClick={()=>openMultiEmployeeSelectModal(item)}
                   >
-                    SHARED
+                    {item?.employee ? "SHARED":"Assign shared db"}
                   </button>
                 )}
                 <button className="h-5 w-5" onClick={() => handleView(item)}>

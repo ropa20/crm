@@ -24,6 +24,7 @@ import Pagination from "@/app/components/pagination";
 import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 import apiClient from "@/app/utils/apiClient";
 import usePersistentState from "@/app/hooks/usePersistentState";
+import Modal from "@/app/components/genericModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -105,6 +106,7 @@ const DatabasePageContent = () => {
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [totalChunks, setTotalChunks] = useState<number>(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Filter States
   const [assigned, setAssigned] = useState<string>("");
@@ -608,6 +610,7 @@ const DatabasePageContent = () => {
       setShowAssignModal(false);
       return;
     }
+    setLoading(true)
     const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const payload = {
       employee: {
@@ -633,6 +636,7 @@ const DatabasePageContent = () => {
           date
         );
         setSelectedRows([]);
+        setIsModalOpen(true)
       } else {
         console.error("Failed to assign employee:", response.statusText);
       }
@@ -640,6 +644,7 @@ const DatabasePageContent = () => {
       console.error("Error updating status");
     } finally {
       setShowAssignModal(false);
+      setLoading(false)
     }
   };
 
@@ -708,7 +713,7 @@ const DatabasePageContent = () => {
         </div>
       </div>
       {isUploading && (
-        <div className="mb-3">
+        <div className="my-3">
           <div className="h-3 relative w-full rounded-full overflow-hidden bg-gray-200">
             <div
               className="h-full bg-blue-500 transition-all duration-300"
@@ -976,15 +981,18 @@ const DatabasePageContent = () => {
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg">
             <h2 className="text-lg text-center mb-4">Select Employee</h2>
+
             <div className="max-h-64 overflow-y-auto border rounded-lg p-3">
               {dbEmployees.length > 0 ? (
                 dbEmployees.map((emp) => (
                   <button
                     key={emp.value}
-                    className="w-full text-left py-2 px-4 rounded-lg text-gray-700 font-medium hover:bg-gray-100"
-                    onClick={() =>
-                      handleAssignToEmployee(emp.value, emp.label)
-                    }
+                    className={`w-full text-left py-2 px-4 rounded-lg font-medium ${
+                      selectedItem?.value === emp.value
+                        ? "bg-deepblue text-white"
+                        : "text-gray-700 hover:bg-gray-100"
+                    }`}
+                    onClick={() => setSelectedItem(emp)}
                   >
                     {emp.label}
                   </button>
@@ -993,16 +1001,35 @@ const DatabasePageContent = () => {
                 <div className="text-center text-gray-500">No employees.</div>
               )}
             </div>
-            <div className="flex justify-end mt-6">
+
+            <div className="flex justify-end mt-6 gap-2">
               <button
                 className="py-2 px-4 rounded-lg bg-gray-300 text-gray-700 hover:bg-gray-400"
                 onClick={() => setShowAssignModal(false)}
               >
                 Cancel
               </button>
+              <button
+                className="py-2 px-4 rounded-lg bg-deepblue text-white hover:bg-blue-700 disabled:opacity-50"
+                onClick={() => {
+                  if (selectedItem) {
+                    handleAssignToEmployee(selectedItem.value, selectedItem.label);
+                  }
+                }}
+                disabled={!selectedItem}
+              >
+                Save
+              </button>
             </div>
           </div>
         </div>
+      )}
+      {isModalOpen && (
+        <Modal
+          title={"Success"}
+          description={"Selected leads assigned to employee successfully!"}
+          onClose={()=>setIsModalOpen(false)}
+        />
       )}
     </div>
   );
