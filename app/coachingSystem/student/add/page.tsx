@@ -56,7 +56,7 @@ const StudentPage = () => {
       label: "Aadhaar Card",
       name: "aadhar",
       type: "file",
-      folder: "students"
+      folder: "CoachingManagementSystem/StudentDetails"
     },
   ];
   
