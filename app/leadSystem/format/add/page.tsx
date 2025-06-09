@@ -38,6 +38,7 @@ const FormatAddPageContent = () => {
       type: "file",
       placeholder: "File",
       required: true,
+      folder:"DocumentFormat"
     },
   ];
 

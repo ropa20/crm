@@ -504,7 +504,7 @@ export const employeeAddFields = {
           label: "Bank Passbook",
           name: "bankField.passbook",
           type: "file",
-          folder: "employee",
+          folder: "employee/EmployeeBankDetails",
         },
       ],
       docFields : [
@@ -513,14 +513,14 @@ export const employeeAddFields = {
           name: "docField.adharDocument",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
         },
         {
           label: "PAN Document ",
           name: "docField.panDocument",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
@@ -528,7 +528,7 @@ export const employeeAddFields = {
           name: "docField.tenthMarksheet",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
@@ -536,7 +536,7 @@ export const employeeAddFields = {
           name: "docField.twelvethMarksheet",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
@@ -544,7 +544,7 @@ export const employeeAddFields = {
           name: "docField.ugMarksheet",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
@@ -552,7 +552,7 @@ export const employeeAddFields = {
           name: "docField.pgMarksheet",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
@@ -560,7 +560,7 @@ export const employeeAddFields = {
           name: "docField.resume",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
@@ -568,7 +568,7 @@ export const employeeAddFields = {
           name: "docField.salarySlip",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
@@ -576,14 +576,14 @@ export const employeeAddFields = {
           name: "docField.expLetter",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
           label: "Last Company Internship Certificate (if applicable) ",
           name: "docField.intershipcert",
           type: "file",
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
         {
@@ -591,14 +591,14 @@ export const employeeAddFields = {
           name: "docField.offerLetter",
           type: "file",
           required: true,
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         }, 
         {
           label: "Other Documents ",
           name: "docField.otherdoc",
           type: "file",
-          folder:"employee",
+          folder:"employee/OnBoardingDocuments",
     
         },
       ],
@@ -608,13 +608,13 @@ export const employeeAddFields = {
           name: "companyField.contract",
           type: "file",
           required: true,
-          folder: "employee",
+          folder: "employee/EuropassDocuments",
         },
         {
           label: "Internship Certificate ",
           name: "docField.intershipcert",
           type: "file",
-          folder: "employee",
+          folder: "employee/EuropassDocuments",
     
         },
         {
@@ -622,28 +622,28 @@ export const employeeAddFields = {
           name: "companyField.offerLetter",
           type: "file",
           required: true,
-          folder: "employee",
+          folder: "employee/EuropassDocuments",
     
         },
         {
           label: "Company ID",
           name: "companyField.idCard",
           type: "file",
-          folder: "employee",
+          folder: "employee/EuropassDocuments",
     
         },
         {
           label: "Relieving letter",
           name: "companyField.relievingLetter",
           type: "file",
-          folder: "employee",
+          folder: "employee/EuropassDocuments",
     
         },
         {
           label: "Experience letter",
           name: "companyField.expLetter",
           type: "file",
-          folder: "employee",
+          folder: "employee/EuropassDocuments",
     
         },
     
@@ -651,14 +651,14 @@ export const employeeAddFields = {
           label: "Salary slip",
           name: "companyField.salarySlip",
           type: "file",
-          folder: "employee",
+          folder: "employee/EuropassDocuments",
     
         },
         {
           label: "Other Documents ",
           name: "docField.otherdoc",
           type: "file",
-          folder: "employee",
+          folder: "employee/EuropassDocuments",
     
         },
       ],
@@ -948,7 +948,7 @@ export const facultyAddFields = {
           label: "Bank Passbook",
           name: "bankField.passbook",
           type: "file",
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
         },
       ],
       docFields : [
@@ -957,14 +957,14 @@ export const facultyAddFields = {
           name: "docField.adharDocument",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
         },
         {
           label: "PAN Document ",
           name: "docField.panDocument",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -972,7 +972,7 @@ export const facultyAddFields = {
           name: "docField.tenthMarksheet",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -980,7 +980,7 @@ export const facultyAddFields = {
           name: "docField.twelvethMarksheet",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -988,7 +988,7 @@ export const facultyAddFields = {
           name: "docField.ugMarksheet",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -996,7 +996,7 @@ export const facultyAddFields = {
           name: "docField.pgMarksheet",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -1004,7 +1004,7 @@ export const facultyAddFields = {
           name: "docField.resume",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -1012,7 +1012,7 @@ export const facultyAddFields = {
           name: "docField.salarySlip",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -1020,14 +1020,14 @@ export const facultyAddFields = {
           name: "docField.expLetter",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
           label: "Last Company Internship Certificate (if applicable) ",
           name: "docField.intershipcert",
           type: "file",
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -1035,14 +1035,14 @@ export const facultyAddFields = {
           name: "docField.offerLetter",
           type: "file",
           required: true,
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         }, 
         {
           label: "Other Documents ",
           name: "docField.otherdoc",
           type: "file",
-          folder:"faculty",
+          folder:"CoachingManagementSystem/FacultyDetails",
     
         },
       ],
@@ -1052,13 +1052,13 @@ export const facultyAddFields = {
           name: "companyField.contract",
           type: "file",
           required: true,
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
         },
         {
           label: "Internship Certificate ",
           name: "docField.intershipcert",
           type: "file",
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
     
         },
         {
@@ -1066,28 +1066,28 @@ export const facultyAddFields = {
           name: "companyField.offerLetter",
           type: "file",
           required: true,
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
     
         },
         {
           label: "Company ID",
           name: "companyField.idCard",
           type: "file",
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
     
         },
         {
           label: "Relieving letter",
           name: "companyField.relievingLetter",
           type: "file",
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
     
         },
         {
           label: "Experience letter",
           name: "companyField.expLetter",
           type: "file",
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
     
         },
     
@@ -1095,14 +1095,14 @@ export const facultyAddFields = {
           label: "Salary slip",
           name: "companyField.salarySlip",
           type: "file",
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
     
         },
         {
           label: "Other Documents ",
           name: "docField.otherdoc",
           type: "file",
-          folder: "faculty",
+          folder: "CoachingManagementSystem/FacultyDetails",
     
         },
       ],
@@ -1161,5 +1161,283 @@ export const facultyAddFields = {
           name: "tax.professionalTax",
           type: "number",
         },
-      ]
+      ],
+
+
+
 }
+//b2bFields
+export const b2bFields = [
+  {
+    label: "Business Type",
+    name: "basicfield.businessType",
+    type: "select",
+    options: [
+      { value: "College", label: "College" },
+      { value: "School", label: "School" },
+      { value: "Agent", label: "Agent" },
+      { value: "Consultancy", label: "Consultancy" },
+      { value: "Others", label: "Others" },
+    ],
+    required: true,
+  },
+  {
+    label: "Name of Institution / Agency",
+    name: "basicfield.institutionName",
+    type: "text",
+    required: true,
+  },
+  {
+    label: "Contact Person Name",
+    name: "basicfield.contactPersonName",
+    type: "text",
+    required: true,
+  },
+  {
+    label: "Designation",
+    name: "basicfield.designation",
+    type: "text",
+  },
+  {
+    label: "Email Address",
+    name: "basicfield.emailAddress",
+    type: "email",
+    required: true,
+  },
+  {
+    label: "Phone Number",
+    name: "basicfield.phoneNumber",
+    type: "tel",
+    required: true,
+  },
+  {
+    label: "Alternate Phone Number",
+    name: "basicfield.alternatePhoneNumber",
+    type: "tel",
+  },
+  {
+    label: "Website (if any)",
+    name: "basicfield.website",
+    type: "url",
+  },
+  {
+    label: "Country",
+    name: "address.country",
+    type: "select",
+    options: [
+      { value: "USA", label: "USA" },
+    { value: "CANADA", label: "CANADA" },
+    { value: "UK", label: "UK" },
+    { value: "FINLAND", label: "FINLAND" },
+    { value: "MALTA", label: "MALTA" },
+    { value: "LUXEMBOURG", label: "LUXEMBOURG" },
+    { value: "CHINA", label: "CHINA" },
+    { value: "NEPAL", label: "NEPAL" },
+    { value: "BANGLADESH", label: "BANGLADESH" },
+    { value: "BHUTAN", label: "BHUTAN" },
+    { value: "NEW ZEALAND", label: "NEW ZEALAND" },
+    { value: "SINGAPORE", label: "SINGAPORE" },
+    { value: "SWITZERLAND", label: "SWITZERLAND" },
+    { value: "SWEDEN", label: "SWEDEN" },
+    { value: "GERMANY", label: "GERMANY" },
+    { value: "GEORGIA", label: "GEORGIA" },
+    { value: "AUSTRIA", label: "AUSTRIA" },
+    { value: "AUSTRALIA", label: "AUSTRALIA" },
+    { value: "RUSSIA", label: "RUSSIA" },
+    { value: "ITALY", label: "ITALY" }
+    ],
+    allowTextEntry: true,
+    required: true,
+  },
+  {
+    label: "State",
+    name: "address.state",
+    type: "select",
+    options: [],
+    required: true,
+  },
+  {
+    label: "City",
+    name: "address.city",
+    type: "select",
+    options: [],
+    required: true,
+  },
+  {
+    label: "Pincode",
+    name: "address.pincode",
+    type: "number",
+    required: true,
+  },
+  {
+    label: "Full Address",
+    name: "address.fullAddress",
+    type: "textarea",
+    required: true,
+  },
+  {
+    label: "Google Map Link",
+    name: "address.googleMapLink",
+    type: "url",
+    required: false,
+  },
+  {
+    label: "Nature of Partnership",
+    name: "businessDetails.natureOfPartnership",
+    type: "select",
+    options: [
+      { value: "Lead Sharing", label: "Lead Sharing" },
+      { value: "Event Collaboration", label: "Event Collaboration" },
+      { value: "Commission-based", label: "Commission-based" },
+      { value: "Others", label: "Others" },
+    ],
+    required: true,
+  },
+  {
+    label: "Services Agreed Upon",
+    name: "businessDetails.servicesAgreedUpon",
+    type: "multi-select",
+    options: [
+      { value: "Counseling", label: "Counseling" },
+      { value: "Admissions", label: "Admissions" },
+      { value: "Visa", label: "Visa" },
+      { value: "Marketing", label: "Marketing" },
+      { value: "Others", label: "Others" },
+    ],
+    required: true,
+  },
+  {
+    label: "Agreement Start Date",
+    name: "businessDetails.agreementStartDate",
+    type: "date",
+    required: true,
+  },
+  {
+    label: "Agreement End Date",
+    name: "businessDetails.agreementEndDate",
+    type: "date",
+    required: true,
+  },
+  {
+    label: "Partnership Status",
+    name: "businessDetails.partnershipStatus",
+    type: "select",
+    options: [
+      { value: "Active", label: "Active" },
+      { value: "Inactive", label: "Inactive" },
+      { value: "Under Discussion", label: "Under Discussion" },
+      { value: "Terminated", label: "Terminated" },
+    ],
+    required: true,
+  },
+  {
+    label: "Commission Type",
+    name: "commissionPayment.commissionType",
+    type: "select",
+    options: [
+      { value: "Fixed", label: "Fixed" },
+      { value: "Percentage", label: "Percentage" },
+      { value: "No Commission", label: "No Commission" },
+    ],
+    required: true,
+  },
+  {
+    label: "Commission Rate or Amount",
+    name: "commissionPayment.commissionRateOrAmount",
+    type: "text",
+    required: true,
+  },
+  {
+    label: "Payment Terms",
+    name: "commissionPayment.paymentTerms",
+    type: "text",
+    required: true,
+  },
+  {
+    label: "Bank Name",
+    name: "commissionPayment.bankName",
+    type: "text",
+    required: true,
+  },
+  {
+    label: "Account Holder Name",
+    name: "commissionPayment.accountHolderName",
+    type: "text",
+    required: true,
+  },
+  {
+    label: "Account Number",
+    name: "commissionPayment.accountNumber",
+    type: "number",
+    required: true,
+  },
+  {
+    label: "IFSC Code",
+    name: "commissionPayment.ifscCode",
+    type: "text",
+    required: true,
+  },
+  {
+    label: "UPI ID",
+    name: "commissionPayment.upiId",
+    type: "text",
+    required: false,
+  },
+  {
+    label: "Upload MOU / Agreement",
+    name: "documentation.mouAgreement",
+    type: "file",
+    accept: ".pdf,.doc,.docx",
+    required: false,
+  },
+  {
+    label: "Upload ID Proof (for Agent)",
+    name: "documentation.idProof",
+    type: "file",
+    accept: "image/*,.pdf",
+    required: false,
+  },
+  {
+    label: "Upload Partner Logo",
+    name: "documentation.partnerLogo",
+    type: "file",
+    accept: "image/jpeg,image/png",
+    required: false,
+  },
+  {
+    label: "Relationship Manager",
+    name: "remarksInternal.relationshipManager",
+    type: "select",
+    options: [],
+    required: true,
+  },
+  {
+    label: "Date of Last Interaction",
+    name: "remarksInternal.dateOfLastInteraction",
+    type: "date",
+    required: true,
+  },
+  {
+    label: "Next Follow-up Date",
+    name: "remarksInternal.nextFollowUpDate",
+    type: "date",
+    required: true,
+  },
+  {
+    label: "Remarks or Notes",
+    name: "remarksInternal.remarksOrNotes",
+    type: "textarea",
+    required: true,
+  },
+  {
+    label: "Reminders",
+    name: "remarksInternal.reminders",
+    type: "checkbox-group",
+    options: [
+      { value: "email", label: "Email" },
+      { value: "sms", label: "SMS" },
+      { value: "crm", label: "CRM Alert" },
+    ],
+    required: false,
+  },
+];
