@@ -99,14 +99,15 @@ const studentInfo = [
     label: "Passport Size Photo",
     name: "studentInfo.passportSizePhoto",
     type: "file",
-    required: true
+    required: true,
+    folder: "EuropassClients/ClientPassport Size Photo"
   },
   {
       label: "Student Agreement",
       name: "studentInfo.studentAgreement",
       type: "file",
       required: true,
-      folder:"client",
+      folder:"EuropassClients/Student Agreement",
   },
 ];
 //personalInfo
@@ -135,11 +136,14 @@ const personalDetails = [
     label: "Adhaar Card",
     name: "personalInfo.adhaarFile",
     type: "file",
+    folder:"EuropassClients/ClientPersonalDetails"
   },
   {
     label: "PAN Card",
     name: "personalInfo.panFile",
     type: "file",
+    folder:"EuropassClients/ClientPersonalDetails"
+
   },
   {
     label: "Passport Number",
@@ -150,22 +154,22 @@ const personalDetails = [
 //tenthInfo
 const tenthDetailsDocuments = [
   { label: "10th Percentage", name: "tenthInfo.tenthPercent", type: "text", placeholder: "Percentage", required: true },
-  { label: "10th Marksheet", name: "tenthInfo.tenthMarksheet", type: "file", required: true },
-  { label: "10th Admit Card", name: "tenthInfo.tenthAdmitCard", type: "file", required: true },
-  { label: "10th Migration", name: "tenthInfo.tenthMigration", type: "file", required: true },
-  { label: "10th Passing Certificate", name: "tenthInfo.tenthPassingCertificate", type: "file", required: true },
-  { label: "10th Character Certificate", name: "tenthInfo.tenthCharacterCertificate", type: "file", required: true },
-  { label: "10th Transfer Certificate", name: "tenthInfo.tenthTransferCertificate", type: "file", required: true },
+  { label: "10th Marksheet", name: "tenthInfo.tenthMarksheet", type: "file", required: true, folder:"EuropassClients/Client10thDetails" },
+  { label: "10th Admit Card", name: "tenthInfo.tenthAdmitCard", type: "file", required: true, folder:"EuropassClients/Client10thDetails" },
+  { label: "10th Migration", name: "tenthInfo.tenthMigration", type: "file", required: true,folder:"EuropassClients/Client10thDetails" },
+  { label: "10th Passing Certificate", name: "tenthInfo.tenthPassingCertificate", type: "file", required: true , folder:"EuropassClients/Client10thDetails"},
+  { label: "10th Character Certificate", name: "tenthInfo.tenthCharacterCertificate", type: "file", required: true, folder:"EuropassClients/Client10thDetails" },
+  { label: "10th Transfer Certificate", name: "tenthInfo.tenthTransferCertificate", type: "file", required: true, folder:"EuropassClients/Client10thDetails" },
 ];
 //twelfthInfo
 const twelfthDetailsDocuments = [
-  { label: "12th Percentage", name: "twelfthInfo.twelfthPercent", type: "text", placeholder: "Percentage", required: true },
-  { label: "12th Marksheet", name: "twelfthInfo.twelfthMarksheet", type: "file", required: true },
-  { label: "12th Admit Card", name: "twelfthInfo.twelfthAdmitCard", type: "file", required: true },
-  { label: "12th Migration", name: "twelfthInfo.twelfthMigration", type: "file", required: true },
-  { label: "12th Passing Certificate", name: "twelfthInfo.twelfthPassingCertificate", type: "file", required: true },
-  { label: "12th Character Certificate", name: "twelfthInfo.twelfthCharacterCertificate", type: "file", required: true },
-  { label: "12th Transfer Certificate", name: "twelfthInfo.twelfthTransferCertificate", type: "file", required: true },
+  { label: "12th Percentage", name: "twelfthInfo.twelfthPercent", type: "text", placeholder: "Percentage", required: true, folder:"EuropassClients/Client12thDetails" },
+  { label: "12th Marksheet", name: "twelfthInfo.twelfthMarksheet", type: "file", required: true, folder:"EuropassClients/Client12thDetails" },
+  { label: "12th Admit Card", name: "twelfthInfo.twelfthAdmitCard", type: "file", required: true, folder:"EuropassClients/Client12thDetails" },
+  { label: "12th Migration", name: "twelfthInfo.twelfthMigration", type: "file", required: true, folder:"EuropassClients/Client12thDetails" },
+  { label: "12th Passing Certificate", name: "twelfthInfo.twelfthPassingCertificate", type: "fie", required: true, folder:"EuropassClients/Client12thDetails" },
+  { label: "12th Character Certificate", name: "twelfthInfo.twelfthCharacterCertificate", type: "file", required: true ,folder:"EuropassClients/Client12thDetails"  },
+  { label: "12th Transfer Certificate", name: "twelfthInfo.twelfthTransferCertificate", type: "file", required: true , folder:"EuropassClients/Client12thDetails"},
 ];
 //ugpgInfo
 const ugPgDetailsDocuments = [
@@ -209,140 +213,140 @@ const ugPgDetailsDocuments = [
     label: "UG Transcript",
     name: "ugpgInfo.ugTranscript",
     type: "file",
-    folder: "client",       
+    folder: "EuropassCleints/ClientUG&PGDetails",       
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
   },
   {
     label: "UG Provisional Degree",
     name: "ugpgInfo.ugProvisionalDegree",
     type: "file",
-    folder: "client",           
+    folder: "EuropassCleints/ClientUG&PGDetails",           
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
   },
   {
     label: "UG Complete Degree",
     name: "ugpgInfo.ugCompleteDegree",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "studentInfo.degree", value: [ "PG", "PHD" ]}
   },
   {
     label: "PG Transcript",
     name: "ugpgInfo.pgTranscript",
     type: "file",
-    folder: "client",       
+    folder: "EuropassCleints/ClientUG&PGDetails",       
     dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
   },
   {
     label: "PG Provisional Degree",
     name: "ugpgInfo.pgProvisionalDegree",
     type: "file",
-    folder: "client",           
+    folder: "EuropassCleints/ClientUG&PGDetails",           
     dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
   },
   {
     label: "PG Complete Degree",
     name: "ugpgInfo.pgCompleteDegree",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "studentInfo.degree", value: [ "PHD" ]}
   },
   {
     label: "UG Sem 1",
     name: "ugpgInfo.ugFile1",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["1" , "2", "3", "4"] }
   },
   {
     label: "UG Sem 2",
     name: "ugpgInfo.ugFile2",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["1" , "2", "3", "4"] }
   },
   {
     label: "UG Sem 3",
     name: "ugpgInfo.ugFile3",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["2", "3", "4"] }
   },
   {
     label: "UG Sem 4",
     name: "ugpgInfo.ugFile4",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["2", "3", "4"] }
   },
   {
     label: "UG Sem 5",
     name: "ugpgInfo.ugFile5",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["3", "4"] }
   },
   {
     label: "UG Sem 6",
     name: "ugpgInfo.ugFile6",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["3", "4"] }
   },
   {
     label: "UG Sem 7",
     name: "ugpgInfo.ugFile7",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["4"] }
   },
   {
     label: "UG Sem 8",
     name: "ugpgInfo.ugFile8",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.ugDuration", value: ["4"] }
   },
   {
     label: "PG Sem 1",
     name: "ugpgInfo.pgFile1",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.pgDuration", value: ["1" , "2", "3"] }
   },
   {
     label: "PG Sem 2",
     name: "ugpgInfo.pgFile2",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.pgDuration", value: ["1" , "2", "3"] }
   },
   {
     label: "PG Sem 3",
     name: "ugpgInfo.pgFile3",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.pgDuration", value: ["2", "3"] }
   },
   {
     label: "PG Sem 4",
     name: "ugpgInfo.pgFile4",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.pgDuration", value: ["2", "3"] }
   },
   {
     label: "PG Sem 5",
     name: "ugpgInfo.pgFile5",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.pgDuration", value: ["3"] }
   },
   {
     label: "PG Sem 6",
     name: "ugpgInfo.pgFile6",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientUG&PGDetails",
     dependsOn: { field: "ugpgInfo.pgDuration", value: ["3"] }
   },
 ];
@@ -367,14 +371,14 @@ const testasDetailsDocuments = [
     label: "TestAS Admit Card",
     name: "testasInfo.testasAdmitCard",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientTestasDetails",
     dependsOn: { field: "testasInfo.testas", value: "REQUIRED" }
   },
   {
     label: "TestAS Certificate",
     name: "testasInfo.testasCertificate",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientTestasDetails",
     dependsOn: { field: "testasInfo.testas", value: "REQUIRED" }
   },
 ];
@@ -388,28 +392,28 @@ const apsDetailsDocuments = [
     label: "APS Receipt (pdf only)",
     name: "apsInfo.apsReceipt",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientAPSDetails",
     dependsOn: { field: "apsInfo.aps", value: "REQUIRED" }
   },
   {
     label: "APS Student Authorized letter (pdf only)",
     name: "apsInfo.apsStudentAuthLetter",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientAPSDetails",
     dependsOn: { field: "apsInfo.aps", value: "REQUIRED" }
   },
   {
     label: "APS Student Consent letter (pdf only)",
     name: "apsInfo.apsConsentLetter",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientAPSDetails",
     dependsOn: { field: "apsInfo.aps", value: "REQUIRED" }
   },
   {
     label: "APS Certificate (pdf only)",
     name: "apsInfo.apsCertificate",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientAPSDetails",
     dependsOn: { field: "apsInfo.aps", value: "REQUIRED" }
   },
 ];
@@ -423,14 +427,14 @@ const ieltsDetailsDocuments = [
     label: "IELTS Receipt (pdf only)",
     name: "ieltsInfo.ieltsReceipt",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientIetlsDetails",
     dependsOn: { field: "ieltsInfo.ielts", value: "REQUIRED" }
   },
   {
     label: "IELTS Certificate (pdf only)",
     name: "ieltsInfo.ieltsCertificate",
     type: "file",
-    folder: "client",
+    folder: "EuropassCleints/ClientIetlsDetails",
     dependsOn: { field: "ieltsInfo.ielts", value: "REQUIRED" }
   },
 ];
@@ -441,12 +445,15 @@ const docFields = [
     name: "admissionInfo.passport",
     type: "file",
     required: true,
+    folder:"EuropassClients/ClientApplicationDetails"
   },
   {
     label: "European CV ",
     name: "admissionInfo.europeanCV",
     type: "file",
     required: true,
+    folder:"EuropassClients/ClientApplicationDetails"
+
   },
   {
     label: "German Language",
@@ -474,12 +481,16 @@ const docFields = [
     name: "admissionInfo.conditionalOfferLetter",
     type: "file",
     required: true,
+    folder:"EuropassClients/ClientApplicationDetails"
+
   },
   {
     label: "Offer Letter",
     name: "admissionInfo.offerLetter",
     type: "file",
     required: true,
+    folder:"EuropassClients/ClientApplicationDetails"
+
   },
   {
     label: "Visa Appointment Date",
@@ -599,13 +610,14 @@ const docFields = [
   },
   { label: "LOR", name: "admissionInfo.lor", type: "multipleAdd",
     itemType: "file",
-    folder: "clients" },
+    folder:"EuropassClients/ClientApplicationDetails"
+     },
   { label: "LOM", name: "admissionInfo.lom", type: "multipleAdd",
     itemType: "file",
-    folder: "clients" },
+    folder: "EuropassClients/ClientApplicationDetails" },
   { label: "SOP", name: "admissionInfo.sop", type: "multipleAdd",
     itemType: "file",
-    folder: "clients" },
+    folder: "EuropassClients/ClientApplicationDetails" },
   { label: "Block Account", name: "admissionInfo.blockAccount", type: "select", 
     options: [
     { value: "NOT REQUIRED", label: "NOT REQUIRED" },
@@ -621,7 +633,7 @@ const invoices=[
     name: "invoiceInfo.invoice",
     type: "multipleAdd",
     itemType: "file",
-    folder: "clients"
+    folder: "EuropassClients/InvoicesDetails"
   },
   {
     label: "Europass Package",
@@ -672,11 +684,11 @@ const invoices=[
 ];
 //otherInfo
 const otherDocuments = [
-  { label: "Other Docs", name: "otherInfo.otherDoc", type: "file" },
+  { label: "Other Docs", name: "otherInfo.otherDoc", type: "file", folder:"EuropassClients/ClientOtherDocumets"},
 ];
 //expInfo
 const expDocuments = [
-  { label: "Experience letter", name: "expInfo.expLetter", type: "file" },
+  { label: "Experience letter", name: "expInfo.expLetter", type: "file", folder:"EuropassClients/ClientExperianceDetails" },
 ];
                     
 const fetchEmployees = async () => {

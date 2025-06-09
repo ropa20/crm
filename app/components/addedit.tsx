@@ -60,27 +60,55 @@ export default function AddEdit({
   // }, [initialData, fields]);
 
   // file upload
-  const handleFileUpload = async (
-    file: File,
-    name: string,
-    setFieldValue: (f: string, v: any) => void,
-    folderNameFromConfig?: string
-  ) => {
-    setLoading(true);
-    const folder = folderNameFromConfig || name.split(".").pop();
-    try {
-      const { uploadURL, fileURL } = (await apiClient.post(
-        "/api/auth/sign_s3",
-        { fileName: file.name, fileType: file.type, folderName: folder }
-      )).data;
-      await fetch(uploadURL, { method: "PUT", body: file });
-      setFieldValue(name, fileURL);
-    } catch {
-      alert("Upload failed");
-    } finally {
-      setLoading(false);
+const handleFileUpload = async (
+  file: File,
+  name: string,
+  setFieldValue: (f: string, v: any) => void,
+  folderNameFromConfig?: string
+) => {
+  setLoading(true);
+  const folder = folderNameFromConfig || name.split(".").pop();
+
+  try {
+    console.log("📤 Starting upload for:", file.name);
+
+    // Step 1: Get Signed URL from API
+    const response = await apiClient.post("/api/auth/sign_s3", {
+      fileName: file.name,
+      fileType: file.type,
+      folderName: folder,
+    });
+
+    const { uploadURL, fileURL } = response.data;
+    console.log("✅ Received signed URL:", uploadURL);
+    console.log("📁 File will be accessible at:", fileURL);
+
+    // Step 2: Upload file using signed URL
+    const uploadRes = await fetch(uploadURL, {
+      method: "PUT",
+      body: file,
+      headers: {
+        "Content-Type": file.type,
+      },
+    });
+
+    if (!uploadRes.ok) {
+      throw new Error("Upload failed with status: " + uploadRes.status);
     }
-  };
+
+    console.log("✅ File uploaded successfully to S3");
+
+    // Step 3: Set file URL in form field
+    setFieldValue(name, fileURL);
+    console.log("📝 Form field updated with S3 file URL");
+  } catch (error) {
+    console.error("❌ File upload failed:", error);
+    alert("Upload failed. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   // reorder: non-file first
   const ordered = [

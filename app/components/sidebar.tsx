@@ -1,3 +1,4 @@
+
 // components/Sidebar.tsx
 "use client";
 
@@ -34,6 +35,7 @@ import {
   faChevronRight,
   faCalendarCheck,
   faSync,
+  
 } from "@fortawesome/free-solid-svg-icons";
 
 import InfoCard from "./infoCard";
@@ -76,28 +78,26 @@ const SidebarContent = () => {
   }, [error, router]);
 
   // 3️⃣ Socket listener for "task-updated" → push into notifications state
-// Inside SidebarContent.tsx
+  useEffect(() => {
+    if (!employeeId) return;
 
-useEffect(() => {
-  if (!employeeId) return;
+    // Only emit join once the socket is truly connected
+    socket.on("connect", () => {
+      console.log("🗸 socket connected, now emitting join for", employeeId);
+      socket.emit("join", employeeId);
+    });
 
-  // Only emit join once the socket is truly connected
-  socket.on("connect", () => {
-    console.log("🗸 socket connected, now emitting join for", employeeId);
-    socket.emit("join", employeeId);
-  });
+    // Listen for updates
+    const onTaskUpdated = (payload: any) => {
+      console.log("⚡️ Received 'task-updated'", payload);
+      setNotifications((prev) => [payload, ...prev]);
+    };
+    socket.on("task-updated", onTaskUpdated);
 
-  // Listen for updates
-  const onTaskUpdated = (payload : any) => {
-    console.log("⚡️ Received 'task-updated'", payload);
-    setNotifications((prev) => [payload, ...prev]);
-  };
-  socket.on("task-updated", onTaskUpdated);
-
-  return () => {
-    socket.off("task-updated", onTaskUpdated);
-  };
-}, [employeeId]);
+    return () => {
+      socket.off("task-updated", onTaskUpdated);
+    };
+  }, [employeeId]);
 
 
   // 5️⃣ Navigation definitions (unchanged)
@@ -132,6 +132,7 @@ useEffect(() => {
         { icon: faBank, label: "Loan", link: "/loan", permission: "loan", showFor: "ALL" },
         { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid", showFor: "ALL" },
         { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog", showFor: "ALL" },
+        { icon: faFile, label: "B2B", link: "/b2b", permission: "b2b", showFor: "ALL" },
       ],
     },
     {
