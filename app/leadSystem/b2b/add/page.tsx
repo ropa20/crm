@@ -1,6 +1,6 @@
 // components/AddBusinessForm.tsx
 "use client";
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { b2bFields } from "@/app/constants/fields";
 import apiClient from "@/app/utils/apiClient";
@@ -28,7 +28,7 @@ const stepLabels = [
   "Remarks & Internal Notes",
 ];
 
-const AddBusinessForm: React.FC = () => {
+const B2BAddPageContent: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get("id");
@@ -376,4 +376,12 @@ const AddBusinessForm: React.FC = () => {
   );
 };
 
-export default AddBusinessForm;
+const B2BAddPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <B2BAddPageContent />
+    </Suspense>
+  );
+};
+
+export default B2BAddPage;
