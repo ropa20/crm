@@ -391,7 +391,7 @@ const InvoiceContentPage = () => {
           <div className="flex items-center w-full justify-end pr-4">
             {checkButtonVisibility(permissions, "invoice", "add") && (
               <Link
-                href={`/invoice/add`}
+                href={`/leadSystem/invoice/add`}
                 className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
               >
                 + Add Invoice
@@ -475,7 +475,7 @@ const InvoiceContentPage = () => {
             //@ts-ignore
             columns={columns}
             actions={renderActions}
-            handleView={(item) => router.push(`/invoice/${item._id}`)}
+            handleView={(item) => router.push(`/leadSystem/invoice/${item._id}`)}
             pagination="manual"
             itemsPerPage={pageLimit}
             db={currentPage - 1}
