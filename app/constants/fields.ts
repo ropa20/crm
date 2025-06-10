@@ -1,5 +1,5 @@
 export const employeeAddFields = {
-    basicFields : [
+      basicFields : [
         {
           label: "Name",
           name: "basicField.name",
@@ -385,6 +385,19 @@ export const employeeAddFields = {
         {
           label: "Blogs",
           name: "permissions.blog",
+          type: "multiselect",
+          display: "horizontal",
+          options: [
+            { value: "view", label: "view" },
+            { value: "add", label: "add" },
+            { value: "edit", label: "edit" },
+            { value: "delete", label: "delete" },
+          ],
+          dependsOn: { field: "permissions", valueIsNot: "all" }
+        },
+        {
+          label: "B2B",
+          name: "permissions.b2b",
           type: "multiselect",
           display: "horizontal",
           options: [
@@ -1170,7 +1183,7 @@ export const facultyAddFields = {
 export const b2bFields = [
   {
     label: "Business Type",
-    name: "basicfield.businessType",
+    name: "basic.businessType",
     type: "select",
     options: [
       { value: "College", label: "College" },
@@ -1183,41 +1196,42 @@ export const b2bFields = [
   },
   {
     label: "Name of Institution / Agency",
-    name: "basicfield.institutionName",
+    name: "basic.institutionName",
     type: "text",
     required: true,
   },
   {
     label: "Contact Person Name",
-    name: "basicfield.contactPersonName",
+    name: "basic.contactPersonName",
     type: "text",
     required: true,
   },
   {
     label: "Designation",
-    name: "basicfield.designation",
+    name: "basic.designation",
     type: "text",
   },
   {
     label: "Email Address",
-    name: "basicfield.emailAddress",
+    name: "basic.emailAddress",
     type: "email",
     required: true,
   },
   {
     label: "Phone Number",
-    name: "basicfield.phoneNumber",
+    name: "basic.phoneNumber",
     type: "tel",
     required: true,
+    isMobileField: true
   },
   {
     label: "Alternate Phone Number",
-    name: "basicfield.alternatePhoneNumber",
+    name: "basic.alternatePhoneNumber",
     type: "tel",
   },
   {
     label: "Website (if any)",
-    name: "basicfield.website",
+    name: "basic.website",
     type: "url",
   },
   {
@@ -1254,14 +1268,14 @@ export const b2bFields = [
     name: "address.state",
     type: "select",
     options: [],
-    required: true,
+    // required: true,
   },
   {
     label: "City",
     name: "address.city",
     type: "select",
     options: [],
-    required: true,
+    // required: true,
   },
   {
     label: "Pincode",
@@ -1283,7 +1297,7 @@ export const b2bFields = [
   },
   {
     label: "Nature of Partnership",
-    name: "businessDetails.natureOfPartnership",
+    name: "details.natureOfPartnership",
     type: "select",
     options: [
       { value: "Lead Sharing", label: "Lead Sharing" },
@@ -1295,7 +1309,7 @@ export const b2bFields = [
   },
   {
     label: "Services Agreed Upon",
-    name: "businessDetails.servicesAgreedUpon",
+    name: "details.servicesAgreedUpon",
     type: "multi-select",
     options: [
       { value: "Counseling", label: "Counseling" },
@@ -1308,19 +1322,19 @@ export const b2bFields = [
   },
   {
     label: "Agreement Start Date",
-    name: "businessDetails.agreementStartDate",
+    name: "details.agreementStartDate",
     type: "date",
     required: true,
   },
   {
     label: "Agreement End Date",
-    name: "businessDetails.agreementEndDate",
+    name: "details.agreementEndDate",
     type: "date",
     required: true,
   },
   {
     label: "Partnership Status",
-    name: "businessDetails.partnershipStatus",
+    name: "details.partnershipStatus",
     type: "select",
     options: [
       { value: "Active", label: "Active" },
@@ -1332,7 +1346,7 @@ export const b2bFields = [
   },
   {
     label: "Commission Type",
-    name: "commissionPayment.commissionType",
+    name: "paymentInfo.commissionType",
     type: "select",
     options: [
       { value: "Fixed", label: "Fixed" },
@@ -1343,43 +1357,43 @@ export const b2bFields = [
   },
   {
     label: "Commission Rate or Amount",
-    name: "commissionPayment.commissionRateOrAmount",
+    name: "paymentInfo.commissionRateOrAmount",
     type: "text",
     required: true,
   },
   {
     label: "Payment Terms",
-    name: "commissionPayment.paymentTerms",
+    name: "paymentInfo.paymentTerms",
     type: "text",
     required: true,
   },
   {
     label: "Bank Name",
-    name: "commissionPayment.bankName",
+    name: "paymentInfo.bankName",
     type: "text",
     required: true,
   },
   {
     label: "Account Holder Name",
-    name: "commissionPayment.accountHolderName",
+    name: "paymentInfo.accountHolderName",
     type: "text",
     required: true,
   },
   {
     label: "Account Number",
-    name: "commissionPayment.accountNumber",
+    name: "paymentInfo.accountNumber",
     type: "number",
     required: true,
   },
   {
     label: "IFSC Code",
-    name: "commissionPayment.ifscCode",
+    name: "paymentInfo.ifscCode",
     type: "text",
     required: true,
   },
   {
     label: "UPI ID",
-    name: "commissionPayment.upiId",
+    name: "paymentInfo.upiId",
     type: "text",
     required: false,
   },
@@ -1389,6 +1403,7 @@ export const b2bFields = [
     type: "file",
     accept: ".pdf,.doc,.docx",
     required: false,
+    folder: "b2b/mouAgreement",
   },
   {
     label: "Upload ID Proof (for Agent)",
@@ -1396,6 +1411,7 @@ export const b2bFields = [
     type: "file",
     accept: "image/*,.pdf",
     required: false,
+    folder: "b2b/IdProff",
   },
   {
     label: "Upload Partner Logo",
@@ -1403,35 +1419,36 @@ export const b2bFields = [
     type: "file",
     accept: "image/jpeg,image/png",
     required: false,
+    folder: "b2b/partnerLogo",
   },
   {
     label: "Relationship Manager",
-    name: "remarksInternal.relationshipManager",
+    name: "remarks.relationshipManager",
     type: "select",
     options: [],
     required: true,
   },
   {
     label: "Date of Last Interaction",
-    name: "remarksInternal.dateOfLastInteraction",
+    name: "remarks.dateOfLastInteraction",
     type: "date",
     required: true,
   },
   {
     label: "Next Follow-up Date",
-    name: "remarksInternal.nextFollowUpDate",
+    name: "remarks.nextFollowUpDate",
     type: "date",
     required: true,
   },
   {
     label: "Remarks or Notes",
-    name: "remarksInternal.remarksOrNotes",
+    name: "remarks.remarksOrNotes",
     type: "textarea",
     required: true,
   },
   {
     label: "Reminders",
-    name: "remarksInternal.reminders",
+    name: "remarks.reminders",
     type: "checkbox-group",
     options: [
       { value: "email", label: "Email" },

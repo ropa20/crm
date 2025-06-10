@@ -11,22 +11,15 @@ import { checkButtonVisibility } from "../../utils/helperFunc";
 import { usePermissions } from "../../contexts/permissionContext";
 import Loader from "../../components/loader";
 import Pagination from "../../components/pagination";
-import { usePersistentTab } from "../../hooks/usePersistentTab";
 import { usePersistentPage } from "../../hooks/usePersistentPage";
 // import apiClient from "../../utils/apiClient"; // Remove apiClient import
 
 const columns = [
-  { header: "Business Name", accessor: "name" },
-  { header: "Contact Person", accessor: "contact" },
-  { header: "Industry", accessor: "industry" },
-  { header: "Location", accessor: "location" },
-  { header: "Phone", accessor: "phone" },
-  { header: "Email", accessor: "email" },
-];
-
-const options = [
-  { value: "BIHAR", label: "BIHAR" },
-  { value: "DEHRADUN", label: "DEHRADUN" },
+  { header: "Business Name", accessor: "basic.institutionName" },
+  { header: "Contact Person", accessor: "basic.contactPersonName" },
+  { header: "Industry", accessor: "basic.businessType" },
+  { header: "Phone", accessor: "basic.phoneNumber" },
+  { header: "Email", accessor: "basic.emailAddress" },
 ];
 
 const B2BBusinessPageContent = () => {
@@ -34,7 +27,6 @@ const B2BBusinessPageContent = () => {
   const { permissions } = usePermissions();
 
   // Use our custom hook to persist tab state and page state
-  const { activeTab, changeTab } = usePersistentTab("BIHAR");
   const { currentPage, changePage } = usePersistentPage(1);
 
   const [businesses, setBusinesses] = useState<any[]>([]); // Empty initial array
@@ -47,41 +39,44 @@ const B2BBusinessPageContent = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [filteredBusinesses, setFilteredBusinesses] = useState<any[]>([]);
 
-  useEffect(() => {
-    setLoading(true);
-    const filtered = businesses.filter((business) => {
-      const searchTermLower = searchQuery.toLowerCase();
-      return (
-        business.name?.toLowerCase().includes(searchTermLower) ||
-        business.contact?.toLowerCase().includes(searchTermLower) ||
-        business.email?.toLowerCase().includes(searchTermLower)
-      );
-    }).filter(business => business.location === activeTab);
-
-    setFilteredBusinesses(filtered);
-    setLoading(false);
-    setTotalPages(Math.ceil(filtered.length / pageLimit));
-    changePage(1);
-  }, [searchQuery, activeTab, pageLimit, businesses]);
-
   const handleSearch = (query: string) => {
     setSearchQuery(query);
   };
 
+  useEffect(() => {
+  const fetchBusinesses = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/business");
+      const data = await res.json();
+      setBusinesses(data);
+    } catch (err) {
+      setError("Failed to fetch businesses");
+    } finally {
+      setLoading(false);
+    }
+  };
+  fetchBusinesses();
+  }, []);
+
   const handleView = (item: any) => {
     setSelectedItem(item);
-    //  router.push(`/leadSystem/b2bbusiness/${item.id}`); // Adjust route as needed
+    router.push(`/leadSystem/b2b/${item._id}`);
   };
 
   const handleDelete = async () => {
     if (selectedItem) {
-      // Remove the business locally
-      setBusinesses((prevBusinesses) =>
-        prevBusinesses.filter((business) => business.id !== selectedItem.id)
-      );
-
-      // Close the modal
-      setShowModal(false);
+      try {
+        await fetch(`/api/business?id=${selectedItem._id}`, {
+          method: "DELETE",
+        });
+        setBusinesses((prev) =>
+          prev.filter((business) => business._id !== selectedItem._id)
+        );
+        setShowModal(false);
+      } catch (err) {
+        setError("Failed to delete business");
+      }
     }
   };
 
@@ -122,10 +117,10 @@ const B2BBusinessPageContent = () => {
       <div className="container">
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="md:text-3xl text-lg text-deepblue">
-            B2B Businesses
+            B2B
           </div>
           <div className="flex items-center w-full justify-end pr-2 md:pr-4">
-            {checkButtonVisibility(permissions, "business", "add") && (
+            {checkButtonVisibility(permissions, "b2b", "add") && (
               <Link
                 href={`/leadSystem/b2b/add`} // Update the link to the correct path
                 className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
@@ -145,32 +140,9 @@ const B2BBusinessPageContent = () => {
             className="border p-1 w-full lg:w-1/3 w-2/3 rounded-lg"
           />
         </div>
-        {/* Tabs */}
-        <div className="flex space-x-4 mt-5 px-4 md:gap-4">
-          {options.map((location) => (
-            <div
-              key={location.value}
-              onClick={() => {changeTab(location.value);  changePage(1)}}
-              className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
-                activeTab === location.value
-                  ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-              }`}
-            >
-              <div className="flex items-center justify-start gap-2">
-                <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
-                  <FontAwesomeIcon icon={faHome} className="text-green-800" />
-                </div>
-                <div className="lg:text-sm text-[10px] font-semibold text-center">
-                  {location.value}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
         <div className="my-8 px-2">
           <Table
-            data={currentBusinesses}
+            data={businesses}
             columns={columns}
             actions={renderActions}
             handleView={handleView}

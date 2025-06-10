@@ -1,524 +1,374 @@
+// components/AddBusinessForm.tsx
 "use client";
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { b2bFields } from "@/app/constants/fields"; // Correct import
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { b2bFields } from "@/app/constants/fields";
+import apiClient from "@/app/utils/apiClient";
 
-const AddBusinessForm = () => {
+interface Option {
+  value: string;
+  label: string;
+}
+
+const stepKeys = [
+  "basic",
+  "address",
+  "details",
+  "paymentInfo",
+  "documentation",
+  "remarks",
+] as const;
+type StepKey = typeof stepKeys[number];
+const stepLabels = [
+  "Basic Information",
+  "Address & Location",
+  "Business Details",
+  "Commission / Payment Info",
+  "Documentation",
+  "Remarks & Internal Notes",
+];
+
+const AddBusinessForm: React.FC = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("id");
+  const isEdit = Boolean(editId);
 
   const [currentStep, setCurrentStep] = useState(0);
-  const totalSteps = 6;
+  const totalSteps = stepKeys.length;
   const progressWidth = ((currentStep + 1) / totalSteps) * 100;
+  const [businessId, setBusinessId] = useState<string | null>(editId || null);
 
-  const calculateFormFields = () => {
-    if (currentStep === 0) {
-      return b2bFields.slice(0, 8);
-    } else if (currentStep === 1) {
-      return b2bFields.slice(8, 14);
-    } else if (currentStep === 2) {
-      return b2bFields.slice(14, 19);
-    } else if (currentStep === 3) {
-      return b2bFields.slice(19, 27);
-    } else if (currentStep === 4) {
-      return b2bFields.slice(27, 30);
-    } else if (currentStep === 5) {
-      return b2bFields.slice(30, 36);
-    } else {
-      const stepSize = Math.ceil(b2bFields.length / totalSteps);
-      const startIndex = currentStep * stepSize;
-      const endIndex = Math.min(startIndex + stepSize, b2bFields.length);
-      return b2bFields.slice(startIndex, endIndex);
-    }
-  };
-  const currentFormFields = calculateFormFields();
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [otpValue, setOtpValue] = useState("");
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [mobileVerified, setMobileVerified] = useState(false);
+  const [otpError, setOtpError] = useState("");
 
-  // Type for form data
-  type FormData = {
-    [key: string]: {
-      [key: string]: any;
-    };
-  };
+  const [submittingStep, setSubmittingStep] = useState(false);
+  const [stepError, setStepError] = useState("");
+  const [loading, setLoading] = useState(isEdit);
 
-  // Type for options in select/multi-select fields
-  interface Option {
-    value: string;
-    label: string;
-  }
-
-  // Dynamically initialize form data
-  const initializeFormData = (): FormData => {
-    const initialData: FormData = {};
-    b2bFields.forEach((field) => {
-      const [parent, fieldName] = field.name.split(".");
-      if (!initialData[parent]) {
-        initialData[parent] = {};
-      }
-      initialData[parent][fieldName] =
-        field.type === "multi-select"
-          ? []
-          : field.type === "file"
-          ? null
-          : "";
-    });
-    return initialData;
-  };
-
-  const [formData, setFormData] = useState<FormData>(initializeFormData());
-
-  const [relationshipManagers, setRelationshipManagers] = useState<Option[]>(
-    []
-  );
+  const [relationshipManagers, setRelationshipManagers] = useState<Option[]>([]);
   const [loadingManagers, setLoadingManagers] = useState(false);
   const [stateOptions, setStateOptions] = useState<Option[]>([]);
-  const [cityOptions, setCityOptions] = useState<Option[]>([]);
   const [loadingState, setLoadingState] = useState(false);
+  const [cityOptions, setCityOptions] = useState<Option[]>([]);
   const [loadingCity, setLoadingCity] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
-  // API Endpoints (Moved here for clarity)
-  const statesApiEndpoint = "/api/states";
-  const citiesApiEndpoint = "/api/cities";
-  const employeeApiEndpoint = "/api/employees";
+  const formRef = useRef<HTMLFormElement>(null);
 
-useEffect(() => {
-  const fetchManagers = async () => {
-    setLoadingManagers(true);
-    try {
-      const response = await fetch(employeeApiEndpoint);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+  type FlatData = Record<string, any>;
+  const initializeFormData = (): Record<StepKey, FlatData> => {
+    const initial = {} as Record<StepKey, FlatData>;
+    stepKeys.forEach((key) => { initial[key] = {}; });
+    return initial;
+  };
+  const [formData, setFormData] = useState<Record<StepKey, FlatData>>(initializeFormData());
+
+  // Flatten nested objects for edit
+  const flatten = (obj: Record<string, any>, prefix = ""): FlatData =>
+    Object.entries(obj).reduce((acc, [k, v]) => {
+      const fullKey = prefix ? `${prefix}.${k}` : k;
+      if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof File)) {
+        Object.assign(acc, flatten(v, fullKey));
+      } else {
+        acc[fullKey] = v;
       }
+      return acc;
+    }, {} as FlatData);
 
-      const data = await response.json();
-      console.log("Employee API Response:", data); 
+  // Load existing data when editing
+  useEffect(() => {
+    if (!isEdit) return;
+    setLoading(true);
+    apiClient.get(`/api/business?id=${editId}`)
+      .then((res) => {
+        const item = res.data;
+        if (item) {
+          setBusinessId(item._id);
+          const data = initializeFormData();
+          stepKeys.forEach((key) => {
+            if (item[key]) Object.assign(data[key], flatten(item[key], key));
+          });
+          setFormData(data);
+          setMobileVerified(true);
+        }
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [editId]);
 
-      setRelationshipManagers(
-        data.map((item: any) => ({
-          value: item.id.toString(), 
-          label: item.name, 
-        }))
-      );
-    } catch (error) {
-      console.error("Could not fetch relationship managers", error);
+  // Fetch select options
+  useEffect(() => {
+   const fetchEmployees = async () => {
+      setLoadingManagers(true);
+      try {
+        const response = await apiClient.get("/api/employees?status=ACTIVE");
+        const formatted = response?.data?.map((emp: any) => ({
+          label: emp.basicField?.name,
+          value: emp._id,
+        }));
+        setRelationshipManagers(formatted);
+        console.log(response?.data, relationshipManagers, formatted);
+        
+      } catch (error: any) {
+        console.error("Failed to fetch employees:", error);
+      } finally {
+        setLoadingManagers(false);
+      }
+    };
+
+    fetchEmployees();
+
+    // apiClient.get('/api/states')
+    //   .then((r) => setStateOptions(r.data.map((i: any) => ({ value: i.value, label: i.label }))))
+    //   .catch(console.error)
+    //   .finally(() => setLoadingState(false));
+    // setLoadingCity(true);
+    // apiClient.get('/api/cities')
+    //   .then((r) => setCityOptions(r.data.map((i: any) => ({ value: i.id, label: i.label }))))
+    //   .catch(console.error)
+    //   .finally(() => setLoadingCity(false));
+  }, []);
+
+  // Nest flat formData into payload
+  const nestObject = (flat: FlatData): Record<string, any> => {
+    const result: Record<string, any> = {};
+    Object.entries(flat).forEach(([flatKey, value]) => {
+      const parts = flatKey.split('.'); let cur = result;
+      parts.forEach((p, i) => {
+        if (i === parts.length - 1) cur[p] = value;
+        else { cur[p] = cur[p] || {}; cur = cur[p]; }
+      });
+    });
+    return result;
+  };
+
+  // Group fields by step
+  const groupedFields = stepKeys.reduce((acc, key) => {
+    acc[key] = b2bFields.filter((f) => f.name.startsWith(`${key}.`));
+    return acc;
+  }, {} as Record<StepKey, typeof b2bFields>);
+  const currentStepKey = stepKeys[currentStep];
+  const currentFormFields = groupedFields[currentStepKey];
+
+  const mobileFieldName = useMemo(() => {
+    if (currentStepKey !== 'basic') return null;
+    const f = currentFormFields.find((f) => /phone|mobile/i.test(f.name));
+    return f ? f.name.split('.')[1] : null;
+  }, [currentStepKey]);
+
+  // File upload via signed URL
+  const handleFileUpload = async (
+    file: File,
+    name: string,
+    setFieldValue: (f: string, v: any) => void,
+    folderName?: string
+  ) => {
+    setUploading(true);
+    const folder = folderName || name.split('.').pop();
+    try {
+      const { data } = await apiClient.post('/api/auth/sign_s3', { fileName: file.name, fileType: file.type, folderName: folder });
+      const { uploadURL, fileURL } = data;
+      const uploadRes = await fetch(uploadURL, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
+      if (!uploadRes.ok) throw new Error(`Upload failed: ${uploadRes.status}`);
+      setFieldValue(name, fileURL);
+    } catch (err) {
+      console.error(err);
+      alert('Upload failed.');
+    } finally { setUploading(false); }
+  };
+
+  // OTP handlers
+  const handleRequestOtp = async () => {
+    if (!mobileFieldName) return;
+    const fullName = `basic.${mobileFieldName}`;
+    const phone = formData.basic[fullName];
+    if (!phone) return setOtpError('Enter mobile number');
+    setSendingOtp(true); setOtpError('');
+    try {
+      await apiClient.post('/api/request-otp', { phoneNumber: phone });
+      setOtpSent(true);
+    } catch {
+      setOtpError('Failed to send OTP');
+    } finally { setSendingOtp(false); }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!mobileFieldName) return;
+    if (!otpValue) return setOtpError('Enter OTP');
+    setVerifyingOtp(true); setOtpError('');
+    try {
+      const fullName = `basic.${mobileFieldName}`;
+      const phone = formData.basic[fullName];
+      await apiClient.post('/api/verify-otp', { phoneNumber: phone, otp: otpValue });
+      setMobileVerified(true);
+    } catch {
+      setOtpError('OTP verification failed');
+    } finally { setVerifyingOtp(false); }
+  };
+
+  // Handle field changes
+  const handleChange = (e: React.ChangeEvent<any>) => {
+    const { name, type, value, checked, files } = e.target;
+    if (!currentFormFields.some((f) => f.name === name)) return;
+    let newVal: any;
+    const def = currentFormFields.find((f) => f.name === name);
+    if (type === 'checkbox' && (def?.type === 'multi-select' || def?.type === 'checkbox-group')) {
+      const arr = formData[currentStepKey][name] || [];
+      newVal = checked ? [...arr, value] : arr.filter((v: any) => v !== value);
+    } else if (type === 'file' && files) {
+      newVal = files[0];
+    } else {
+      newVal = value;
+    }
+    setFormData((prev) => ({ ...prev, [currentStepKey]: { ...prev[currentStepKey], [name]: newVal } }));
+  };
+
+  const handleMultiSelectChange = (name: string, selected: string[]) => {
+    setFormData((prev) => ({ ...prev, [currentStepKey]: { ...prev[currentStepKey], [name]: selected } }));
+  };
+  const handleNext = async () => {
+    setSubmittingStep(true);
+    setStepError("");
+    try {
+      const payload = nestObject(formData[currentStepKey]);
+      if (!businessId) {
+        const res = await apiClient.post('/api/business', { ...payload });
+        setBusinessId(res.data._id);
+      } else {
+        await apiClient.put(`/api/business?id=${businessId}`, { ...payload });
+      }
+      if (currentStep < totalSteps - 1) setCurrentStep((s) => s + 1);
+      else router.push(`leadSystem/b2b/${businessId}`);
+    } catch (err: any) {
+      setStepError(err?.response?.data?.message || 'Submission failed');
     } finally {
-      setLoadingManagers(false);
+      setSubmittingStep(false);
     }
   };
-  fetchManagers();
-}, []);
-
-  useEffect(() => {
-    const fetchStates = async () => {
-      setLoadingState(true);
-      try {
-        const response = await fetch(statesApiEndpoint);
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const data = await response.json();
-        console.log("States API Response:", data); 
-        // Make sure response is in the correct format
-
-        setStateOptions(
-          data.map((item: any) => ({
-            value: item.value,
-            label: item.label,
-          }))
-        );
-      } catch (error) {
-        console.error("Could not fetch states", error);
-      } finally {
-        setLoadingState(false);
-      }
-    };
-    fetchStates();
-  }, []);
-
-  useEffect(() => {
-    const fetchCities = async () => {
-      setLoadingCity(true);
-      try {
-        const response = await fetch(citiesApiEndpoint);
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const data = await response.json();
-        // Make sure response is in the correct format
-
-        setCityOptions(
-          data.map((item: any) => ({
-            value: item.id.toString(), // Adjust according to your API response and ensure value is a string
-            label: item.label, // Adjust according to your API response
-          }))
-        );
-      } catch (error) {
-        console.error("Could not fetch cities", error);
-      } finally {
-        setLoadingCity(false);
-      }
-    };
-    fetchCities();
-  }, []);
-
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
-  ) => {
-    const { name, value } = e.target;
-    const [parent, field] = name.split(".");
-
-    setFormData((prevFormData) => {
-      const updatedFormData: FormData = { ...prevFormData };
-
-      if (!updatedFormData[parent]) {
-        updatedFormData[parent] = {};
-      }
-
-      updatedFormData[parent][field] = value;
-      return updatedFormData;
-    });
-  };
-
-  const handleFileChange = (e: any) => {
-    const { name } = e.target;
-    const file = e.target.files && e.target.files[0];
-
-    const [parent, field] = name.split(".");
-    setFormData((prevFormData) => ({
-      ...prevFormData,
-      [parent]: {
-        ...prevFormData[parent],
-        [field]: file,
-      },
-    }));
-  };
-
-  const handleMultiSelectChange = (name: string, selectedValues: string[]) => {
-    const [parent, field] = name.split(".");
-
-    setFormData((prevFormData) => ({
-      ...prevFormData,
-      [parent]: {
-        ...prevFormData[parent],
-        [field]: selectedValues,
-      },
-    }));
-  };
-
-  const handleReminderChange = (e: any) => {
-    const { name, value, checked } = e.target;
-    const [parent, field] = name.split(".");
-
-    setFormData((prevFormData) => {
-      const currentReminders = prevFormData[parent][field] || [];
-      let newReminders = [...currentReminders];
-
-      if (checked) {
-        newReminders.push(value);
-      } else {
-        // Add explicit type here as well
-        newReminders = currentReminders.filter((v: string) => v !== value);
-      }
-      return {
-        ...prevFormData,
-        [parent]: {
-          ...prevFormData[parent],
-          [field]: newReminders,
-        },
-      };
-    });
-  };
-
-  // Define the MultiSelectOption type
-  type MultiSelectOption = {
-    value: string;
-    label: string;
-  };
-
-  const renderMultiSelect = (field: any, parent: string, fieldName: string) => {
-    const selectedValues: string[] = formData[parent][fieldName] || [];
-    const options = field.options as MultiSelectOption[] | undefined;
-
+  const renderMultiSelect = (field: any) => {
+    const vals: string[] = formData[currentStepKey][field.name] || [];
     return (
       <div className="flex flex-wrap">
-        {options &&
-          options.map((option) => (
-            <label key={option.value} className="mr-4">
-              <input
-                type="checkbox"
-                value={option.value}
-                checked={selectedValues.includes(option.value)}
-                onChange={(e) => {
-                  const newValue = e.target.value;
-                  const isChecked = e.target.checked;
-                  let newValues = isChecked
-                    ? [...selectedValues, newValue]
-                    : selectedValues.filter((v) => v !== newValue);
-                  handleMultiSelectChange(field.name, newValues);
-                }}
-                className="mr-1"
-              />
-              {option.label}
-            </label>
-          ))}
+        {field.options.map((opt: Option) => (
+          <label key={opt.value} className="mr-4">
+            <input type="checkbox" value={opt.value} checked={vals.includes(opt.value)} onChange={(e) => {
+              const nv = e.target.checked ? [...vals, opt.value] : vals.filter((v) => v !== opt.value);
+              handleMultiSelectChange(field.name, nv);
+            }} className="mr-1" />
+            {opt.label}
+          </label>
+        ))}
       </div>
     );
   };
 
-  const nextStep = () => {
-    if (currentStep < totalSteps - 1) {
-      setCurrentStep(currentStep + 1);
+  const renderField = (field: any) => {
+    const val = formData[currentStepKey][field.name] || "";
+    const req = field.required || false;
+    const loadingSelect =
+      (field.name === 'address.state' && loadingState) ||
+      (field.name === 'address.city' && loadingCity) ||
+      (field.name === 'remarks.relationshipManager' && loadingManagers);
+
+    let opts: Option[] | undefined;
+    if (field.type === 'select') {
+      if (field.name === 'address.state') opts = stateOptions;
+      else if (field.name === 'address.city') opts = cityOptions;
+      else if (field.name === 'remarks.relationshipManager') opts = relationshipManagers;
+      else opts = field.options;
     }
+
+    const isMobile = field.isMobileField;
+
+    return (
+      <div key={field.name} className="mb-8">
+        <label htmlFor={field.name} className="block text-deepblue font-bold mb-1">
+          {field.label}{req && <span className="text-bloodred">*</span>}
+        </label>
+
+        {field.type === 'select' ? (
+          loadingSelect ? <div>Loading...</div> : (
+            <select id={field.name} name={field.name} value={val} onChange={handleChange} required={req} disabled={loadingSelect} className="shadow border rounded w-full py-2 px-3 text-deepblue focus:outline-none">
+              <option value="">Select {field.label}</option>
+              {opts?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          )
+        ) : field.type === 'multi-select' ? renderMultiSelect(field)
+          : field.type === 'textarea' ? (<textarea id={field.name} name={field.name} value={val} onChange={handleChange} required={req} className="shadow border rounded w-full py-2 px-3 text-deepblue focus:outline-none" />)
+          : field.type === 'file' ? (
+            <>
+              {val.endsWith(".pdf") ? (
+                <div className="flex flex-col items-start gap-2">
+                  <img className="w-32 h-auto" src="/dummy.png" alt="PDF" />
+                  <a
+                    href={val}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 underline text-sm"
+                  >
+                    View PDF
+                  </a>
+                </div>
+              ) : (
+                <img className="w-40 h-auto" src={val} alt="Uploaded File" />
+              )}
+
+              <input
+                type="file"
+                id={field.name}
+                name={field.name}
+                accept={field.accept}
+                disabled={uploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileUpload(file, field.name, (f, v) => setFormData(prev => ({ ...prev, [currentStepKey]: { ...prev[currentStepKey], [f]: v } })), field.folder);
+                }}
+                className="shadow border rounded w-full py-2 px-3 text-deepblue focus:outline-none"
+                required={req}
+              />
+              {uploading && <p className="text-gray-500 text-sm mt-1">Uploading…</p>}
+            </>
+          ) : field.type === 'checkbox-group' ? (
+            <div className="flex flex-wrap">
+              {field.options.map((opt: Option) => (<label key={opt.value} className="mr-4"><input type="checkbox" name={field.name} value={opt.value} checked={val.includes(opt.value)} onChange={handleChange} className="mr-1" />{opt.label}</label>))}
+            </div>
+          ) : (
+            <>
+              <input type={field.type} id={field.name} name={field.name} value={val} onChange={handleChange} required={req} className="shadow border rounded w-full py-2 px-3 text-deepblue focus:outline-none" />
+              {isMobile && (<div className="mt-2 flex items-center space-x-2">{!otpSent ? (<button type="button" onClick={handleRequestOtp} disabled={sendingOtp} className="bg-deepblue text-white py-1 px-3 rounded">{sendingOtp ? 'Sending...' : 'Verify Mobile'}</button>) : !mobileVerified ? (<><input type="text" placeholder="OTP" value={otpValue} onChange={e => setOtpValue(e.target.value)} className="shadow border rounded py-1 px-2 text-deepblue focus:outline-none" /><button type="button" onClick={handleVerifyOtp} disabled={verifyingOtp} className="bg-blue-500 text-white py-1 px-3 rounded">{verifyingOtp ? 'Verifying...' : 'Submit OTP'}</button></>) : (<span className="text-green-600 font-bold text-lg">✓ Verified</span>)}</div>)}
+              {isMobile && otpError && <p className="text-red-600 text-sm mt-1">{otpError}</p>}
+            </>
+          )}
+      </div>
+    );
   };
 
-  const prevStep = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
-
-  const handleSubmit = (e: any) => {
+  const handleNextStep = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Form Data:", formData);
-    // Optionally reset form data after submission
-    // setFormData(initializeFormData()); // Commented out to retain data
-    // setCurrentStep(0); // Commented out to retain current step
+    handleNext();
   };
+
+  if (loading) return <div>Loading...</div>;
 
   return (
     <div className="container mx-auto p-4">
-      <div className="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4 min-h-[600px]">
-        {/*   <h2 className="text-2xl font-bold mb-6 text-center">Add New Business</h2> */}
-
-        {/* Progress Bar */}
+      <button className="text-blue-500 underline mb-4" onClick={() => router.back()}>Back</button>
+      <div className="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
         <div className="relative pt-1 mb-4">
-          {/* Reduced mb-6 to mb-4 */}
-          <div className="overflow-hidden h-2 text-xs flex rounded bg-basicwhite">
-            <div
-              style={{ width: `${progressWidth}%` }}
-              className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-bloodred"
-            />
-          </div>
-          <div className="flex justify-between text-sm mt-1">
-            <span
-              className={`text-left ${
-                currentStep === 0 ? "text-deepblue font-bold" : "text-deepblue"
-              }`}
-            >
-              1. Basic Information
-            </span>
-            <span
-              className={` ${
-                currentStep === 1 ? "text-deepblue font-bold" : "text-deepblue"
-              }`}
-            >
-              2. Address & Location
-            </span>
-            <span
-              className={` ${
-                currentStep === 2 ? "text-deepblue font-bold" : "text-deepblue"
-              }`}
-            >
-              3.Business Details
-            </span>
-            <span
-              className={` ${
-                currentStep === 3 ? "text-deepblue font-bold" : "text-deepblue"
-              }`}
-            >
-              4. Commission / Payment Info
-            </span>
-            <span
-              className={`text-right ${
-                currentStep === 4 ? "text-deepblue font-bold" : "text-deepblue"
-              }`}
-            >
-              5. Documentation
-            </span>
-            <span
-              className={`text-right ${
-                currentStep === 4 ? "text-deepblue font-bold" : "text-deepblue"
-              }`}
-            >
-              6.Remarks & Internal Notes
-            </span>
-          </div>
+          <div className="overflow-hidden h-2 flex rounded bg-basicwhite"><div style={{ width: `${progressWidth}%` }} className="bg-bloodred h-full" /></div>
+          <div className="flex justify-between text-sm mt-1">{stepLabels.map((lbl, i) => <span key={i} className={i === currentStep ? "text-deepblue font-bold" : "text-deepblue"}>{i+1}. {lbl}</span>)}</div>
         </div>
-        {/* Back Button */}
-        <div className="mb-4">
-          {" "}
-          {/* Reduced mb-4 to mb-2 */}
-          <button
-            onClick={prevStep}
-            className={`bg-gray-100 hover:bg-bloodred text-deepblue font-bold py-2 px-4 rounded inline-flex items-center ${
-              currentStep === 0 && "hidden"
-            }`}
-          >
-            <svg
-              className="fill-current w-4 h-4 mr-2"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-            >
-              <path d="M10 18a8 8 0 100-16 8 8 0 000 16zm-3.7-5.2L12 5.3l1.4 1.4L6.3 12.8l7.1 7.1-1.4 1.4L2.3 13z" />
-            </svg>
-            Back
-          </button>
-        </div>
-        {/* Form Content */}
-        <form onSubmit={handleSubmit}>
-          {/* Grid Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-24">
-            {" "}
-            {/* Added mt-4 to push fields down */}
-            {currentFormFields.map((field: any) => {
-              const [parent, fieldName] = field.name.split(".");
-              return (
-                <div key={field.name} className="mb-8">
-                  {/* Reduced mb-4 to mb-3 */}
-                  <label
-                    htmlFor={field.name}
-                    className="block text-deepblue text-md font-bold mb-2"
-                  >
-                    {/* Reduced mb-2 to mb-1 */}
-                    {field.label}
-                    {field.required && (
-                      <span className="text-bloodred">*</span>
-                    )}
-                  </label>
-                  {/* Dynamic Input Rendering */}
-                  {field.type === "select" ? (
-                    <>
-                      {field.name === "address.state" && loadingState ? (
-                        <div>Loading states...</div>
-                      ) : field.name === "address.city" && loadingCity ? (
-                        <div>Loading cities...</div>
-                      ) : field.name ===
-                          "remarksInternal.relationshipManager" &&
-                        loadingManagers ? (
-                        <div>Loading Relationship Managers...</div>
-                      ) : null}
-                      <select
-                        id={field.name}
-                        name={field.name}
-                        value={formData[parent][fieldName]}
-                        onChange={handleChange}
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-deepblue leading-tight focus:outline-none focus:shadow-outline border-deepblue"
-                        required={field.required}
-                        disabled={
-                          (field.name === "address.state" && loadingState) ||
-                          (field.name === "address.city" && loadingCity) ||
-                          (field.name ===
-                            "remarksInternal.relationshipManager" &&
-                            loadingManagers)
-                        }
-                      >
-                        <option value="">Select {field.label}</option>
-                        {/* Conditionally render options based on the field */}
-                        {field.name === "address.state"
-                          ? stateOptions.map((option: Option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))
-                          : field.name === "address.city"
-                            ? cityOptions.map((option: Option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))
-                            : field.name ===
-            "remarksInternal.relationshipManager"
-           ? relationshipManagers.map((manager: Option) => (
-               <option key={manager.value} value={manager.value}>
-                 {manager.label}
-              </option>
-           ))
-        : field.options &&
-          field.options.map((option: any) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-                              
-               ))}
-                      </select>
-                    </>
-                    
-                  ) : field.type === "multi-select" ? (
-                    renderMultiSelect(field, parent, fieldName)
-                  ) : field.type === "textarea" ? (
-                    <textarea
-                      id={field.name}
-                      name={field.name}
-                      value={formData[parent][fieldName]}
-                      onChange={handleChange}
-                      className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline border-deepblue"
-                      required={field.required}
-                    />
-                  ) : field.type === "file" ? (
-                    <input
-                      type={field.type} // type="file"
-                      id={field.name}
-                      name={field.name}
-                      onChange={handleFileChange}
-                      className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline border-deepblue"
-                      accept={field.accept} // Optional: Specify accepted file types
-                      required={field.required}
-                    />
-                  ) : field.type === "checkbox-group" ? (
-                    <div className="flex flex-wrap">
-                      {field.options &&
-                        field.options.map((option: any) => (
-                          <label key={option.value} className="mr-4">
-                            <input
-                              type="checkbox"
-                              name={`${field.name}`}
-                              value={option.value}
-                              checked={
-                                formData[parent][fieldName]?.includes(
-                                  option.value
-                                ) || false
-                              }
-                              onChange={handleReminderChange}
-                              className="mr-1"
-                            />
-                            {option.label}
-                          </label>
-                        ))}
-                    </div>
-                  ) : (
-                    <input
-                      type={field.type}
-                      id={field.name}
-                      name={field.name}
-                      value={formData[parent][fieldName]}
-                      onChange={handleChange}
-                      className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline border-deepblue"
-                      required={field.required}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Next and Submit Buttons */}
-          <div className="flex justify-end">
-            {currentStep < totalSteps - 1 ? (
-              <button
-                type="button"
-                onClick={nextStep}
-                className="bg-deepblue  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
-              >
-                Next
-              </button>
-            ) : (
-              <button
-                type="submit"
-                className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
-              >
-                Submit
-              </button>
-            )}
+        <form ref={formRef} onSubmit={handleNextStep}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">{currentFormFields.map(renderField)}</div>
+          {stepError && <p className="text-red-600 mt-2">{stepError}</p>}
+          <div className="flex justify-between mt-4">
+            <button type="button" onClick={() => setCurrentStep(s => Math.max(s - 1, 0))} className={`${currentStep===0 ? "invisible" : ""} bg-gray-100 text-deepblue font-bold py-2 px-4 rounded`}>Back</button>
+            <button type="submit" disabled={submittingStep} className={`${currentStep < totalSteps-1 ? "bg-deepblue" : "bg-green-500"} text-white font-bold py-2 px-4 rounded`}>{submittingStep ? (currentStep<totalSteps-1?"Saving...":"Submitting...") : (currentStep<totalSteps-1?"Next":"Submit")}</button>
           </div>
         </form>
       </div>

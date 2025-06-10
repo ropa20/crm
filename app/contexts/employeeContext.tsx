@@ -71,6 +71,7 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
     } catch (err) {
       console.error("Error fetching employee details:", err);
       setError("Failed to fetch employee details.");
+      localStorage.clear();
     } finally {
       setLoading(false);
     }

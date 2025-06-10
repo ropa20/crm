@@ -46,6 +46,7 @@ import { usePersistentPage } from "../hooks/usePersistentPage";
 import socket from "../lib/socket"; // ← your socket instance
 import apiClient from "../utils/apiClient";
 import ReminderPopup from "./ReminderPopup";
+import { faConnectdevelop } from "@fortawesome/free-brands-svg-icons";
 
 const SidebarContent = () => {
   const pathname = usePathname();
@@ -181,7 +182,7 @@ const SidebarContent = () => {
         { icon: faBank, label: "Loan", link: "/loan", permission: "loan", showFor: "ALL" },
         { icon: faMoneyBill, label: "Paid", link: "/paid", permission: "paid", showFor: "ALL" },
         { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog", showFor: "ALL" },
-        { icon: faFile, label: "B2B", link: "/b2b", permission: "b2b", showFor: "ALL" },
+        { icon: faConnectdevelop, label: "B2B", link: "/b2b", permission: "b2b", showFor: "ALL" },
       ],
     },
     {
