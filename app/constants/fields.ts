@@ -1218,7 +1218,7 @@ export const b2bFields = [
     required: true,
   },
   {
-    label: "Phone Number",
+    label: "Phone Number (Format : +91XXXXXXXXXX)",
     name: "basic.phoneNumber",
     type: "tel",
     required: true,
@@ -1258,7 +1258,8 @@ export const b2bFields = [
     { value: "AUSTRIA", label: "AUSTRIA" },
     { value: "AUSTRALIA", label: "AUSTRALIA" },
     { value: "RUSSIA", label: "RUSSIA" },
-    { value: "ITALY", label: "ITALY" }
+    { value: "ITALY", label: "ITALY" },
+    { value: "INDIA", label: "INDIA" }
     ],
     allowTextEntry: true,
     required: true,

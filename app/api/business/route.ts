@@ -6,24 +6,50 @@ import clientPromise from "../../lib/mongodb";
 const COLLECTION_NAME = 'businesses';
 
 // GET all businesses or a single business by ID
+
 export async function GET(req: NextRequest) {
   const client = await clientPromise;
   const db = client.db();
   const collection = db.collection(COLLECTION_NAME);
 
-  const id = req.nextUrl.searchParams.get('id');
+  const id = req.nextUrl.searchParams.get("id");
+  const q = req.nextUrl.searchParams.get("q")?.trim();
+  const relationshipManager = req.nextUrl.searchParams.get("relationshipManager");
 
   if (id) {
     try {
       const business = await collection.findOne({ _id: new ObjectId(id) });
-      if (!business) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      if (!business)
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
       return NextResponse.json(business);
     } catch {
-      return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
+      return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
   } else {
-    const businesses = await collection.find({}).toArray();
-    return NextResponse.json(businesses);
+    // 🔍 Build filter object
+    const filter: any = {};
+
+    if (q) {
+      const regex = new RegExp(q, "i");
+      filter.$or = [
+        { "basic.institutionName": { $regex: regex } },
+        { "basic.contactPersonName": { $regex: regex } },
+        { "basic.phoneNumber": { $regex: regex } },
+        { "basic.emailAddress": { $regex: regex } },
+      ];
+    }
+
+    if (relationshipManager) {
+      filter["remarks.relationshipManager"] = relationshipManager;
+    }
+
+    try {
+      const businesses = await collection.find(filter).toArray();
+      return NextResponse.json(businesses);
+    } catch (err) {
+      console.error("Error fetching businesses", err);
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
   }
 }
 

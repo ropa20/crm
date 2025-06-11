@@ -66,7 +66,11 @@ const B2BAddPageContent: React.FC = () => {
     stepKeys.forEach((key) => { initial[key] = {}; });
     return initial;
   };
+  
   const [formData, setFormData] = useState<Record<StepKey, FlatData>>(initializeFormData());
+    // Track selected country and state
+  const selectedCountry = formData.address?.["basic.address.country"] || formData.address?.["address.country"] || "";
+  const selectedState = formData.address?.["address.state"] || "";
 
   // Flatten nested objects for edit
   const flatten = (obj: Record<string, any>, prefix = ""): FlatData =>
@@ -101,38 +105,45 @@ const B2BAddPageContent: React.FC = () => {
       .finally(() => setLoading(false));
   }, [editId]);
 
-  // Fetch select options
+  // Fetch employees and states
   useEffect(() => {
-   const fetchEmployees = async () => {
+    const fetchEmployees = async () => {
       setLoadingManagers(true);
       try {
         const response = await apiClient.get("/api/employees?status=ACTIVE");
-        const formatted = response?.data?.map((emp: any) => ({
+        const formatted = response.data.map((emp: any) => ({
           label: emp.basicField?.name,
           value: emp._id,
         }));
         setRelationshipManagers(formatted);
-        console.log(response?.data, relationshipManagers, formatted);
-        
       } catch (error: any) {
         console.error("Failed to fetch employees:", error);
       } finally {
         setLoadingManagers(false);
       }
     };
-
     fetchEmployees();
 
-    // apiClient.get('/api/states')
-    //   .then((r) => setStateOptions(r.data.map((i: any) => ({ value: i.value, label: i.label }))))
-    //   .catch(console.error)
-    //   .finally(() => setLoadingState(false));
-    // setLoadingCity(true);
-    // apiClient.get('/api/cities')
-    //   .then((r) => setCityOptions(r.data.map((i: any) => ({ value: i.id, label: i.label }))))
-    //   .catch(console.error)
-    //   .finally(() => setLoadingCity(false));
+    setLoadingState(true);
+    apiClient.get('/api/states')
+      .then((r) => setStateOptions(r.data.map((i: any) => ({ value: i.value, label: i.label }))))
+      .catch(console.error)
+      .finally(() => setLoadingState(false));
   }, []);
+
+  // Fetch cities when country is India and state changes
+  useEffect(() => {
+    if (selectedCountry === 'INDIA' && selectedState) {
+      setLoadingCity(true);
+      apiClient.get(`/api/cities?state=${encodeURIComponent(selectedState)}`)
+        .then((r) => setCityOptions(r.data.cities?.map((i: any) => ({ value: i, label: i }))))
+        .catch(console.error)
+        .finally(() => setLoadingCity(false));
+    } else {
+      setCityOptions([]);
+      setLoadingCity(false);
+    }
+  }, [selectedCountry, selectedState]);
 
   // Nest flat formData into payload
   const nestObject = (flat: FlatData): Record<string, any> => {
@@ -187,14 +198,24 @@ const B2BAddPageContent: React.FC = () => {
     if (!mobileFieldName) return;
     const fullName = `basic.${mobileFieldName}`;
     const phone = formData.basic[fullName];
-    if (!phone) return setOtpError('Enter mobile number');
-    setSendingOtp(true); setOtpError('');
+
+    // validate +91XXXXXXXXXX format
+    const re = /^\+91\d{10}$/;
+    if (!re.test(phone)) {
+      setOtpError("Wrong format: must be +91 followed by 10 digits");
+      return;
+    }
+
+    setSendingOtp(true);
+    setOtpError("");
     try {
       await apiClient.post('/api/request-otp', { phoneNumber: phone });
       setOtpSent(true);
     } catch {
       setOtpError('Failed to send OTP');
-    } finally { setSendingOtp(false); }
+    } finally {
+      setSendingOtp(false);
+    }
   };
 
   const handleVerifyOtp = async () => {
@@ -238,12 +259,12 @@ const B2BAddPageContent: React.FC = () => {
       const payload = nestObject(formData[currentStepKey]);
       if (!businessId) {
         const res = await apiClient.post('/api/business', { ...payload });
-        setBusinessId(res.data._id);
+        setBusinessId(res.data.id);
       } else {
         await apiClient.put(`/api/business?id=${businessId}`, { ...payload });
       }
       if (currentStep < totalSteps - 1) setCurrentStep((s) => s + 1);
-      else router.push(`leadSystem/b2b/${businessId}`);
+      else router.push(`/leadSystem/b2b/${businessId}`);
     } catch (err: any) {
       setStepError(err?.response?.data?.message || 'Submission failed');
     } finally {
@@ -268,6 +289,28 @@ const B2BAddPageContent: React.FC = () => {
   };
 
   const renderField = (field: any) => {
+    if (field.name === 'address.state' && selectedCountry !== 'INDIA') return null;
+        // Custom city field behavior
+    if (field.name === 'address.city') {
+      if (selectedCountry !== 'INDIA') {
+        return (
+          <div key={field.name} className="mb-8">
+            <label htmlFor={field.name} className="block text-deepblue font-bold mb-1">
+              {field.label}{field.required && <span className="text-bloodred">*</span>}
+            </label>
+            <input
+              type="text"
+              id={field.name}
+              name={field.name}
+              value={formData[currentStepKey][field.name] || ""}
+              onChange={handleChange}
+              required={field.required}
+              className="shadow border rounded w-full py-2 px-3 text-deepblue focus:outline-none"
+            />
+          </div>
+        );
+      }
+    }
     const val = formData[currentStepKey][field.name] || "";
     const req = field.required || false;
     const loadingSelect =
@@ -302,7 +345,7 @@ const B2BAddPageContent: React.FC = () => {
           : field.type === 'textarea' ? (<textarea id={field.name} name={field.name} value={val} onChange={handleChange} required={req} className="shadow border rounded w-full py-2 px-3 text-deepblue focus:outline-none" />)
           : field.type === 'file' ? (
             <>
-              {val.endsWith(".pdf") ? (
+              {val && (val.endsWith(".pdf") ? (
                 <div className="flex flex-col items-start gap-2">
                   <img className="w-32 h-auto" src="/dummy.png" alt="PDF" />
                   <a
@@ -316,7 +359,7 @@ const B2BAddPageContent: React.FC = () => {
                 </div>
               ) : (
                 <img className="w-40 h-auto" src={val} alt="Uploaded File" />
-              )}
+              ))}
 
               <input
                 type="file"
