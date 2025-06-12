@@ -25,7 +25,7 @@ export default function RootLayout({
             {/* Hide Sidebar for paths containing 'auth' or for the root path '/' */}
             {!pathname.includes("auth") &&
               !pathname.includes("invoicePdf") &&
-              pathname !== "/" && <Sidebar />}
+              pathname !== "/" && pathname !== "/privacy_policy"  && pathname !== "/data_deletion" && <Sidebar />}
             {children}
           </body>
         </html>
