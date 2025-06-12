@@ -37,7 +37,7 @@ const PrivacyPolicy: React.FC = () => {
       <p>
         You have the right to request access to your personal data and ask for
         corrections or deletion. See our{" "}
-        <a href="/data-deletion" className="text-indigo-600 underline">
+        <a href="/data_deletion" className="text-indigo-600 underline">
           Data Deletion Policy
         </a>{" "}
         for details.

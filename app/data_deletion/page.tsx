@@ -16,7 +16,7 @@ const DataDeletion: React.FC = () => {
       <p>
         To request deletion of your personal data, please contact our support
         team by sending an email to{" "}
-        <a href="mailto:support@europass.in" className="text-indigo-600 underline">
+        <a href="mailto:info@europass.in" className="text-indigo-600 underline">
           support@europass.in
         </a>
         . Please include your full name, email, and phone number to help us
