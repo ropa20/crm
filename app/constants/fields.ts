@@ -1442,12 +1442,6 @@ export const b2bFields = [
     required: true,
   },
   {
-    label: "Remarks or Notes",
-    name: "remarks.remarksOrNotes",
-    type: "textarea",
-    required: true,
-  },
-  {
     label: "Reminders",
     name: "remarks.reminders",
     type: "checkbox-group",

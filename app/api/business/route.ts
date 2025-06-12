@@ -6,27 +6,30 @@ import clientPromise from "../../lib/mongodb";
 const COLLECTION_NAME = 'businesses';
 
 // GET all businesses or a single business by ID
-
 export async function GET(req: NextRequest) {
   const client = await clientPromise;
   const db = client.db();
   const collection = db.collection(COLLECTION_NAME);
 
-  const id = req.nextUrl.searchParams.get("id");
-  const q = req.nextUrl.searchParams.get("q")?.trim();
+  const id                 = req.nextUrl.searchParams.get("id");
+  const q                  = req.nextUrl.searchParams.get("q")?.trim();
   const relationshipManager = req.nextUrl.searchParams.get("relationshipManager");
+  const businessType       = req.nextUrl.searchParams.get("businessType");
+  const status             = req.nextUrl.searchParams.get("status");
 
   if (id) {
+    // --- single-item fetch ---
     try {
       const business = await collection.findOne({ _id: new ObjectId(id) });
-      if (!business)
+      if (!business) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
       return NextResponse.json(business);
     } catch {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
   } else {
-    // 🔍 Build filter object
+    // --- list with filters ---
     const filter: any = {};
 
     if (q) {
@@ -34,13 +37,23 @@ export async function GET(req: NextRequest) {
       filter.$or = [
         { "basic.institutionName": { $regex: regex } },
         { "basic.contactPersonName": { $regex: regex } },
-        { "basic.phoneNumber": { $regex: regex } },
-        { "basic.emailAddress": { $regex: regex } },
+        { "basic.phoneNumber":       { $regex: regex } },
+        { "basic.emailAddress":      { $regex: regex } },
       ];
     }
 
     if (relationshipManager) {
       filter["remarks.relationshipManager"] = relationshipManager;
+    }
+
+    if (businessType) {
+      // matches the Industry filter from your front end
+      filter["basic.businessType"] = businessType;
+    }
+
+    if (status) {
+      // matches the Status filter
+      filter["details.partnershipStatus"] = status;
     }
 
     try {

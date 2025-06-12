@@ -139,19 +139,21 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                           key={idx}
                           className="p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50"
                         >
-                          <p className="font-semibold">🔔 Reminder {idx + 1}</p>
+                          <p className="font-semibold">🔔 Reminders {idx + 1}</p>
                           <p>
                             <span className="font-semibold">Message:</span>{" "}
-                            {reminder.message || "N/A"}
+                            {reminder.message || reminder.remark || "N/A"}
                           </p>
-                          <p>
+                          {reminder.time && <p>
                             <span className="font-semibold">Time:</span>{" "}
                             🕒 {reminder.time ? reminder.time.replace("T", ", ") : "N/A"}
-                          </p>
-                          {/* <p>
-                            <span className="font-semibold">Employee ID:</span>{" "}
-                            {reminder.employeeId || "N/A"}
-                          </p> */}
+                          </p>}
+                          {reminder.reminder.length > 0 && (
+                            <p>
+                              <span className="font-semibold">Reminders:</span>{" "}
+                              🔔 {reminder.reminder.join(", ")}
+                            </p>
+                          )}
                         </div>
                       ))
                     ) : (

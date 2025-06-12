@@ -64,8 +64,7 @@ const BusinessViewPage: React.FC = () => {
     { label: "Relationship Manager", value: "remarks.relationshipManager" },
     { label: "Last Interaction", value: "remarks.dateOfLastInteraction", type: "date" },
     { label: "Next Follow-up", value: "remarks.nextFollowUpDate", type: "date" },
-    { label: "Remarks", value: "remarks.remarksOrNotes" },
-    { label: "Reminders", value: "remarks.reminders", type: "array" },
+    { label: "Reminders", value: "remarks.reminders", type: "objArray" },
   ];
 
   const fetchBusiness = async (id: string) => {

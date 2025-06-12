@@ -1,3 +1,4 @@
+// components/B2BBusinessPage.tsx
 "use client";
 import React, { useState, useEffect, Suspense } from "react";
 import Table from "../../components/table";
@@ -22,6 +23,20 @@ const columns = [
   { header: "Email", accessor: "basic.emailAddress" },
 ];
 
+const businessTypeOptions = [
+  { value: "College", label: "College" },
+  { value: "School", label: "School" },
+  { value: "Agent", label: "Agent" },
+  { value: "Consultancy", label: "Consultancy" },
+  { value: "Others", label: "Others" },
+];
+const statusOptions = [
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
+  { value: "Under Discussion", label: "Under Discussion" },
+  { value: "Terminated", label: "Terminated" },
+];
+
 const B2BBusinessPageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
@@ -36,6 +51,8 @@ const B2BBusinessPageContent = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [relationshipManager, setRelationshipManager] = useState<string | null>(null);
+  const [businessTypeFilter, setBusinessTypeFilter] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [employees, setEmployees] = useState<any[]>([]);
 
   const fetchBusinesses = async () => {
@@ -44,6 +61,8 @@ const B2BBusinessPageContent = () => {
       const url = new URL("/api/business", window.location.origin);
       if (searchQuery) url.searchParams.append("q", searchQuery);
       if (relationshipManager) url.searchParams.append("relationshipManager", relationshipManager);
+      if (businessTypeFilter) url.searchParams.append("businessType", businessTypeFilter);
+      if (statusFilter) url.searchParams.append("status", statusFilter);
       const res = await fetch(url.toString());
       const data = await res.json();
       setBusinesses(data);
@@ -67,7 +86,7 @@ const B2BBusinessPageContent = () => {
 
   useEffect(() => {
     fetchBusinesses();
-  }, [searchQuery, relationshipManager, currentPage, pageLimit]);
+  }, [searchQuery, relationshipManager, businessTypeFilter, statusFilter, currentPage, pageLimit]);
 
   useEffect(() => {
     fetchEmployees();
@@ -81,10 +100,8 @@ const B2BBusinessPageContent = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await fetch(`/api/business?id=${selectedItem._id}`, {
-          method: "DELETE",
-        });
-        setBusinesses((prev) => prev.filter((business) => business._id !== selectedItem._id));
+        await fetch(`/api/business?id=${selectedItem._id}`, { method: "DELETE" });
+        setBusinesses(prev => prev.filter(b => b._id !== selectedItem._id));
         setShowModal(false);
       } catch {
         setError("Failed to delete business");
@@ -99,10 +116,7 @@ const B2BBusinessPageContent = () => {
   const renderActions = (item: any) => (
     <>
       {checkButtonVisibility(permissions, "business", "delete") && (
-        <button className="h-5 w-5 text-bloodred" onClick={() => {
-          setSelectedItem(item);
-          setShowModal(true);
-        }}>
+        <button className="h-5 w-5 text-bloodred" onClick={() => { setSelectedItem(item); setShowModal(true); }}>
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
@@ -114,8 +128,9 @@ const B2BBusinessPageContent = () => {
   const currentBusinesses = businesses.slice(startIndex, endIndex);
 
   if (loading && !searchQuery) {
-    return <Loader/>;
+    return <Loader />;
   }
+
   return (
     <RouteGuard requiredPermission="business">
       <div className="container">
@@ -123,44 +138,52 @@ const B2BBusinessPageContent = () => {
           <div className="md:text-3xl text-lg text-deepblue">B2B</div>
           <div className="flex items-center w-full justify-end pr-2 md:pr-4">
             {checkButtonVisibility(permissions, "b2b", "add") && (
-              <Link
-                href={`/leadSystem/b2b/add`}
-                className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
-              >
+              <Link href={`/leadSystem/b2b/add`} className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200">
                 + Add Business
               </Link>
             )}
           </div>
         </div>
 
-        {/* Search + Filter */}
+        {/* Search + Filters */}
         <div className="my-4 flex flex-col md:flex-row gap-3 px-2">
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search by name, phone, or email"
             className="border p-2 rounded-lg w-full md:w-1/3"
           />
           <div className="flex gap-2 items-center w-full md:w-1/3">
             <SearchableSelect
-              options={employees.map((e) => ({
-                label: e.basicField?.name,
-                value: e._id,
-              }))}
+              options={employees.map(e => ({ label: e.basicField?.name, value: e._id }))}
               //@ts-ignore
-              value={relationshipManager}
-              onChange={(val : any) => setRelationshipManager(val)}
+              value={relationshipManager} onChange={val => setRelationshipManager(val)}
               placeholder="Filter by Relationship Manager"
             />
-            {relationshipManager && (
-              <button
-                onClick={() => setRelationshipManager(null)}
-                className="text-red-500 hover:underline text-sm"
-              >
-                Clear
-              </button>
-            )}
+            {relationshipManager && <button onClick={() => setRelationshipManager(null)} className="text-red-500 hover:underline text-sm">Clear</button>}
+          </div>
+          <div className="flex gap-2 items-center w-full md:w-1/3">
+            <select
+              value={businessTypeFilter || ""}
+              onChange={e => setBusinessTypeFilter(e.target.value || null)}
+              className="border p-2 rounded-lg w-full"
+            >
+              <option value="">All Industries</option>
+              {businessTypeOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            {businessTypeFilter && <button onClick={() => setBusinessTypeFilter(null)} className="text-red-500 hover:underline text-sm">Clear</button>}
+          </div>
+          <div className="flex gap-2 items-center w-full md:w-1/3">
+            <select
+              value={statusFilter || ""}
+              onChange={e => setStatusFilter(e.target.value || null)}
+              className="border p-2 rounded-lg w-full"
+            >
+              <option value="">All Statuses</option>
+              {statusOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            {statusFilter && <button onClick={() => setStatusFilter(null)} className="text-red-500 hover:underline text-sm">Clear</button>}
           </div>
         </div>
 
@@ -179,19 +202,12 @@ const B2BBusinessPageContent = () => {
             currentPage={currentPage}
             totalPages={totalPages}
             onPageChange={handlePageChange}
-            onPageLimitChange={(limit) => {
-              setPageLimit(limit);
-              changePage(1);
-            }}
+            onPageLimitChange={limit => { setPageLimit(limit); changePage(1); }}
             pageLimit={pageLimit}
           />
         </div>
 
-        <DeleteModal
-          show={showModal}
-          onClose={() => setShowModal(false)}
-          onDelete={handleDelete}
-        />
+        <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
       </div>
     </RouteGuard>
   );

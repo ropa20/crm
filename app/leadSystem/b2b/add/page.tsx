@@ -9,7 +9,10 @@ interface Option {
   value: string;
   label: string;
 }
-
+interface RemarkEntry {
+  remark: string;
+  reminder: string[];
+}
 const stepKeys = [
   "basic",
   "address",
@@ -57,7 +60,10 @@ const B2BAddPageContent: React.FC = () => {
   const [cityOptions, setCityOptions] = useState<Option[]>([]);
   const [loadingCity, setLoadingCity] = useState(false);
   const [uploading, setUploading] = useState(false);
-
+  const [remarkEntries, setRemarkEntries] = useState<RemarkEntry[]>([{
+    remark: '',
+    reminder: []
+  }]);
   const formRef = useRef<HTMLFormElement>(null);
 
   type FlatData = Record<string, any>;
@@ -99,6 +105,8 @@ const B2BAddPageContent: React.FC = () => {
           });
           setFormData(data);
           setMobileVerified(true);
+          setRemarkEntries(item?.remarks?.reminders)
+          console.log(item?.remarks?.reminders)
         }
       })
       .catch(console.error)
@@ -157,6 +165,74 @@ const B2BAddPageContent: React.FC = () => {
     });
     return result;
   };
+
+  const renderRemarks = () => (    
+    <div className="mb-8">
+      {remarkEntries?.map((entry, idx) => (
+        <div key={idx} className="border p-4 rounded mb-4">
+          <div className="mb-4">
+            <label className="block text-deepblue font-bold mb-1">Remarks / Notes</label>
+            <textarea
+              value={entry.remark}
+              onChange={e => {
+                const newEntries = [...remarkEntries];
+                newEntries[idx].remark = e.target.value;
+                setRemarkEntries(newEntries);
+              }}
+              className="shadow border rounded w-full py-2 px-3"
+            />
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-deepblue font-bold mb-1">Reminders</label>
+            <div className="flex flex-wrap">
+              {['email', 'call', 'meeting'].map(option => {
+                const selected = entry.reminder.includes(option);
+                return (
+                  <span
+                    key={option}
+                    onClick={() => {
+                      const newEntries = [...remarkEntries];
+                      const arr = newEntries[idx].reminder;
+                      if (selected) {
+                        newEntries[idx].reminder = arr.filter(v => v !== option);
+                      } else {
+                        newEntries[idx].reminder = [...arr, option];
+                      }
+                      setRemarkEntries(newEntries);
+                    }}
+                    className={`cursor-pointer select-none px-3 py-1 m-1 rounded-full border ${
+                      selected
+                        ? 'bg-deepblue text-white border-deepblue'
+                        : 'bg-white text-deepblue border-gray-300'
+                    }`}
+                  >
+                    {option.charAt(0).toUpperCase() + option.slice(1)}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setRemarkEntries(old => old.filter((_, i) => i !== idx))}
+            className="text-red-500 underline"
+          >
+            Remove Entry
+          </button>
+        </div>
+      ))}
+
+      <button
+        type="button"
+        onClick={() => setRemarkEntries(old => [...old, { remark: '', reminder: [] }])}
+        className="bg-deepblue text-white py-1 px-4 rounded"
+      >
+        + Add Another Remark
+      </button>
+    </div>
+  );
 
   // Group fields by step
   const groupedFields = stepKeys.reduce((acc, key) => {
@@ -253,24 +329,46 @@ const B2BAddPageContent: React.FC = () => {
     setFormData((prev) => ({ ...prev, [currentStepKey]: { ...prev[currentStepKey], [name]: selected } }));
   };
   const handleNext = async () => {
+    setStepError('');
     setSubmittingStep(true);
-    setStepError("");
     try {
-      const payload = nestObject(formData[currentStepKey]);
+      let payload: any;
+      const key = stepKeys[currentStep];
+      if (key === 'remarks') {
+        // 1) build the nested object for this step
+        const nested = nestObject(formData[key]);
+
+        // 2) pull out the inner remarks object
+        const remarkFields = nested.remarks as Record<string, any>;
+
+        // 3) merge in your dynamic entries array
+        payload = {
+          remarks: {
+            ...remarkFields,
+            reminders: remarkEntries
+          }
+        };
+      } else {
+        payload = nestObject(formData[key]);
+      }
       if (!businessId) {
-        const res = await apiClient.post('/api/business', { ...payload });
+        const res = await apiClient.post('/api/business', payload);
         setBusinessId(res.data.id);
       } else {
-        await apiClient.put(`/api/business?id=${businessId}`, { ...payload });
+        await apiClient.put(`/api/business?id=${businessId}`, payload);
       }
-      if (currentStep < totalSteps - 1) setCurrentStep((s) => s + 1);
-      else router.push(`/leadSystem/b2b/${businessId}`);
+      if (currentStep < totalSteps - 1) {
+        setCurrentStep(s => s + 1);
+      } else {
+        router.push(`/leadSystem/b2b/${businessId}`);
+      }
     } catch (err: any) {
-      setStepError(err?.response?.data?.message || 'Submission failed');
+      setStepError(err.response?.data?.message || 'Submission failed');
     } finally {
       setSubmittingStep(false);
     }
   };
+
   const renderMultiSelect = (field: any) => {
     const vals: string[] = formData[currentStepKey][field.name] || [];
     return (
@@ -289,6 +387,8 @@ const B2BAddPageContent: React.FC = () => {
   };
 
   const renderField = (field: any) => {
+    if (field.name === 'remarks.reminders') return renderRemarks();
+
     if (field.name === 'address.state' && selectedCountry !== 'INDIA') return null;
         // Custom city field behavior
     if (field.name === 'address.city') {
