@@ -116,7 +116,7 @@ function CollegeAddPageContent() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...data }),
     });
-    router.push(`/college/${collegeId}/${courseId}`);
+    router.push(`/leadSystem/college/${collegeId}/${courseId}`);
   };
 
   const deleteCourse = async (name: string) => {
@@ -154,26 +154,34 @@ function CollegeAddPageContent() {
           onSubmit={handleSubmit(onSubmit)}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 bg-white p-6 rounded"
         >
-          {/* Course Name with Publish */}
-          <FieldWithPublish label="Course Name" publishName="name_publish">
+          {/* Stream Name with Publish */}
+          <FieldWithPublish label="Stream Name" publishName="name_publish">
             <Controller
               name="name"
               control={control}
-              render={({ field: { value, onChange } }) => (
-                <SearchableSelect
-                  options={courseOptions}
-                  value={value}
-                  onChange={onChange}
-                  placeholder="Select or search..."
-                  onDelete={deleteCourse}
-                />
+              rules={{ required: 'Stream Name is required' }}
+              render={({ field: { value, onChange }, fieldState: { error } }) => (
+                <>
+                  <SearchableSelect
+                    options={courseOptions}
+                    value={value}
+                    onChange={onChange}
+                    placeholder="Select or search..."
+                    onDelete={deleteCourse}
+                  />
+                  {error && (
+                    <p className="text-red-500 text-sm mt-1">
+                      {error.message}
+                    </p>
+                  )}
+                </>
               )}
             />
             <div className="flex gap-2 mt-2">
               <input
                 value={newCourseName}
                 onChange={(e) => setNewCourseName(e.target.value)}
-                placeholder="Add new area"
+                placeholder="Add new stream"
                 className="border p-2 rounded flex-1"
               />
               <button

@@ -104,14 +104,14 @@ const LeadsPage = () => {
   const [searchQuery, setSearchQuery] = usePersistentState("empLead-filter-search",  "");
   const [employees, setEmployees] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageLimit, setPageLimit] = useState<number>(10);
+  const [pageLimit, setPageLimit] = useState<number>(125);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
   const [detailedView, setDetailedView] = useState<boolean>(false);
 
   // Filter States
-  const [assigned, setAssigned] = usePersistentState("empLead-filter-assign",  "");
+  const [assigned, setAssigned] = usePersistentState("empLead-filter-assign",  "ASSIGNED");
   const [course, setCourse] = usePersistentState("empLead-filter-course",  "");
   const [selectedEmployee, setSelectedEmployee] = usePersistentState("empLead-filter-employee",  "");
   const [date, setDate] = usePersistentState("empLead-filter-date",  "");
@@ -377,6 +377,34 @@ const LeadsPage = () => {
             </button>
           );
         })}
+      </div>
+      <div className="w-full my-4 mx-2">
+        <div className="flex space-x-2 overflow-x-auto">
+          {categories.map((cat) => {
+            const isActive = assigned === cat;
+            return (
+              <button
+                key={cat}
+                onClick={() => {
+                  const val = isActive ? "" : cat;
+                  setAssigned(val);
+                }}
+                className={`
+                  whitespace-nowrap
+                  px-4 py-2
+                  text-sm font-medium
+                  rounded-full
+                  transition
+                  ${isActive
+                    ? "bg-purple-500 text-white shadow-md"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
+                `}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
       </div>
       {/* Filters */}
       <div className="my-4 grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-nowrap items-center gap-2 mx-2">

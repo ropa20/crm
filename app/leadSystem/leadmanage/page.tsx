@@ -101,14 +101,14 @@ const LeadsPageContent = () => {
   const [searchQuery, setSearchQuery] = usePersistentState("leadmanage-filter-search",  "");
   const [employees, setEmployees] = useState<any[]>([]);
   const { currentPage, changePage } = usePersistentPage(1);
-  const [pageLimit, setPageLimit] = useState<number>(10);
+  const [pageLimit, setPageLimit] = useState<number>(125);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
   const { activeView, changeView } = usePersistentView("leadView");
 
   // Filter States
-  const [assigned, setAssigned] = usePersistentState("leadmanage-filter-assign",  "");
+  const [assigned, setAssigned] = usePersistentState("leadmanage-filter-assign",  "ASSIGNED");
   const [course, setCourse] = usePersistentState("leadmanage-filter-course",  "");
   const [selectedEmployee, setSelectedEmployee] = usePersistentState("leadmanage-filter-employee",  "");
   const [date, setDate] = usePersistentState("leadmanage-filter-date",  "");
@@ -360,7 +360,35 @@ const LeadsPageContent = () => {
         );
       })}
     </div>
-
+      <div className="w-full my-4 mx-2">
+        <div className="flex space-x-2 overflow-x-auto">
+          {categories.map((cat) => {
+            const isActive = assigned === cat;
+            return (
+              <button
+                key={cat}
+                onClick={() => {
+                  const val = isActive ? "" : cat;
+                  setAssigned(val);
+                  changePage(1);
+                }}
+                className={`
+                  whitespace-nowrap
+                  px-4 py-2
+                  text-sm font-medium
+                  rounded-full
+                  transition
+                  ${isActive
+                    ? "bg-purple-500 text-white shadow-md"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
+                `}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     {/* Filters */}
     <div className="mx-2 my-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
       {/* Search Input */}
@@ -371,28 +399,6 @@ const LeadsPageContent = () => {
         placeholder="Search..."
         className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
       />
-      {/* Assigned Filter */}
-      <div className="relative w-full md:w-1/6">
-        <select
-          className="border rounded-md px-2 py-1 w-full text-xs md:text-sm"
-          value={assigned || ""}
-          onChange={(e) => { setAssigned(e.target.value); changePage(1); }}
-        >
-          <option value="">Assigned/Unassigned</option>
-          {categories.map((category) => (
-            <option key={category} value={category}>{category}</option>
-          ))}
-        </select>
-        {assigned && (
-          <button
-            onClick={() => { setAssigned(""); changePage(1); }}
-            className="absolute right-8 top-1 text-gray-400 hover:text-red-500 text-sm"
-          >
-            ✕
-          </button>
-        )}
-      </div>
-
       {/* Date Filter */}
       <div className="relative w-full md:w-1/6">
         <input

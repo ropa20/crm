@@ -58,7 +58,10 @@ const CollegePage = () => {
           streamCount: c.subcourses?.length || 0,
         }));
 
-        setOriginalCourses(courses);
+        // reverse the array before setting state
+        const reversed = courses.slice().reverse();
+        setOriginalCourses(reversed);
+
       } catch {
         setError("Failed to load data.");
       } finally {

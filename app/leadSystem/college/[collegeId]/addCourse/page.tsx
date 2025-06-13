@@ -86,7 +86,16 @@ function CollegeAddPageContent() {
       semester: [] as string[], semester_publish: false,
     },
   });
-  const { register, control, handleSubmit, reset, setValue, watch } = methods;
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    watch,
+    formState: { errors }
+  } = methods;
 
   //@ts-ignore
   const semesters = useFieldArray<string>({ control, name: "semester" });
@@ -158,14 +167,22 @@ function CollegeAddPageContent() {
             <Controller
               name="name"
               control={control}
-              render={({ field: { value, onChange } }) => (
-                <SearchableSelect
-                  options={courseOptions}
-                  value={value}
-                  onChange={onChange}
-                  placeholder="Select or search..."
-                  onDelete={deleteCourse}
-                />
+              rules={{ required: 'Course Name is required' }}
+              render={({ field: { value, onChange }, fieldState: { error } }) => (
+                <>
+                  <SearchableSelect
+                    options={courseOptions}
+                    value={value}
+                    onChange={onChange}
+                    placeholder="Select or search..."
+                    onDelete={deleteCourse}
+                  />
+                  {error && (
+                    <p className="text-red-500 text-sm mt-1">
+                      {error.message}
+                    </p>
+                  )}
+                </>
               )}
             />
             <div className="flex gap-2 mt-2">
@@ -217,12 +234,24 @@ function CollegeAddPageContent() {
 
           {/* Criteria */}
           <FieldWithPublish label="Criteria" publishName="criteria_publish">
-            <select {...register("criteria")} className="w-full border p-2 rounded">
-              <option value="">Select</option>
-              {["UG","PG","MBA","MEDICINE"].map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <>
+              <select
+                {...register("criteria", { required: "Criteria is required" })}
+                className="w-full border p-2 rounded"
+              >
+                <option value="">Select</option>
+                {["UG", "PG", "MBA", "MEDICINE"].map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              {errors.criteria && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.criteria.message}
+                </p>
+              )}
+            </>
           </FieldWithPublish>
 
           {/* Duration */}
@@ -354,11 +383,21 @@ function CollegeAddPageContent() {
 
           {/* Stream */}
           <FieldWithPublish label="Stream" publishName="stream_publish">
-            <select {...register("stream")} className="w-full border p-2 rounded">
-              <option value="">Select</option>
-              <option value="REQUIRED">Required</option>
-              <option value="NOT REQUIRED">Not Required</option>
-            </select>
+            <>
+              <select
+                {...register("stream", { required: "Stream is required" })}
+                className="w-full border p-2 rounded"
+              >
+                <option value="">Select</option>
+                <option value="REQUIRED">Required</option>
+                <option value="NOT REQUIRED">Not Required</option>
+              </select>
+              {errors.stream && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.stream.message}
+                </p>
+              )}
+            </>
           </FieldWithPublish>
 
           {/* Admission Documents */}

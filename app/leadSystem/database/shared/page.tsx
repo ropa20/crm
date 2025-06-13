@@ -87,7 +87,6 @@ const DatabasePageContent = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState<boolean>(false);
-  const [searchLoading, setSearchLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
@@ -100,7 +99,7 @@ const DatabasePageContent = () => {
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
   const { currentPage, changePage } = usePersistentPage(1);
-  const [pageLimit, setPageLimit] = useState(10);
+  const [pageLimit, setPageLimit] = useState(125);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
@@ -109,7 +108,11 @@ const DatabasePageContent = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Filter States
-  const [assigned, setAssigned] = useState<string>("");
+  const [assigned, setAssigned] = usePersistentState(
+    "shared-filter-assign",
+    "ASSIGNED"
+  );
+  useState<string>("");
   const [selectedEmployee, setSelectedEmployee] = usePersistentState(
     "shared-filter-employee",
     null
@@ -131,7 +134,7 @@ const DatabasePageContent = () => {
     selectedEmployeeFilter: any = null,
     dateFilter = ""
   ) => {
-    setSearchLoading(true);
+    setLoading(true);
     try {
       let url = `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`;
 
@@ -158,7 +161,7 @@ const DatabasePageContent = () => {
     } catch {
       setError("Failed to load student database.");
     } finally {
-      setSearchLoading(false);
+      setLoading(false);
     }
   };
 
@@ -790,6 +793,36 @@ const DatabasePageContent = () => {
           );
         })}
       </div>
+        {/* Assigned Filter */}
+      <div className="w-full my-4 mx-2">
+        <div className="flex space-x-2 overflow-x-auto">
+          {categories.map((cat) => {
+            const isActive = assigned === cat;
+            return (
+              <button
+                key={cat}
+                onClick={() => {
+                  const val = isActive ? "" : cat;
+                  setAssigned(val);
+                  changePage(1);
+                }}
+                className={`
+                  whitespace-nowrap
+                  px-4 py-2
+                  text-sm font-medium
+                  rounded-full
+                  transition
+                  ${isActive
+                    ? "bg-purple-500 text-white shadow-md"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
+                `}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Filters */}
       <div className="mx-2 my-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
@@ -801,36 +834,6 @@ const DatabasePageContent = () => {
           placeholder="Search..."
           className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
         />
-
-        {/* Assigned Filter */}
-        <div className="relative w-full md:w-1/6">
-          <select
-            className="border rounded-md px-2 py-1 w-full text-xs md:text-sm"
-            value={assigned || ""}
-            onChange={(e) => {
-              setAssigned(e.target.value);
-              changePage(1);
-            }}
-          >
-            <option value="">Assigned/Unassigned</option>
-            {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
-          {assigned && (
-            <button
-              onClick={() => {
-                setAssigned("");
-                changePage(1);
-              }}
-              className="absolute right-8 top-1 text-gray-400 hover:text-red-500 text-sm"
-            >
-              ✕
-            </button>
-          )}
-        </div>
 
         {/* Date Filter */}
         <div className="relative w-full md:w-1/6">
@@ -901,10 +904,6 @@ const DatabasePageContent = () => {
           Assign to Employee
         </button>
       </div>
-
-      {loading ? (
-        <Loader />
-      ) : (
         <div className="my-10 mx-2">
           <Table
             data={filteredContacts}
@@ -934,7 +933,6 @@ const DatabasePageContent = () => {
             pageLimit={pageLimit}
           />
         </div>
-      )}
 
       {/* Delete Modal */}
       <DeleteModal
