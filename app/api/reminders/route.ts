@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
+import { NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
+import { ObjectId } from "mongodb";
 
 export async function PUT(req: Request) {
   try {
@@ -13,45 +13,61 @@ export async function PUT(req: Request) {
 
     const { message, time, notified } = await req.json();
 
-    // Prepare the update object dynamically
+    // Prepare the update object
     const updateFields: Record<string, any> = {};
     if (message !== undefined) updateFields.message = message;
     if (time !== undefined) updateFields.time = time;
     if (notified !== undefined) updateFields.notified = notified;
 
-    // Ensure at least one field is provided
     if (Object.keys(updateFields).length === 0) {
       return NextResponse.json({ error: "No fields to update" }, { status: 400 });
     }
 
     const dbClient = await clientPromise;
     const db = dbClient.db("mydatabase");
+
     const remindersCollection = db.collection("reminders");
     const leadsCollection = db.collection("student-leads");
+    const businessesCollection = db.collection("businesses");
 
-    // Find the reminder to get leadId
+    // Step 1: Find the original reminder
     const existingReminder = await remindersCollection.findOne({ _id: new ObjectId(id) });
     if (!existingReminder) {
       return NextResponse.json({ error: "Reminder not found" }, { status: 404 });
     }
 
-    // Update the reminder
-    const result = await remindersCollection.updateOne(
+    // Step 2: Update reminder in the reminders collection
+    const updateResult = await remindersCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updateFields }
     );
 
-    if (result.modifiedCount === 0) {
+    if (updateResult.modifiedCount === 0) {
       return NextResponse.json({ error: "No changes made" }, { status: 404 });
     }
 
-    // Reflect the changes in the student-leads collection
-    await leadsCollection.updateOne(
+    // Step 3: Reflect change in either leads or businesses
+    const updatedReminder = { ...existingReminder, ...updateFields };
+    const entityId = existingReminder.entityId;
+
+    let leadUpdate = await leadsCollection.updateOne(
       { "reminders._id": new ObjectId(id) },
-      { $set: { "reminders.$": { ...existingReminder, ...updateFields } } }
+      { $set: { "reminders.$": updatedReminder } }
     );
 
+    if (leadUpdate.modifiedCount === 0) {
+      const businessUpdate = await businessesCollection.updateOne(
+        { "reminders._id": new ObjectId(id) },
+        { $set: { "reminders.$": updatedReminder } }
+      );
+
+      if (businessUpdate.modifiedCount === 0) {
+        return NextResponse.json({ warning: "Reminder updated, but not reflected in lead or business" }, { status: 200 });
+      }
+    }
+
     return NextResponse.json({ message: "Reminder updated successfully" }, { status: 200 });
+
   } catch (error) {
     console.error("Error updating reminder:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

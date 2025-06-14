@@ -174,7 +174,7 @@ const LeadEditPageContent = () => {
         time: newReminderTime,
         employeeId: employeeId,
         notified: false,
-        leadId: id
+        entityId: id
       });
       if (response.data && response.data.reminder) {
         const newReminder = response.data.reminder;

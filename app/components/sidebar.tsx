@@ -354,7 +354,7 @@ const SidebarContent = () => {
           isVisible={showReminders}
           onClose={() => {setShowReminders(false); setReminders([]);}}
           //@ts-ignore
-          onClickReminder={(id, leadId) => handleViewReminder(id, `/leadSystem/reminder/${leadId}`)}
+          onClickReminder={(id, routeId) => handleViewReminder(id, `/leadSystem/reminder`)}
           onMarkAsRead={handleMarkAsRead}
         />
       )}

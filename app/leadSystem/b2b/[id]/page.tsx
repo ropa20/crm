@@ -61,10 +61,10 @@ const BusinessViewPage: React.FC = () => {
     { label: "MOU/Agreement", value: "documentation.mouAgreement", type: "file" },
     { label: "ID Proof", value: "documentation.idProof", type: "file" },
     { label: "Partner Logo", value: "documentation.partnerLogo", type: "file" },
-    { label: "Relationship Manager", value: "remarks.relationshipManager" },
+    { label: "Relationship Manager", value: "remarks.relationshipManager.employeeName" },
     { label: "Last Interaction", value: "remarks.dateOfLastInteraction", type: "date" },
     { label: "Next Follow-up", value: "remarks.nextFollowUpDate", type: "date" },
-    { label: "Reminders", value: "remarks.reminders", type: "objArray" },
+    { label: "Reminders", value: "reminders", type: "objArray" },
   ];
 
   const fetchBusiness = async (id: string) => {
@@ -96,7 +96,7 @@ const BusinessViewPage: React.FC = () => {
       <div className="flex justify-between">
         <button
           className="text-blue-500 underline hover:text-deepblue cursor-pointer mb-4"
-          onClick={() => router.push("/leadSystem/b2b")}
+          onClick={() => router.back()}
         >
           Back
         </button>

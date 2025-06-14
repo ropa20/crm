@@ -26,7 +26,7 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, selectedItem }) 
           employeeId,
           message,
           time,
-          leadId: selectedItem?._id,
+          entityId: selectedItem?._id,
         });  
         if (data.success) {
           console.log("✅ Reminder set!", data.reminderId);

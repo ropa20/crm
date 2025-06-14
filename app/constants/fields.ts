@@ -1215,7 +1215,7 @@ export const b2bFields = [
     label: "Email Address",
     name: "basic.emailAddress",
     type: "email",
-    required: true,
+    required: false,
   },
   {
     label: "Phone Number (Format : +91XXXXXXXXXX)",
@@ -1306,7 +1306,7 @@ export const b2bFields = [
       { value: "Commission-based", label: "Commission-based" },
       { value: "Others", label: "Others" },
     ],
-    required: true,
+    required: false,
   },
   {
     label: "Services Agreed Upon",
@@ -1319,19 +1319,19 @@ export const b2bFields = [
       { value: "Marketing", label: "Marketing" },
       { value: "Others", label: "Others" },
     ],
-    required: true,
+    required: false,
   },
   {
     label: "Agreement Start Date",
     name: "details.agreementStartDate",
     type: "date",
-    required: true,
+    required: false,
   },
   {
     label: "Agreement End Date",
     name: "details.agreementEndDate",
     type: "date",
-    required: true,
+    required: false,
   },
   {
     label: "Partnership Status",
@@ -1343,7 +1343,7 @@ export const b2bFields = [
       { value: "Under Discussion", label: "Under Discussion" },
       { value: "Terminated", label: "Terminated" },
     ],
-    required: true,
+    required: false,
   },
   {
     label: "Commission Type",
@@ -1423,21 +1423,8 @@ export const b2bFields = [
     folder: "b2b/partnerLogo",
   },
   {
-    label: "Relationship Manager",
-    name: "remarks.relationshipManager",
-    type: "select",
-    options: [],
-    required: true,
-  },
-  {
     label: "Date of Last Interaction",
     name: "remarks.dateOfLastInteraction",
-    type: "date",
-    required: true,
-  },
-  {
-    label: "Next Follow-up Date",
-    name: "remarks.nextFollowUpDate",
     type: "date",
     required: true,
   },

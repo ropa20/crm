@@ -141,8 +141,21 @@ const ReminderPageContent = () => {
     }
   };
 
-  const handleView = (id) => {
-    router.push(`/leadSystem/reminder/${id}`);
+  const handleView = async (reminder) => {
+    try {
+      const { data } = await apiClient.get(`/api/reminders/entity-check?id=${reminder._id}`);
+
+      if (data?.entityType === "lead") {
+        router.push(`/leadSystem/reminder/${reminder.entityId}`);
+      } else if (data?.entityType === "business") {
+        router.push(`/leadSystem/b2b/${reminder.entityId}`);
+      } else {
+        alert("Entity not found for this reminder.");
+      }
+    } catch (error) {
+      console.error("Error checking entity type:", error);
+      alert("Failed to identify entity type.");
+    }
   };
 
   if (loading && !searchTerm) return <Loader />;
@@ -249,7 +262,7 @@ const ReminderPageContent = () => {
             className="p-4 border rounded-lg shadow-md bg-white flex justify-between items-center transition-transform hover:scale-[1.02] text-xs md:text-sm"
           >
             {/* Reminder Details */}
-            <div onClick={() => handleView(reminder.leadId)} className="cursor-pointer w-full">
+            <div onClick={() => handleView(reminder)} className="cursor-pointer w-full">
               <p className="font-semibold text-gray-900">
                 {(currentPage - 1) * 10 + (index + 1)}. {reminder.message}
               </p>

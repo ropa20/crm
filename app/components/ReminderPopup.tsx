@@ -17,10 +17,6 @@ export default function ReminderPopup({
   onClickReminder,
   onMarkAsRead,
 }: ReminderPopupProps) {
-  const router = useRouter();
-
-  console.log("🔔 ReminderPopup received pollData:", pollData);
-
   if (!isVisible || !pollData || pollData.length === 0) return null;
 
   return (
@@ -36,35 +32,38 @@ export default function ReminderPopup({
 
       <h2 className="text-md font-bold text-gray-800 mb-1">Reminders</h2>
       <div className="space-y-2">
-        {pollData.map((notification) => (
-          <div
-            key={notification._id}
-            className="p-2 rounded border border-gray-200 shadow-sm"
-          >
-            <div className="font-semibold text-xs text-gray-900 mb-1">
-              {notification.message}
-            </div>
+        {pollData.map((notification) => {
+          const entityId = notification.entityId || notification.businessId;
 
-            <div className="flex justify-between items-center">
-              {/* View Button */}
-              <button
-               //@ts-ignore
-                onClick={() => onClickReminder(notification._id, notification.leadId)}
-                className="text-xs text-blue-600 hover:underline"
-              >
-                View
-              </button>
+          return (
+            <div
+              key={notification._id}
+              className="p-2 rounded border border-gray-200 shadow-sm"
+            >
+              <div className="font-semibold text-xs text-gray-900 mb-1">
+                {notification.message}
+              </div>
 
-              {/* Mark as Read Button */}
-              <button
-                onClick={() => onMarkAsRead(notification._id)}
-                className="text-xs text-red-600 hover:underline"
-              >
-                Mark as Read
-              </button>
+              <div className="flex justify-between items-center">
+                {/* View Button */}
+                <button
+                  onClick={() => onClickReminder(notification._id)}
+                  className="text-xs text-blue-600 hover:underline"
+                >
+                  View
+                </button>
+
+                {/* Mark as Read Button */}
+                <button
+                  onClick={() => onMarkAsRead(notification._id)}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Mark as Read
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

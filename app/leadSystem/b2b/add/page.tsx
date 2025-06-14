@@ -4,14 +4,15 @@ import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { b2bFields } from "@/app/constants/fields";
 import apiClient from "@/app/utils/apiClient";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 interface Option {
   value: string;
   label: string;
 }
 interface RemarkEntry {
-  remark: string;
-  reminder: string[];
+  message: string;
+  reminderTime: string;
 }
 const stepKeys = [
   "basic",
@@ -36,6 +37,7 @@ const B2BAddPageContent: React.FC = () => {
   const searchParams = useSearchParams();
   const editId = searchParams.get("id");
   const isEdit = Boolean(editId);
+  const { employeeId, employeeEmail } = useEmployeeContext();
 
   const [currentStep, setCurrentStep] = useState(0);
   const totalSteps = stepKeys.length;
@@ -53,17 +55,17 @@ const B2BAddPageContent: React.FC = () => {
   const [stepError, setStepError] = useState("");
   const [loading, setLoading] = useState(isEdit);
 
-  const [relationshipManagers, setRelationshipManagers] = useState<Option[]>([]);
-  const [loadingManagers, setLoadingManagers] = useState(false);
   const [stateOptions, setStateOptions] = useState<Option[]>([]);
   const [loadingState, setLoadingState] = useState(false);
   const [cityOptions, setCityOptions] = useState<Option[]>([]);
   const [loadingCity, setLoadingCity] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [remarkEntries, setRemarkEntries] = useState<RemarkEntry[]>([{
-    remark: '',
-    reminder: []
+    message: '',
+    reminderTime: ''
   }]);
+  const [timer, setTimer] = useState(120);
+  const [isTimerOver, setIsTimerOver] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   type FlatData = Record<string, any>;
@@ -76,8 +78,23 @@ const B2BAddPageContent: React.FC = () => {
   const [formData, setFormData] = useState<Record<StepKey, FlatData>>(initializeFormData());
     // Track selected country and state
   const selectedCountry = formData.address?.["basic.address.country"] || formData.address?.["address.country"] || "";
-  const selectedState = formData.address?.["address.state"] || "";
 
+  const selectedState = formData.address?.["address.state"] || "";
+  useEffect(() => {
+    if (otpSent && !mobileVerified && !isTimerOver) {
+      const interval = setInterval(() => {
+        setTimer((prev) => {
+          if (prev <= 1) {
+            clearInterval(interval);
+            setIsTimerOver(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [otpSent, mobileVerified, isTimerOver]);
   // Flatten nested objects for edit
   const flatten = (obj: Record<string, any>, prefix = ""): FlatData =>
     Object.entries(obj).reduce((acc, [k, v]) => {
@@ -105,7 +122,7 @@ const B2BAddPageContent: React.FC = () => {
           });
           setFormData(data);
           setMobileVerified(true);
-          setRemarkEntries(item?.remarks?.reminders)
+          setRemarkEntries(item?.remarks?.reminders || [])
           console.log(item?.remarks?.reminders)
         }
       })
@@ -115,23 +132,6 @@ const B2BAddPageContent: React.FC = () => {
 
   // Fetch employees and states
   useEffect(() => {
-    const fetchEmployees = async () => {
-      setLoadingManagers(true);
-      try {
-        const response = await apiClient.get("/api/employees?status=ACTIVE");
-        const formatted = response.data.map((emp: any) => ({
-          label: emp.basicField?.name,
-          value: emp._id,
-        }));
-        setRelationshipManagers(formatted);
-      } catch (error: any) {
-        console.error("Failed to fetch employees:", error);
-      } finally {
-        setLoadingManagers(false);
-      }
-    };
-    fetchEmployees();
-
     setLoadingState(true);
     apiClient.get('/api/states')
       .then((r) => setStateOptions(r.data.map((i: any) => ({ value: i.value, label: i.label }))))
@@ -166,73 +166,75 @@ const B2BAddPageContent: React.FC = () => {
     return result;
   };
 
-  const renderRemarks = () => (    
-    <div className="mb-8">
-      {remarkEntries?.map((entry, idx) => (
-        <div key={idx} className="border p-4 rounded mb-4">
-          <div className="mb-4">
-            <label className="block text-deepblue font-bold mb-1">Remarks / Notes</label>
-            <textarea
-              value={entry.remark}
-              onChange={e => {
-                const newEntries = [...remarkEntries];
-                newEntries[idx].remark = e.target.value;
-                setRemarkEntries(newEntries);
-              }}
-              className="shadow border rounded w-full py-2 px-3"
-            />
-          </div>
+  const renderRemarks = () => {
+    const lastEntry = remarkEntries[remarkEntries.length - 1];
+    const isLastEntryIncomplete = !lastEntry?.message?.trim() || !lastEntry?.reminderTime;
 
-          <div className="mb-4">
-            <label className="block text-deepblue font-bold mb-1">Reminders</label>
-            <div className="flex flex-wrap">
-              {['email', 'call', 'meeting'].map(option => {
-                const selected = entry.reminder.includes(option);
-                return (
-                  <span
-                    key={option}
-                    onClick={() => {
-                      const newEntries = [...remarkEntries];
-                      const arr = newEntries[idx].reminder;
-                      if (selected) {
-                        newEntries[idx].reminder = arr.filter(v => v !== option);
-                      } else {
-                        newEntries[idx].reminder = [...arr, option];
-                      }
-                      setRemarkEntries(newEntries);
-                    }}
-                    className={`cursor-pointer select-none px-3 py-1 m-1 rounded-full border ${
-                      selected
-                        ? 'bg-deepblue text-white border-deepblue'
-                        : 'bg-white text-deepblue border-gray-300'
-                    }`}
-                  >
-                    {option.charAt(0).toUpperCase() + option.slice(1)}
-                  </span>
-                );
-              })}
+    return (
+      <div className="mb-8">
+        {remarkEntries?.map((entry, idx) => (
+          <div key={idx} className="border p-4 rounded mb-4">
+            <div className="mb-4">
+              <div>
+                <label className="block text-deepblue font-bold mb-1">Follow up Reminder</label>
+                <input
+                  type="datetime-local"
+                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                  value={entry.reminderTime}
+                  onChange={(e) => {
+                    const newEntries = [...remarkEntries];
+                    newEntries[idx].reminderTime = e.target.value;
+                    setRemarkEntries(newEntries);
+                  }}
+                />
+              </div>
+              <label className="block text-deepblue font-bold mb-1">Remarks / Notes</label>
+              <textarea
+                value={entry.message}
+                onChange={(e) => {
+                  const newEntries = [...remarkEntries];
+                  newEntries[idx].message = e.target.value;
+                  setRemarkEntries(newEntries);
+                }}
+                className="shadow border rounded w-full py-2 px-3"
+              />
             </div>
+            <button
+              type="button"
+              onClick={() => handleSetReminder(remarkEntries)}
+              className="mx-2 text-white bg-deepblue p-2 rounded-lg"
+            >
+              Save Reminder
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setRemarkEntries((old) => old.filter((_, i) => i !== idx))
+              }
+              className="text-red-500 underline"
+            >
+              Remove Entry
+            </button>
           </div>
+        ))}
 
-          <button
-            type="button"
-            onClick={() => setRemarkEntries(old => old.filter((_, i) => i !== idx))}
-            className="text-red-500 underline"
-          >
-            Remove Entry
-          </button>
-        </div>
-      ))}
-
-      <button
-        type="button"
-        onClick={() => setRemarkEntries(old => [...old, { remark: '', reminder: [] }])}
-        className="bg-deepblue text-white py-1 px-4 rounded"
-      >
-        + Add Another Remark
-      </button>
-    </div>
-  );
+        <button
+          type="button"
+          disabled={isLastEntryIncomplete}
+          onClick={() =>
+            setRemarkEntries((old) => [...old, { message: "", reminderTime: "" }])
+          }
+          className={`py-1 px-4 rounded ${
+            isLastEntryIncomplete
+              ? "bg-gray-300 text-gray-600 cursor-not-allowed"
+              : "bg-deepblue text-white"
+          }`}
+        >
+          + Add Remark
+        </button>
+      </div>
+    );
+  };
 
   // Group fields by step
   const groupedFields = stepKeys.reduce((acc, key) => {
@@ -328,6 +330,7 @@ const B2BAddPageContent: React.FC = () => {
   const handleMultiSelectChange = (name: string, selected: string[]) => {
     setFormData((prev) => ({ ...prev, [currentStepKey]: { ...prev[currentStepKey], [name]: selected } }));
   };
+
   const handleNext = async () => {
     setStepError('');
     setSubmittingStep(true);
@@ -345,7 +348,8 @@ const B2BAddPageContent: React.FC = () => {
         payload = {
           remarks: {
             ...remarkFields,
-            reminders: remarkEntries
+            reminders: remarkEntries,
+            relationshipManager: {employeeName: employeeEmail, employeeId: employeeId}
           }
         };
       } else {
@@ -360,12 +364,45 @@ const B2BAddPageContent: React.FC = () => {
       if (currentStep < totalSteps - 1) {
         setCurrentStep(s => s + 1);
       } else {
-        router.push(`/leadSystem/b2b/${businessId}`);
+        router.push(`/leadSystem/b2b`);
       }
     } catch (err: any) {
       setStepError(err.response?.data?.message || 'Submission failed');
     } finally {
       setSubmittingStep(false);
+    }
+  };
+
+  const handleSetReminder = async (entry: any[]) => {
+    console.log("clicked", entry);
+
+    const lastEntry = entry[entry.length - 1];
+
+    if (!lastEntry?.message?.trim()) {
+      alert("Please enter a remark message.");
+      return;
+    }
+
+    if (!lastEntry?.reminderTime) {
+      alert("Please set a reminder time.");
+      return;
+    }
+
+    try {
+      const { data } = await apiClient.post("/api/reminders/set", {
+        employeeId,
+        message: lastEntry.message,
+        time: lastEntry.reminderTime,
+        entityId: businessId,
+      });
+
+      if (data.success) {
+        alert("✅ Reminder set!");
+      } else {
+        console.error("❌ Error setting reminder:", data.error);
+      }
+    } catch (error: any) {
+      console.error("❌ Error setting reminder:", error.response?.data || error.message);
     }
   };
 
@@ -415,14 +452,12 @@ const B2BAddPageContent: React.FC = () => {
     const req = field.required || false;
     const loadingSelect =
       (field.name === 'address.state' && loadingState) ||
-      (field.name === 'address.city' && loadingCity) ||
-      (field.name === 'remarks.relationshipManager' && loadingManagers);
+      (field.name === 'address.city' && loadingCity);
 
     let opts: Option[] | undefined;
     if (field.type === 'select') {
       if (field.name === 'address.state') opts = stateOptions;
       else if (field.name === 'address.city') opts = cityOptions;
-      else if (field.name === 'remarks.relationshipManager') opts = relationshipManagers;
       else opts = field.options;
     }
 
@@ -482,8 +517,76 @@ const B2BAddPageContent: React.FC = () => {
             </div>
           ) : (
             <>
-              <input type={field.type} id={field.name} name={field.name} value={val} onChange={handleChange} required={req} className="shadow border rounded w-full py-2 px-3 text-deepblue focus:outline-none" />
-              {isMobile && (<div className="mt-2 flex items-center space-x-2">{!otpSent ? (<button type="button" onClick={handleRequestOtp} disabled={sendingOtp} className="bg-deepblue text-white py-1 px-3 rounded">{sendingOtp ? 'Sending...' : 'Verify Mobile'}</button>) : !mobileVerified ? (<><input type="text" placeholder="OTP" value={otpValue} onChange={e => setOtpValue(e.target.value)} className="shadow border rounded py-1 px-2 text-deepblue focus:outline-none" /><button type="button" onClick={handleVerifyOtp} disabled={verifyingOtp} className="bg-blue-500 text-white py-1 px-3 rounded">{verifyingOtp ? 'Verifying...' : 'Submit OTP'}</button></>) : (<span className="text-green-600 font-bold text-lg">✓ Verified</span>)}</div>)}
+              <input
+                type={field.type}
+                id={field.name}
+                name={field.name}
+                value={val}
+                onChange={handleChange}
+                required={req}
+                className="shadow border rounded w-full py-2 px-3 text-deepblue focus:outline-none"
+              />
+
+              {isMobile && (
+                <div className="mt-2 flex flex-col space-y-2">
+                  {!otpSent ? (
+                    <button
+                      type="button"
+                      onClick={handleRequestOtp}
+                      disabled={sendingOtp}
+                      className="bg-deepblue text-white py-1 px-3 rounded w-fit"
+                    >
+                      {sendingOtp ? 'Sending...' : 'Verify Mobile'}
+                    </button>
+                  ) : !mobileVerified ? (
+                    <>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="text"
+                          placeholder="OTP"
+                          value={otpValue}
+                          onChange={(e) => setOtpValue(e.target.value)}
+                          className="shadow border rounded py-1 px-2 text-deepblue focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleVerifyOtp}
+                          disabled={verifyingOtp}
+                          className="bg-blue-500 text-white py-1 px-3 rounded"
+                        >
+                          {verifyingOtp ? 'Verifying...' : 'Submit OTP'}
+                        </button>
+                      </div>
+
+                      {!isTimerOver ? (
+                        <>
+                          <p className="text-gray-600 text-sm">Resend available in {timer}s</p>
+                          <button
+                            type="button"
+                            onClick={()=>setOtpSent(false)}
+                            className="text-red-600 text-xs underline w-fit"
+                          >
+                            Change Number
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleRequestOtp}
+                            className="text-blue-600 underline text-sm w-fit"
+                          >
+                            Resend OTP
+                          </button>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-green-600 font-bold text-lg">✓ Verified</span>
+                  )}
+                </div>
+              )}
+
               {isMobile && otpError && <p className="text-red-600 text-sm mt-1">{otpError}</p>}
             </>
           )}
@@ -509,9 +612,23 @@ const B2BAddPageContent: React.FC = () => {
         <form ref={formRef} onSubmit={handleNextStep}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">{currentFormFields.map(renderField)}</div>
           {stepError && <p className="text-red-600 mt-2">{stepError}</p>}
-          <div className="flex justify-between mt-4">
+          <div className="flex justify-end gap-2 mt-4">
             <button type="button" onClick={() => setCurrentStep(s => Math.max(s - 1, 0))} className={`${currentStep===0 ? "invisible" : ""} bg-gray-100 text-deepblue font-bold py-2 px-4 rounded`}>Back</button>
-            <button type="submit" disabled={submittingStep} className={`${currentStep < totalSteps-1 ? "bg-deepblue" : "bg-green-500"} text-white font-bold py-2 px-4 rounded`}>{submittingStep ? (currentStep<totalSteps-1?"Saving...":"Submitting...") : (currentStep<totalSteps-1?"Next":"Submit")}</button>
+            <button
+              type="submit"
+              disabled={submittingStep || (currentStep === 0 && !mobileVerified)}
+              className={`${
+                currentStep < totalSteps - 1 ? "bg-deepblue" : "bg-green-500"
+              } text-white font-bold py-2 px-4 rounded disabled:opacity-50 disabled:cursor-not-allowed`}
+            >
+              {submittingStep
+                ? currentStep < totalSteps - 1
+                  ? "Saving..."
+                  : "Submitting..."
+                : currentStep < totalSteps - 1
+                ? "Next"
+                : "Submit"}
+            </button>
           </div>
         </form>
       </div>

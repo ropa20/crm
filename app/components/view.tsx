@@ -148,7 +148,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                             <span className="font-semibold">Time:</span>{" "}
                             🕒 {reminder.time ? reminder.time.replace("T", ", ") : "N/A"}
                           </p>}
-                          {reminder.reminder.length > 0 && (
+                          {reminder?.reminder?.length > 0 && (
                             <p>
                               <span className="font-semibold">Reminders:</span>{" "}
                               🔔 {reminder.reminder.join(", ")}

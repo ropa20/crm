@@ -4,7 +4,6 @@ import { ObjectId } from "mongodb";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  // Get search parameters; note that searchTerm will be used against the joined lead object.
   const searchTerm = url.searchParams.get("searchTerm")?.trim();
   const dateFilter = url.searchParams.get("date");
   const employeeId = url.searchParams.get("employeeId");
@@ -12,7 +11,6 @@ export async function GET(req: Request) {
   const pageParam = url.searchParams.get("page");
   const limitParam = url.searchParams.get("limit");
 
-  // Default pagination values
   const page = pageParam ? parseInt(pageParam, 10) : 1;
   const limit = limitParam ? parseInt(limitParam, 10) : 10;
   const skip = (page - 1) * limit;
@@ -21,7 +19,6 @@ export async function GET(req: Request) {
     const client = await clientPromise;
     const db = client.db("mydatabase");
 
-    // Build the query for reminders (excluding searchTerm which will be applied on the joined lead)
     let query: any = {};
     if (dateFilter) {
       query.time = { $regex: `^${dateFilter}T`, $options: "i" };
@@ -33,46 +30,70 @@ export async function GET(req: Request) {
       query.notified = notifiedParam === "true";
     }
 
-    // Build the aggregation pipeline
     const pipeline: any[] = [
       { $match: query },
+
+      // Lookup from student-leads
       {
         $lookup: {
           from: "student-leads",
-          let: { leadId: { $toObjectId: "$leadId" } },
+          let: { entityId: { $toObjectId: "$entityId" } },
           pipeline: [
-            { $match: { $expr: { $eq: ["$_id", "$$leadId"] } } }
+            { $match: { $expr: { $eq: ["$_id", "$$entityId"] } } },
+            { $project: { name: 1, phoneNumber: 1, type: { $literal: "lead" } } }
           ],
-          as: "lead"
+          as: "leadInfo"
         }
       },
-      { $unwind: { path: "$lead", preserveNullAndEmptyArrays: true } }
-    ];
 
-    // If a search term is provided, add a $match stage to filter based on the joined lead object's name or phoneNumber
-    if (searchTerm && searchTerm !== "") {
-      pipeline.push({
-        $match: {
-          $or: [
-            { "lead.name": { $regex: searchTerm, $options: "i" } },
-            {
-              $expr: {
-                $regexMatch: {
-                  input: { $toString: "$lead.phoneNumber" }, // Convert to string
-                  regex: searchTerm,
-                  options: "i",
-                },
-              },
-            },
+      // Lookup from businesses
+      {
+        $lookup: {
+          from: "businesses",
+          let: { entityId: { $toObjectId: "$entityId" } },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$_id", "$$entityId"] } } },
+            { $project: { name: 1, phoneNumber: 1, type: { $literal: "business" } } }
           ],
-        },
-      });
-    }
-    
-    // Continue with sort, facet for pagination and total count
-    pipeline.push(
-      // Reverse order: sort by time descending
+          as: "businessInfo"
+        }
+      },
+
+      // Merge the two sources (one of them will be empty)
+      {
+        $addFields: {
+          entity: {
+            $cond: {
+              if: { $gt: [{ $size: "$leadInfo" }, 0] },
+              then: { $arrayElemAt: ["$leadInfo", 0] },
+              else: { $arrayElemAt: ["$businessInfo", 0] }
+            }
+          }
+        }
+      },
+
+      // Optional filter based on searchTerm
+      ...(searchTerm
+        ? [{
+            $match: {
+              $or: [
+                { "entity.name": { $regex: searchTerm, $options: "i" } },
+                {
+                  $expr: {
+                    $regexMatch: {
+                      input: { $toString: "$entity.phoneNumber" },
+                      regex: searchTerm,
+                      options: "i"
+                    }
+                  }
+                }
+              ]
+            }
+          }]
+        : []),
+
       { $sort: { _id: -1 } },
+
       {
         $facet: {
           totalCount: [{ $count: "count" }],
@@ -82,18 +103,16 @@ export async function GET(req: Request) {
           ]
         }
       }
-    );
+    ];
 
     const results = await db.collection("reminders").aggregate(pipeline).toArray();
     const facetResult = results[0] || { totalCount: [], data: [] };
-    const totalReminders = facetResult.totalCount[0] ? facetResult.totalCount[0].count : 0;
+    const totalReminders = facetResult.totalCount[0]?.count || 0;
     const reminders = facetResult.data;
-
     const totalPages = Math.ceil(totalReminders / limit);
 
-    console.log("Filtered Reminders:", reminders);
-
     return NextResponse.json({ success: true, reminders, totalReminders, totalPages });
+
   } catch (error) {
     console.error("Error fetching reminders:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
