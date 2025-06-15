@@ -64,7 +64,7 @@ const options: Option[] = [
   { value: "WALKING LEADS", label: "WALKING LEADS" },
 ];
 
-const categories = ["ASSIGNED", "UNASSIGNED"];
+const categories = ["UNASSIGNED", "ASSIGNED"];
 const types = ["GROUND", "WALKING"];
 
 const columnsModal = [

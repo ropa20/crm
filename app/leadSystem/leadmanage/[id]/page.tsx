@@ -52,7 +52,7 @@ const statusOptions = [
   "OTHERS",
   "TOTAL CALLS"
 ];
-const categories = ["ASSIGNED", "UNASSIGNED"];
+const categories = ["UNASSIGNED", "ASSIGNED"];
 const types = ["GROUND", "WALKING"];
 
 const leadsPage = () => {

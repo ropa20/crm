@@ -57,7 +57,7 @@ const statusOptions = [
   "TOTAL CALLS",
 ];
 
-const categories = ["ASSIGNED", "UNASSIGNED"];
+const categories = [ "UNASSIGNED", "ASSIGNED"];
 
 const courses = [
   { label: "BACHELORS", value: "BACHELORS" },
