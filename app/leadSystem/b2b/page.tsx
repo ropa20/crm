@@ -14,13 +14,14 @@ import Loader from "../../components/loader";
 import Pagination from "../../components/pagination";
 import { usePersistentPage } from "../../hooks/usePersistentPage";
 import SearchableSelect from "../../components/searchableSelect";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 const columns = [
   { header: "Business Name", accessor: "basic.institutionName" },
   { header: "Contact Person", accessor: "basic.contactPersonName" },
   { header: "Industry", accessor: "basic.businessType" },
   { header: "Phone", accessor: "basic.phoneNumber" },
-  { header: "Email", accessor: "basic.emailAddress" },
+  { header: "RM", accessor: "remarks.relationshipManager.employeeName" },
 ];
 
 const businessTypeOptions = [
@@ -39,7 +40,8 @@ const statusOptions = [
 
 const B2BBusinessPageContent = () => {
   const router = useRouter();
-  const { permissions } = usePermissions();
+  const { role, permissions } = usePermissions();
+  const { employeeEmail } = useEmployeeContext();
 
   const { currentPage, changePage } = usePersistentPage(1);
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -63,6 +65,8 @@ const B2BBusinessPageContent = () => {
       if (relationshipManager) url.searchParams.append("relationshipManager", relationshipManager);
       if (businessTypeFilter) url.searchParams.append("businessType", businessTypeFilter);
       if (statusFilter) url.searchParams.append("status", statusFilter);
+      if (role=="EMPLOYEE") url.searchParams.append("relationshipManager", employeeEmail || "");
+
       const res = await fetch(url.toString());
       const data = await res.json();
       setBusinesses(data);
@@ -85,8 +89,9 @@ const B2BBusinessPageContent = () => {
   };
 
   useEffect(() => {
-    fetchBusinesses();
-  }, [searchQuery, relationshipManager, businessTypeFilter, statusFilter, currentPage, pageLimit]);
+    if(employeeEmail)
+      fetchBusinesses();
+  }, [employeeEmail, searchQuery, relationshipManager, businessTypeFilter, statusFilter, currentPage, pageLimit]);
 
   useEffect(() => {
     fetchEmployees();
@@ -154,7 +159,7 @@ const B2BBusinessPageContent = () => {
             placeholder="Search by name, phone, or email"
             className="border p-2 rounded-lg w-full md:w-1/3"
           />
-          <div className="flex gap-2 items-center w-full md:w-1/3">
+          {role=== "ADMIN" && <div className="flex gap-2 items-center w-full md:w-1/3">
             <SearchableSelect
               options={employees.map(e => ({ label: e.basicField?.name, value: e._id }))}
               //@ts-ignore
@@ -162,7 +167,7 @@ const B2BBusinessPageContent = () => {
               placeholder="Filter by Relationship Manager"
             />
             {relationshipManager && <button onClick={() => setRelationshipManager(null)} className="text-red-500 hover:underline text-sm">Clear</button>}
-          </div>
+          </div>}
           <div className="flex gap-2 items-center w-full md:w-1/3">
             <select
               value={businessTypeFilter || ""}

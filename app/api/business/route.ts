@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (relationshipManager) {
-      filter["remarks.relationshipManager"] = relationshipManager;
+      filter["remarks.relationshipManager.employeeName"] = relationshipManager;
     }
 
     if (businessType) {
