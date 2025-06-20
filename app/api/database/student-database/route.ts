@@ -7,20 +7,20 @@ export async function GET(request: Request) {
     try {
         const client = await clientPromise;
         const db = client.db("mydatabase");
-        const collection = db.collection("student-database");
+        const collection = db.collection("student-database-backup");
 
         const url = new URL(request.url);
         const id = url.searchParams.get("id");
         const databaseId = url.searchParams.get("databaseId");
         const status = url.searchParams.get("status");
         const searchTerm = url.searchParams.get("searchTerm");
-        const employeeId = url.searchParams.get("employeeId");
+        const transferId = url.searchParams.get("transferId");
         const itemsPerPageDefault = 10;
         const sortParam = url.searchParams.get("sort");
         const assignId = url.searchParams.get("assignId");
         const course = url.searchParams.get("course");
         const updated = url.searchParams.get("updated");
-        const assigned = url.searchParams.get("assigned"); // Get the assigned value
+        const assigned = url.searchParams.get("assigned");
         const date = url.searchParams.get("date"); //  date
         const calledAtDate = url.searchParams.get("calledAtDate");
         // If 'id' is provided, fetch a single student by ID
@@ -51,12 +51,8 @@ export async function GET(request: Request) {
             }
         }
 
-        if (employeeId) {
-            query["transferTo.id"] = employeeId;
-        }
-
-        if (assignId) {
-            query["employee.id"] = assignId;
+        if (transferId) {
+            query.transferTo = transferId;
         }
 
         if (course && course !== "ALL") {
@@ -116,9 +112,12 @@ export async function GET(request: Request) {
 
         //  Handle the 'assigned' parameter
         if (assigned === "ASSIGNED") {
-            query["employee.id"] = { $exists: true }; // Only students with employee.id
+            query.to = { $exists: true }; // Only students with employee.id
         } else if (assigned === "UNASSIGNED") {
-            query["employee.id"] = { $exists: false }; // Only students WITHOUT employee.id (null or missing)
+            query.to = { $exists: false }; // Only students WITHOUT employee.id (null or missing)
+        }
+        if (assignId) {          
+          query.to = assignId;
         }
         const sortQuery: any = {};
         if (sortParam?.toLowerCase() === "descending") {
@@ -197,13 +196,12 @@ export async function GET(request: Request) {
     }
 }
 
-
 // Handle PUT requests to UPDATE an existing student record
 export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database");
+    const collection = db.collection("student-database-backup");
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
@@ -294,7 +292,7 @@ export async function DELETE(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database");
+    const collection = db.collection("student-database-backup");
 
     // Extract the student ID from the request URL
     const url = new URL(request.url);
@@ -333,7 +331,7 @@ export async function POST(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database");
+    const collection = db.collection("student-database-backup");
 
     // Parse incoming JSON payload
     const { databaseIds, status, searchTerm, page = 1, limit = 10 } = await request.json();

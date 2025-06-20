@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const databaseCollection = db.collection("student-database");
+    const databaseCollection = db.collection("student-database-backup");
     const leadsCollection = db.collection("student-leads");
 
     const url = new URL(request.url);
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
           name: 1,
           phoneNumber: 1,
           email: 1,
-          source: { $literal: "student-database" }
+          source: { $literal: "student-database-backup" }
         }
       },
       {

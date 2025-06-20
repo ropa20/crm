@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../../../contexts/employeeContext";
 import Loader from "../../../components/loader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBell, faDatabase, faEye, faFilter, faPhone, faTimes, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRightArrowLeft, faBell, faDatabase, faEye, faFilter, faPhone, faTimes, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import CourseModal from "../../../components/courseModal";
 import DbStatusModal from "../../../components/dbStatusModal";
 import RemarkModal from "../../../components/remarkModal";
@@ -65,7 +65,7 @@ const leadsColumns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
+  { header: "Transfer to", accessor: "transferTo", type: "employeeId" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
 
@@ -221,33 +221,43 @@ const DatabaseContentPage = () => {
       }
     }
   };
-  const handleTransfer = async (transferTo: any) => {
-    if (selectedItem && employeeId) {
-      const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
-      const transferAt = new Date(now.getTime() + istOffset);
-      const payload = {
-        ...selectedItem,
-        transferAt,
-        transferTo,
-        transferFrom:{
-          id : employeeId,
-          //@ts-ignore
-          name : employeeName
-        }
-      };
-      try {
-        const response = await apiClient.put(
-          `/api/business/business-leads?id=${selectedItem._id}`,
-          payload
-        );
-        if (response.status === 200) {
-          fetchLeads(statusFilter, currentPage)
-          setShowStatusModal(false);
-        }
-      } catch (error) {
-        console.error("Error updating transfer:", error);
-      }
+  const handleTransfer = async (transferTo: { id: string }) => {
+    // 1) Determine which leads to transfer
+    const leadIds: string[] = [];
+    if (selectedRows?.length) {
+      leadIds.push(...selectedRows);
+    } else if (selectedItem?._id) {
+      leadIds.push(selectedItem._id);
+    }
+
+    if (!leadIds.length || !employeeId) return;
+
+    // 2) Compute IST transferAt timestamp
+    const now = Date.now();
+    const istOffset = 5.5 * 60 * 60 * 1000; // IST offset
+    const transferAt = new Date(now + istOffset).toISOString();
+
+    // 3) Payload common fields
+    const payload = {
+      transferTo: transferTo.id,
+      transferFrom: employeeId,
+      transferAt,
+    };
+
+    try {
+      // 4) Update
+      await apiClient.post("/api/business/business-leads/transfer", {
+        ids: leadIds,
+        ...payload
+      });
+
+      // 5) Refresh & close
+      fetchLeads(statusFilter, currentPage);
+      setSelectedItem(null);
+      setSelectedRows([]);
+      setShowStatusModal(false);
+    } catch (err) {
+      console.error("Error updating transfer:", err);
     }
   };
   const handleSelectAll = (isChecked: boolean) => {
@@ -342,13 +352,16 @@ const DatabaseContentPage = () => {
 
   const renderActions = (item: any) => (
     <>
-      <button className="h-5 w-5" onClick={() => openCallModal(item)}>
+      <button title="Transfer" className="h-5 w-5" onClick={() => openTransferModal(item)}>
+        <FontAwesomeIcon icon={faArrowRightArrowLeft} />
+      </button>
+      <button title="Call" className="h-5 w-5" onClick={() => openCallModal(item)}>
         <FontAwesomeIcon icon={faPhone} />
       </button>
-      <button className="h-5 w-5" onClick={() => openReminderModal(item)}>
+      <button title="Set Reminder" className="h-5 w-5" onClick={() => openReminderModal(item)}>
         <FontAwesomeIcon icon={faBell} />
       </button>
-      <button className="h-5 w-5" onClick={() => handleView(item)}>
+      <button title="View" className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
     </>
@@ -485,7 +498,7 @@ const DatabaseContentPage = () => {
       className={`py-2 px-4 rounded-lg ${
       selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-300"
       }`}
-      onClick={openEmployeeSelectModal}
+      onClick={openTransferModal}
       >
         Transfer to Employee
     </button>

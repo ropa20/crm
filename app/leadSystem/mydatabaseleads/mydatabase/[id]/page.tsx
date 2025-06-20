@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRightArrowLeft, faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import CallModal from "@/app/components/callModal";
 import DbStatusModal from "@/app/components/dbStatusModal";
 import CourseModal from "@/app/components/courseModal";
@@ -27,7 +27,7 @@ const columns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
+  { header: "Transfer to", accessor: "transferTo", type: "employeeId" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
 const statusOptions = [
@@ -199,14 +199,9 @@ const DatabaseContentPage = () => {
       const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
       const transferAt = new Date(now.getTime() + istOffset);
       const payload = {
-        ...selectedItem,
+        transferTo: transferTo.id,
+        transferFrom: employeeId,
         transferAt,
-        transferTo,
-        transferFrom:{
-          id : employeeId,
-          //@ts-ignore
-          name : employeeName
-        }
       };
       try {
         const response = await apiClient.put(
@@ -294,10 +289,13 @@ const DatabaseContentPage = () => {
   };
   const renderActions = (item: any) => (
     <>
-      <button className="h-5 w-5" onClick={() => openCallModal(item)}>
+      <button title="Transfer" className="h-5 w-5" onClick={() => openTransferModal(item)}>
+        <FontAwesomeIcon icon={faArrowRightArrowLeft} />
+      </button>
+      <button title="Call" className="h-5 w-5" onClick={() => openCallModal(item)}>
         <FontAwesomeIcon icon={faPhone} />
       </button>
-      <button className="h-5 w-5" onClick={() => handleView(item)}>
+      <button title="View" className="h-5 w-5" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
       {permission?.includes("delete") && (
@@ -305,7 +303,7 @@ const DatabaseContentPage = () => {
           className="h-5 w-5 text-bloodred"
           onClick={() => openDeleteModal(item)}
         >
-          <FontAwesomeIcon icon={faTrashCan} />
+          <FontAwesomeIcon title="Delete" icon={faTrashCan} />
         </button>
       )}
     </>

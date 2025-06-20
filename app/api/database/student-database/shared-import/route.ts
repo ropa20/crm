@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database");
+    const collection = db.collection("student-database-backup");
 
     // Extract the contact ID from the request URL if provided
     const url = new URL(request.url);

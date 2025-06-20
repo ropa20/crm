@@ -70,8 +70,8 @@ const columnsModal = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Created at", accessor: "createdAt", type: "dateTime" },
-  { header: "Assigned to", accessor: "to.name", type: "text" },
-  { header: "Assigned at", accessor: "to.assignedAt", type: "dateTime" },
+  { header: "Assigned to", accessor: "to", type: "employeeId" },
+  { header: "Assigned at", accessor: "assignedAt", type: "dateTime" },
   { header: "Status", accessor: "status", type: "text" },
 ];
 const detailedColumns = [

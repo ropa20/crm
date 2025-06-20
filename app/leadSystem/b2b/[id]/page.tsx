@@ -29,6 +29,7 @@ import apiClient from "@/app/utils/apiClient";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import View from "@/app/components/view";
 import Link from "next/link";
+import EmployeeListModal from "@/app/components/employeeModal";
 
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
@@ -42,6 +43,7 @@ const columns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
+  { header: "Assigned To", accessor: "to", type: "employeeId" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
   const businessFields = [
@@ -120,7 +122,15 @@ const BusinessPageContent = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [detailsOpen, setDetailsOpen] = useState<boolean>(false);
-
+  const [isImporting, setIsImporting] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [skipCount, setSkipCount] = useState(0);
+  const [modalMessage, setModalMessage] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showAssignModal, setShowAssignModal] = useState<boolean>(false);
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [showEmployeeModal, setShowEmployeeModal] = useState<boolean>(false);
+  
   const fetchStudentBusinessbyBusinessId = async (page = currentPage, status="ALL", searchTerm="") => {
     // setLoading(true);
     setError(null);
@@ -168,7 +178,6 @@ const BusinessPageContent = () => {
     }, 500);
     return () => clearTimeout(timer);
   }, [pageLimit, currentPage]);
-
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -284,6 +293,10 @@ const BusinessPageContent = () => {
     changePage(1)
    fetchStudentBusinessbyBusinessId(1, status, searchQuery)
   };
+  const openModal = (message: string) => {
+    setModalMessage(message);
+    setIsModalOpen(true);
+  };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -303,6 +316,10 @@ const BusinessPageContent = () => {
   const openCallModal = (item: any) => {
     setSelectedItem(item);
     setShowCallModal(true);
+  };
+  const openEmployeeSelectModal = (item: any) => {
+    setSelectedItem(item);
+    setShowEmployeeModal(true);
   };
   const handleView = (item: any) => {
     router.push(`/leadSystem/b2b/${id}/lead/${item._id}`);
@@ -333,6 +350,171 @@ const BusinessPageContent = () => {
       fetchStudentBusinessbyBusinessId(page, statusFilter, searchQuery);
     }
   }; 
+  const handleSelectAll = (isChecked: boolean) => {
+    const allIds = isChecked ? filteredContacts.map((item) => item._id) : [];
+    setSelectedRows(allIds);
+  };
+
+  const handleRowSelect = (isChecked: boolean, rowId: string) => {
+    setSelectedRows((prev) =>
+      isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId)
+    );
+  };
+  const importContacts = async (data : any) => {
+    setIsImporting(true);
+    setProgress(0);
+
+    try {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+      const createdAt = new Date(now.getTime() + istOffset);
+      const updatedData = data.map((contact : any) => ({
+        ...contact,
+        by: employeeId,
+        businessId: id,
+        createdAt: createdAt,
+      }));
+      console.log(updatedData);
+      
+      const response = await apiClient.post(`/api/business/business-leads/import`, updatedData);
+      console.log(response.data?.duplicateEntries);
+      setSkipCount(response.data?.skippedDuplicates)
+
+      const duplicateEntries = response.data?.duplicateEntries;
+  
+      // Convert duplicate entries array to a formatted string
+      const formattedDuplicateEntries = duplicateEntries?.map((entry: { phoneNumber: string, name: string }) => {
+        return `Duplicate Entries: \n Name: ${entry.name}, Phone: ${entry.phoneNumber}`;
+      }).join("\n");
+  
+      openModal(formattedDuplicateEntries);
+      fetchStudentBusinessbyBusinessId(currentPage, statusFilter); // Fetch data for previous page
+    } catch (error) {
+      console.error("Error importing contacts:", error);
+      alert("Error importing contacts.");
+    } finally {
+      setIsImporting(false);
+    }
+  };
+  const handleEmployee = async (empId: string, empName: string) => {
+    if (!selectedRows.length) {
+      console.warn("No selected rows to assign.");
+      return;
+    }
+    const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const payload = { to: empId, assignedAt: istDate , ids: selectedRows };
+    try {
+      const response = await apiClient.post(`/api/business/business-leads/assign`, payload);
+      if (response.status === 200) {
+        fetchStudentBusinessbyBusinessId(currentPage, statusFilter); // Fetch data for previous page
+        setShowEmployeeModal(false);
+        setSelectedRows([]);
+      } else {
+        console.error("Failed to assign employee:", response.statusText);
+      }
+    } catch (error) {
+      console.error("Error updating status:", error);
+    }
+  };
+  const validateData = (data: any[], headers: string[]) => {    
+    const missingHeaders = headers.filter(header => !data?.[0]?.hasOwnProperty(header));
+    if (missingHeaders.length > 0) {
+      alert(`Missing required headers: ${missingHeaders.join(", ")}`);
+      return false;
+    }
+    return true;
+  };
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+  
+    if (file.name.endsWith(".csv")) {
+      Papa.parse(file, {
+        header: true,
+        complete: (results) => {
+          const importedData = results.data;
+          console.log("Parsed CSV Data:", importedData);
+  
+          if (!validateData(importedData, results.meta.fields || [])) return;
+          
+          importContacts(importedData);
+        },
+        error: (error) => console.error("Error parsing CSV file:", error),
+      });
+    } 
+    else if (file.name.endsWith(".xlsx")) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const data = event.target?.result;
+        if (!data) return;
+  
+        const workbook = XLSX.read(new Uint8Array(data as ArrayBuffer), { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+  
+        console.log("Parsed Excel Data:", sheetData);
+        
+        if (!Array.isArray(sheetData) || sheetData.length < 2) {
+          console.error("Invalid Excel structure");
+          return;
+        }
+  
+        const headers: string[] = sheetData[0] as string[];
+  
+        // 🔍 **Detect and Log Potential Issues**
+        console.log("Total Rows in sheetData:", sheetData.length);
+        
+        // Check for duplicate header row within data
+        const duplicateHeaderIndex = sheetData.findIndex((row, index) => 
+          index > 0 && JSON.stringify(row) === JSON.stringify(headers)
+        );
+        if (duplicateHeaderIndex !== -1) {
+          console.warn(`⚠️ Duplicate header row found at row ${duplicateHeaderIndex + 1}! Removing it.`);
+          sheetData.splice(duplicateHeaderIndex, 1);
+        }
+        //@ts-ignore
+        const processedData = sheetData.slice(1).map((row: any[], rowIndex: number) => {
+          if (!row || row.every((cell) => cell === undefined || cell === "")) {
+            console.warn(`⚠️ Skipping empty row at index ${rowIndex + 1}:`, row);
+            return null; // Mark empty rows
+          }
+          const rowWithEmptyValues: Record<string, any> = {};
+          headers.forEach((header, index) => {
+            rowWithEmptyValues[header] = row[index] || "";
+          });
+  
+          return rowWithEmptyValues;
+        }).filter(Boolean); // Remove `null` rows
+  
+        console.log("Total Rows in processedData:", processedData.length);
+        console.log("Last 5 Rows of sheetData:", sheetData.slice(-5));
+        console.log("Last 5 Rows of processedData:", processedData.slice(-5));
+  
+        if (!validateData(processedData, headers)) return;
+  
+        importContacts(processedData);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+  };
+  const handleDownload = async () => {
+    const url = "https://europassimmigration.s3.us-east-1.amazonaws.com/excelSheet/ExcelSheet.xlsx"; // Static URL
+    const label = "downloaded-file"; // Static label
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = label;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error("Error downloading the file", error);
+    }
+  }; 
   if (loading) {
     return <Loader/>;
   }
@@ -355,7 +537,7 @@ const BusinessPageContent = () => {
         //@ts-ignore
         <View item={business} fields={businessFields} />
       )}
-      <div className="my-4 flex justify-between">
+      <div className="my-4 flex gap-2">
         <input
           type="text"
           value={searchQuery}
@@ -364,9 +546,31 @@ const BusinessPageContent = () => {
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
         {checkButtonVisibility(permissions, "b2b", "add") && (
-          <Link href={`/leadSystem/b2b/${id}/lead/add`} className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200">
-            + Add Lead
-          </Link>
+          <>
+            <Link href={`/leadSystem/b2b/${id}/lead/add`} className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200">
+              + Add Lead
+            </Link>
+            {/* Import CSV/XLSX */}
+            <label className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-2 lg:px-6 py-2 lg:py-4 rounded-lg cursor-pointer">
+              + {isImporting ? "Importing..." : "Import"}
+              <input
+                type="file"
+                accept=".csv,.xlsx"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+
+            {/* Download Sample Sheet */}
+            <button
+              onClick={handleDownload}
+              className="bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white px-2 lg:px-6 py-2 lg:py-4 rounded-lg flex items-center"
+            >
+              <FontAwesomeIcon icon={faDownload} className="text-xl pr-2" />
+              Sample Excel Sheet
+            </button>
+          </>
+
         )}
       </div>
       {/* Status Filter */}
@@ -429,18 +633,30 @@ const BusinessPageContent = () => {
         );
       })}
       </div>
-
+      {/* Assign to Employee Button */}
+      <div className="flex flex-wrap gap-2 md:gap-4 items-center my-2 mx-2">
+        <button
+          disabled={selectedRows.length <= 0}
+          className={`px-4 py-2 rounded-lg text-sm ${
+            selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-500"
+          }`}
+          onClick={openEmployeeSelectModal}
+        >
+          Assign to Employee
+        </button>
+      </div>
       <div className="my-10 mx-2">
         <Table
           data={filteredContacts}
           //@ts-ignore
           columns={columns}
+          checkboxEnabled={true}
           actions={renderActions}
           onStatusChangeClick={openStatusModal}
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
           //@ts-ignore
-          db={currentPage - 1}
+          db={currentPage - 1} handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
           // handleView={handleView}
           pagination="manual"
           itemsPerPage={pageLimit}
@@ -456,7 +672,17 @@ const BusinessPageContent = () => {
           pageLimit={pageLimit}
         />
       </div>
-
+      {/* Import Progress Bar */}
+      {isImporting && (
+        <div className="mt-4 w-full bg-gray-200 rounded">
+          <div
+            className="bg-blue-500 text-xs font-medium text-white text-center p-1 leading-none rounded"
+            style={{ width: `${progress}%` }}
+          >
+            {progress}%
+          </div>
+        </div>
+      )}
       {/* Delete Modal */}
       <DeleteModal
         show={showModal}
@@ -487,6 +713,11 @@ const BusinessPageContent = () => {
         onClose={() => setShowCallModal(false)}
         onCall={handleCalling}
         contact={selectedItem}
+      />
+      <EmployeeListModal
+        show={showEmployeeModal}
+        onClose={() => setShowEmployeeModal(false)}
+        handleEmployee={handleEmployee}
       />
     </div>
   );

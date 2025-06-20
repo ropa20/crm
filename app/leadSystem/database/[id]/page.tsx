@@ -16,7 +16,6 @@ import CallModal from "@/app/components/callModal";
 import DbStatusModal from "@/app/components/dbStatusModal";
 import CourseModal from "@/app/components/courseModal";
 import RemarkModal from "@/app/components/remarkModal";
-import TransferModal from "@/app/components/transferModal";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
 import { usePermissions } from "@/app/contexts/permissionContext";
@@ -36,7 +35,6 @@ const columns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
 const statusOptions = [
@@ -71,7 +69,6 @@ const DatabasePageContent = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
-  const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
@@ -204,36 +201,6 @@ const DatabasePageContent = () => {
       }
     }
   };
-  const handleTransfer = async (transferTo: any) => {
-    if (selectedItem && employeeId) {
-      const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
-      const transferAt = new Date(now.getTime() + istOffset);
-      
-      const payload = {
-        ...selectedItem,
-        transferAt,
-        transferTo,
-        transferFrom:{
-          id : employeeId,
-          //@ts-ignore
-          name : employeeName
-        }
-      };
-      try {
-        const response = await apiClient.put(
-          `/api/database/student-database?id=${selectedItem._id}`,
-          payload
-        );
-        if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
-          setShowStatusModal(false);
-        }
-      } catch (error) {
-        console.error("Error updating transfer:", error);
-      }
-    }
-  };
   const handleCourse = async (course: string) => {
     if (selectedItem) {
       const payload = { ...selectedItem, course: course };
@@ -292,10 +259,6 @@ const DatabasePageContent = () => {
   const openRemarkModal = (item: any) => {
     setSelectedItem(item);
     setShowRemarkModal(true);
-  };
-  const openTransferModal = (item: any) => {
-    setSelectedItem(item);
-    setShowTransferModal(true);
   };
   const openCallModal = (item: any) => {
     setSelectedItem(item);
@@ -380,7 +343,8 @@ const DatabasePageContent = () => {
   const importContacts = async (data: any[]) => {
     const updatedData = data.map(contact => ({
       ...contact,
-      employee: database?.employee || null,
+      to: database?.employee?.id || null,
+      assignedAt: database?.employee?.assignedAt
     }));
 
     const BATCH_SIZE = 1000; // adjust batch size as needed
@@ -546,7 +510,6 @@ const DatabasePageContent = () => {
           onStatusChangeClick={openStatusModal}
           onCourseChangeClick={openCourseModal}
           onRemarkChangeClick={openRemarkModal}
-          onEmployeeSelect={openTransferModal}
           //@ts-ignore
           db={currentPage - 1}
           // handleView={handleView}
@@ -582,12 +545,6 @@ const DatabasePageContent = () => {
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
-      />
-      <TransferModal
-        show={showTransferModal}
-        onClose={() => setShowTransferModal(false)}
-        //@ts-ignore
-        onTransferClient={handleTransfer}
       />
       <RemarkModal
         show={showRemarkModal}

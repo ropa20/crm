@@ -158,7 +158,7 @@ const ContactAddPageContent = () => {
     },
     {
       label: "Assign to",
-      name: "to.id",
+      name: "to",
       type: "select",
       options: employees, // Ensure `employees` is an array
     },
@@ -244,15 +244,12 @@ const ContactAddPageContent = () => {
       }
   
       // Add employee details under the 'by' key
-      data.by = {
-        employeeId: employeeId,
-        employeeName: employeeName,
-      };
+      data.by = employeeId
   
       // If a transfer is requested (data.to has an id), fetch employee details
-      if (data.to?.id) {
+      if (data.to) {
         try {
-          const employeeResponse = await fetch(`/api/employees?id=${data.to.id}`);
+          const employeeResponse = await fetch(`/api/employees?id=${data.to}`);
           if (employeeResponse.ok) {
             const employeeData = await employeeResponse.json();
             // Update the transferTo name using the fetched employee data
@@ -262,9 +259,8 @@ const ContactAddPageContent = () => {
             const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
             const createdAt = new Date(now.getTime() + istOffset);
             data.to ??= {};
-            data.to.assignedAt = createdAt;
-            data.by.employeeId = employeeId;
-            data.by.employeeName = employeeName;
+            data.assignedAt = createdAt;
+            data.by = employeeId;
           } else {
             console.error("Error fetching employee details:", await employeeResponse.json());
             return; // Stop form submission if fetching fails

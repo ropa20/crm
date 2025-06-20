@@ -30,8 +30,8 @@ const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "State", accessor: "state", type: "text", hideOnMobile: true },
-  { header: "Assigned to", accessor: "employee.name", type: "text" },
-  { header: "Assigned at", accessor: "employee.assignedAt", type: "dateTime" },
+  { header: "Assigned to", accessor: "to", type: "employeeId" },
+  { header: "Assigned at", accessor: "assignedAt", type: "dateTime" },
   {
     header: "Called at",
     accessor: "calledAt[0]",
@@ -39,7 +39,6 @@ const columns = [
   },
   { header: "Status", accessor: "status", type: "status" },
   { header: "Looking for", accessor: "course", type: "course" },
-  { header: "Transfer to", accessor: "transferTo.name", type: "transfer" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
 
@@ -94,7 +93,6 @@ const DatabasePageContent = () => {
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showRemarkModal, setShowRemarkModal] = useState<boolean>(false);
-  const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
   const [totalStatus, setTotalStatus] = useState(1);
   const [totalCount, setTotalCount] = useState(1);
   const [totalAllCount, setTotalAllCount] = useState(1);
@@ -335,45 +333,6 @@ const DatabasePageContent = () => {
     }
   };
 
-  // Handle transfer
-  const handleTransfer = async (transferTo: any) => {
-    if (selectedItem && employeeId) {
-      const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000;
-      const transferAt = new Date(now.getTime() + istOffset);
-
-      const payload = {
-        ...selectedItem,
-        transferAt,
-        transferTo,
-        transferFrom: {
-          id: employeeId,
-          //@ts-ignore
-          name: employeeName,
-        },
-      };
-      try {
-        const response = await apiClient.put(
-          `/api/database/student-database?id=${selectedItem._id}`,
-          payload
-        );
-        if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(
-            currentPage,
-            statusFilter,
-            searchQuery,
-            assigned,
-            selectedEmployee,
-            date
-          );
-          setShowTransferModal(false);
-        }
-      } catch {
-        console.error("Error updating transfer");
-      }
-    }
-  };
-
   // Handle course change
   const handleCourse = async (course: string) => {
     if (selectedItem) {
@@ -460,10 +419,6 @@ const DatabasePageContent = () => {
   const openRemarkModal = (item: any) => {
     setSelectedItem(item);
     setShowRemarkModal(true);
-  };
-  const openTransferModal = (item: any) => {
-    setSelectedItem(item);
-    setShowTransferModal(true);
   };
   const openCallModal = (item: any) => {
     setSelectedItem(item);
@@ -616,12 +571,8 @@ const DatabasePageContent = () => {
     setLoading(true)
     const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const payload = {
-      employee: {
-        id: empId,
-        name: empName,
-        assignedAt: istDate,
-        permissions: ["edit", "delete"],
-      },
+      to: empId,
+      assignedAt: istDate,
       ids: selectedRows,
     };
     try {
@@ -814,7 +765,7 @@ const DatabasePageContent = () => {
                   transition
                   ${isActive
                     ? "bg-purple-500 text-white shadow-md"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
+                    : "bg-gray-100 text-gray-700 border-purple-500 border-2 hover:bg-gray-200"}
                 `}
               >
                 {cat}
@@ -913,7 +864,6 @@ const DatabasePageContent = () => {
             onStatusChangeClick={openStatusModal}
             onCourseChangeClick={openCourseModal}
             onRemarkChangeClick={openRemarkModal}
-            onEmployeeSelect={openTransferModal}
             //@ts-ignore
             db={currentPage - 1}
             pagination="manual"
@@ -953,12 +903,6 @@ const DatabasePageContent = () => {
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
-      />
-      <TransferModal
-        show={showTransferModal}
-        onClose={() => setShowTransferModal(false)}
-        //@ts-ignore
-        onTransferClient={handleTransfer}
       />
       <RemarkModal
         show={showRemarkModal}

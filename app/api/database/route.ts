@@ -159,7 +159,7 @@ export async function DELETE(request: Request) {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const databaseCollection = db.collection("database");
-    const studentCollection = db.collection("student-database");
+    const studentCollection = db.collection("student-database-backup");
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");

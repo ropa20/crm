@@ -147,7 +147,7 @@ export async function GET(request: Request) {
       query.by = employeeId;
     }
     if (transferId) {
-      query["transferTo.id"] = transferId;
+      query.transferTo = transferId;
     }
     if (assignId) {
       query.to = assignId;

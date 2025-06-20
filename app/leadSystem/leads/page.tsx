@@ -278,11 +278,7 @@ const LeadsContentPage = () => {
       const createdAt = new Date(now.getTime() + istOffset);
       const updatedData = data.map((contact : any) => ({
         ...contact,
-        by: {
-          employeeId,
-          employeeName,
-          employeeEmail,
-        },
+        by:employeeId,
         leadCategory:"GROUND",
         
         createdAt: createdAt,
