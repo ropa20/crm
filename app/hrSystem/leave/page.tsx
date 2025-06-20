@@ -10,7 +10,7 @@ import RouteGuard from "@/app/components/routegaurd";
 
 interface Employee {
   _id: string;
-  basicField: { name: string; empId: string };
+  basicField: { name: string; empId: string; email: string }; 
 }
 interface LeaveRecord {
   _id: string;
@@ -57,7 +57,9 @@ const LeaveTablePage = () => {
 
   const stats = useMemo(() => {
     const filteredEmps = employees.filter((emp) =>
-      emp.basicField.name.toLowerCase().includes(searchTerm.toLowerCase())
+      emp.basicField.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      emp.basicField.empId.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      emp.basicField.email.toLowerCase().includes(searchTerm.toLowerCase()) 
     );
     return filteredEmps.map((emp) => {
       const recs = leaves.filter((l) => l.employee.id === emp._id);
@@ -101,7 +103,7 @@ const LeaveTablePage = () => {
       <div className="mb-4">
         <input
           type="text"
-          placeholder="Search by employee name..."
+          placeholder="Search by employee name, ID, or email..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="border p-2 rounded w-full"
