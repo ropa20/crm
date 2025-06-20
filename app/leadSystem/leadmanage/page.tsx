@@ -528,7 +528,7 @@ const LeadsPageContent = () => {
         //@ts-ignore
         columns={activeView === "employeeView" ? detailedColumns : columnsModal}
         actions={renderActions}
-        handleView={handleView}
+        // handleView={handleView}
         pagination="manual"
         itemsPerPage={pageLimit}
         checkboxEnabled={true}
