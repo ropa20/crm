@@ -48,8 +48,15 @@ export default function LeaveViewPage({ params }: { params: { id: string } }) {
         );
         const dataRecords = res.data.records;
         const years = Array.from(new Set(dataRecords.map((r) => r.month.year)));
+
+        // Ensure selectedYearParam is included in allYears
+        if (!years.includes(selectedYearParam)) {
+          years.push(selectedYearParam);
+        }
+
         years.sort((a, b) => Number(b) - Number(a));
         setAllYears(years);
+
         if (dataRecords.length > 0) {
           setEmployeeName(dataRecords[0].employee.name);
         }
@@ -58,7 +65,7 @@ export default function LeaveViewPage({ params }: { params: { id: string } }) {
       }
     }
     fetchYears();
-  }, [employeeId]);
+  }, [employeeId, selectedYearParam]); // Add selectedYearParam as dependency
 
   // Fetch records + summary for selected year
   useEffect(() => {
@@ -73,6 +80,8 @@ export default function LeaveViewPage({ params }: { params: { id: string } }) {
         setSummary(res.data.summary);
       } catch (e) {
         console.error(e);
+        setRecords([]); // set it to empty, no records
+        setSummary(null); // set it to null to show no monthly summary
       } finally {
         setLoading(false);
       }

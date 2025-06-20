@@ -15,7 +15,7 @@ const SalarySlipPage = () => {
   const params = useParams();
   const { id } = params;
 
-  const [salary, setSalary] = useState<any>(null); // Store employee salary details
+  const [salary, setSalary] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
@@ -27,7 +27,7 @@ const SalarySlipPage = () => {
     const fetchSalarySlip = async () => {
       setLoading(true);
       try {
-        const response = await apiClient.get(`/api/salary?id=${id}`); // Fetch salary data by ID
+        const response = await apiClient.get(`/api/salary?id=${id}`);
         setSalary(response.data);
         setSelectedItem(response.data);
       } catch (error) {
@@ -227,6 +227,7 @@ const handleWhatsapp = async () => {
   );
 
   const netPayment = totalEarnings - totalDeductions;
+
   const fetchedSummary = salary.summary as {
     leavesTakenThisMonth: number;
     absentsThisMonth: number;
@@ -234,10 +235,11 @@ const handleWhatsapp = async () => {
     carryoverFromPreviousMonths: number;
     year: string;
     month: string;
-  };
-  const leavesTaken = fetchedSummary.leavesTakenThisMonth;
-  const absents = fetchedSummary.absentsThisMonth;
+  } | undefined;
 
+  const leavesTaken = fetchedSummary?.leavesTakenThisMonth ?? 0;
+  const absents = fetchedSummary?.absentsThisMonth ?? 0;
+  
   // 1️⃣ Compute overhead leaves = max(leavesTakenThisMonth – 1.5, 0)
   const overheadLeaves = Math.max(leavesTaken - 1.5, 0);
 
@@ -362,7 +364,7 @@ const handleWhatsapp = async () => {
             <div className="font-bold">Loss of Pay (LOP):</div>
             <div className="border px-4 py-2 rounded-md">{salary.lop || 'Not Applicable'}</div>
 
-            {salary.summary && (
+            {fetchedSummary && (
               <div className="mt-4 p-4 border border-gray-200 rounded-md bg-gray-50">
                 <h3 className="text-lg font-semibold text-gray-800 mb-2">LOP Calculation Details</h3>
 
