@@ -221,7 +221,7 @@ const LeadsPageContent = () => {
       return;
     }
     const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-    const payload = { to: { id: empId, name: empName, assignedAt: istDate }, ids: selectedRows };
+    const payload = { to: empId, assignedAt: istDate , ids: selectedRows };
     try {
       const response = await apiClient.post(`/api/leads/student-leads/assign`, payload);
       if (response.status === 200) {
