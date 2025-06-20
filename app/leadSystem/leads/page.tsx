@@ -40,7 +40,7 @@ const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Assigned to", accessor: "to", type: "employeeId" },
-  { header: "Assigned at", accessor: "to.", type: "dateTime" },
+  { header: "Assigned at", accessor: "assignedAt", type: "dateTime" },
   {header: "Status", accessor:"status", type:"text"}
 ];
 

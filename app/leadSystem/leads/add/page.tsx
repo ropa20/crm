@@ -245,30 +245,11 @@ const ContactAddPageContent = () => {
   
       // Add employee details under the 'by' key
       data.by = employeeId
-  
-      // If a transfer is requested (data.to has an id), fetch employee details
-      if (data.to) {
-        try {
-          const employeeResponse = await fetch(`/api/employees?id=${data.to}`);
-          if (employeeResponse.ok) {
-            const employeeData = await employeeResponse.json();
-            // Update the transferTo name using the fetched employee data
-            data.to.name = employeeData?.basicField?.name;
-          // Set assignedAt using the current time in IST
-            const now = new Date();
-            const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
-            const createdAt = new Date(now.getTime() + istOffset);
-            data.to ??= {};
-            data.assignedAt = createdAt;
-            data.by = employeeId;
-          } else {
-            console.error("Error fetching employee details:", await employeeResponse.json());
-            return; // Stop form submission if fetching fails
-          }
-        } catch (error) {
-          console.error("Error fetching employee details:", error);
-          return; // Stop form submission if an error occurs
-        }
+      if(data.to){
+        const now = new Date();
+        const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 minutes in milliseconds
+        const createdAt = new Date(now.getTime() + istOffset);
+        data.assignedAt = createdAt;
       }
   
       // Prepare the payload and determine HTTP method: PUT for update, POST for new record
