@@ -31,7 +31,7 @@ export const employeeAddFields = {
         {
           label: "Mobile",
           name: "basicField.phoneNumber",
-          type: "phoneNumber",
+          type: "text",
           placeholder: "Mobile",
           required: true,
         },

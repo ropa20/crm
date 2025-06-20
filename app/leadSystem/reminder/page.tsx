@@ -141,21 +141,11 @@ const ReminderPageContent = () => {
     }
   };
 
-  const handleView = async (reminder) => {
-    try {
-      const { data } = await apiClient.get(`/api/reminders/entity-check?id=${reminder._id}`);
-
-      if (data?.entityType === "lead") {
-        router.push(`/leadSystem/reminder/${reminder.entityId}`);
-      } else if (data?.entityType === "business") {
-        router.push(`/leadSystem/b2b/${reminder.entityId}`);
-      } else {
-        alert("Entity not found for this reminder.");
-      }
-    } catch (error) {
-      console.error("Error checking entity type:", error);
-      alert("Failed to identify entity type.");
-    }
+  const handleView = (reminder) => {
+    if(reminder.type === "business")
+      router.push(`/leadSystem/b2b/${reminder.businessId}`)
+    else
+      router.push(`/leadSystem/reminder/${reminder.leadId}`)
   };
 
   if (loading && !searchTerm) return <Loader />;

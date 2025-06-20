@@ -71,8 +71,9 @@ const columnsModal = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
   { header: "Created at", accessor: "createdAt", type: "dateTime" },
-  { header: "Assigned to", accessor: "to.name", type: "text" },
-  { header: "Assigned at", accessor: "to.assignedAt", type: "dateTime" },
+  { header: "Assigned to", accessor: "to", type: "employeeId" },
+  { header: "Assigned by", accessor: "by", type: "employeeId" },
+  { header: "Assigned at", accessor: "assignedAt", type: "dateTime" },
   { header: "Status", accessor: "status", type: "text" },
 ];
 const detailedColumns = [
@@ -108,7 +109,7 @@ const LeadsPageContent = () => {
   const { activeView, changeView } = usePersistentView("leadView");
 
   // Filter States
-  const [assigned, setAssigned] = usePersistentState("leadmanage-filter-assign",  "ASSIGNED");
+  const [assigned, setAssigned] = usePersistentState("leadmanage-filter-assign",  "UNASSIGNED");
   const [course, setCourse] = usePersistentState("leadmanage-filter-course",  "");
   const [selectedEmployee, setSelectedEmployee] = usePersistentState("leadmanage-filter-employee",  "");
   const [date, setDate] = usePersistentState("leadmanage-filter-date",  "");
@@ -380,7 +381,7 @@ const LeadsPageContent = () => {
                   transition
                   ${isActive
                     ? "bg-purple-500 text-white shadow-md"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"}
+                    : "bg-gray-100 border-purple-500 border-2 text-gray-700 hover:bg-gray-200"}
                 `}
               >
                 {cat}

@@ -4,9 +4,9 @@ import { ObjectId } from "mongodb";
 
 export async function POST(req: Request) {
   try {
-    const { employeeId, message, time, entityId } = await req.json();
+    const { employeeId, message, time, leadId } = await req.json();
 
-    if (!employeeId || !message || !time || !entityId) {
+    if (!employeeId || !message || !time || !leadId) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
       time,
       createdAt: new Date(),
       notified: false,
-      entityId: new ObjectId(entityId),
+      leadId: new ObjectId(leadId),
     };
 
     // Step 1: Insert into "reminders"
@@ -29,10 +29,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Failed to create reminder" }, { status: 500 });
     }
 
-    // Step 2: Fetch inserted reminder (exclude entityId from the response)
+    // Step 2: Fetch inserted reminder (exclude leadId from the response)
     const createdReminder = await db.collection("reminders").findOne(
       { _id: reminderResult.insertedId },
-      { projection: { entityId: 0 } }
+      { projection: { leadId: 0 } }
     );
 
     if (!createdReminder) {
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
 
     // Step 3: Try updating student-leads
     const leadsUpdate = await db.collection("student-leads").updateOne(
-      { _id: new ObjectId(entityId) },
+      { _id: new ObjectId(leadId) },
       //@ts-ignore
       { $push: { reminders: createdReminder } }
     );
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 
     // Step 4: If not in leads, try updating businesses
     const businessesUpdate = await db.collection("businesses").updateOne(
-      { _id: new ObjectId(entityId) },
+      { _id: new ObjectId(leadId) },
       //@ts-ignore
       { $push: { reminders: createdReminder } }
     );

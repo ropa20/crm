@@ -22,8 +22,10 @@ import apiClient from "../../utils/apiClient";
 import usePersistentState from "../../hooks/usePersistentState";
 
 const options = [
-  { value: "LEADS", label: "GROUND LEADS" },
+  { value: "LEADS", label: "ALL LEADS" },
   { value: "DATABASE LEADS", label: "DATABASE" },
+  { value: "B2B", label: "B2B LEADS" },
+
 ];
 const leadsOptions = [
   { value: "GROUND LEADS", label: "GROUND LEADS" },
@@ -265,9 +267,14 @@ const DatabaseContentPage = () => {
     router.push(`/leadSystem/mydatabaseleads/myleads/${item._id}`);
   };
   const handleNavigation = (tab: string) => {
+    console.log("tab",tab);
+    
     changePage(1)
     if (tab === "DATABASE LEADS"){
       router.push("/leadSystem/mydatabaseleads/mydatabase");
+    }
+    else if (tab === "B2B"){
+      router.push("/leadSystem/mydatabaseleads/myb2b");
     }
     else {
       changeTab(tab)

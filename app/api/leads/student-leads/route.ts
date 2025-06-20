@@ -144,13 +144,13 @@ export async function GET(request: Request) {
     }
 
     if (employeeId) {
-      query["by.employeeId"] = employeeId;
+      query.by = employeeId;
     }
     if (transferId) {
       query["transferTo.id"] = transferId;
     }
     if (assignId) {
-      query["to.id"] = assignId;
+      query.to = assignId;
     }
     if (category) {
       query.leadCategory = category;
@@ -163,8 +163,6 @@ export async function GET(request: Request) {
       query.$or = [
         { name: { $regex: searchString, $options: "i" } },
         { email: { $regex: searchString, $options: "i" } },
-        { "by.employeeName": { $regex: searchString, $options: "i" } },
-        { "to.name": { $regex: searchString, $options: "i" } },
         {
           $expr: {
             $regexMatch: {
@@ -201,7 +199,7 @@ export async function GET(request: Request) {
     // Build sorting query.
     const sortQuery: any = {};
     if (sort) {
-      sortQuery["to.assignedAt"] = -1;
+      sortQuery["assignedAt"] = -1;
     } else {
       sortQuery.createdAt = -1;
     }

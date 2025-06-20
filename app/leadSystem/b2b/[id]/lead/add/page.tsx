@@ -19,8 +19,9 @@ const ContactAddPageContent = () => {
   
   const [initialData, setInitialData] = useState(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
-  // Define form fields
   const contactFields =  [
     {
       label: "Name",
@@ -70,6 +71,12 @@ const ContactAddPageContent = () => {
       name: "pgPercent",
       type: "text",
       placeholder: "Percentage",
+    },
+      {
+      label: "Assign to",
+      name: "to",
+      type: "select",
+      options: employees,
     },
     {
       label: "Apply for Country",
@@ -179,53 +186,76 @@ const ContactAddPageContent = () => {
     };
     fetchContactData();
   }, [id, reset]);
+
   useEffect(() => {
   }, [employeeId]);
-  // Form submit handler
-  const handleFormSubmit = async (data: { [key: string]: any }) => {
-    try {
-      console.log(id);
+    useEffect(() => {
+      fetchEmployees();
+    }, []);
   
-      // If editing an existing record, remove the _id field from the payload
+  const fetchEmployees = async () => {
+      setLoading(true); // Set loading true when fetching employees
+      try {
+        const response = await apiClient.get(`/api/employees?status=ACTIVE`);
+        let employeesData = response.data || [];
+  
+        // Map the data into { label, value } format
+        const segmentedData = employeesData.map((employee: any) => ({
+          label: employee.basicField.name,
+          value: employee._id,
+        }));
+  
+        setEmployees(segmentedData);
+      } catch (error: any) {
+        setError(error.message);
+      } finally {
+        setLoading(false); // Set loading to false after employee data is fetched
+      }
+  };
+
+  // Form submit handler
+  const handleFormSubmit = async (data: any) => {
+    try{
       if (id) {
         delete data._id;
       }
-      data.businessId= businessId
-      // Add employee details under the 'by' key
-      data.employee = {
-        employeeId: employeeId,
-        employeeName: employeeEmail,
-      };
-  
-      // Prepare the payload and determine HTTP method: PUT for update, POST for new record
-      const payload = data;
+      // Always set these
+      data.businessId = businessId;
+      data.by = employeeId;
+
       const method = id ? "PUT" : "POST";
       const url = id
-        ? `/api/business/business-leads?id=${id}`
+        ? `/api/business/business-leads?id=${encodeURIComponent(id)}`
         : "/api/business/business-leads";
-  
-      // Submit the form data to the API endpoint
-      const response = await fetch(url, {
+
+      const res = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
       });
-  
-      // Handle the API response
-      if (response.ok) {
-        const result = await response.json();
-        console.log("Form Data Submitted Successfully:", result);
-        router.push(`/leadSystem/b2b/${businessId}`); // Redirect after successful submission
-      } else {
-        const errorData = await response.json();
-        alert("An error has occured.");
+
+      if (!res.ok) {
+        // extract message if available
+        const err = await res.json().catch(() => ({} as any));
+        const msg = err?.message || "Submission failed";
+        if (res.status === 409) {
+          // conflict → duplicate phone
+          alert("Duplicate phone number");
+        } else {
+          alert(msg);
+        }
+        return;
       }
-    } catch (error) {
-      console.error("Error submitting form:", error);
+
+      const result = await res.json();
+      console.info("Submission succeeded:", result);
+      router.push(`/leadSystem/b2b/${businessId}`);
+    } catch (e) {
+      console.error("Unexpected error:", e);
+      alert("Something went wrong. Please try again.");
     }
   };
+
   
   return (
     <div className="container">

@@ -39,8 +39,8 @@ const categories= [ "GROUND", "WALKING"]
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
   { header: "Mobile", accessor: "phoneNumber", type: "text" },
-  { header: "Assigned to", accessor: "to.name", type: "text" },
-  { header: "Assigned at", accessor: "to.assignedAt", type: "dateTime" },
+  { header: "Assigned to", accessor: "to", type: "employeeId" },
+  { header: "Assigned at", accessor: "to.", type: "dateTime" },
   {header: "Status", accessor:"status", type:"text"}
 ];
 
@@ -447,7 +447,7 @@ const LeadsContentPage = () => {
             <button
               key={status}
               //@ts-ignore
-              className={`px-1 py-1 rounded-lg text-sm transition ${statusColorMap[status] || "bg-gray-300"} ${statusFilter === status ? "border-2 border-black" : "text-white"}`}
+              className={`px-1 py-1 rounded-lg text-sx transition ${statusColorMap[status] || "bg-gray-300"} ${statusFilter === status ? "border-2 border-black" : "text-white"}`}
               onClick={() => {
                 setStatusFilter(status);
                 changePage(currentPage);

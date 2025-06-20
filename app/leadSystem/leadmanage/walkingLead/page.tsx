@@ -111,7 +111,7 @@ const LeadsPage = () => {
   const [detailedView, setDetailedView] = useState<boolean>(false);
 
   // Filter States
-  const [assigned, setAssigned] = usePersistentState("empLead-filter-assign",  "ASSIGNED");
+  const [assigned, setAssigned] = usePersistentState("empLead-filter-assign",  "UNASSIGNED");
   const [course, setCourse] = usePersistentState("empLead-filter-course",  "");
   const [selectedEmployee, setSelectedEmployee] = usePersistentState("empLead-filter-employee",  "");
   const [date, setDate] = usePersistentState("empLead-filter-date",  "");

@@ -16,7 +16,7 @@ const ContactAddPageContent = () => {
     const { employeeId, employeeName } = useEmployeeContext();
   
   const [initialData, setInitialData] = useState(null);
-  const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
+  const [employees, setEmployees] = useState<any[]>([]); 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -225,6 +225,7 @@ const ContactAddPageContent = () => {
     };
     fetchContactData();
   }, [id, reset]);
+
   useEffect(() => {
   }, [employeeId]);
   // Form submit handler

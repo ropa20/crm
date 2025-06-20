@@ -37,9 +37,9 @@ export async function GET(req: Request) {
       {
         $lookup: {
           from: "student-leads",
-          let: { entityId: { $toObjectId: "$entityId" } },
+          let: { leadId: { $toObjectId: "$leadId" } },
           pipeline: [
-            { $match: { $expr: { $eq: ["$_id", "$$entityId"] } } },
+            { $match: { $expr: { $eq: ["$_id", "$$leadId"] } } },
             { $project: { name: 1, phoneNumber: 1, type: { $literal: "lead" } } }
           ],
           as: "leadInfo"
@@ -50,9 +50,9 @@ export async function GET(req: Request) {
       {
         $lookup: {
           from: "businesses",
-          let: { entityId: { $toObjectId: "$entityId" } },
+          let: { leadId: { $toObjectId: "$leadId" } },
           pipeline: [
-            { $match: { $expr: { $eq: ["$_id", "$$entityId"] } } },
+            { $match: { $expr: { $eq: ["$_id", "$$leadId"] } } },
             { $project: { name: 1, phoneNumber: 1, type: { $literal: "business" } } }
           ],
           as: "businessInfo"

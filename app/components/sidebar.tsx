@@ -1,4 +1,3 @@
-
 // components/Sidebar.tsx
 "use client";
 
@@ -35,48 +34,39 @@ import {
   faChevronRight,
   faCalendarCheck,
   faSync,
-  
 } from "@fortawesome/free-solid-svg-icons";
+import { faConnectdevelop } from "@fortawesome/free-brands-svg-icons";
 
 import InfoCard from "./infoCard";
 import NotificationPopup from "./NotificationPopup";
+import ReminderPopup from "./ReminderPopup";
 import { usePermissions } from "../contexts/permissionContext";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { usePersistentPage } from "../hooks/usePersistentPage";
-import socket from "../lib/socket"; // ← your socket instance
+import socket from "../lib/socket";
 import apiClient from "../utils/apiClient";
-import ReminderPopup from "./ReminderPopup";
-import { faConnectdevelop } from "@fortawesome/free-brands-svg-icons";
 
-const SidebarContent = () => {
+const SidebarContent: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const POLLING_INTERVAL = 60 * 1000; // Poll every 60 seconds
-
-  const types = [
-    { value: true, label: "SEEN" },
-    { value: false, label: "UNSEEN" },
-  ];
-  const { currentPage, changePage } = usePersistentPage(1);
+  const { changePage } = usePersistentPage(1);
   const { permissions, role, loading, error, fetchPermissions } = usePermissions();
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
 
-  // Now only hold socket-driven notifications:
   const [notifications, setNotifications] = useState<any[]>([]);
-  const [notifiReminders, setNotifiReminders] = useState<any[]>([]);
+  const [reminders, setReminders] = useState<any[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showReminders, setShowReminders] = useState(false);
+  const [tasks, setTasks] = useState<any[]>([]);
   const [hasRedirected, setHasRedirected] = useState(false);
   const [leadOpen, setLeadOpen] = useState(true);
   const [coachOpen, setCoachOpen] = useState(false);
   const [hrOpen, setHrOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [tasks, setTasks] = useState<any[]>([]);
-  const [reminders, setReminders] = useState<any[]>([]);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showReminders, setShowReminders] = useState(false);
-
   const audioRef = useRef<HTMLAudioElement>(null);
 
-  // 1️⃣ Permission refetch (unchanged)
+
+  // 1. Permissions refetch
   useEffect(() => {
     if (!loading && !role && !hasRedirected) {
       fetchPermissions();
@@ -84,7 +74,7 @@ const SidebarContent = () => {
     }
   }, [loading, role, fetchPermissions, hasRedirected]);
 
-  // 2️⃣ Session expiry (unchanged)
+  // 2. Session expiry
   useEffect(() => {
     if (error) {
       alert("Session expired or invalid. Redirecting to login.");
@@ -92,70 +82,93 @@ const SidebarContent = () => {
     }
   }, [error, router]);
 
-  // 3️⃣ Socket listener for "task-updated" → push into notifications state
+  // 3. Socket: join & task updates
   useEffect(() => {
     if (!employeeId) return;
-
-    // Only emit join once the socket is truly connected
     socket.on("connect", () => {
-      console.log("🗸 socket connected, now emitting join for", employeeId);
+      socket.emit("join", employeeId);
+    });
+    const onTask = (payload: any) => {
+      setNotifications(prev => [payload, ...prev]);
+      setShowNotifications(true);
+    };
+    socket.on("task-updated", onTask);
+    return () => {
+      socket.off("task-updated", onTask);
+    };
+  }, [employeeId]);
+
+  // 4. Socket: real-time reminders
+  useEffect(() => {
+    if (!employeeId) return;
+    socket.on("connect", () => {
       socket.emit("join", employeeId);
     });
 
-    // Listen for updates
-    const onTaskUpdated = (payload : any) => {
-      console.log("⚡️ Received 'task-updated'", payload);
-      setNotifications((prev) => [payload, ...prev]);
-      setShowNotifications(true); // 🔔 Show popup when a new notification arrives
-    };
-    socket.on("task-updated", onTaskUpdated);
-    return () => {
-      socket.off("task-updated", onTaskUpdated);
-    };
-  }, [employeeId]);
-
-  // 3️⃣ Fetching tasks for count
-  useEffect(() => {
-    fetchTasks();
-  }, [employeeId]);
-
-  useEffect(() => {
-    fetchReminders();
-    const interval = setInterval(fetchReminders, POLLING_INTERVAL);
-    return () => clearInterval(interval);
-  }, [employeeId]);
-
-  const fetchTasks = async () => {
-    if (employeeId) {
-      setErr(null);
-      try {
-        const response = await apiClient.get(`/api/tasks?employeeId=${employeeId}`);
-        setTasks(response.data?.tasks);
-      } catch (err) {
-        setErr("Failed to load tasks.");
-      }
-    }
-  };
-  const fetchReminders = async () => {
-    if (!employeeId) return;
-    try {
-      const response = await apiClient.get(`/api/poll`, {
-        params: { employeeId },
-      });
-      setReminders(response?.data?.reminders);
+    // Handler for incoming reminders
+    const onReminder = (reminder: any) => {
+      console.log("🔔 [Socket] Received reminderFired:", reminder);
+      setReminders(prev => [reminder, ...prev]);
       setShowReminders(true);
-      console.log("Fetched reminders:", response?.data?.reminders);
-    } catch (error) {
-      console.error("❌ Error fetching poll data:", error);
-    }
+      if (audioRef.current) {
+        console.log("🔊 Playing notification sound");
+        audioRef.current.play();
+      }
+    };
+
+    socket.on("reminderFired", onReminder);
+
+    return () => {
+      console.log("🗑️ [Socket] Cleaning up reminderFired listener");
+      socket.off("reminderFired", onReminder);
+    };
+  }, [employeeId]);
+
+  // 5. Fetch initial tasks
+  useEffect(() => {
+    if (!employeeId) return;
+    apiClient
+      .get(`/api/tasks?employeeId=${employeeId}`)
+      .then(res => setTasks(res.data.tasks))
+      .catch(() => {});
+  }, [employeeId]);
+
+  const handleNav = (path: string) => {
+    changePage(1);
+    router.push(path);
   };
 
-  // 5️⃣ Navigation definitions (unchanged)
+  const handleViewReminder = async (id: string, path: string) => {
+    try {
+      await apiClient.put(`/api/reminders?id=${id}`, { notified: true });
+      setReminders(prev => prev.filter(r => r._id !== id));
+      changePage(1);
+      router.push(path);
+    } catch {}
+  };
+
+  const handleMarkAsRead = async (id: string) => {
+    try {
+      await apiClient.put(`/api/reminders?id=${id}`, { notified: true });
+      setReminders(prev => prev.filter(r => r._id !== id));
+    } catch {}
+  };
+
+  // 6. Expand/collapse
+  useEffect(() => {
+    setLeadOpen(pathname.startsWith("/leadSystem/"));
+    setCoachOpen(pathname.startsWith("/coachingSystem/"));
+    setHrOpen(pathname.startsWith("/hrSystem/"));
+  }, [pathname]);
+
+  // 7. Define nav sections
   const navSections = [
     {
       title: null,
       prefix: "",
-      items: [{ icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" }],
+      items: [
+        { icon: faUser, label: "Profile", link: "/profile", permission: "profile", showFor: "ALL" },
+      ],
     },
     {
       title: "Lead Management System",
@@ -165,7 +178,6 @@ const SidebarContent = () => {
         { icon: faTableList, label: "Tasks Management", link: "/taskmanage", permission: "taskmanage", showFor: "ALL" },
         { icon: faDatabase, label: "Database Management", link: "/database", permission: "database", showFor: "ALL" },
         { icon: faBook, label: "Ground Leads Management", link: "/leadmanage", permission: "leadmanage", showFor: "ALL" },
-        { icon: faBell, label: "Reminder Management", link: "/reminder", permission: "reminder", showFor: "ALL" },
         { icon: faListCheck, label: "My Tasks", link: "/mytask", permission: "mytask", showFor: "EMPLOYEE" },
         { icon: faTable, label: "My Database & Ground Leads", link: "/mydatabaseleads", permission: "mydatabase", showFor: "EMPLOYEE" },
         { icon: faStore, label: "Clients", link: "/client", permission: "client", showFor: "ALL" },
@@ -210,49 +222,8 @@ const SidebarContent = () => {
     if (nav.permission === "profile") return true;
     if (["mydatabase", "transfer", "mytask"].includes(nav.permission)) return role === "EMPLOYEE";
     if (nav.showFor && nav.showFor !== "ALL" && nav.showFor !== role) return false;
-    const hasPerm = permissions === "all" || permissions[nav.permission]?.includes("view");
-    return hasPerm;
+    return permissions === "all" || permissions[nav.permission]?.includes("view");
   };
-
-  const handleNav = (path: any) => {
-    changePage(1);
-    router.push(path);
-  };
-  const handleViewReminder = async (id: any, path: any) => {
-    try {
-      // 1️⃣ Call your backend to mark this reminder as read (or delete it)
-      await apiClient.put(`/api/reminders?id=${id}`, 
-       { notified: true }
-      );
-
-    // 2️⃣ Remove it from local state so the popup updates immediately
-    setReminders((prev) => prev.filter((r) => r._id !== id));
-    changePage(1);
-    router.push(path);
-    }catch (err) {
-      console.error("Failed to navigate:", err);
-    }
-  };
-  // Inside SidebarContent (where you manage state)
-  const handleMarkAsRead = async (reminderId: string) => {
-    try {
-      // 1️⃣ Call your backend to mark this reminder as read (or delete it)
-      await apiClient.put(`/api/reminders?id=${reminderId}`, 
-       { notified: true }
-      );
-
-      // 2️⃣ Remove it from local state so the popup updates immediately
-      setReminders((prev) => prev.filter((r) => r._id !== reminderId));
-    } catch (err) {
-      console.error("Failed to mark reminder as read:", err);
-    }
-  };
-
-  useEffect(() => {
-    setLeadOpen(pathname.startsWith("/leadSystem/"));
-    setCoachOpen(pathname.startsWith("/coachingSystem/"));
-    setHrOpen(pathname.startsWith("/hrSystem/"));
-  }, [pathname]);
 
   return (
     <>
@@ -260,10 +231,10 @@ const SidebarContent = () => {
         name={employeeName || ""}
         email={employeeEmail || ""}
         role={role}
-        tasksAssigned={tasks?.length}
-        reminderCount={reminders?.length}
-        onClickTask={() => handleNav(`/leadSystem/mytask`)}
-        onClickReminder={() => handleNav(`/leadSystem/reminder`)}
+        tasksAssigned={tasks.length}
+        reminderCount={reminders.length}
+        onClickTask={() => handleNav("/leadSystem/mytask")}
+        onClickReminder={() => handleNav("/leadSystem/reminder")}
       />
 
       <div className="sidebar h-full fixed md:relative top-0 left-0 flex flex-col bg-white shadow md:w-1/5 w-12 transition-all space-y-1 md:space-y-2">
@@ -340,30 +311,34 @@ const SidebarContent = () => {
         </Link>
       </div>
 
-      {/* Pass socket-driven notifications directly to NotificationPopup */}
-      {notifications.length > 0 && (
-        <NotificationPopup
-          pollData={notifications}
-          isVisible={showNotifications}
-          onClose={() => {setShowNotifications(false); setNotifications([]);}}
-        />
-      )}
-      {reminders.length > 0 && (
-        <ReminderPopup
-          pollData={reminders}
-          isVisible={showReminders}
-          onClose={() => {setShowReminders(false); setReminders([]);}}
-          //@ts-ignore
-          onClickReminder={(id, routeId) => handleViewReminder(id, `/leadSystem/reminder`)}
-          onMarkAsRead={handleMarkAsRead}
-        />
-      )}
+
+      {/* Popups */}
+      <NotificationPopup
+        pollData={notifications}
+        isVisible={showNotifications}
+        onClose={() => {
+          setShowNotifications(false);
+          setNotifications([]);
+        }}
+      />
+      <ReminderPopup
+        pollData={reminders}
+        isVisible={showReminders}
+        onClose={() => {
+          setShowReminders(false);
+          setReminders([]);
+        }}
+        //@ts-ignore
+        onClickReminder={(id, _) => handleViewReminder(id, "/leadSystem/reminder")}
+        onMarkAsRead={handleMarkAsRead}
+      />
+
       <audio ref={audioRef} src="/notify.mp3" preload="auto" />
     </>
   );
 };
 
-const Sidebar = () => (
+const Sidebar: React.FC = () => (
   <Suspense fallback={<div>Loading...</div>}>
     <SidebarContent />
   </Suspense>

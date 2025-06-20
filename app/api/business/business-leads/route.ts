@@ -33,6 +33,7 @@ export async function GET(request: Request) {
     const calledAtDate = url.searchParams.get("calledAtDate");
     const itemsPerPage = parseInt(url.searchParams.get("limit") || "10", 10);
     const course = url.searchParams.get("course");
+    const assignId = url.searchParams.get("assignId");
 
     // If an ID is provided, return that document only.
     if (id) {
@@ -56,7 +57,10 @@ export async function GET(request: Request) {
       }
 
     if (employeeId) {
-      query["by.employeeId"] = employeeId;
+      query.by= employeeId;
+    }
+    if (assignId) {
+      query.to= assignId;
     }
     if (businessId) {
       query.businessId = businessId;

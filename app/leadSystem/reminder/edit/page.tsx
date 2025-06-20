@@ -174,7 +174,7 @@ const LeadEditPageContent = () => {
         time: newReminderTime,
         employeeId: employeeId,
         notified: false,
-        entityId: id
+        leadId: id
       });
       if (response.data && response.data.reminder) {
         const newReminder = response.data.reminder;
@@ -208,17 +208,38 @@ const LeadEditPageContent = () => {
   const handleSave = async () => {
     if (!lead) return;
     try {
+      // 1️⃣ Update the student-leads record with new reminders + remarks
       await apiClient.put(`/api/leads/student-leads?id=${id}`, {
         ...lead,
-        reminders: reminders,
+        reminders,
         remark: remarks
       });
 
-      alert("Lead updated successfully!");
+      // 2️⃣ Now update *all* reminders in the reminders collection
+      //    (create new ones and update existing)
+      await Promise.all(reminders.map(async r => {
+        if (r._id) {
+          // existing reminder → update it
+          return apiClient.put(`/api/reminders?id=${r._id}`, r);
+        } else {
+          // brand‑new reminder → create it
+          const resp = await apiClient.post(`/api/reminders/set`, {
+            message: r.message,
+            time: r.time,
+            employeeId,
+            notified: r.notified,
+            leadId: id
+          });
+          // attach the returned _id so you're in sync
+          r._id = resp.data.reminder._id;
+        }
+      }));
+
+      alert("Lead and reminders saved successfully!");
       router.push(`/leadSystem/reminder/${id}`);
     } catch (error) {
-      console.error("Error updating lead:", error);
-      alert("Failed to update lead.");
+      console.error("Error saving lead/reminders:", error);
+      alert("Failed to save changes");
     }
   };
 
@@ -361,7 +382,6 @@ const LeadEditPageContent = () => {
                   type="text"
                   value={reminder.message}
                   onChange={(e) => handleReminderChange(index, "message", e.target.value)}
-                  onBlur={() => handleEditReminder(index)}
                   placeholder="Reminder message"
                   className="w-full p-2 border rounded-lg"
                 />
@@ -369,7 +389,6 @@ const LeadEditPageContent = () => {
                   type="datetime-local"
                   value={reminder.time}
                   onChange={(e) => handleReminderChange(index, "time", e.target.value)}
-                  onBlur={() => handleEditReminder(index)}
                   className="w-full p-2 border rounded-lg"
                 />
                 <button

@@ -25,8 +25,9 @@ interface DatabaseItem {
 }
 
 const options = [
-  { value: "LEADS", label: "GROUND LEADS" },
+  { value: "LEADS", label: "ALL LEADS" },
   { value: "DATABASE LEADS", label: "DATABASE" },
+  { value: "B2B", label: "B2B LEADS" },
 ];
 
 const columns = [
@@ -319,7 +320,11 @@ const DatabaseContentPage = () => {
   const handleNavigation = (tab: string) => {
     setActiveTab(tab)
     changePage(1)
-    if (tab !== "DATABASE") router.push("/leadSystem/mydatabaseleads");
+    if (tab === "DATABASE") router.push("/leadSystem/mydatabase");
+    else if (tab === "B2B")
+      router.push("/leadSystem/mydatabaseleads/myb2b");
+    else
+      router.push("/leadSystem/mydatabaseleads")
   };
   const renderActions = (item: any) => (
     <>

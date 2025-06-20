@@ -393,7 +393,8 @@ const B2BAddPageContent: React.FC = () => {
         employeeId,
         message: lastEntry.message,
         time: lastEntry.reminderTime,
-        entityId: businessId,
+        businessId: businessId,
+        type: "business"
       });
 
       if (data.success) {
