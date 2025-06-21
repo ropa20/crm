@@ -137,7 +137,7 @@ const B2BBusinessPageContent = () => {
   }
 
   return (
-    <RouteGuard requiredPermission="business">
+    <RouteGuard requiredPermission="b2b">
       <div className="container">
         <div className="flex items-center justify-between px-4 mt-10">
           <div className="md:text-3xl text-lg text-deepblue">B2B</div>
