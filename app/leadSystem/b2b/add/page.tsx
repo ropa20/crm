@@ -31,6 +31,7 @@ export default function B2BAddPage() {
   const { employeeId, employeeEmail } = useEmployeeContext();
 
   const [currentStep, setCurrentStep] = useState(0);
+  const [business, setBusiness] = useState(null)
   const [businessId, setBusinessId] = useState<string | null>(editId || null);
   const [formData, setFormData] = useState<Record<StepKey, Record<string, any>>>(() =>
     stepKeys.reduce((acc, key) => { acc[key] = {}; return acc; }, {} as Record<StepKey, Record<string, any>>)
@@ -104,6 +105,7 @@ export default function B2BAddPage() {
           }
         });
         setFormData(data);
+        setBusiness(res.data)
         setBusinessId(res.data._id);
         setMobileVerified(true);
       })
@@ -495,7 +497,7 @@ export default function B2BAddPage() {
       {isModalOpen && (
         <ReminderModal
           type="b2b"
-          id={businessId}
+          selectedItem={business}
           onClose={() => setIsModalOpen(false)}
         />
       )}
