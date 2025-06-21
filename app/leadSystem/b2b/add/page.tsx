@@ -8,9 +8,9 @@ import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import ReminderModal from "@/app/components/reminderModal";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye } from "@fortawesome/free-solid-svg-icons";
+import Loader from "@/app/components/loader";
 
 interface Option { value: string; label: string; }
-interface RemarkEntry { message: string; reminderTime: string; }
 
 const stepKeys = ["basic","address","details","paymentInfo","documentation","remarks"] as const;
 type StepKey = typeof stepKeys[number];
@@ -23,7 +23,7 @@ const stepLabels = [
   "Remarks & Internal Notes",
 ];
 
-export default function B2BAddPage() {
+const B2BBusinessPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get("id");
@@ -504,3 +504,10 @@ export default function B2BAddPage() {
     </div>
   );
 }
+const B2BBusinessAddPage = () => (
+  <Suspense fallback={<Loader />}>
+    <B2BBusinessPageContent />
+  </Suspense>
+);
+
+export default B2BBusinessAddPage;
