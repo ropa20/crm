@@ -208,6 +208,21 @@ const Table: React.FC<TableProps> = ({
       }
       case "link":
         return <a href={display as string} target="_blank" rel="noopener noreferrer">{display}</a>;
+      case "dateTime": {
+        if (!display || typeof display !== "string") return <span>-</span>;
+        const date = new Date(display);
+        if (isNaN(date.getTime())) return <span>-</span>; // Invalid date check
+        const formatted = date.toLocaleString("en-GB", {
+          timeZone: "UTC",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+        return <span>{formatted}</span>;
+      }
       case "file":
         return <FontAwesomeIcon icon={faEye} className="cursor-pointer" onClick={() => openPDF(display as string)} />;
       default:

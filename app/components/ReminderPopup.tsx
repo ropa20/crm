@@ -33,7 +33,7 @@ export default function ReminderPopup({
       <h2 className="text-md font-bold text-gray-800 mb-1">Reminders</h2>
       <div className="space-y-2">
         {pollData.map((notification) => {
-          const leadId = notification.leadId || notification.businessId;
+          const targetId = notification.targetId;
 
           return (
             <div

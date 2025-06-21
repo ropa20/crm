@@ -568,7 +568,7 @@ const DatabaseContentPage = () => {
     onTransferClient={handleTransfer}
   />
   {/* @ts-ignore */}
-  {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} selectedItem={selectedItem} />}
+  {isModalOpen && <ReminderModal type="lead" onClose={() => setIsModalOpen(false)} selectedItem={selectedItem} />}
 </div>
 
   );

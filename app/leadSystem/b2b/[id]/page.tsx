@@ -19,7 +19,6 @@ import CallModal from "@/app/components/callModal";
 import DbStatusModal from "@/app/components/dbStatusModal";
 import CourseModal from "@/app/components/courseModal";
 import RemarkModal from "@/app/components/remarkModal";
-import TransferModal from "@/app/components/transferModal";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import Loader from "@/app/components/loader";
 import { usePermissions } from "@/app/contexts/permissionContext";
@@ -46,7 +45,7 @@ const columns = [
   { header: "Assigned To", accessor: "to", type: "employeeId" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
-  const businessFields = [
+const businessFields = [
     { label: "Business Type", value: "basic.businessType" },
     { label: "Institution Name", value: "basic.institutionName" },
     { label: "Contact Person", value: "basic.contactPersonName" },
@@ -81,7 +80,7 @@ const columns = [
     { label: "Last Interaction", value: "remarks.dateOfLastInteraction", type: "date" },
     { label: "Next Follow-up", value: "remarks.nextFollowUpDate", type: "date" },
     { label: "Reminders", value: "reminders", type: "objArray" },
-  ];
+];
 const statusOptions = [
   "ALL",
   "CONVERTED",
@@ -99,10 +98,9 @@ const BusinessPageContent = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-  const { employeeId, employeeName } = useEmployeeContext();
+  const { employeeId } = useEmployeeContext();
   const { permissions } = usePermissions();
   
-  const [contacts, setContacts] = useState<any[]>([]);
   const [business, setBusiness] = useState<any>([]);
   const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -138,10 +136,9 @@ const BusinessPageContent = () => {
       const response = await apiClient.get(
         `/api/business/business-leads?businessId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
       );
-        setTotalStatus(response?.data?.totalStatusCount)
-        setTotalAllCount(response?.data?.totalCount)
-        setTotalCount(response?.data?.totalCount)
-      setContacts(response?.data?.businesses);
+      setTotalStatus(response?.data?.totalStatusCount)
+      setTotalAllCount(response?.data?.totalCount)
+      setTotalCount(response?.data?.totalCount)
       setFilteredContacts(response?.data?.businesses);
       setTotalPages(response?.data?.totalPages);
     } catch (err) {
@@ -184,7 +181,7 @@ const BusinessPageContent = () => {
         await apiClient.delete(
           `/api/business/business-leads?id=${selectedItem._id}`
         );
-        setContacts((prevContacts) =>
+        setFilteredContacts((prevContacts) =>
           prevContacts.filter((contact) => contact._id !== selectedItem._id)
         );
         setShowModal(false);
@@ -354,7 +351,6 @@ const BusinessPageContent = () => {
     const allIds = isChecked ? filteredContacts.map((item) => item._id) : [];
     setSelectedRows(allIds);
   };
-
   const handleRowSelect = (isChecked: boolean, rowId: string) => {
     setSelectedRows((prev) =>
       isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId)

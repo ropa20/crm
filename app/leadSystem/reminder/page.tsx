@@ -142,10 +142,7 @@ const ReminderPageContent = () => {
   };
 
   const handleView = (reminder) => {
-    if(reminder.type === "business")
-      router.push(`/leadSystem/b2b/${reminder.businessId}`)
-    else
-      router.push(`/leadSystem/reminder/${reminder.leadId}`)
+      router.push(`/leadSystem/reminder/${reminder._id}`)
   };
 
   if (loading && !searchTerm) return <Loader />;

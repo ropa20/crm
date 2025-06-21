@@ -144,7 +144,6 @@ const LeadsPageContent = () => {
       setLoading(false);
     }
   };
-
   const fetchEmployees = async () => {
     try {
       const response = await apiClient.get(`/api/employees`);
@@ -170,7 +169,6 @@ const LeadsPageContent = () => {
     if (tab === "EMPLOYEE LEADS") router.push("/leadSystem/leadmanage/employeeLead");
     if (tab === "WALKING LEADS") router.push("/leadSystem/leadmanage/walkingLead");
   };
-
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     if (debounceTimeoutRef.current) clearTimeout(debounceTimeoutRef.current);
@@ -178,7 +176,6 @@ const LeadsPageContent = () => {
       fetchTotalByStatus(1, statusFilter, query);
     }, 500);
   };
-
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -193,7 +190,6 @@ const LeadsPageContent = () => {
       }
     }
   };
-
   const handleStatusFilter = (status: string) => {
     if (status === "ALL") {
       setStatusFilter("");
@@ -203,18 +199,15 @@ const LeadsPageContent = () => {
       fetchTotalByStatus(1, status, "");
     }
   };
-
   const handleSelectAll = (isChecked: boolean) => {
     const allIds = isChecked ? interestedFollowClients.map((item) => item._id) : [];
     setSelectedRows(allIds);
   };
-
   const handleRowSelect = (isChecked: boolean, rowId: string) => {
     setSelectedRows((prev) =>
       isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId)
     );
   };
-
   const handleEmployee = async (empId: string, empName: string) => {
     if (!selectedRows.length) {
       console.warn("No selected rows to assign.");
@@ -235,11 +228,9 @@ const LeadsPageContent = () => {
       console.error("Error updating status:", error);
     }
   };
-
   const handleView = (item: any) => {
     router.push(`/leadSystem/leadmanage/${item?.by?.employeeId}/${item?._id}`);
   };
-
   const renderActions = (item: any) => (
     <>
       <button className="h-5 w-5" onClick={() => handleView(item)}>
@@ -252,7 +243,6 @@ const LeadsPageContent = () => {
       )}
     </>
   );
-
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -361,7 +351,7 @@ const LeadsPageContent = () => {
         );
       })}
     </div>
-      <div className="w-full my-4 mx-2">
+    <div className="w-full my-4 mx-2">
         <div className="flex space-x-2 overflow-x-auto">
           {categories.map((cat) => {
             const isActive = assigned === cat;
@@ -389,7 +379,7 @@ const LeadsPageContent = () => {
             );
           })}
         </div>
-      </div>
+    </div>
     {/* Filters */}
     <div className="mx-2 my-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
       {/* Search Input */}

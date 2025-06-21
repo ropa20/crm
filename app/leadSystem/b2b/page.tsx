@@ -5,7 +5,7 @@ import Table from "../../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { faBell, faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import RouteGuard from "../../components/routegaurd";
 import { checkButtonVisibility } from "../../utils/helperFunc";
@@ -15,13 +15,14 @@ import Pagination from "../../components/pagination";
 import { usePersistentPage } from "../../hooks/usePersistentPage";
 import SearchableSelect from "../../components/searchableSelect";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
+import ReminderModal from "@/app/components/reminderModal";
 
 const columns = [
   { header: "Business Name", accessor: "basic.institutionName" },
   { header: "Contact Person", accessor: "basic.contactPersonName" },
   { header: "Industry", accessor: "basic.businessType" },
   { header: "Phone", accessor: "basic.phoneNumber" },
-  { header: "RM", accessor: "remarks.relationshipManager.employeeName" },
+  { header: "RM", accessor: "remarks.relationshipManager", type:"employeeId" },
 ];
 
 const businessTypeOptions = [
@@ -41,7 +42,7 @@ const statusOptions = [
 const B2BBusinessPageContent = () => {
   const router = useRouter();
   const { role, permissions } = usePermissions();
-  const { employeeEmail } = useEmployeeContext();
+  const { employeeId } = useEmployeeContext();
 
   const { currentPage, changePage } = usePersistentPage(1);
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -56,6 +57,7 @@ const B2BBusinessPageContent = () => {
   const [businessTypeFilter, setBusinessTypeFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [employees, setEmployees] = useState<any[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const fetchBusinesses = async () => {
     setLoading(true);
@@ -65,7 +67,7 @@ const B2BBusinessPageContent = () => {
       if (relationshipManager) url.searchParams.append("relationshipManager", relationshipManager);
       if (businessTypeFilter) url.searchParams.append("businessType", businessTypeFilter);
       if (statusFilter) url.searchParams.append("status", statusFilter);
-      if (role=="EMPLOYEE") url.searchParams.append("relationshipManager", employeeEmail || "");
+      if (role=="EMPLOYEE") url.searchParams.append("relationshipManager", employeeId || "");
 
       const res = await fetch(url.toString());
       const data = await res.json();
@@ -89,14 +91,18 @@ const B2BBusinessPageContent = () => {
   };
 
   useEffect(() => {
-    if(employeeEmail)
+    if(employeeId)
       fetchBusinesses();
-  }, [employeeEmail, searchQuery, relationshipManager, businessTypeFilter, statusFilter, currentPage, pageLimit]);
+  }, [employeeId, searchQuery, relationshipManager, businessTypeFilter, statusFilter, currentPage, pageLimit]);
 
   useEffect(() => {
     fetchEmployees();
   }, []);
 
+  const openReminderModal = (item: any) => {
+    setSelectedItem(item);
+    setIsModalOpen(true);
+  };
   const handleView = (item: any) => {
     setSelectedItem(item);
     router.push(`/leadSystem/b2b/${item._id}`);
@@ -120,6 +126,12 @@ const B2BBusinessPageContent = () => {
 
   const renderActions = (item: any) => (
     <>
+      <button title="View" className="h-5 w-5" onClick={() => handleView(item)}>
+        <FontAwesomeIcon icon={faEye} />
+      </button>
+      <button title="Set Reminder" className="h-5 w-5" onClick={() => openReminderModal(item)}>
+        <FontAwesomeIcon icon={faBell} />
+      </button>
       {checkButtonVisibility(permissions, "business", "delete") && (
         <button className="h-5 w-5 text-bloodred" onClick={() => { setSelectedItem(item); setShowModal(true); }}>
           <FontAwesomeIcon icon={faTrashCan} />
@@ -165,7 +177,7 @@ const B2BBusinessPageContent = () => {
               //@ts-ignore
               value={relationshipManager} onChange={val => setRelationshipManager(val)}
               placeholder="Filter by Relationship Manager"
-            />
+          />
             {relationshipManager && <button onClick={() => setRelationshipManager(null)} className="text-red-500 hover:underline text-sm">Clear</button>}
           </div>}
           <div className="flex gap-2 items-center w-full md:w-1/3">
@@ -196,9 +208,10 @@ const B2BBusinessPageContent = () => {
         <div className="my-8 px-2">
           <Table
             data={currentBusinesses}
+            //@ts-ignore
             columns={columns}
             actions={renderActions}
-            handleView={handleView}
+            // handleView={handleView}
             pagination="manual"
             itemsPerPage={pageLimit}
             db={currentPage - 1}
@@ -213,6 +226,8 @@ const B2BBusinessPageContent = () => {
         </div>
 
         <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
+        {/* @ts-ignore */}
+        {isModalOpen && <ReminderModal type="business" onClose={() => setIsModalOpen(false)} selectedItem={selectedItem} />}
       </div>
     </RouteGuard>
   );

@@ -1220,7 +1220,7 @@ export const b2bFields = [
   {
     label: "Phone Number (Format : +91XXXXXXXXXX)",
     name: "basic.phoneNumber",
-    type: "tel",
+    type: "mobile",
     required: true,
     isMobileField: true
   },
@@ -1429,14 +1429,9 @@ export const b2bFields = [
     required: true,
   },
   {
-    label: "Reminders",
-    name: "remarks.reminders",
-    type: "checkbox-group",
-    options: [
-      { value: "email", label: "Email" },
-      { value: "sms", label: "SMS" },
-      { value: "crm", label: "CRM Alert" },
-    ],
+    label: "Remark (if any)",
+    name: "remarks.reminremarkders",
+    type: "textarea",
     required: false,
   },
 ];

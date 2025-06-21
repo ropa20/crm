@@ -340,6 +340,8 @@ const DatabaseContentPage = () => {
     setShowTransferModal(true);
   };
   const openReminderModal = (item: any) => {
+    console.log("clicked",item);
+    
     setSelectedItem(item);
     setIsModalOpen(true);
   };
@@ -358,6 +360,7 @@ const DatabaseContentPage = () => {
 
   const renderActions = (item: any) => (
     <>
+      {console.log(item)      }
       <button title="Transfer" className="h-5 w-5" onClick={() => openTransferModal(item)}>
         <FontAwesomeIcon icon={faArrowRightArrowLeft} />
       </button>
@@ -592,7 +595,7 @@ const DatabaseContentPage = () => {
     onTransferClient={handleTransfer}
   />
   {/* @ts-ignore */}
-  {isModalOpen && <ReminderModal onClose={() => setIsModalOpen(false)} selectedItem={selectedItem} />}
+  {isModalOpen && <ReminderModal type="lead" onClose={() => setIsModalOpen(false)} selectedItem={selectedItem} />}
 </div>
 
   );
