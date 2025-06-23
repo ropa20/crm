@@ -202,63 +202,7 @@ const InvoiceViewPage = () => {
         setLoading(false);
       }
     };
-  const handleWhatsapp = async () => {
-    setLoading(true)
-    try {
-      // 1️⃣ Fetch the invoice & generate PDF
-      const invoiceRes = await apiClient.get(`/api/invoice?id=${id}`);
-      const invoice = invoiceRes.data;
-      const genRes = await fetch("/api/invoice/generate-pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: JSON.stringify(invoice) }),
-      });
-      if (!genRes.ok) throw new Error("PDF generation failed");
-      const blob = await genRes.blob();
-  
-      // 2️⃣ Create a File from Blob
-      const file = new File([blob], "invoice.pdf", { type: blob.type });
-  
-      // 3️⃣ Upload to S3 and get the uploaded URL directly (not via setState)
-      let uploadedUrl = "";
-      await handleFileUpload(
-        file,
-        file.name,
-        (_field, url) => { uploadedUrl = url; }, // ← use a local variable
-        "whatsappLinks"
-      );
-  
-      if (!uploadedUrl) throw new Error("Upload failed");
-  
-      // 4️⃣ Format recipient number
-      let toNumber = selectedItem.mobile || "";
-      if (!toNumber) throw new Error("Invalid phone number");
-      toNumber = toNumber.replace(/\D+/g, ''); // remove non-digits
-      if (!toNumber.startsWith("+") && !toNumber.startsWith("00")) {
-        toNumber = "91" + toNumber;
-      }
-  
-      // 5️⃣ Build and open WhatsApp message
-      const message = [
-        `Hi ${selectedItem.name || ""},`,
-        "",
-        `Here's your invoice: ${uploadedUrl}`,
-        "",
-        "Thank you!",
-      ].join("\n");
-  
-      const waUrl =
-        "https://api.whatsapp.com/send" +
-        `?phone=${encodeURIComponent(toNumber)}` +
-        `&text=${encodeURIComponent(message)}`;
-  
-      window.open(waUrl, "_blank");
-      setLoading(false)
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Could not generate WhatsApp link.");
-    }
-  };
+
   useEffect(() => {
     if (id && typeof id === "string") {
       fetchInvoice(id); // Ensure the id is a string
@@ -343,12 +287,6 @@ const InvoiceViewPage = () => {
             onClick={handlePrint}
           >
             <FontAwesomeIcon icon={faPrint} />
-          </button>
-          <button
-            className="text-green-500"
-            onClick={handleWhatsapp}
-          >
-            <FontAwesomeIcon className="h-8 w-8 " icon={faWhatsapp} />
           </button>
         </div>
       </div>
@@ -516,9 +454,9 @@ const InvoiceViewPage = () => {
 
       {/* Footer Section */}
       <footer className="mt-10 border-t border-gray-300 pt-4 text-sm text-gray-600 flex justify-center items-center gap-8">
-        <p className="font-bold text-deepblue">www.europass.in</p>
+        <p className="font-bold text-deepblue">www.yastudy.com</p>
         <p className="font-bold text-deepblue">Phone: +91 7667896481</p>
-        <p className="font-bold text-deepblue">Email: info@europass.in</p>
+        <p className="font-bold text-deepblue">Email: support@yastudy.com</p>
       </footer>
     </div>
   );

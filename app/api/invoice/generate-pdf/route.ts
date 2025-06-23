@@ -512,7 +512,7 @@ export async function POST(req: Request) {
         const footerFont = await pdfDoc.embedFont('Times-Roman');
         const footerFontSize = 12;
 
-        page.drawText('www.europass.in', {
+        page.drawText('www.yastudy.com', {
             x: websiteIconX + iconSize + 5,
             y: websiteIconY + 2,
             font: footerFont,

@@ -92,22 +92,45 @@ export async function DELETE(req: Request) {
 
     const dbClient = await clientPromise;
     const db = dbClient.db("mydatabase");
+
     const remindersCollection = db.collection("reminders");
     const leadsCollection = db.collection("student-leads");
+    const businessesCollection = db.collection("businesses");
 
-    // Delete the reminder
-    const result = await remindersCollection.deleteOne({ _id: new ObjectId(id) });
-
-    if (result.deletedCount === 0) {
+    // Fetch reminder to get type and targetId
+    const reminder = await remindersCollection.findOne({ _id: new ObjectId(id) });
+    if (!reminder) {
       return NextResponse.json({ error: "Reminder not found" }, { status: 404 });
     }
 
-    // Remove the reminder from any leads that contain it
-    await leadsCollection.updateMany(
-      { "reminders._id": new ObjectId(id) },
-      //@ts-ignore
-      { $pull: { reminders: { _id: new ObjectId(id) } } }
-    );
+    const { type, targetId } = reminder;
+
+    if (!type || !targetId) {
+      return NextResponse.json({ error: "Reminder missing type or targetId" }, { status: 400 });
+    }
+
+    // Step 1: Delete the reminder document
+    const result = await remindersCollection.deleteOne({ _id: new ObjectId(id) });
+    if (result.deletedCount === 0) {
+      return NextResponse.json({ error: "Failed to delete reminder" }, { status: 500 });
+    }
+
+    // Step 2: Remove from embedded array in the correct collection
+    if (type === "lead") {
+      await leadsCollection.updateOne(
+        { _id: new ObjectId(targetId) },
+        //@ts-ignore
+        { $pull: { reminders: { _id: new ObjectId(id) } } }
+      );
+    } else if (type === "business") {
+      await businessesCollection.updateOne(
+        { _id: new ObjectId(targetId) },
+        //@ts-ignore
+        { $pull: { reminders: { _id: new ObjectId(id) } } }
+      );
+    } else {
+      return NextResponse.json({ warning: "Reminder deleted but unknown type for cleanup" }, { status: 200 });
+    }
 
     return NextResponse.json({ message: "Reminder deleted successfully" }, { status: 200 });
   } catch (error) {

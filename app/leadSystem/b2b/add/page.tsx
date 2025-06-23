@@ -496,7 +496,7 @@ const B2BBusinessPageContent = () => {
       </div>
       {isModalOpen && (
         <ReminderModal
-          type="b2b"
+          type="business"
           selectedItem={business}
           onClose={() => setIsModalOpen(false)}
         />

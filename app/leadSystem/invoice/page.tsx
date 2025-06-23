@@ -1,6 +1,6 @@
 "use client";
 import { usePermissions } from "@/app/contexts/permissionContext";
-import { faDownload, faTrashCan, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faTrashCan, faTimesCircle, faMessage } from "@fortawesome/free-solid-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRouter } from "next/navigation";
@@ -28,9 +28,6 @@ const columns = [
   { header: "Paid Amount", accessor: "paidAmount", type: "number" },
   { header: "Balance Amount", accessor: "balanceAmount", type: "number" },
 ];
-
-const MY_WHATSAPP_NUMBER = "7667896481"; // hard-coded “from” number
-const PREWRITTEN_MESSAGE = `Hello! This is a message from ${MY_WHATSAPP_NUMBER}. How can I help you today?`;
 
 const InvoiceContentPage = () => {
   const router = useRouter();
@@ -277,10 +274,12 @@ const InvoiceContentPage = () => {
     changePage(1);
   };
 
-  const handleWhatsapp = async (item: any) => {
-    setLoading(true)
+  const handleMessage = async (item: any) => {
+    setLoading(true);
+    setError("");
+
     try {
-      // 1️⃣ Fetch the invoice & generate PDF
+      // 1️⃣ Fetch invoice & generate PDF
       const invoiceRes = await apiClient.get(`/api/invoice?id=${item._id}`);
       const invoice = invoiceRes.data;
       const genRes = await fetch("/api/invoice/generate-pdf", {
@@ -290,52 +289,45 @@ const InvoiceContentPage = () => {
       });
       if (!genRes.ok) throw new Error("PDF generation failed");
       const blob = await genRes.blob();
-  
-      // 2️⃣ Create a File from Blob
+
+      // 2️⃣ Create File & upload to S3
       const file = new File([blob], "invoice.pdf", { type: blob.type });
-  
-      // 3️⃣ Upload to S3 and get the uploaded URL directly (not via setState)
       let uploadedUrl = "";
       await handleFileUpload(
         file,
         file.name,
-        (_field, url) => { uploadedUrl = url; }, // ← use a local variable
-        "whatsappLinks"
+        (_field, url) => { uploadedUrl = url; },
+        "whatsappLinks" // or your preferred folder
       );
-  
       if (!uploadedUrl) throw new Error("Upload failed");
-  
-      // 4️⃣ Format recipient number
-      let toNumber = item.mobile || "";
-      if (!toNumber) throw new Error("Invalid phone number");
-      toNumber = toNumber.replace(/\D+/g, ''); // remove non-digits
-      if (!toNumber.startsWith("+") && !toNumber.startsWith("00")) {
-        toNumber = "91" + toNumber;
-      }
-  
-      // 5️⃣ Build and open WhatsApp message
-      const message = [
-        `Hi ${item.name || ""},`,
-        "",
-        `Here's your invoice: ${uploadedUrl}`,
-        "",
-        "Thank you!",
-      ].join("\n");
-  
-      const waUrl =
-        "https://api.whatsapp.com/send" +
-        `?phone=${encodeURIComponent(toNumber)}` +
-        `&text=${encodeURIComponent(message)}`;
-  
-      window.open(waUrl, "_blank");
-      setLoading(false)
+
+      // 3️⃣ Prepare payload
+      const phoneNumber = item.mobile || "";
+      if (!phoneNumber) throw new Error("Invalid phone number");
+      
+      // Set transfer timestamp in IST timezone
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      const payload = {
+        phoneNumber,
+        link: uploadedUrl,
+        businessId: selectedItem?._id,
+        timestamp: createdAt,
+      };
+
+      // 4️⃣ Send via your API
+      await apiClient.post("/api/send-message", payload);
+
+      alert("Message sent successfully!");
     } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Could not generate WhatsApp link.");
+      console.error("Error sending message:", err);
+      setError(err.message || "Could not send message.");
+    } finally {
+      setLoading(false);
     }
   };
-  
-  
+   
   const clearInvoiceForFilter = () => {
     setInvoiceForFilter("");
     changePage(1);
@@ -357,10 +349,10 @@ const InvoiceContentPage = () => {
         <FontAwesomeIcon icon={faDownload} />
       </button>
       <button
-        className="h-8 w-8 text-green-500"
-        onClick={() => handleWhatsapp(item)}
+        className="h-8 w-8 text-green-300"
+        onClick={() => handleMessage(item)}
       >
-        <FontAwesomeIcon icon={faWhatsapp} />
+        <FontAwesomeIcon icon={faMessage} />
       </button>
       {checkButtonVisibility(permissions, "invoice", "delete") && (
         <button
