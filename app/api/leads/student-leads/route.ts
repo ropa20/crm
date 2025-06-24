@@ -26,6 +26,7 @@ export async function POST(request: Request) {
       address,
       by,
       to,
+      assignedAt,
       leadCategory,
       profilePic,
     } = await request.json();
