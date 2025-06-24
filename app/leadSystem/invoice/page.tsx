@@ -21,7 +21,7 @@ import Table from "@/app/components/table";
 const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
   { header: "Mobile", accessor: "mobile", type: "text" },
-  { header: "Date", accessor: "date", type: "date" },
+  { header: "Date", accessor: "date", type: "text" },
   { header: "Invoice no.", accessor: "invoiceNumber", type: "text" },
   { header: "Download At", accessor: "pdfDownloadedAt", type: "dateTime" },
   { header: "Total Amount", accessor: "totalAmount", type: "number" },
@@ -304,7 +304,7 @@ const InvoiceContentPage = () => {
       // 3️⃣ Prepare payload
       const phoneNumber = item.mobile || "";
       if (!phoneNumber) throw new Error("Invalid phone number");
-      
+
       // Set transfer timestamp in IST timezone
       const now = new Date();
       const istOffset = 5.5 * 60 * 60 * 1000; // IST offset (5 hours 30 minutes)

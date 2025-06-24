@@ -1218,7 +1218,7 @@ export const b2bFields = [
     required: false,
   },
   {
-    label: "Phone Number (Format : +91XXXXXXXXXX)",
+    label: "Phone Number",
     name: "basic.phoneNumber",
     type: "mobile",
     required: true,

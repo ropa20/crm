@@ -28,7 +28,7 @@ const B2BBusinessPageContent = () => {
   const searchParams = useSearchParams();
   const editId = searchParams.get("id");
   const isEdit = Boolean(editId);
-  const { employeeId, employeeEmail } = useEmployeeContext();
+  const { employeeId } = useEmployeeContext();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [business, setBusiness] = useState(null)
@@ -61,6 +61,7 @@ const B2BBusinessPageContent = () => {
   const [submittingStep, setSubmittingStep] = useState(false);
   const [stepError, setStepError] = useState("");
   const [loading, setLoading] = useState(isEdit);
+  const [countryCode, setCountryCode] = useState('+91');
 
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -378,21 +379,73 @@ const B2BBusinessPageContent = () => {
                         />
                       </div>
                     );
-                  case "mobile":
+                  case "mobile": {
+                    const key = stepKeys[currentStep];
+                    const fieldName = field.name; // e.g. "basic.phone"
+
+                    // Extract the current stored full value (including country code)
+                    const fullValue: string = formData[key][fieldName] || "";
+                    // Remove the current countryCode prefix to get the raw number
+                    const rawValue = fullValue.replace(new RegExp(`^\\${countryCode}`), "");
+
                     return (
-                      <div key={field.name} className="mb-4">
+                      <div key={fieldName} className="mb-4">
                         <label className="block font-bold mb-1">
-                          {field.label}{req&&<span className="text-red-600">*</span>}
+                          {field.label}
+                          {req && <span className="text-red-600">*</span>}
                         </label>
-                        <input
-                          type="text"
-                          id={field.name}
-                          name={field.name}
-                          value={val}
-                          onChange={handleChange}
-                          required={req}
-                          className="shadow border rounded w-full py-2 px-3 focus:outline-none"
-                        />
+
+                        <div className="flex">
+                          {/* Country code dropdown */}
+                          <select
+                            value={countryCode}
+                            onChange={e => {
+                              const newCode = e.target.value;
+                              setCountryCode(newCode);
+                              // Update formData so it contains the new code + the existing rawValue
+                              setFormData(prev => ({
+                                ...prev,
+                                [key]: {
+                                  ...prev[key],
+                                  [fieldName]: newCode + rawValue,
+                                },
+                              }));
+                            }}
+                            className="border rounded-l px-3 py-2 bg-white text-gray-700 focus:outline-none"
+                          >
+                            <option value="+91">+91</option>
+                            <option value="+1">+1</option>
+                            <option value="+44">+44</option>
+                            {/* Add additional country codes here */}
+                          </select>
+
+                          {/* Mobile number input (raw digits only) */}
+                          <input
+                            type="text"
+                            id={fieldName}
+                            name={fieldName}
+                            value={rawValue}
+                            onChange={e => {
+                              // Strip non-digit characters
+                              const digits = e.target.value.replace(/\D/g, "");
+                              // Combine with current country code
+                              const combined = countryCode + digits;
+                              // Write the combined value back into formData
+                              setFormData(prev => ({
+                                ...prev,
+                                [key]: {
+                                  ...prev[key],
+                                  [fieldName]: combined,
+                                },
+                              }));
+                            }}
+                            required={req}
+                            className="shadow border-t border-r border-b rounded-r w-full py-2 px-3 focus:outline-none"
+                            placeholder="Mobile number without country code"
+                          />
+                        </div>
+
+                        {/* OTP verification controls */}
                         {!otpSent ? (
                           <button
                             type="button"
@@ -422,9 +475,7 @@ const B2BBusinessPageContent = () => {
                               </button>
                             </div>
                             {!isTimerOver ? (
-                              <p className="text-sm text-gray-600 mt-1">
-                                Retry in {timer}s
-                              </p>
+                              <p className="text-sm text-gray-600 mt-1">Retry in {timer}s</p>
                             ) : (
                               <button
                                 type="button"
@@ -440,15 +491,12 @@ const B2BBusinessPageContent = () => {
                             )}
                           </>
                         ) : (
-                          <span className="text-green-600 font-bold mt-2 block">
-                            ✓ Verified
-                          </span>
+                          <span className="text-green-600 font-bold mt-2 block">✓ Verified</span>
                         )}
-                        {otpError && (
-                          <p className="text-red-600 text-sm mt-1">{otpError}</p>
-                        )}
+                        {otpError && <p className="text-red-600 text-sm mt-1">{otpError}</p>}
                       </div>
                     );
+                  }
                   default:
                     return (
                       <div key={field.name} className="mb-4">
@@ -481,7 +529,7 @@ const B2BBusinessPageContent = () => {
             </button>
             <button
               type="submit"
-              disabled={submittingStep || (currentStep===0 && !mobileVerified)}
+              disabled={submittingStep}
               className={`px-4 py-2 rounded text-white ${
                 currentStep<stepKeys.length-1 ? "bg-blue-600" : "bg-green-600"
               } disabled:opacity-50`}
