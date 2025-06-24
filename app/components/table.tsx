@@ -210,8 +210,10 @@ const Table: React.FC<TableProps> = ({
         return <a href={display as string} target="_blank" rel="noopener noreferrer">{display}</a>;
       case "dateTime": {
         if (!display || typeof display !== "string") return <span>-</span>;
-        const date = new Date(display);
-        if (isNaN(date.getTime())) return <span>-</span>; // Invalid date check
+        // Remove milliseconds if present
+        const cleaned = display.replace(/\.\d+Z$/, "Z");
+        const date = new Date(cleaned);
+        if (isNaN(date.getTime())) return <span>-</span>;
         const formatted = date.toLocaleString("en-GB", {
           timeZone: "UTC",
           day: "2-digit",
