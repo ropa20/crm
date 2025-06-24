@@ -67,6 +67,7 @@ export async function POST(request: Request) {
       updatedAt: createdAt,
       by: by,
       to: to,
+      assignedAt: assignedAt
     };
 
     // Insert the new document
@@ -320,6 +321,7 @@ export async function PUT(request: Request) {
       transferFrom,
       transferAt,
       to,
+      assignedAt
     } = await request.json();
 
     // Create updates object
@@ -349,6 +351,7 @@ export async function PUT(request: Request) {
       transferTo: any;
       transferFrom: any;
       transferAt: any;
+      assignedAt: any;
     }> = {};
 
     if (name) updates.name = name;
@@ -376,6 +379,7 @@ export async function PUT(request: Request) {
     if (transferTo) updates.transferTo = transferTo;
     if (transferFrom) updates.transferFrom = transferFrom;
     if (transferAt) updates.transferAt = transferAt;
+    if (assignedAt) updates.assignedAt = assignedAt;
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
