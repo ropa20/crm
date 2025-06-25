@@ -673,10 +673,15 @@ const fetchEmployees = async () => {
                     />
                   </td>
                   <td>
-                    <input
+                    <textarea
                       {...register(`items.${index}.description`)}
-                      className="w-full border px-4 py-2"
+                      className="w-full border px-4 py-2 resize-none"
                       placeholder="Description"
+                      rows={1}
+                      onInput={(e) => {
+                        //@ts-ignore
+                        e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`;
+                      }}
                     />
                   </td>
                   <td>
