@@ -542,7 +542,7 @@ export async function POST(req: Request) {
             height: iconSize,
         });
 
-        page.drawText('info@europass.in', {
+        page.drawText('support@yastudy.com', {
             x: emailIconX + iconSize + 5,
             y: emailIconY + 2,
             font: footerFont,

@@ -1,6 +1,6 @@
 "use client";
 import { usePermissions } from "@/app/contexts/permissionContext";
-import { faDownload, faEdit, faPrint } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faEdit, faMessage, faPrint } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { useParams, useRouter } from "next/navigation";
@@ -181,27 +181,80 @@ const InvoiceViewPage = () => {
       console.error("Printable section not found.");
     }
   };
-    const handleFileUpload = async (
-      file: File,
-      name: string,
-      setFieldValue: (f: string, v: any) => void,
-      folderNameFromConfig?: string
-    ) => {
-      setLoading(true);
-      const folder = folderNameFromConfig || name.split(".").pop();
-      try {
-        const { uploadURL, fileURL } = (await apiClient.post(
-          "/api/auth/sign_s3",
-          { fileName: file.name, fileType: file.type, folderName: folder }
-        )).data;
-        await fetch(uploadURL, { method: "PUT", body: file });
-        setFieldValue(name, fileURL);
-      } catch {
-        alert("Upload failed");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const handleFileUpload = async (
+    file: File,
+    name: string,
+    setFieldValue: (f: string, v: any) => void,
+    folderNameFromConfig?: string
+  ) => {
+    setLoading(true);
+    const folder = folderNameFromConfig || name.split(".").pop();
+    try {
+      const { uploadURL, fileURL } = (await apiClient.post(
+        "/api/auth/sign_s3",
+        { fileName: file.name, fileType: file.type, folderName: folder }
+      )).data;
+      await fetch(uploadURL, { method: "PUT", body: file });
+      setFieldValue(name, fileURL);
+    } catch {
+      alert("Upload failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+  const handleMessage = async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      // 1️⃣ Fetch invoice & generate PDF
+      const invoiceRes = await apiClient.get(`/api/invoice?id=${selectedItem._id}`);
+      const invoice = invoiceRes.data;
+      const genRes = await fetch("/api/invoice/generate-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: JSON.stringify(invoice) }),
+      });
+      if (!genRes.ok) throw new Error("PDF generation failed");
+      const blob = await genRes.blob();
+
+      // 2️⃣ Create File & upload to S3
+      const file = new File([blob], "invoice.pdf", { type: blob.type });
+      let uploadedUrl = "";
+      await handleFileUpload(
+        file,
+        file.name,
+        (_field, url) => { uploadedUrl = url; },
+        "whatsappLinks" // or your preferred folder
+      );
+      if (!uploadedUrl) throw new Error("Upload failed");
+
+      // 3️⃣ Prepare payload
+      const phoneNumber = selectedItem.mobile || "";
+      if (!phoneNumber) throw new Error("Invalid phone number");
+
+      // Set transfer timestamp in IST timezone
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      const payload = {
+        phoneNumber,
+        link: uploadedUrl,
+        businessId: selectedItem?._id,
+        timestamp: createdAt,
+      };
+
+      // 4️⃣ Send via your API
+      await apiClient.post("/api/send-message", payload);
+
+      alert("Message sent successfully!");
+    } catch (err: any) {
+      console.error("Error sending message:", err);
+      setError(err.message || "Could not send message.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (id && typeof id === "string") {
@@ -260,7 +313,7 @@ const InvoiceViewPage = () => {
         >
           Back
         </Link>
-        <div className="flex gap-5">
+        <div className="flex gap-5 items-center">
           {checkButtonVisibility(permissions, "invoice", "add") && (
             <Link
               href={`/leadSystem/invoice/add`}
@@ -281,6 +334,13 @@ const InvoiceViewPage = () => {
             onClick={handlePdf}
           >
             <FontAwesomeIcon icon={faDownload} />
+          </button>
+          <button
+            title="Text"
+            className="h-5 w-5 text-green-300"
+            onClick={handleMessage}
+          >
+            <FontAwesomeIcon icon={faMessage} />
           </button>
           <button
             className="text-blue-500 hover:text-deepblue cursor-pointer"

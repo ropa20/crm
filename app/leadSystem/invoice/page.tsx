@@ -1,6 +1,6 @@
 "use client";
 import { usePermissions } from "@/app/contexts/permissionContext";
-import { faDownload, faTrashCan, faTimesCircle, faMessage } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faTrashCan, faTimesCircle, faMessage, faEye } from "@fortawesome/free-solid-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRouter } from "next/navigation";
@@ -273,7 +273,9 @@ const InvoiceContentPage = () => {
     setCountryApplyingForFilter(filterString);
     changePage(1);
   };
-
+  const handleView = (item: any) => {
+    router.push(`/leadSystem/invoice/${item._id}`);
+  };
   const handleMessage = async (item: any) => {
     setLoading(true);
     setError("");
@@ -345,17 +347,22 @@ const InvoiceContentPage = () => {
 
   const renderActions = (item: any) => (
     <>
-      <button className="h-5 w-5 text-deepblue" onClick={() => handlePdf(item)}>
+      <button title="View" className="h-5 w-5 text-deepblue" onClick={() => handleView(item)}>
+        <FontAwesomeIcon icon={faEye} />
+      </button>
+      <button title="Download" className="h-5 w-5 text-deepblue" onClick={() => handlePdf(item)}>
         <FontAwesomeIcon icon={faDownload} />
       </button>
       <button
-        className="h-8 w-8 text-green-300"
+        title="Text"
+        className="h-5 w-5 text-green-300"
         onClick={() => handleMessage(item)}
       >
         <FontAwesomeIcon icon={faMessage} />
       </button>
       {checkButtonVisibility(permissions, "invoice", "delete") && (
         <button
+          title="Delete"
           className="h-5 w-5 text-bloodred"
           onClick={() => openDeleteModal(item)}
         >
@@ -467,7 +474,6 @@ const InvoiceContentPage = () => {
             //@ts-ignore
             columns={columns}
             actions={renderActions}
-            handleView={(item) => router.push(`/leadSystem/invoice/${item._id}`)}
             pagination="manual"
             itemsPerPage={pageLimit}
             db={currentPage - 1}

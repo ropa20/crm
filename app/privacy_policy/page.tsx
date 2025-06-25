@@ -46,7 +46,7 @@ const PrivacyPolicy: React.FC = () => {
       <h2>Contact Us</h2>
       <p>
         If you have questions about this Privacy Policy, please contact us at{" "}
-        <a href="mailto:info@europass.in" className="text-indigo-600 underline">
+        <a href="mailto:yastudy.com" className="text-indigo-600 underline">
           support@europass.in
         </a>
         .
