@@ -162,11 +162,15 @@ const InvoiceContentPage = () => {
   const fetchSummary = async () => {
     setLoading(true);
     try {
-      const dateRangeObj = {
-        //@ts-ignore
-        startDate: startDate.toISOString(), endDate: endDate.toISOString()
-      };
-      const response = await apiClient.get(`/api/invoice/summary?dateRange=${JSON.stringify(dateRangeObj)}&countryApplyingFor=${countryApplyingForFilter}&invoiceFor=${invoiceForFilter}&search=${searchQuery}`);
+      let apiUrl=`/api/invoice/summary?countryApplyingFor=${countryApplyingForFilter}&invoiceFor=${invoiceForFilter}&search=${searchQuery}`;
+      if (startDate && endDate) {
+        const dateRangeObj = {
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString()
+        };
+        apiUrl += `&dateRange=${JSON.stringify(dateRangeObj)}`;
+      }
+      const response = await apiClient.get(apiUrl);
       setSummary(response.data)
     } catch (error) {
       console.error("Error fetching invoice:", error);
@@ -183,7 +187,7 @@ const InvoiceContentPage = () => {
 
   useEffect(() => {
     fetchSummary()
-  }, []);
+  }, [searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
