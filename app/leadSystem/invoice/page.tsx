@@ -158,6 +158,7 @@ const InvoiceContentPage = () => {
       setLoading(false);
     }
   }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+
   const fetchSummary = async () => {
     setLoading(true);
     try {
@@ -176,11 +177,13 @@ const InvoiceContentPage = () => {
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       fetchInvoices();
-      fetchSummary()
     }, 300);
     return () => clearTimeout(timeoutId);
   }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
 
+  useEffect(() => {
+    fetchSummary()
+  }, []);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -427,7 +430,7 @@ const InvoiceContentPage = () => {
           <div className="flex-1 bg-white shadow-md rounded-2xl p-6 text-center">
             <p className="text-gray-500 text-sm">Balance Amount</p>
             {/* @ts-ignore */}
-            <p className="text-xl font-semibold text-red-600">{summary?.balanceAmount}</p>
+            <p className="text-xl font-semibold text-red-600">₹{summary?.balanceAmount}</p>
           </div>
         </div>
 
