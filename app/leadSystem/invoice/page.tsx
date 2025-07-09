@@ -50,7 +50,7 @@ const InvoiceContentPage = () => {
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
-  const [url, setUrl] = useState("");
+  const [summary, setSummary] = useState("");
   const lookingForOptions = [
     "",
     "BACHELORS",
@@ -158,10 +158,25 @@ const InvoiceContentPage = () => {
       setLoading(false);
     }
   }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
-
+  const fetchSummary = async () => {
+    setLoading(true);
+    try {
+      const dateRangeObj = {
+        //@ts-ignore
+        startDate: startDate.toISOString(), endDate: endDate.toISOString()
+      };
+      const response = await apiClient.get(`/api/invoice/summary?dateRange=${JSON.stringify(dateRangeObj)}&countryApplyingFor=${countryApplyingForFilter}&invoiceFor=${invoiceForFilter}&search=${searchQuery}`);
+      setSummary(response.data)
+    } catch (error) {
+      console.error("Error fetching invoice:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       fetchInvoices();
+      fetchSummary()
     }, 300);
     return () => clearTimeout(timeoutId);
   }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
@@ -398,6 +413,24 @@ const InvoiceContentPage = () => {
             )}
           </div>
         </div>
+        <div className="flex justify-between gap-4 mt-6">
+          <div className="flex-1 bg-white shadow-md rounded-2xl p-6 text-center">
+            <p className="text-gray-500 text-sm">Total Amount</p>
+            {/* @ts-ignore */}
+            <p className="text-xl font-semibold text-blue-600">₹{summary?.totalAmount}</p>
+          </div>
+          <div className="flex-1 bg-white shadow-md rounded-2xl p-6 text-center">
+            <p className="text-gray-500 text-sm">Paid Amount</p>
+            {/* @ts-ignore */}
+            <p className="text-xl font-semibold text-green-600">₹{summary?.paidAmount}</p>
+          </div>
+          <div className="flex-1 bg-white shadow-md rounded-2xl p-6 text-center">
+            <p className="text-gray-500 text-sm">Balance Amount</p>
+            {/* @ts-ignore */}
+            <p className="text-xl font-semibold text-red-600">{summary?.balanceAmount}</p>
+          </div>
+        </div>
+
         <div className="my-4 flex gap-1">
           <input
             type="text"

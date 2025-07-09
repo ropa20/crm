@@ -20,6 +20,7 @@ import { usePersistentView } from "../../hooks/usePersistentView";
 import SearchableSelect from "../../components/searchableSelect";
 import usePersistentState from "../../hooks/usePersistentState";
 import apiClient from "../../utils/apiClient";
+import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 interface Counts {
   [key: string]: number;
@@ -89,6 +90,7 @@ const detailedColumns = [
 const LeadsPageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
+  const { role } = useEmployeeContext();
 
   // Core States
   const [contacts, setContacts] = useState<any[]>([]);
@@ -228,6 +230,25 @@ const LeadsPageContent = () => {
       console.error("Error updating status:", error);
     }
   };
+  const handleExport = async () => {
+    try {
+      const response = await fetch(`/api/leads/student-leads/export?&status=${statusFilter}&searchTerm=${searchQuery}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}&course=${course}&category=${selectedLeadCategory}`, {
+        method: "POST",
+      });
+
+      if (!response.ok) throw new Error("Failed to export Excel");
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `student-leads-${statusFilter}.xlsx`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("❌ Excel export failed:", error);
+    }
+  };
   const handleView = (item: any) => {
     router.push(`/leadSystem/leadmanage/${item?.by?.employeeId}/${item?._id}`);
   };
@@ -278,6 +299,13 @@ const LeadsPageContent = () => {
     {/* Heading */}
     <div className="flex flex-col md:flex-row items-center justify-between px-4 mt-6 md:mt-10">
       <h1 className="text-lg md:text-3xl text-deepblue w-full">Leads Management</h1>
+        {/* Export Button */}
+        {role === "ADMIN" && <label className="relative cursor-pointer bg-gradient-to-r from-blue-900 to-deepblue 
+          hover:from-green-900 hover:to-parrotgreen text-white rounded-lg 
+          text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5 transition"
+          onClick={handleExport}>
+          Export
+        </label>}
     </div>
 
     {/* Lead Type Tabs */}

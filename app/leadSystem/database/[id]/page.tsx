@@ -54,7 +54,7 @@ const DatabasePageContent = () => {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-  const { employeeId, employeeName } = useEmployeeContext();
+  const { role } = useEmployeeContext();
   
   const [contacts, setContacts] = useState<any[]>([]);
   const [database, setDatabase] = useState<any>([]);
@@ -244,6 +244,26 @@ const DatabasePageContent = () => {
     changePage(1)
    fetchStudentDatabasebyDatabaseId(1, status, searchQuery)
   };
+  const handleExport = async () => {
+    try {
+      const response = await fetch(`/api/database/student-database/export?id=${id}&status=${statusFilter}`, {
+        method: "POST",
+      });
+
+      if (!response.ok) throw new Error("Failed to export Excel");
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `student-database-${id}.xlsx`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("❌ Excel export failed:", error);
+    }
+  };
+
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -417,6 +437,13 @@ const DatabasePageContent = () => {
     />
   </label>
 
+  {/* Export Button */}
+  {role === "ADMIN" && <label className="relative cursor-pointer bg-gradient-to-r from-blue-900 to-deepblue 
+    hover:from-green-900 hover:to-parrotgreen text-white rounded-lg 
+    text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5 transition"
+    onClick={handleExport}>
+     Export
+  </label>}
   {/* Sample Sheet Download Button */}
   <button
     className="flex items-center bg-gradient-to-r from-blue-900 to-deepblue 
