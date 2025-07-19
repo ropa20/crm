@@ -1,6 +1,6 @@
 "use client";
 import { usePermissions } from "@/app/contexts/permissionContext";
-import { faDownload, faTrashCan, faTimesCircle, faMessage, faEye } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faTrashCan, faTimesCircle, faMessage, faEye, faBackward, faArrowRotateBack } from "@fortawesome/free-solid-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRouter } from "next/navigation";
@@ -17,6 +17,7 @@ import apiClient from "../../utils/apiClient";
 import axios from "axios";
 import Loader from "../../components/loader";
 import Table from "@/app/components/table";
+import RefundModal from "@/app/components/refundModal";
 
 const columns = [
   { header: "Bill to", accessor: "to", type: "text" },
@@ -35,6 +36,7 @@ const InvoiceContentPage = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null]); // State for date range
   const [startDate, endDate] = dateRange;
+  const [isModalOpen, setModalOpen] = useState(false);
 
   const [invoiceForFilter, setInvoiceForFilter] = useState<string>("");
   const [countryApplyingForFilter, setCountryApplyingForFilter] = useState<string>("");
@@ -351,7 +353,38 @@ const InvoiceContentPage = () => {
       setLoading(false);
     }
   };
-   
+const handleRefundSubmit = async (data: {
+  paymentMode: string;
+  refundAmount: number;
+  reason: string;
+}) => {
+  if (selectedItem) {
+    try {
+      const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000)
+      await apiClient.put(`/api/invoice?id=${selectedItem._id}`, {
+        paymentMode: data.paymentMode,
+        refundAmount: data.refundAmount,
+        reason: data.reason,
+        refundedAt: istDate
+      });
+
+      // Optionally update local state or refresh data
+      setInvoices((prevInvoices) =>
+        prevInvoices.map((invoice) =>
+          invoice._id === selectedItem._id
+            ? { ...invoice, refundStatus: 'processed', ...data }
+            : invoice
+        )
+      );
+
+      setModalOpen(false);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to process refund.");
+    }
+  }
+};
+
   const clearInvoiceForFilter = () => {
     setInvoiceForFilter("");
     changePage(1);
@@ -366,9 +399,15 @@ const InvoiceContentPage = () => {
     setSelectedItem(item);
     setShowModal(true);
   };
-
+  const openRefundModal = (item: any) => {
+    setSelectedItem(item);
+    setModalOpen(true);
+  };
   const renderActions = (item: any) => (
     <>
+      <button title="Refund" className="h-5 w-5 text-deepblue" onClick={() => openRefundModal(item)}>
+        <FontAwesomeIcon icon={faArrowRotateBack} />
+      </button>
       <button title="View" className="h-5 w-5 text-deepblue" onClick={() => handleView(item)}>
         <FontAwesomeIcon icon={faEye} />
       </button>
@@ -435,6 +474,11 @@ const InvoiceContentPage = () => {
             <p className="text-gray-500 text-sm">Balance Amount</p>
             {/* @ts-ignore */}
             <p className="text-xl font-semibold text-red-600">₹{summary?.balanceAmount}</p>
+          </div>
+          <div className="flex-1 bg-white shadow-md rounded-2xl p-6 text-center">
+            <p className="text-gray-500 text-sm">Refund Amount</p>
+            {/* @ts-ignore */}
+            <p className="text-xl font-semibold text-orange-600">₹{summary?.refundAmount}</p>
           </div>
         </div>
 
@@ -528,7 +572,11 @@ const InvoiceContentPage = () => {
           onPageLimitChange={handlePageLimitChange}
           pageLimit={pageLimit}
         />
-
+      <RefundModal
+        isOpen={isModalOpen}
+        onClose={() => setModalOpen(false)}
+        onSubmit={handleRefundSubmit}
+      />
         <DeleteModal
           show={showModal}
           onClose={() => setShowModal(false)}

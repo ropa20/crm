@@ -11,7 +11,7 @@ import { toDate, format, isToday, isPast, isValid } from "date-fns";
 import { formatInTimeZone } from 'date-fns-tz';
 import { isToday as isTodayDateFns } from 'date-fns';  // Import isToday from date-fns
 import apiClient from "@/app/utils/apiClient";
-import { checkButtonVisibility } from "@/app/utils/helperFunc";
+import { checkButtonVisibility, formatDateTime } from "@/app/utils/helperFunc";
 
 const InvoiceViewPage = () => {
 
@@ -486,6 +486,12 @@ const InvoiceViewPage = () => {
             <p className="text-right text-deepblue font-bold">
               Balance Amount: {balanceAmountTotal.toFixed(2)} /-
             </p>
+             {selectedItem?.refundAmount && <p className="text-right text-deepblue font-bold">
+              Refund Amount  {selectedItem?.refundAmount.toFixed(2)} /-
+              , {selectedItem?.paymentMode}
+              , {formatDateTime(selectedItem?.refundedAt)}
+              , {selectedItem?.reason}
+            </p>}
           </div>
           <div className="mt-4">
             <p className="font-bold">Thank you!</p>
