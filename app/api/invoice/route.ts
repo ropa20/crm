@@ -129,6 +129,8 @@ export async function GET(request: Request) {
     const invoiceFor = searchParams.get("invoiceFor");
     const countryApplyingFor = searchParams.get("countryApplyingFor");
     const pagination = searchParams.get("pagination");  // Get the pagination query parameter
+    const saleEmp = searchParams.get("saleEmp");
+console.log(saleEmp);
 
     // —————————————— 
     // Single‐invoice fetch
@@ -208,7 +210,9 @@ export async function GET(request: Request) {
       if (countryApplyingFor) {
         filter.countryApplyingFor = { $regex: countryApplyingFor, $options: "i" };
       }
-
+      if (saleEmp) {
+        filter.salesEmployee = { $regex: saleEmp, $options: "i" };
+      }
       const totalInvoices = await collection.countDocuments(filter);
       const totalPages = Math.ceil(totalInvoices / limitNumber);
 
@@ -233,7 +237,6 @@ export async function GET(request: Request) {
           { invoiceNumber: { $regex: search, $options: "i" } },
         ];
       }
-
       // Date‐range filter
       if (dateRangeParam) {
         try {
@@ -266,7 +269,9 @@ export async function GET(request: Request) {
       if (countryApplyingFor) {
         filter.countryApplyingFor = { $regex: countryApplyingFor, $options: "i" };
       }
-
+      if (saleEmp) {
+        filter.salesEmployee = { $regex: saleEmp, $options: "i" };
+      }
       // Sort by updatedAt desc, then createdAt desc
       const invoices = await collection
         .find(filter)

@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
+import { NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
+import { ObjectId } from "mongodb";
 
 export async function PUT(req: Request) {
   try {
@@ -11,49 +11,72 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: "Invalid reminder ID" }, { status: 400 });
     }
 
-    const { message, time, notified } = await req.json();
+    const body = await req.json();
+    const { message, time, notified, type, targetId } = body;
 
-    // Prepare the update object dynamically
+    if (!type || !targetId) {
+      return NextResponse.json({ error: "Missing type or targetId" }, { status: 400 });
+    }
+
+    // Prepare the update object
     const updateFields: Record<string, any> = {};
     if (message !== undefined) updateFields.message = message;
     if (time !== undefined) updateFields.time = time;
     if (notified !== undefined) updateFields.notified = notified;
 
-    // Ensure at least one field is provided
     if (Object.keys(updateFields).length === 0) {
       return NextResponse.json({ error: "No fields to update" }, { status: 400 });
     }
 
     const dbClient = await clientPromise;
     const db = dbClient.db("mydatabase");
+
     const remindersCollection = db.collection("reminders");
     const leadsCollection = db.collection("student-leads");
+    const businessesCollection = db.collection("businesses");
 
-    // Find the reminder to get leadId
+    // Step 1: Update reminder document in reminders collection
     const existingReminder = await remindersCollection.findOne({ _id: new ObjectId(id) });
     if (!existingReminder) {
       return NextResponse.json({ error: "Reminder not found" }, { status: 404 });
     }
 
-    // Update the reminder
-    const result = await remindersCollection.updateOne(
+    const updateResult = await remindersCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updateFields }
     );
 
-    if (result.modifiedCount === 0) {
-      return NextResponse.json({ error: "No changes made" }, { status: 404 });
+    if (updateResult.modifiedCount === 0) {
+      return NextResponse.json({ error: "No changes made to reminder" }, { status: 404 });
     }
 
-    // Reflect the changes in the student-leads collection
-    await leadsCollection.updateOne(
-      { "reminders._id": new ObjectId(id) },
-      { $set: { "reminders.$": { ...existingReminder, ...updateFields } } }
-    );
+    // Step 2: Reflect changes in student-leads or businesses collection
+    const updatedReminder = { ...existingReminder, ...updateFields };
+
+    let parentUpdateResult;
+
+    if (type === "lead") {
+      parentUpdateResult = await leadsCollection.updateOne(
+        { _id: new ObjectId(targetId), "reminders._id": new ObjectId(id) },
+        { $set: { "reminders.$": updatedReminder } }
+      );
+    } else if (type === "business") {
+      parentUpdateResult = await businessesCollection.updateOne(
+        { _id: new ObjectId(targetId), "reminders._id": new ObjectId(id) },
+        { $set: { "reminders.$": updatedReminder } }
+      );
+    } else {
+      return NextResponse.json({ error: "Invalid type" }, { status: 400 });
+    }
+
+    if (parentUpdateResult.modifiedCount === 0) {
+      return NextResponse.json({ warning: "Reminder updated, but not reflected in parent collection" }, { status: 200 });
+    }
 
     return NextResponse.json({ message: "Reminder updated successfully" }, { status: 200 });
+
   } catch (error) {
-    console.error("Error updating reminder:", error);
+    console.error("Error in PUT /api/reminders:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
@@ -69,22 +92,45 @@ export async function DELETE(req: Request) {
 
     const dbClient = await clientPromise;
     const db = dbClient.db("mydatabase");
+
     const remindersCollection = db.collection("reminders");
     const leadsCollection = db.collection("student-leads");
+    const businessesCollection = db.collection("businesses");
 
-    // Delete the reminder
-    const result = await remindersCollection.deleteOne({ _id: new ObjectId(id) });
-
-    if (result.deletedCount === 0) {
+    // Fetch reminder to get type and targetId
+    const reminder = await remindersCollection.findOne({ _id: new ObjectId(id) });
+    if (!reminder) {
       return NextResponse.json({ error: "Reminder not found" }, { status: 404 });
     }
 
-    // Remove the reminder from any leads that contain it
-    await leadsCollection.updateMany(
-      { "reminders._id": new ObjectId(id) },
-      //@ts-ignore
-      { $pull: { reminders: { _id: new ObjectId(id) } } }
-    );
+    const { type, targetId } = reminder;
+
+    if (!type || !targetId) {
+      return NextResponse.json({ error: "Reminder missing type or targetId" }, { status: 400 });
+    }
+
+    // Step 1: Delete the reminder document
+    const result = await remindersCollection.deleteOne({ _id: new ObjectId(id) });
+    if (result.deletedCount === 0) {
+      return NextResponse.json({ error: "Failed to delete reminder" }, { status: 500 });
+    }
+
+    // Step 2: Remove from embedded array in the correct collection
+    if (type === "lead") {
+      await leadsCollection.updateOne(
+        { _id: new ObjectId(targetId) },
+        //@ts-ignore
+        { $pull: { reminders: { _id: new ObjectId(id) } } }
+      );
+    } else if (type === "business") {
+      await businessesCollection.updateOne(
+        { _id: new ObjectId(targetId) },
+        //@ts-ignore
+        { $pull: { reminders: { _id: new ObjectId(id) } } }
+      );
+    } else {
+      return NextResponse.json({ warning: "Reminder deleted but unknown type for cleanup" }, { status: 200 });
+    }
 
     return NextResponse.json({ message: "Reminder deleted successfully" }, { status: 200 });
   } catch (error) {

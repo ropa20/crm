@@ -17,7 +17,7 @@ export async function GET() {
         const counsellingCount = await db.collection("counselling").countDocuments();
         const mydatabaseCount = await db.collection("database").countDocuments();
         const groundLeadCount = await db.collection("leads").countDocuments(); // Replace "ground_leads" with your actual collection name
-        const studentDatabse = await db.collection("student-database").countDocuments();
+        const studentDatabse = await db.collection("student-database-backup").countDocuments();
         // Calculate total database management count
         const databaseManagementCount = studentDatabse + groundLeadCount;
 

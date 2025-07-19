@@ -5,6 +5,7 @@ import "./globals.css";
 import Sidebar from "./components/sidebar";
 import { PermissionsProvider } from "./contexts/permissionContext";
 import { EmployeeProvider } from "./contexts/employeeContext";
+import SocketManager from "./components/socketManager";
 
 export default function RootLayout({
   children,
@@ -20,6 +21,7 @@ export default function RootLayout({
           <head>
           </head>
           <body className="relative">
+            <SocketManager />
             {/* Hide Sidebar for paths containing 'auth' or for the root path '/' */}
             {!pathname.includes("auth") &&
               !pathname.includes("invoicePdf") &&

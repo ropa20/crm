@@ -7,12 +7,14 @@ import apiClient from "../utils/apiClient";
 interface ReminderModalProps {
   onClose: () => void;
   selectedItem: any;
+  type: string;
 }
 
-const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, selectedItem }) => {
+const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, selectedItem, type }) => {
   const [message, setMessage] = useState("");
   const [time, setTime] = useState("");
   const { employeeId } = useEmployeeContext();
+console.log(selectedItem);
 
   const handleSetReminder = async () => {
     if (employeeId) {
@@ -26,7 +28,8 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ onClose, selectedItem }) 
           employeeId,
           message,
           time,
-          leadId: selectedItem?._id,
+          targetId: selectedItem?._id,
+          type: type
         });  
         if (data.success) {
           console.log("✅ Reminder set!", data.reminderId);

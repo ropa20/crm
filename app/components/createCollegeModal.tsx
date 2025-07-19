@@ -58,6 +58,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     "AUSTRALIA",
     "RUSSIA",
     "ITALY",
+    "MAURITIUS"
   ];
   const countryOptions = countries.map((c) => ({ value: c, label: c }));
 

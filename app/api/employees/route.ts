@@ -136,8 +136,6 @@ export async function GET(request: Request) {
   }
 }
 
-
-
 // PUT API - Update Employee by ID
 export async function PUT(request: Request) {
   const updates = await request.json();

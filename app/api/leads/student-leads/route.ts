@@ -26,6 +26,7 @@ export async function POST(request: Request) {
       address,
       by,
       to,
+      assignedAt,
       leadCategory,
       profilePic,
     } = await request.json();
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
       updatedAt: createdAt,
       by: by,
       to: to,
+      assignedAt: assignedAt
     };
 
     // Insert the new document
@@ -116,6 +118,7 @@ export async function GET(request: Request) {
     const sort = url.searchParams.get("sort"); // e.g. "ascending" or "descending"
     const transferId = url.searchParams.get("transferId");
     const course = url.searchParams.get("course");
+    const updated = url.searchParams.get("updated") || "ALL"
 
     // If an ID is provided, return that document only.
     if (id) {
@@ -143,13 +146,13 @@ export async function GET(request: Request) {
     }
 
     if (employeeId) {
-      query["by.employeeId"] = employeeId;
+      query.by = employeeId;
     }
     if (transferId) {
-      query["transferTo.id"] = transferId;
+      query.transferTo = transferId;
     }
     if (assignId) {
-      query["to.id"] = assignId;
+      query.to = assignId;
     }
     if (category) {
       query.leadCategory = category;
@@ -162,8 +165,6 @@ export async function GET(request: Request) {
       query.$or = [
         { name: { $regex: searchString, $options: "i" } },
         { email: { $regex: searchString, $options: "i" } },
-        { "by.employeeName": { $regex: searchString, $options: "i" } },
-        { "to.name": { $regex: searchString, $options: "i" } },
         {
           $expr: {
             $regexMatch: {
@@ -184,11 +185,23 @@ export async function GET(request: Request) {
     if (assigned) {
       query.to = assigned === "ASSIGNED" ? { $exists: true } : { $exists: false };
     }
+    if (updated === "UPDATED") {
+      // status exists and is not null
+      query.status = { $exists: true, $ne: null };
+    }
+
+    if (updated === "NOT UPDATED") {
+      // status either doesn’t exist, or exists but is null
+      query.$or = [
+        { status: { $exists: false } },
+        { status: null }
+      ];
+    }
 
     // Build sorting query.
     const sortQuery: any = {};
     if (sort) {
-      sortQuery["to.assignedAt"] = -1;
+      sortQuery["assignedAt"] = -1;
     } else {
       sortQuery.createdAt = -1;
     }
@@ -308,6 +321,7 @@ export async function PUT(request: Request) {
       transferFrom,
       transferAt,
       to,
+      assignedAt
     } = await request.json();
 
     // Create updates object
@@ -337,6 +351,7 @@ export async function PUT(request: Request) {
       transferTo: any;
       transferFrom: any;
       transferAt: any;
+      assignedAt: any;
     }> = {};
 
     if (name) updates.name = name;
@@ -364,6 +379,7 @@ export async function PUT(request: Request) {
     if (transferTo) updates.transferTo = transferTo;
     if (transferFrom) updates.transferFrom = transferFrom;
     if (transferAt) updates.transferAt = transferAt;
+    if (assignedAt) updates.assignedAt = assignedAt;
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(

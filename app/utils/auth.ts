@@ -1,5 +1,6 @@
 // src/utils/auth.ts
 import axios from 'axios';
+import apiClient from './apiClient';
 
 export type Role = 'ADMIN' | 'EMPLOYEE';
 
@@ -39,6 +40,6 @@ export async function login(
       ? '/api/auth/admin/login'
       : '/api/auth/employee/login';
 
-  const { data } = await axios.post<LoginResponse>(url, payload);
+  const { data } = await apiClient.post<LoginResponse>(url, payload);
   return data;
 }

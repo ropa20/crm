@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "types": ["react-onesignal"],
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
@@ -22,6 +21,6 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "app/api/tasks/route.js"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "app/api/tasks/route.js", "socket-server.js", "app/lib/reminders.js", "app/lib/reminders.js"],
   "exclude": ["node_modules"]
 }

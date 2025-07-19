@@ -78,12 +78,11 @@ export async function GET(request: Request) {
       query.course = course;
     }
     if (assignId) {
-      query["to.id"] = assignId;
+      query.to = assignId;
     }
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: "i" } },
-        { "to.name": { $regex: searchTerm, $options: "i" } },
         {
           $expr: {
             $regexMatch: {

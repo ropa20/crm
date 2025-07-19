@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb"; // Adjust the path if necessary
 
 // Define the required headers for the student data
-const REQUIRED_HEADERS = ["name", "email", "phoneNumber", "state", "employee"]; // Update these as needed
+const REQUIRED_HEADERS = ["name", "email", "phoneNumber", "state", "to"]; // Update these as needed
 
 // Handle POST requests to import data into the student-database collection
 export async function POST(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database");
+    const collection = db.collection("student-database-backup");
 
     // Extract the contact ID from the request URL if provided
     const url = new URL(request.url);

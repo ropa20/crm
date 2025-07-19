@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb";
-import { WebSocketServer } from "ws";
 
 const REQUIRED_HEADERS = [
   "name",
@@ -18,7 +17,6 @@ const REQUIRED_HEADERS = [
   "ugPercent",
 ];
 
-const wss = new WebSocketServer({ noServer: true });
 
 async function ensureUniqueIndex() {
   const client = await clientPromise;
@@ -27,13 +25,6 @@ async function ensureUniqueIndex() {
   await collection.createIndex({ phoneNumber: 1 }, { unique: true });
 }
 
-function broadcastProgress(progress: number) {
-  wss.clients.forEach((client) => {
-    if (client.readyState === 1) {
-      client.send(JSON.stringify({ progress }));
-    }
-  });
-}
 
 export async function POST(request: Request) {
   try {
@@ -94,7 +85,6 @@ export async function POST(request: Request) {
       }
 
       const progress = Math.round(((insertedCount + skippedDuplicates) / students.length) * 100);
-      broadcastProgress(progress);
     }
 
     console.log("🚨 Duplicate Entries:", duplicateEntries);
@@ -109,21 +99,6 @@ export async function POST(request: Request) {
     console.error(e);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
-}
-
-// Handle WebSocket connections
-export async function GET(request: Request) {
-  if (!request.headers.get("upgrade")?.includes("websocket")) {
-    return new Response("Expected a WebSocket request", { status: 400 });
-  }
-
-  const { socket } = request as any;
-  //@ts-ignore
-  wss.handleUpgrade(request, socket, Buffer.alloc(0), (ws) => {
-    wss.emit("connection", ws, request);
-  });
-
-  return new Response(null, { status: 101 });
 }
 
 

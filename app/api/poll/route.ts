@@ -20,11 +20,6 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Employee not found" }, { status: 404 });
     }
 
-    const permissions = employee.permissions || {};
-    const canViewEnquiry = Array.isArray(permissions.enquiry) && permissions.enquiry.includes("view");
-    const canViewUserAdmission =
-      Array.isArray(permissions.userAdmission) && permissions.userAdmission.includes("view");
-
     const results: Record<string, any> = {};
 
     // Compute the current IST time (YYYY-MM-DDTHH:mm)
@@ -40,38 +35,8 @@ export async function GET(req: NextRequest) {
       notified: false,
     }).toArray();
 
-    results.reminders = reminders;
 
-    // Fetch tasks for the employee
-    const tasks = await db.collection("tasks").find({
-      "employee.id": employeeId,
-       notified: false,
-    }).toArray();
-    
-    results.tasks = tasks;
-    
-    // If the employee has enquiry permissions, fetch other collections filtering by notified: false
-    if (canViewEnquiry) {
-      const [contacts, visit, payments] = await Promise.all([
-        db.collection("contacts").find({ notified: false }).toArray(),
-        db.collection("visit").find({ notified: false }).toArray(),
-        db.collection("payments").find({ notified: false }).toArray(),
-      ]);
-      results.contacts = contacts;
-      results.visit = visit;
-      results.payments = payments;
-    }
-    // If the employee has userAdmission permissions, fetch admissions and users with notified: false
-    if (canViewUserAdmission) {
-      const [admissions, users] = await Promise.all([
-        db.collection("admissions").find({ notified: false }).toArray(),
-        db.collection("users").find({ notified: false }).toArray(),
-      ]);
-      results.admissions = admissions;
-      results.users = users;
-    }
-
-    return NextResponse.json({ success: true, data: results });
+    return NextResponse.json({ success: true, reminders });
   } catch (error: any) {
     console.error("Error in merged poll route:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
