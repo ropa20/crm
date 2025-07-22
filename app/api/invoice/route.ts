@@ -147,6 +147,7 @@ export async function GET(request: Request) {
     const countryApplyingFor = searchParams.get("countryApplyingFor");
     const pagination = searchParams.get("pagination");
     const saleEmp = searchParams.get("saleEmp");
+    const refund = searchParams.get("refund");
 
     // ——————————————
     // Single-invoice fetch
@@ -211,6 +212,14 @@ export async function GET(request: Request) {
       filter.salesEmployee = { $regex: saleEmp, $options: "i" };
     }
 
+    if (refund === "REFUNDED") {
+      filter.refundDetails = { $exists: true, $ne: [] };
+    } else if (refund === "NOT REFUNDED") {
+      filter.$or = [
+        { refundDetails: { $exists: false } },
+        { refundDetails: { $eq: [] } },
+      ];
+    }
     // ——————————————
     // Paginated invoices
     // ——————————————

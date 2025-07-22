@@ -41,7 +41,7 @@ const InvoiceContentPage = () => {
 
   const [invoiceForFilter, setInvoiceForFilter] = useState<string>("");
   const [countryApplyingForFilter, setCountryApplyingForFilter] = useState<string>("");
-
+  const [refundFilter, setRefundFilter] = useState<string>("");
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +92,7 @@ const InvoiceContentPage = () => {
     "ITALY",
   ];
 
+  const refundOptions=["REFUNDED", "NOT REFUNDED"]
   const fetchInvoices = useCallback(async () => {
     try {
       setLoading(true);
@@ -115,7 +116,9 @@ const InvoiceContentPage = () => {
       if (countryApplyingForFilter) {
         apiUrl += `&countryApplyingFor=${countryApplyingForFilter}`;
       }
-
+      if (refundFilter) {
+        apiUrl += `&refund=${refundFilter}`;
+      }
       const response = await apiClient.get(apiUrl);
       if (response.data && Array.isArray(response.data.invoices)) {
 
@@ -160,7 +163,7 @@ const InvoiceContentPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+  }, [currentPage, pageLimit, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter, refundFilter]);
 
   const fetchSummary = async () => {
     setLoading(true);
@@ -186,11 +189,11 @@ const InvoiceContentPage = () => {
       fetchInvoices();
     }, 300);
     return () => clearTimeout(timeoutId);
-  }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+  }, [fetchInvoices, searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter, refundFilter]);
 
   useEffect(() => {
     fetchSummary()
-  }, [searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter]);
+  }, [searchQuery, startDate, endDate, invoiceForFilter, countryApplyingForFilter, refundFilter]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -296,6 +299,10 @@ const InvoiceContentPage = () => {
 
   const handleCountryApplyingForChange = (filterString: string) => {
     setCountryApplyingForFilter(filterString);
+    changePage(1);
+  };
+  const handleRefundFilter = (filterString: string) => {
+    setRefundFilter(filterString);
     changePage(1);
   };
   const handleView = (item: any) => {
@@ -411,7 +418,10 @@ const InvoiceContentPage = () => {
     setCountryApplyingForFilter("");
     changePage(1);
   };
-
+  const clearRefundFilter = () => {
+    setRefundFilter("");
+    changePage(1);
+  };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
     setShowModal(true);
@@ -559,6 +569,28 @@ const InvoiceContentPage = () => {
             {countryApplyingForFilter && (
               <button
                 onClick={clearCountryApplyingForFilter}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+              >
+                <FontAwesomeIcon icon={faTimesCircle} />
+              </button>
+            )}
+          </div>
+          
+          <div className="relative w-full lg:w-1/6">
+            <select
+              value={refundFilter}
+              onChange={(e) => handleRefundFilter(e.target.value)}
+              className="border p-2 h-11 w-full rounded-lg appearance-none"
+            >
+              {refundOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option || "REFUND STATUS"}
+                </option>
+              ))}
+            </select>
+            {refundFilter && (
+              <button
+                onClick={clearRefundFilter}
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
               >
                 <FontAwesomeIcon icon={faTimesCircle} />

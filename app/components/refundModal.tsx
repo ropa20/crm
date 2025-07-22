@@ -13,16 +13,27 @@ type Props = {
 
 const RefundModal: React.FC<Props> = ({ isOpen, onClose, onSubmit }) => {
   const [paymentMode, setPaymentMode] = useState("Cash");
-  const [refundAmount, setRefundAmount] = useState<number>(0);
+  const [refundAmount, setRefundAmount] = useState<string>("");
   const [reason, setReason] = useState("");
   const [refundedAt, setRefundedAt] = useState(
     new Date().toISOString().split("T")[0] // default to today's date (yyyy-mm-dd)
   );
 
-  const handleSubmit = () => {
-    onSubmit({ paymentMode, refundAmount, reason, refundedAt });
+    const handleSubmit = () => {
+    const parsedAmount = parseFloat(refundAmount);
+    if (isNaN(parsedAmount)) {
+        alert("Please enter a valid refund amount");
+        return;
+    }
+
+    onSubmit({
+        paymentMode,
+        refundAmount: parsedAmount,
+        reason,
+        refundedAt,
+    });
     onClose();
-  };
+    };
 
   if (!isOpen) return null;
 
@@ -49,12 +60,12 @@ const RefundModal: React.FC<Props> = ({ isOpen, onClose, onSubmit }) => {
           Refund Amount
         </label>
         <input
-          type="number"
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
-          value={refundAmount}
-          onChange={(e) => setRefundAmount(Number(e.target.value))}
+        type="number"
+        className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+        value={refundAmount}
+        onChange={(e) => setRefundAmount(e.target.value)}
+        placeholder="Enter refund amount"
         />
-
         {/* Reason */}
         <label className="block mb-2 font-medium text-gray-700">
           Reason for Refund
