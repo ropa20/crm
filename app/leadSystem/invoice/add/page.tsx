@@ -211,7 +211,7 @@ const InvoiceAddPageInvoice = () => {
         setLoading(true);
         try {
           const response = await apiClient.get(`/api/invoice?id=${id}`);
-          const data = response.data;
+          const data = response.data?.invoice;
           setInitialData(data);
           reset({
             ...data,

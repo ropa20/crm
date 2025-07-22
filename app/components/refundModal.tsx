@@ -7,6 +7,7 @@ type Props = {
     paymentMode: string;
     refundAmount: number;
     reason: string;
+    refundedAt: string; // ISO date string
   }) => void;
 };
 
@@ -14,9 +15,12 @@ const RefundModal: React.FC<Props> = ({ isOpen, onClose, onSubmit }) => {
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [refundAmount, setRefundAmount] = useState<number>(0);
   const [reason, setReason] = useState("");
+  const [refundedAt, setRefundedAt] = useState(
+    new Date().toISOString().split("T")[0] // default to today's date (yyyy-mm-dd)
+  );
 
   const handleSubmit = () => {
-    onSubmit({ paymentMode, refundAmount, reason });
+    onSubmit({ paymentMode, refundAmount, reason, refundedAt });
     onClose();
   };
 
@@ -60,6 +64,17 @@ const RefundModal: React.FC<Props> = ({ isOpen, onClose, onSubmit }) => {
           rows={3}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
+        />
+
+        {/* Refunded At */}
+        <label className="block mb-2 font-medium text-gray-700">
+          Refunded Date
+        </label>
+        <input
+          type="date"
+          className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+          value={refundedAt}
+          onChange={(e) => setRefundedAt(e.target.value)}
         />
 
         {/* Buttons */}

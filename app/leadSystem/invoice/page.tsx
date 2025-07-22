@@ -28,6 +28,7 @@ const columns = [
   { header: "Total Amount", accessor: "totalAmount", type: "number" },
   { header: "Paid Amount", accessor: "paidAmount", type: "number" },
   { header: "Balance Amount", accessor: "balanceAmount", type: "number" },
+  { header: "Refund Amount", accessor: "refundTotal"}
 ];
 
 const InvoiceContentPage = () => {
@@ -353,37 +354,53 @@ const InvoiceContentPage = () => {
       setLoading(false);
     }
   };
-const handleRefundSubmit = async (data: {
-  paymentMode: string;
-  refundAmount: number;
-  reason: string;
-}) => {
-  if (selectedItem) {
-    try {
-      const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000)
-      await apiClient.put(`/api/invoice?id=${selectedItem._id}`, {
-        paymentMode: data.paymentMode,
-        refundAmount: data.refundAmount,
-        reason: data.reason,
-        refundedAt: istDate
-      });
+  const handleRefundSubmit = async (data: {
+    paymentMode: string;
+    refundAmount: number;
+    reason: string;
+    refundedAt: string;
+  }) => {
+    if (selectedItem) {
+      try {
+        // Prepare existing + new refund data
+        const previousRefunds = Array.isArray(selectedItem.refundDetails)
+          ? selectedItem.refundDetails
+          : [];
 
-      // Optionally update local state or refresh data
-      setInvoices((prevInvoices) =>
-        prevInvoices.map((invoice) =>
-          invoice._id === selectedItem._id
-            ? { ...invoice, refundStatus: 'processed', ...data }
-            : invoice
-        )
-      );
+        const updatedRefundDetails = [...previousRefunds, data];
 
-      setModalOpen(false);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to process refund.");
+        const refundTotal = updatedRefundDetails.reduce(
+          (sum, item) => sum + (item.refundAmount || 0),
+          0
+        );
+
+        // Send to backend
+        await apiClient.put(`/api/invoice?id=${selectedItem._id}`, {
+          refundDetails: updatedRefundDetails,
+          refundTotal,
+        });
+
+        // Update local state if needed
+        setInvoices((prevInvoices) =>
+          prevInvoices.map((invoice) =>
+            invoice._id === selectedItem._id
+              ? {
+                  ...invoice,
+                  refundStatus: "processed",
+                  refundDetails: updatedRefundDetails,
+                  refundTotal,
+                }
+              : invoice
+          )
+        );
+
+        setModalOpen(false);
+      } catch (err) {
+        console.error(err);
+        setError("Failed to process refund.");
+      }
     }
-  }
-};
+  };
 
   const clearInvoiceForFilter = () => {
     setInvoiceForFilter("");

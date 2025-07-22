@@ -55,34 +55,38 @@ export async function GET(request: Request) {
 
     const invoices = await collection.find(filter).toArray();
 
-let totalAmount = 0;
-let paidAmount = 0;
-let balanceAmount = 0;
-let refundAmount = 0;
+    let totalAmount = 0;
+    let paidAmount = 0;
+    let balanceAmount = 0;
+    let refundAmount = 0;
 
-for (const invoice of invoices) {
-  // Sum refundAmount from the invoice object (not inside items)
-  const refund = parseFloat(invoice.refundAmount || "0");
-  if (!isNaN(refund)) refundAmount += refund;
+    for (const invoice of invoices) {
+      // Sum refundAmounts from refundDetails array
+      if (Array.isArray(invoice.refundDetails)) {
+        for (const refund of invoice.refundDetails) {
+          const amt = parseFloat(refund.refundAmount || "0");
+          if (!isNaN(amt)) refundAmount += amt;
+        }
+      }
 
-  if (!Array.isArray(invoice.items)) continue;
+      if (!Array.isArray(invoice.items)) continue;
 
-  for (const item of invoice.items) {
-    const total = parseFloat(item.totalamount || "0");
-    const paid = parseFloat(item.paidamount || "0");
-    const balance = parseFloat(item.balanceamount || "0");
+      for (const item of invoice.items) {
+        const total = parseFloat(item.totalamount || "0");
+        const paid = parseFloat(item.paidamount || "0");
+        const balance = parseFloat(item.balanceamount || "0");
 
-    if (!isNaN(total)) totalAmount += total;
-    if (!isNaN(paid)) paidAmount += paid;
-    if (!isNaN(balance)) balanceAmount += balance;
-  }
-}
+        if (!isNaN(total)) totalAmount += total;
+        if (!isNaN(paid)) paidAmount += paid;
+        if (!isNaN(balance)) balanceAmount += balance;
+      }
+    }
 
     return NextResponse.json({
       totalAmount,
       paidAmount,
       balanceAmount,
-      refundAmount
+      refundAmount,
     });
   } catch (error) {
     console.error("❌ Failed to calculate invoice summary:", error);

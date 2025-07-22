@@ -96,7 +96,7 @@ const InvoiceViewPage = () => {
     setLoading(true);
     try {
       const response = await apiClient.get(`/api/invoice?id=${id}`);
-      setSelectedItem(response.data);
+      setSelectedItem(response.data?.invoice);
 
       // Check if GST is applicable for any item
       let gstApplicable = false;
@@ -137,7 +137,7 @@ const InvoiceViewPage = () => {
       await apiClient.put(`/api/invoice?id=${selectedItem?._id}`, {
         pdfDownloadedAt: createdAt,
        });
-      const invoice = response.data;
+      const invoice = response.data?.invoice;
 
       // Generate PDF by sending the invoice data
       const res = await fetch("/api/invoice/generate-pdf", {
@@ -209,7 +209,7 @@ const InvoiceViewPage = () => {
     try {
       // 1️⃣ Fetch invoice & generate PDF
       const invoiceRes = await apiClient.get(`/api/invoice?id=${selectedItem._id}`);
-      const invoice = invoiceRes.data;
+      const invoice = invoiceRes.data?.invoice;
       const genRes = await fetch("/api/invoice/generate-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -486,12 +486,20 @@ const InvoiceViewPage = () => {
             <p className="text-right text-deepblue font-bold">
               Balance Amount: {balanceAmountTotal.toFixed(2)} /-
             </p>
-             {selectedItem?.refundAmount && <p className="text-right text-deepblue font-bold">
-              Refund Amount  {selectedItem?.refundAmount.toFixed(2)} /-
-              , {selectedItem?.paymentMode}
-              , {formatDateTime(selectedItem?.refundedAt)}
-              , {selectedItem?.reason}
-            </p>}
+            {Array.isArray(selectedItem?.refundDetails) && selectedItem.refundDetails.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <h3 className="text-right text-deepblue font-bold">Refund History:</h3>
+                {/* @ts-ignore */}
+                {selectedItem.refundDetails.map((refund, index) => (
+                  <p key={index} className="text-right text-sm text-gray-700">
+                    ₹{Number(refund.refundAmount).toFixed(2)} /- &nbsp;|&nbsp;
+                    {refund.paymentMode} &nbsp;|&nbsp;
+                    {formatDateTime(refund.refundedAt)} &nbsp;|&nbsp;
+                    {refund.reason}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
           <div className="mt-4">
             <p className="font-bold">Thank you!</p>
