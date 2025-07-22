@@ -92,7 +92,7 @@ const InvoiceContentPage = () => {
     "ITALY",
   ];
 
-  const refundOptions=["REFUNDED", "NOT REFUNDED"]
+  const refundOptions=["","REFUNDED", "NOT REFUNDED"]
   const fetchInvoices = useCallback(async () => {
     try {
       setLoading(true);
@@ -584,7 +584,7 @@ const InvoiceContentPage = () => {
             >
               {refundOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option || "REFUND STATUS"}
+                  {option || "Refund Status"}
                 </option>
               ))}
             </select>
