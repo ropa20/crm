@@ -167,7 +167,6 @@ const Profile = () => {
       <div className="mt-3 text-xs md:text-sm">All</div>
     )}
   </div>
-  <img className="w-1/2 h-auto shadow-lg my-3 rounded-lg" src="/qr.png" />
 </div>
 
   );

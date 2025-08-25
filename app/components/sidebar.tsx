@@ -37,14 +37,13 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { faConnectdevelop } from "@fortawesome/free-brands-svg-icons";
 
-import InfoCard from "./infoCard";
 import NotificationPopup from "./NotificationPopup";
-import ReminderPopup from "./ReminderPopup";
 import { usePermissions } from "../contexts/permissionContext";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { usePersistentPage } from "../hooks/usePersistentPage";
 import socket from "../lib/socket";
 import apiClient from "../utils/apiClient";
+import InfoCard from "./infoCard";
 
 const SidebarContent: React.FC = () => {
   const pathname = usePathname();
@@ -54,15 +53,12 @@ const SidebarContent: React.FC = () => {
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
 
   const [notifications, setNotifications] = useState<any[]>([]);
-  const [reminders, setReminders] = useState<any[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showReminders, setShowReminders] = useState(false);
   const [tasks, setTasks] = useState<any[]>([]);
   const [hasRedirected, setHasRedirected] = useState(false);
   const [leadOpen, setLeadOpen] = useState(true);
   const [coachOpen, setCoachOpen] = useState(false);
   const [hrOpen, setHrOpen] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
 
@@ -98,31 +94,6 @@ const SidebarContent: React.FC = () => {
     };
   }, [employeeId]);
 
-  // 4. Socket: real-time reminders
-  useEffect(() => {
-    if (!employeeId) return;
-    socket.on("connect", () => {
-      socket.emit("join", employeeId);
-    });
-
-    // Handler for incoming reminders
-    const onReminder = (reminder: any) => {
-      console.log("🔔 [Socket] Received reminderFired:", reminder);
-      setReminders(prev => [reminder, ...prev]);
-      setShowReminders(true);
-      if (audioRef.current) {
-        console.log("🔊 Playing notification sound");
-        audioRef.current.play();
-      }
-    };
-
-    socket.on("reminderFired", onReminder);
-
-    return () => {
-      console.log("🗑️ [Socket] Cleaning up reminderFired listener");
-      socket.off("reminderFired", onReminder);
-    };
-  }, [employeeId]);
 
   // 5. Fetch initial tasks
   useEffect(() => {
@@ -136,22 +107,6 @@ const SidebarContent: React.FC = () => {
   const handleNav = (path: string) => {
     changePage(1);
     router.push(path);
-  };
-
-  const handleViewReminder = async (id: string, path: string) => {
-    try {
-      await apiClient.put(`/api/reminders?id=${id}`, { notified: true });
-      setReminders(prev => prev.filter(r => r._id !== id));
-      changePage(1);
-      router.push(path);
-    } catch {}
-  };
-
-  const handleMarkAsRead = async (id: string) => {
-    try {
-      await apiClient.put(`/api/reminders?id=${id}`, { notified: true });
-      setReminders(prev => prev.filter(r => r._id !== id));
-    } catch {}
   };
 
   // 6. Expand/collapse
@@ -219,13 +174,7 @@ const SidebarContent: React.FC = () => {
       <InfoCard
         name={employeeName || ""}
         email={employeeEmail || ""}
-        role={role}
-        tasksAssigned={tasks.length}
-        reminderCount={reminders.length}
-        onClickTask={() => handleNav("/leadSystem/mytask")}
-        onClickReminder={() => handleNav("/leadSystem/reminder")}
       />
-
       <div className="sidebar h-full fixed md:relative top-0 left-0 flex flex-col bg-white shadow md:w-1/5 w-12 transition-all space-y-1 md:space-y-2">
         <div className="flex items-center justify-center md:justify-start p-2 md:p-4">
           <img src="/europass.logo.png" alt="Logo" className="hidden md:block h-12" />
@@ -299,8 +248,6 @@ const SidebarContent: React.FC = () => {
           </button>
         </Link>
       </div>
-
-
       {/* Popups */}
       <NotificationPopup
         pollData={notifications}
@@ -310,18 +257,6 @@ const SidebarContent: React.FC = () => {
           setNotifications([]);
         }}
       />
-      <ReminderPopup
-        pollData={reminders}
-        isVisible={showReminders}
-        onClose={() => {
-          setShowReminders(false);
-          setReminders([]);
-        }}
-        //@ts-ignore
-        onClickReminder={(id, _) => handleViewReminder(id, "/leadSystem/reminder")}
-        onMarkAsRead={handleMarkAsRead}
-      />
-
       <audio ref={audioRef} src="/notify.mp3" preload="auto" />
     </>
   );
