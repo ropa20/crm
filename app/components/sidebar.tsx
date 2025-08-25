@@ -34,6 +34,7 @@ import {
   faChevronRight,
   faCalendarCheck,
   faSync,
+  faPen,
 } from "@fortawesome/free-solid-svg-icons";
 import { faConnectdevelop } from "@fortawesome/free-brands-svg-icons";
 
@@ -138,6 +139,7 @@ const SidebarContent: React.FC = () => {
         { icon: faPhone, label: "Enquiry", link: "/enquiry", permission: "enquiry", showFor: "ALL" },
         { icon: faFileInvoice, label: "Invoice", link: "/invoice", permission: "invoice", showFor: "ALL" },
         { icon: faFaceLaughBeam, label: "Offers", link: "/offer", permission: "offer", showFor: "ALL" },
+        { icon: faPen, label: "Forms", link: "/form", permission: "blog", showFor: "ALL" },
         { icon: faBlog, label: "Blogs", link: "/blog", permission: "blog", showFor: "ALL" },
       ],
     },
