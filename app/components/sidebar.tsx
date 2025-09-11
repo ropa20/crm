@@ -203,7 +203,7 @@ const SidebarContent: React.FC = () => {
           icon: faPen,
           label: "Applications",
           link: "/application",
-          permission: "blog",
+          permission: "application",
           showFor: "ALL",
         },
         {
@@ -224,6 +224,13 @@ const SidebarContent: React.FC = () => {
           label: "Students",
           link: "/student",
           permission: "student",
+          showFor: "ALL",
+        },
+        {
+          icon: faBook,
+          label: "Batch",
+          link: "/batch",
+          permission: "batch",
           showFor: "ALL",
         },
         {
