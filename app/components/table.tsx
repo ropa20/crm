@@ -319,7 +319,7 @@ const Table: React.FC<TableProps> = ({
                     {col.header}
                   </th>
                 ))}
-                {actions && <th className="p-2 text-sm"></th>}
+                {actions && <th className="z-10 relative  p-2 text-sm"></th>}
               </tr>
             </thead>
             <tbody>
@@ -328,7 +328,7 @@ const Table: React.FC<TableProps> = ({
                   key={item._id || idx}
                   className={`${
                     idx % 2 === 0 ? "bg-gray-50" : "bg-white"
-                  } border-b cursor-pointer hover:bg-green-100`}
+                  } border-b cursor-pointer hover:bg-green-100 relative z-5`}
                   onClick={() => handleView?.(item)}
                 >
                   {checkboxEnabled && (
@@ -356,7 +356,12 @@ const Table: React.FC<TableProps> = ({
                     </td>
                   ))}
                   {actions && (
-                    <td className="p-2 flex gap-2">{actions(item)}</td>
+                    <td
+                      className="z-10 relative p-2 flex gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {actions(item)}
+                    </td>
                   )}
                 </tr>
               ))}
@@ -400,7 +405,12 @@ const Table: React.FC<TableProps> = ({
                   );
                 })}
                 {actions && (
-                  <div className="mt-2 flex gap-2">{actions(item)}</div>
+                  <div
+                    className="z-10 relative mt-2 flex gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {actions(item)}
+                  </div>
                 )}
               </div>
             ))}
