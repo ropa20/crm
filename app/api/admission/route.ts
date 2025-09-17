@@ -8,7 +8,7 @@ export async function GET(request: Request) {
       const db = client.db("mydatabase");
       const collection = db.collection("admissions");
   
-      // Extract parameters from the request URL
+      // Extract params from the request URL
       const url = new URL(request.url);
       const id = url.searchParams.get("id");
       const status = url.searchParams.get("status");
@@ -180,3 +180,4 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
