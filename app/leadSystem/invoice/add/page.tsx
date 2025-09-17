@@ -11,7 +11,7 @@ import { useEmployeeContext } from "@/app/contexts/employeeContext";
 
 // Define the type for Invoice fields
 interface InvoiceItem {
-  itemDate: string;  // NEW: Date for each item
+  itemDate: string; // NEW: Date for each item
   description: string;
   packageamount: string;
   gst: string;
@@ -51,7 +51,7 @@ interface InvoiceFields {
 const InvoiceAddPageInvoice = () => {
   const router = useRouter();
   const { employeeId, employeeName } = useEmployeeContext();
-  
+
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const [initialData, setInitialData] = useState<InvoiceFields | null>(null);
@@ -62,13 +62,8 @@ const InvoiceAddPageInvoice = () => {
   const [showInvoiceNumberAlert, setShowInvoiceNumberAlert] =
     useState<boolean>(false);
   const [employeeData, setEmployeeData] = useState<any[]>([]);
-  
-    const paymentOptions = [
-      "",
-      "ONLINE",
-      "CASH",
-      "OTHERS"
-  ];
+
+  const paymentOptions = ["", "ONLINE", "CASH", "OTHERS"];
   // Define the options for the "Looking For" dropdown
   const lookingForOptions = [
     "", // Add a blank option for "No Selection"
@@ -115,14 +110,14 @@ const InvoiceAddPageInvoice = () => {
     address:
       "Office No.606,6th Floor,Verma Centre,Boring Rd,crossing,Sri Krishna Puri,Patna,Bihar 800001",
     bank: "HDFC",
-    accNo: "50200105319199",
+    accNo: "50200112224397",
     ifsc: "HDFC0000235",
-    upi: "7488369925@hdfcbank",
+    upi: "7505822022@hdfcbank",
     gstNumber: "10AAHCE6130D1ZD",
     invoiceFor: "", // Initialize invoiceFor
     CountryApplyingfor: "",
     paymentMode: "",
-    salesEmployee: ""
+    salesEmployee: "",
   };
 
   // React Hook Form setup WITH validation
@@ -139,14 +134,14 @@ const InvoiceAddPageInvoice = () => {
     defaultValues: {
       items: [
         {
-          itemDate: new Date().toISOString().split('T')[0],
+          itemDate: new Date().toISOString().split("T")[0],
           description: "",
           packageamount: "",
           paidamount: "",
           gst: "",
           totalamount: "",
           balanceamount: "",
-          paymentMode: ""
+          paymentMode: "",
         },
       ],
       ...defaultInvoiceFields,
@@ -215,19 +210,18 @@ const InvoiceAddPageInvoice = () => {
           setInitialData(data);
           reset({
             ...data,
-            items:
-              data.items || [
-                {
-                  itemDate: new Date().toISOString().split('T')[0],
-                  description: "",
-                  packageamount: "",
-                  paidamount: "",
-                  gst: "",
-                  totalamount: "",
-                  balanceamount: "",
-                  paymentMode: ""
-                },
-              ],
+            items: data.items || [
+              {
+                itemDate: new Date().toISOString().split("T")[0],
+                description: "",
+                packageamount: "",
+                paidamount: "",
+                gst: "",
+                totalamount: "",
+                balanceamount: "",
+                paymentMode: "",
+              },
+            ],
             // createdAt: data.createdAt // Preserve existing createdAt
           });
         } catch (error) {
@@ -239,32 +233,34 @@ const InvoiceAddPageInvoice = () => {
     };
     fetchInvoiceData();
   }, [id, reset]);
-const fetchEmployees = async () => {
-  setLoading(true);
-  try {
-    const response = await apiClient.get("/api/employees?status=ACTIVE");
-    // Transform data into label and value format
-    const employeesData = response.data.map((employee: any) => {
-      if (!employee.basicField?.email || !employee._id) {
-        console.warn("Skipping employee with missing data:", employee);
-        return null;
-      }
-      return {
-        label: employee.basicField.email,
-        value: employee.basicField._id,
-      };
-    }).filter(Boolean); // Remove null entries
+  const fetchEmployees = async () => {
+    setLoading(true);
+    try {
+      const response = await apiClient.get("/api/employees?status=ACTIVE");
+      // Transform data into label and value format
+      const employeesData = response.data
+        .map((employee: any) => {
+          if (!employee.basicField?.email || !employee._id) {
+            console.warn("Skipping employee with missing data:", employee);
+            return null;
+          }
+          return {
+            label: employee.basicField.email,
+            value: employee.basicField._id,
+          };
+        })
+        .filter(Boolean); // Remove null entries
 
-    setEmployeeData(employeesData);
-  } catch (err) {
-    console.error("Failed to load.");
-  } finally {
-    setLoading(false);
-  }
-};
+      setEmployeeData(employeesData);
+    } catch (err) {
+      console.error("Failed to load.");
+    } finally {
+      setLoading(false);
+    }
+  };
   useEffect(() => {
     fetchEmployees();
-  },[]);
+  }, []);
   if (loading) {
     return <Loader />;
   }
@@ -274,22 +270,22 @@ const fetchEmployees = async () => {
     try {
       setInvoiceNumberError(null); // Clear any previous error
       setShowInvoiceNumberAlert(false); // Hide alert
-      const selected = employeeData.find(e => e.label === data.salesEmployee);
+      const selected = employeeData.find((e) => e.label === data.salesEmployee);
 
       // Add createdAt to the form data before submitting
       const formData = {
         ...data,
         createdAt: new Date().toISOString(), // Add createdAt here
-        by:{
+        by: {
           employeeName: employeeName,
-          employeeId: employeeId
+          employeeId: employeeId,
         },
       };
       // Remove _id if it's an update (PUT request)
       if (id) {
         delete formData._id;
         //@ts-ignore
-        delete formData.by
+        delete formData.by;
       }
 
       const method = initialData ? "PUT" : "POST"; // Use PUT for editing and POST for adding
@@ -325,18 +321,18 @@ const fetchEmployees = async () => {
     }
   };
 
-    const handleAddItem = () => {
-        append({
-            itemDate: new Date().toISOString().split('T')[0], // Set the itemDate
-            description: "",
-            packageamount: "",
-            gst: "",
-            totalamount: "",
-            paidamount: "",
-            balanceamount: "",
-            paymentMode: ""
-        });
-    };
+  const handleAddItem = () => {
+    append({
+      itemDate: new Date().toISOString().split("T")[0], // Set the itemDate
+      description: "",
+      packageamount: "",
+      gst: "",
+      totalamount: "",
+      paidamount: "",
+      balanceamount: "",
+      paymentMode: "",
+    });
+  };
 
   return (
     <div className="container">
@@ -423,7 +419,9 @@ const fetchEmployees = async () => {
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
             {errors.mobile && (
-              <p className="text-red-500 text-xs mt-1">{errors.mobile.message}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {errors.mobile.message}
+              </p>
             )}
           </div>
           <div>
@@ -466,7 +464,9 @@ const fetchEmployees = async () => {
               className="w-full border px-4 py-2 rounded-md mt-2"
             />
             {errors.invoiceNumber && (
-              <p className="text-red-500 text-xs mt-1">{errors.invoiceNumber.message}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {errors.invoiceNumber.message}
+              </p>
             )}
             {invoiceNumberError && (
               <p className="text-red-500 text-xs mt-1">{invoiceNumberError}</p>
@@ -558,7 +558,9 @@ const fetchEmployees = async () => {
             </label>
             <select
               id="invoiceFor"
-              {...register("invoiceFor", { required: "Invoice For is required" })}
+              {...register("invoiceFor", {
+                required: "Invoice For is required",
+              })}
               className="w-full border px-4 py-2 rounded-md mt-2"
             >
               {lookingForOptions.map((option) => (
@@ -568,7 +570,9 @@ const fetchEmployees = async () => {
               ))}
             </select>
             {errors.invoiceFor && (
-              <p className="text-red-500 text-xs mt-1">{errors.invoiceFor.message}</p>
+              <p className="text-red-500 text-xs mt-1">
+                {errors.invoiceFor.message}
+              </p>
             )}
           </div>
 
@@ -602,47 +606,49 @@ const fetchEmployees = async () => {
             />
           </div>
           <div>
-          <Controller
-            name="salesEmployee"
-            control={control}
-            rules={{ required: "Sales Employee is required" }}
-            render={({ field, fieldState }) => {
-              // field.value is an object { id, name }
-              //@ts-ignore
-              const selectedId = field.value || ""; 
+            <Controller
+              name="salesEmployee"
+              control={control}
+              rules={{ required: "Sales Employee is required" }}
+              render={({ field, fieldState }) => {
+                // field.value is an object { id, name }
+                //@ts-ignore
+                const selectedId = field.value || "";
 
-              return (
-                <div>
-                  <label htmlFor="salesEmployee">Sales Employee:</label>
-                  <select
-                    id="salesEmployee"
-                    value={selectedId}
-                    onChange={(e) => {
-                      const newId = e.target.value;
-                      // lookup the label/name from your employeeData
-                      const found = employeeData.find((opt) => opt.value === newId);
-                      field.onChange( newId );
-                    }}
-                    className="w-full border px-4 py-2 rounded-md mt-2"
-                  >
-                    <option value="">Select Sales Employee</option>
-                    {employeeData.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  {fieldState.error && (
-                    <p className="text-red-600">{fieldState.error.message}</p>
-                  )}
-                </div>
-              );
-            }}
-          />
-        {/* {errors.salesEmployee && (
+                return (
+                  <div>
+                    <label htmlFor="salesEmployee">Sales Employee:</label>
+                    <select
+                      id="salesEmployee"
+                      value={selectedId}
+                      onChange={(e) => {
+                        const newId = e.target.value;
+                        // lookup the label/name from your employeeData
+                        const found = employeeData.find(
+                          (opt) => opt.value === newId
+                        );
+                        field.onChange(newId);
+                      }}
+                      className="w-full border px-4 py-2 rounded-md mt-2"
+                    >
+                      <option value="">Select Sales Employee</option>
+                      {employeeData.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldState.error && (
+                      <p className="text-red-600">{fieldState.error.message}</p>
+                    )}
+                  </div>
+                );
+              }}
+            />
+            {/* {errors.salesEmployee && (
           <p className="text-red-600 text-sm mt-1">{errors.salesEmployee.message}</p>
         )} */}
-      </div>
+          </div>
         </div>
 
         {/* Items Table */}
@@ -666,10 +672,10 @@ const fetchEmployees = async () => {
                 <tr key={item.id}>
                   <td>
                     <input
-                        type="date"
-                        {...register(`items.${index}.itemDate`)}
-                        className="w-full border px-4 py-2"
-                        placeholder="Date"
+                      type="date"
+                      {...register(`items.${index}.itemDate`)}
+                      className="w-full border px-4 py-2"
+                      placeholder="Date"
                     />
                   </td>
                   <td>
@@ -680,7 +686,9 @@ const fetchEmployees = async () => {
                       rows={1}
                       onInput={(e) => {
                         //@ts-ignore
-                        e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`;
+                        e.target.style.height = "auto";
+                        //@ts-ignore
+                        e.target.style.height = `${e.target.scrollHeight}px`;
                       }}
                     />
                   </td>
@@ -699,26 +707,35 @@ const fetchEmployees = async () => {
                         setValue(`items.${index}.totalamount`, total); // Set Total Amount
 
                         const paidAmount = watch(`items.${index}.paidamount`); // Get latest Paid amount
-                        const balance = calculateBalanceAmount(total, paidAmount); //Recalculate balance
+                        const balance = calculateBalanceAmount(
+                          total,
+                          paidAmount
+                        ); //Recalculate balance
                         setValue(`items.${index}.balanceamount`, balance); // Set Balance amount
                       }}
                     />
                   </td>
                   <td>
-                  <select
-                    id="paymentMode"
-                    {...register(`items.${index}.paymentMode`, { required: "PaymentMode is required" })} 
-                    className="w-full border px-4 py-2 rounded-md mt-2"
-                  >
-                    {paymentOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option || "Mode"}
-                      </option>
-                    ))}
-                  </select>
-                    {errors.items && errors.items[index] && errors.items[index].paymentMode && (
-                      <p className="text-red-500 text-xs mt-1">{errors.items[index].paymentMode?.message}</p>
-                    )}
+                    <select
+                      id="paymentMode"
+                      {...register(`items.${index}.paymentMode`, {
+                        required: "PaymentMode is required",
+                      })}
+                      className="w-full border px-4 py-2 rounded-md mt-2"
+                    >
+                      {paymentOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option || "Mode"}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.items &&
+                      errors.items[index] &&
+                      errors.items[index].paymentMode && (
+                        <p className="text-red-500 text-xs mt-1">
+                          {errors.items[index].paymentMode?.message}
+                        </p>
+                      )}
                   </td>
                   <td>
                     <input
@@ -731,12 +748,20 @@ const fetchEmployees = async () => {
                         const { value } = e.target;
                         setValue(`items.${index}.gst`, value);
 
-                        const packageAmount = watch(`items.${index}.packageamount`);
-                        const total = calculateTotalAmount(packageAmount, value);
+                        const packageAmount = watch(
+                          `items.${index}.packageamount`
+                        );
+                        const total = calculateTotalAmount(
+                          packageAmount,
+                          value
+                        );
                         setValue(`items.${index}.totalamount`, total);
 
                         const paidAmount = watch(`items.${index}.paidamount`);
-                        const balance = calculateBalanceAmount(total, paidAmount);
+                        const balance = calculateBalanceAmount(
+                          total,
+                          paidAmount
+                        );
                         setValue(`items.${index}.balanceamount`, balance);
                       }}
                     />
@@ -764,7 +789,10 @@ const fetchEmployees = async () => {
                         setValue(`items.${index}.paidamount`, value);
 
                         const totalAmount = watch(`items.${index}.totalamount`);
-                        const balance = calculateBalanceAmount(totalAmount, value);
+                        const balance = calculateBalanceAmount(
+                          totalAmount,
+                          value
+                        );
                         setValue(`items.${index}.balanceamount`, balance);
                       }}
                     />
