@@ -274,6 +274,12 @@ const SidebarContent: React.FC = () => {
           permission: "job",
           showFor: "ALL",
         },
+        { icon: faCalendarCheck, 
+        label: "Leave", 
+        link: "/leave", 
+        permission: "leave", 
+        showFor: "ALL" },
+
         {
           icon: faFileAlt,
           label: "Salary",
