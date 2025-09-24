@@ -1,9 +1,11 @@
+// app/(your-path)/EditPaymentPage.tsx
 "use client";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
 import { uploadS3File } from "@/app/utils/methods";
+
 type Payment = {
   status?: string;
   transactionId?: string;
@@ -12,7 +14,7 @@ type Payment = {
   merchantOrderId?: string;
   phonepeOrderId?: string;
   remark?: string;
-  uploader?: string;
+  attachment?: string;
 };
 
 export default function EditPaymentPage() {
@@ -23,7 +25,9 @@ export default function EditPaymentPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-   const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  // payment object
   const [payment, setPayment] = useState<Payment>({
     status: "",
     transactionId: "",
@@ -32,8 +36,11 @@ export default function EditPaymentPage() {
     merchantOrderId: "",
     phonepeOrderId: "",
     remark: "",
-    uploader: "",
+    attachment: "",
   });
+
+  // NEW: application-level status (outside payment)
+  const [appStatus, setAppStatus] = useState<string>("");
 
   // Helper: convert ISO -> datetime-local value (yyyy-MM-ddTHH:mm)
   const isoToLocalInput = (iso?: string | null) => {
@@ -74,8 +81,11 @@ export default function EditPaymentPage() {
           merchantOrderId: p.merchantOrderId ?? "",
           phonepeOrderId: p.phonepeOrderId ?? "",
           remark: p.remark ?? "",
-          uploader: p.uploader ?? "",
+          attachment: p.uploader ?? "",
         });
+
+        // NEW: set application-level status from app.status
+        setAppStatus(app?.status ?? "");
       } catch (err) {
         console.error(err);
         setError("Failed to load application. Please try again.");
@@ -96,7 +106,7 @@ export default function EditPaymentPage() {
   };
 
   const validate = (): string | null => {
-    // simple validation: status required and amount if provided must be number
+    // simple validation: payment.status required and amount if provided must be number
     if (!payment.status || payment.status.trim() === "")
       return "Payment status is required.";
     if (
@@ -118,7 +128,7 @@ export default function EditPaymentPage() {
     setUploading(false);
 
     if (url) {
-      handleChange("uploader", url);
+      handleChange("attachment", url);
     } else {
       setError("File upload failed. Try again.");
     }
@@ -146,9 +156,11 @@ export default function EditPaymentPage() {
             : null,
           merchantOrderId: payment.merchantOrderId ?? "",
           phonepeOrderId: payment.phonepeOrderId ?? "",
-          remark: payment.remark ?? "",
-          uploader: payment.uploader ?? "",
         },
+        remark: payment.remark ?? "",
+        attachment: payment.attachment ?? "",
+        // NEW: overall application status (outside payment)
+        status: appStatus ?? "",
       };
       await axios.put(`/api/application?id=${id}`, payload);
       setSaved(true);
@@ -203,6 +215,23 @@ export default function EditPaymentPage() {
             {error}
           </div>
         )}
+
+        {/* NEW: Application Status (outside payment) */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Application Status
+          </label>
+          <select
+            value={appStatus ?? ""}
+            onChange={(e) => setAppStatus(e.target.value)}
+            className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:ring-2 focus:ring-indigo-200"
+          >
+            <option value="">Select application status</option>
+            <option value="SUBMITTED">SUBMITTED</option>
+            <option value="PROCESSING">PROCESSING</option>
+            <option value="PROCESSED">PROCESSED</option>
+          </select>
+        </div>
 
         {/* Status & Amount Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -317,44 +346,43 @@ export default function EditPaymentPage() {
             />
           </div>
 
-           <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Upload Proof (Invoice/Screenshot/PDF)
-          </label>
-          <input
-            type="file"
-            accept="image/*,.pdf"
-            onChange={handleFileSelect}
-            className="w-full text-sm"
-            disabled={uploading}
-          />
-          {uploading && (
-            <p className="text-xs text-blue-500 mt-1">Uploading...</p>
-          )}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Upload Proof (Invoice/Screenshot/PDF)
+            </label>
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              onChange={handleFileSelect}
+              className="w-full text-sm"
+              disabled={uploading}
+            />
+            {uploading && (
+              <p className="text-xs text-blue-500 mt-1">Uploading...</p>
+            )}
 
-          {payment.uploader && (
-            <div className="mt-3">
-              <p className="text-xs text-gray-500 mb-1">Uploaded file:</p>
-              {payment.uploader.endsWith(".pdf") ? (
-                <a
-                  href={payment.uploader}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-indigo-600 underline text-sm"
-                >
-                  View PDF
-                </a>
-              ) : (
-                <img
-                  src={payment.uploader}
-                  alt="Uploaded file"
-                  className="h-24 rounded border"
-                />
-              )}
-            </div>
-          )}
-        </div>
-
+            {payment.attachment && (
+              <div className="mt-3">
+                <p className="text-xs text-gray-500 mb-1">Uploaded file:</p>
+                {payment.attachment.endsWith(".pdf") ? (
+                  <a
+                    href={payment.attachment}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 underline text-sm"
+                  >
+                    View PDF
+                  </a>
+                ) : (
+                  <img
+                    src={payment.attachment}
+                    alt="Uploaded file"
+                    className="h-24 rounded border"
+                  />
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Actions */}
