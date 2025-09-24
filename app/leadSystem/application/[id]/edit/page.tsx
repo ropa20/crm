@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
-
+import { uploadS3File } from "@/app/utils/methods";
 type Payment = {
   status?: string;
   transactionId?: string;
@@ -11,6 +11,8 @@ type Payment = {
   paidAt?: string | null;
   merchantOrderId?: string;
   phonepeOrderId?: string;
+  remark?: string;
+  uploader?: string;
 };
 
 export default function EditPaymentPage() {
@@ -21,7 +23,7 @@ export default function EditPaymentPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+   const [uploading, setUploading] = useState(false);
   const [payment, setPayment] = useState<Payment>({
     status: "",
     transactionId: "",
@@ -29,6 +31,8 @@ export default function EditPaymentPage() {
     paidAt: null,
     merchantOrderId: "",
     phonepeOrderId: "",
+    remark: "",
+    uploader: "",
   });
 
   // Helper: convert ISO -> datetime-local value (yyyy-MM-ddTHH:mm)
@@ -69,6 +73,8 @@ export default function EditPaymentPage() {
           paidAt: p.paidAt ? isoToLocalInput(p.paidAt) : null,
           merchantOrderId: p.merchantOrderId ?? "",
           phonepeOrderId: p.phonepeOrderId ?? "",
+          remark: p.remark ?? "",
+          uploader: p.uploader ?? "",
         });
       } catch (err) {
         console.error(err);
@@ -103,6 +109,21 @@ export default function EditPaymentPage() {
     return null;
   };
 
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const url = await uploadS3File(file);
+    setUploading(false);
+
+    if (url) {
+      handleChange("uploader", url);
+    } else {
+      setError("File upload failed. Try again.");
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -125,6 +146,8 @@ export default function EditPaymentPage() {
             : null,
           merchantOrderId: payment.merchantOrderId ?? "",
           phonepeOrderId: payment.phonepeOrderId ?? "",
+          remark: payment.remark ?? "",
+          uploader: payment.uploader ?? "",
         },
       };
       await axios.put(`/api/application?id=${id}`, payload);
@@ -277,6 +300,61 @@ export default function EditPaymentPage() {
               Use local date & time. Will be converted to ISO UTC automatically.
             </p>
           </div>
+        </div>
+
+        {/* Remark & Uploader */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Remark
+            </label>
+            <textarea
+              value={payment.remark ?? ""}
+              onChange={(e) => handleChange("remark", e.target.value)}
+              className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:ring-2 focus:ring-indigo-200"
+              placeholder="Any notes or remarks"
+              rows={3}
+            />
+          </div>
+
+           <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Upload Proof (Invoice/Screenshot/PDF)
+          </label>
+          <input
+            type="file"
+            accept="image/*,.pdf"
+            onChange={handleFileSelect}
+            className="w-full text-sm"
+            disabled={uploading}
+          />
+          {uploading && (
+            <p className="text-xs text-blue-500 mt-1">Uploading...</p>
+          )}
+
+          {payment.uploader && (
+            <div className="mt-3">
+              <p className="text-xs text-gray-500 mb-1">Uploaded file:</p>
+              {payment.uploader.endsWith(".pdf") ? (
+                <a
+                  href={payment.uploader}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 underline text-sm"
+                >
+                  View PDF
+                </a>
+              ) : (
+                <img
+                  src={payment.uploader}
+                  alt="Uploaded file"
+                  className="h-24 rounded border"
+                />
+              )}
+            </div>
+          )}
+        </div>
+
         </div>
 
         {/* Actions */}
