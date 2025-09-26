@@ -3,7 +3,6 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { nanoid } from "nanoid";
 
-// Configure S3 client
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
   credentials: {
@@ -16,35 +15,37 @@ export async function POST(req: Request) {
   try {
     const { fileName, fileType, folderName } = await req.json();
 
-    if (!fileName || !fileType || !folderName) {
+    if (!fileName || !fileType) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
       );
     }
 
-    // Generate a unique file name
-    const uniqueFileName = `${nanoid()}_${fileName}`;
-    // Construct the key using the folderName
-    const key = `${folderName}/${uniqueFileName}`;
+    // Ensure folder has no trailing slash
+    const folder = folderName ? folderName.replace(/\/+$/, "") : "misc";
 
-    // Define S3 parameters
+    // Generate unique name
+    const uniqueFileName = `${nanoid()}_${fileName}`;
+    const key = `${folder}/${uniqueFileName}`;
+
+    // Clean file type (remove charset etc.)
+    const cleanFileType = fileType.split(";")[0];
+
+    // Create pre-signed PUT command (disable checksum signing by not including ChecksumAlgorithm)
     const command = new PutObjectCommand({
       Bucket: process.env.AWS_S3_BUCKET_NAME,
       Key: key,
-      ContentType: fileType,
-      // ACL: "public-read",
+      ContentType: cleanFileType,
     });
 
-    // Get the signed URL
     const uploadURL = await getSignedUrl(s3Client, command, {
-      expiresIn: 3600,
+      expiresIn: 3600, // 1 hour
     });
 
-    return NextResponse.json({
-      uploadURL,
-       fileURL: `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`,
-    });
+    const fileURL = `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+
+    return NextResponse.json({ uploadURL, fileURL });
   } catch (error) {
     console.error("Error generating signed URL:", error);
     return NextResponse.json(

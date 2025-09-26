@@ -346,43 +346,79 @@ export default function EditPaymentPage() {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Upload Proof (Invoice/Screenshot/PDF)
-            </label>
-            <input
-              type="file"
-              accept="image/*,.pdf"
-              onChange={handleFileSelect}
-              className="w-full text-sm"
-              disabled={uploading}
-            />
-            {uploading && (
-              <p className="text-xs text-blue-500 mt-1">Uploading...</p>
-            )}
+          {/* Modern File Upload */}
+<div>
+  <label className="block text-sm font-medium text-gray-700 mb-2">
+    Upload Proof (Invoice / Screenshot / PDF)
+  </label>
 
-            {payment.attachment && (
-              <div className="mt-3">
-                <p className="text-xs text-gray-500 mb-1">Uploaded file:</p>
-                {payment.attachment.endsWith(".pdf") ? (
-                  <a
-                    href={payment.attachment}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-indigo-600 underline text-sm"
-                  >
-                    View PDF
-                  </a>
-                ) : (
-                  <img
-                    src={payment.attachment}
-                    alt="Uploaded file"
-                    className="h-24 rounded border"
-                  />
-                )}
-              </div>
-            )}
-          </div>
+  <div
+    className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition ${
+      uploading
+        ? "border-blue-400 bg-blue-50"
+        : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
+    }`}
+  >
+    <input
+      type="file"
+      accept="image/*,.pdf"
+      onChange={handleFileSelect}
+      className="absolute inset-0 opacity-0 cursor-pointer"
+      disabled={uploading}
+    />
+
+    {/* Icon */}
+    <svg
+      className="w-10 h-10 text-gray-400 mb-2"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M7 16a4 4 0 01-.88-7.903A5.5 5.5 0 1115.9 6H16a5 5 0 010 10h-1m-4 4l-4-4m0 0l4-4m-4 4h12"
+      />
+    </svg>
+
+    <p className="text-sm text-gray-600">
+      {uploading ? (
+        <span className="text-blue-500 font-medium">Uploading...</span>
+      ) : (
+        <>
+          <span className="font-semibold text-indigo-600">Click to upload</span>{" "}
+          or drag & drop
+        </>
+      )}
+    </p>
+    <p className="text-xs text-gray-400 mt-1">PNG, JPG, or PDF (max 10MB)</p>
+  </div>
+
+  {/* Uploaded file preview */}
+  {payment.attachment && (
+    <div className="mt-4">
+      <p className="text-xs text-gray-500 mb-1">Uploaded file:</p>
+      {payment.attachment.endsWith(".pdf") ? (
+        <a
+          href={payment.attachment}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-indigo-50 text-indigo-700 text-sm font-medium hover:bg-indigo-100 transition"
+        >
+          📄 View PDF
+        </a>
+      ) : (
+        <img
+          src={payment.attachment}
+          alt="Uploaded file"
+          className="h-28 rounded-lg border shadow-sm"
+        />
+      )}
+    </div>
+  )}
+</div>
+
         </div>
 
         {/* Actions */}
