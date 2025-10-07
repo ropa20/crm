@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import apiClient from "@/app/utils/apiClient";
@@ -17,23 +17,23 @@ interface SalarySlipFields {
   doj: string;
   department: string;
   location: string;
-  lop: string; // auto‐populated or from initialData
+  lop: string; // auto-populated or from initialData
   bankName: string;
   bankAccountNumber: string;
   ifsc: string;
   pan: string;
-  basicSalary: string;
-  hra: string;
-  telephoneReimbursement: string;
-  bonus: string;
-  lta: string;
-  specialAllowancePetrolAllowance: string;
-  incentive: string;
-  deductions: string;
-  incomeTax: string;
-  providentFund: string;
-  professionalTax: string;
-  netSalary: string;
+  basicSalary: any;
+  hra: any;
+  telephoneReimbursement: any;
+  bonus: any;
+  lta: any;
+  specialAllowancePetrolAllowance: any;
+  incentive: any;
+  deductions: any;
+  incomeTax: any;
+  providentFund: any;
+  professionalTax: any;
+  netSalary: any;
   salaryDate: string; // YYYY-MM-DD
   phoneNumber: string;
   summary?: any; // may or may not exist in initialData
@@ -58,18 +58,18 @@ interface Employee {
     ifscCode: string;
   };
   earning: {
-    basicSalary: string;
-    hra: string;
-    telephoneReimbursement: string;
-    bonus: string;
-    lta: string;
-    specialAllowancePetrolAllowance: string;
-    incentive: string;
+    basicSalary: any;
+    hra: any;
+    telephoneReimbursement: any;
+    bonus: any;
+    lta: any;
+    specialAllowancePetrolAllowance: any;
+    incentive: any;
   };
   tax: {
-    incomeTax: string;
-    providentFund: string;
-    professionalTax: string;
+    incomeTax: any;
+    providentFund: any;
+    professionalTax: any;
   };
   _id: string;
 }
@@ -84,7 +84,6 @@ interface LeaveSummary {
   carryoverFromPreviousMonths: number;
 }
 
-// Month names array for converting between index and name
 const monthNames = [
   "January",
   "February",
@@ -100,7 +99,7 @@ const monthNames = [
   "December",
 ];
 
-const SalarySlipPage = () => {
+const SalarySlipPage: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
@@ -108,11 +107,12 @@ const SalarySlipPage = () => {
   const [initialData, setInitialData] = useState<SalarySlipFields | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
+    null
+  );
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [summary, setSummary] = useState<LeaveSummary | null>(null);
 
-  // React Hook Form
   const {
     register,
     control,
@@ -121,87 +121,132 @@ const SalarySlipPage = () => {
     setValue,
     watch,
     formState: { errors },
-  } = useForm<SalarySlipFields>({});
+  } = useForm<SalarySlipFields>({
+    defaultValues: {},
+  });
 
-  // ─── Determine if we're in edit mode and if initialData.summary is non‐empty ───
+  // Determine edit mode and whether stored summary exists
   const isEditMode = initialData !== null;
   const hasExistingSummary =
     isEditMode &&
-    initialData?.summary !== undefined &&
-    initialData.summary !== null &&
+    initialData?.summary &&
     Object.keys(initialData.summary).length > 0;
 
-  // Move watch(...) ABOVE any early return
+  // WATCHERS
   const salaryDate = watch("salaryDate"); // YYYY-MM-DD
-  const basicSalary = watch("basicSalary") || "0"; // string
 
-  // ─── LOP Calculation Effect ───
+  // watch earnings fields together so we can trigger LOP recalculation
+  const watchedEarnings = [
+    watch("basicSalary"),
+    watch("hra"),
+    watch("telephoneReimbursement"),
+    watch("bonus"),
+    watch("lta"),
+    watch("specialAllowancePetrolAllowance"),
+    watch("incentive"),
+  ];
+
+  // LOP Calculation Effect
   useEffect(() => {
-    // If editing and a proper summary already exists, just populate lop from initialData
+    // If editing and a proper summary exists, use stored LOP and skip fetch
     if (isEditMode && hasExistingSummary) {
-      setValue("lop", initialData!.lop || "0");
-      return; // skip fetching /api/leaves
+      setValue("lop", initialData!.lop ?? "0");
+      return;
     }
 
-    // Otherwise (new slip, or edit but no summary), fetch leave summary & recalc LOP
-    async function fetchLeaveAndCalculateLOP() {
-      // Must have a selected employee and a valid salaryDate
-      if (!selectedEmployee?._id || !salaryDate) {
-        setValue("lop", "0");
-        return;
-      }
+    // Guard: must have employee (_id from selectedEmployee) and salaryDate
+    if (!selectedEmployee?._id || !salaryDate) {
+      setValue("lop", "0");
+      setSummary(null);
+      return;
+    }
 
-      const [yearStr, monthStr] = salaryDate.split("-");
-      const year = yearStr;
-      const monthIndex = Number(monthStr) - 1; // 0-based
-      if (monthIndex < 0 || monthIndex > 11) {
-        setValue("lop", "0");
-        return;
-      }
-      const monthName = monthNames[monthIndex];
+    const [yearStr, monthStr] = (salaryDate || "").split("-");
+    const year = Number(yearStr);
+    const monthIndex = Number(monthStr) - 1; // 0-based
+    if (!year || monthIndex < 0 || monthIndex > 11) {
+      setValue("lop", "0");
+      return;
+    }
 
+    const monthName = monthNames[monthIndex];
+
+    let cancelled = false;
+    (async () => {
       try {
-        // Call your leaves API
         const res = await apiClient.get<{
-          records: any[];
-          summary: LeaveSummary;
+          records?: any[];
+          summary?: LeaveSummary;
         }>(
           `/api/leaves?employeeId=${selectedEmployee._id}&year=${year}&month=${monthName}`
         );
-        const fetchedSummary = res.data.summary;
+
+        const fetchedSummary = res.data?.summary ?? null;
+        if (cancelled) return;
+
         if (!fetchedSummary) {
+          setSummary(null);
           setValue("lop", "0");
           return;
         }
 
         setSummary(fetchedSummary);
 
-        // Compute overhead leaves: leavesTakenThisMonth - 1.5 (min 0)
-        const overheadLeaves = Math.max(fetchedSummary.leavesTakenThisMonth - 1.5, 0);
+        const entitlement =
+          typeof fetchedSummary.entitlementThisMonth === "number"
+            ? fetchedSummary.entitlementThisMonth
+            : 1.5;
+        const taken = fetchedSummary.leavesTakenThisMonth ?? 0;
+        const absents = fetchedSummary.absentsThisMonth ?? 0;
+        const overheadLeaves = Math.max(taken - entitlement, 0);
 
-        // Total LOP days = absents + overhead
-        const totalLOPDays = fetchedSummary.absentsThisMonth + overheadLeaves;
+        const totalLOPDays = absents + overheadLeaves;
 
-        // Days in month
-        const daysInMonth = new Date(Number(year), monthIndex + 1, 0).getDate();
+        const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
 
-        // Per-day salary = total earnings / daysInMonth
-        const totalEarnings = calculateTotalEarnings();
-        const perDay = totalEarnings / daysInMonth;
+        // Determine totalEarnings (sum of watched earnings)
+        // If you want LOP based on BASIC only, replace this with Number(watch('basicSalary') || 0)
+        const totalEarnings = [
+          Number(watchedEarnings[0] || 0),
+          Number(watchedEarnings[1] || 0),
+          Number(watchedEarnings[2] || 0),
+          Number(watchedEarnings[3] || 0),
+          Number(watchedEarnings[4] || 0),
+          Number(watchedEarnings[5] || 0),
+          Number(watchedEarnings[6] || 0),
+        ].reduce((s, v) => s + v, 0);
 
-        // LOP amount = perDay * totalLOPDays
+        const perDay = daysInMonth > 0 ? totalEarnings / daysInMonth : 0;
         const lopAmount = perDay * totalLOPDays;
-        setValue("lop", lopAmount.toFixed(2));
+
+        setValue("lop", Number(lopAmount || 0).toFixed(2));
       } catch (err) {
         console.error("Error fetching leave summary for LOP:", err);
-        setValue("lop", "0");
+        if (!cancelled) setValue("lop", "0");
       }
-    }
+    })();
 
-    fetchLeaveAndCalculateLOP();
-  }, [selectedEmployee, salaryDate, isEditMode, hasExistingSummary, initialData, setValue]);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    selectedEmployee?._id,
+    salaryDate,
+    isEditMode,
+    hasExistingSummary,
+    initialData,
+    // include each watched earning so effect runs when they change
+    watchedEarnings[0],
+    watchedEarnings[1],
+    watchedEarnings[2],
+    watchedEarnings[3],
+    watchedEarnings[4],
+    watchedEarnings[5],
+    watchedEarnings[6],
+    setValue,
+  ]);
 
-  // ─── Helper: Calculate Total Earnings ───
+  // Calculate totals
   const calculateTotalEarnings = () => {
     const earningsFields: Array<keyof SalarySlipFields> = [
       "basicSalary",
@@ -218,13 +263,12 @@ const SalarySlipPage = () => {
     }, 0);
   };
 
-  // ─── Helper: Calculate Total Deductions ───
   const calculateTotalDeductions = () => {
     const deductionFields: Array<keyof SalarySlipFields> = [
       "incomeTax",
       "providentFund",
       "professionalTax",
-      "lop", // now includes computed LOP or initialData.lop
+      "lop",
     ];
     return deductionFields.reduce((sum, field) => {
       const val = Number(watch(field) || 0);
@@ -232,47 +276,52 @@ const SalarySlipPage = () => {
     }, 0);
   };
 
-  // ─── Helper: Net Salary ───
   const calculateNetSalary = () => {
     const totalEarnings = calculateTotalEarnings();
     const totalDeductions = calculateTotalDeductions();
     return totalEarnings - totalDeductions;
   };
 
-  // ─── Employee List Fetch ───
+  // Fetch employees
   useEffect(() => {
+    let cancelled = false;
     async function fetchEmployees() {
       try {
         const response = await apiClient.get("/api/employees?status=ACTIVE");
-        setEmployees(response.data);
+        if (cancelled) return;
+        setEmployees(response.data || []);
       } catch (err) {
         console.error("Error fetching employees:", err);
       }
     }
     fetchEmployees();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // ─── Fetch existing salary slip if editing ───
+  // Fetch existing salary slip when editing
   useEffect(() => {
     if (!id) return;
-
+    let cancelled = false;
     async function fetchSalarySlipData() {
       setLoading(true);
       try {
         const response = await apiClient.get(`/api/salary?id=${id}`);
         const data: SalarySlipFields = response.data;
+        if (cancelled) return;
         setInitialData(data);
 
-        // Populate form fields from fetched data
         const toFormatted = (dateString: any) => {
           if (!dateString) return "";
           const d = new Date(dateString);
           const day = String(d.getDate()).padStart(2, "0");
           const month = String(d.getMonth() + 1).padStart(2, "0");
           const year = d.getFullYear();
-          return `${year}-${month}-${day}`; // for <input type="date">
+          return `${year}-${month}-${day}`;
         };
 
+        // populate
         setValue("employeeId", data.employeeId);
         setValue("employeeName", data.employeeName);
         setValue("dob", toFormatted(data.dob));
@@ -302,56 +351,67 @@ const SalarySlipPage = () => {
         setValue("professionalTax", data.professionalTax);
         setValue("phoneNumber", data.phoneNumber);
 
-        // Store existing summary into state (if it exists)
         if (data.summary) {
           setSummary(data.summary);
         }
       } catch (err) {
         console.error("Error fetching salary slip data:", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
-
     fetchSalarySlipData();
+    return () => {
+      cancelled = true;
+    };
   }, [id, setValue]);
 
-  // ─── Handle Employee Selection from Modal ───
+  // handle employee selection
   const handleEmployeeChange = (employeeId: string) => {
-    const emp = employees.find((e) => e._id === employeeId);
+    const emp = employees.find(
+      (e) => e._id === employeeId || e.basicField.empId === employeeId
+    );
     if (!emp) return;
     setSelectedEmployee(emp);
 
-    // Populate form fields from chosen employee
-    setValue("employeeId", emp?.basicField?.empId);
-    setValue("employeeName", emp?.basicField?.name);
-    setValue("designation", emp?.basicField?.jobRole);
-    setValue("gender", emp?.basicField?.gender);
-    setValue("dob", emp?.basicField?.dob ? formatForInput(emp?.basicField?.dob) : "");
-    setValue("doj", emp?.basicField?.doj ? formatForInput(emp?.basicField?.doj) : "");
-    setValue("bankName", emp?.bankField.bankName);
-    setValue("bankAccountNumber", emp?.bankField.bankAccountNumber);
-    setValue("ifsc", emp?.bankField.ifscCode);
-    setValue("pan", emp?.basicField?.pan);
-    setValue("department", emp?.basicField?.department);
-    setValue("location", emp?.basicField?.jobLocation);
-    setValue("basicSalary", emp?.earning?.basicSalary || "0");
-    setValue("bonus", emp?.earning?.bonus || "0");
-    setValue("hra", emp?.earning?.hra || "0");
-    setValue("telephoneReimbursement", emp?.earning?.telephoneReimbursement || "0");
-    setValue("lta", emp?.earning?.lta || "0");
+    // populate fields
+    setValue("employeeId", emp.basicField.empId || emp._id);
+    setValue("employeeName", emp.basicField.name);
+    setValue("designation", emp.basicField.jobRole || "");
+    setValue("gender", emp.basicField.gender || "");
+    setValue(
+      "dob",
+      emp.basicField.dob ? formatForInput(emp.basicField.dob) : ""
+    );
+    setValue(
+      "doj",
+      emp.basicField.doj ? formatForInput(emp.basicField.doj) : ""
+    );
+    setValue("bankName", emp.bankField.bankName);
+    setValue("bankAccountNumber", emp.bankField.bankAccountNumber);
+    setValue("ifsc", emp.bankField.ifscCode);
+    setValue("pan", emp.basicField.pan);
+    setValue("department", emp.basicField.department);
+    setValue("location", emp.basicField.jobLocation);
+    setValue("basicSalary", emp.earning?.basicSalary ?? 0);
+    setValue("bonus", emp.earning?.bonus ?? 0);
+    setValue("hra", emp.earning?.hra ?? 0);
+    setValue(
+      "telephoneReimbursement",
+      emp.earning?.telephoneReimbursement ?? 0
+    );
+    setValue("lta", emp.earning?.lta ?? 0);
     setValue(
       "specialAllowancePetrolAllowance",
-      emp?.earning?.specialAllowancePetrolAllowance || "0"
+      emp.earning?.specialAllowancePetrolAllowance ?? 0
     );
-    setValue("incentive", emp?.earning?.incentive || "0");
-    setValue("incomeTax", emp?.tax?.incomeTax || "0");
-    setValue("providentFund", emp?.tax?.providentFund || "0");
-    setValue("professionalTax", emp?.tax?.professionalTax || "0");
-    setValue("phoneNumber", emp?.basicField?.phoneNumber);
+    setValue("incentive", emp.earning?.incentive ?? 0);
+    setValue("incomeTax", emp.tax?.incomeTax ?? 0);
+    setValue("providentFund", emp.tax?.providentFund ?? 0);
+    setValue("professionalTax", emp.tax?.professionalTax ?? 0);
+    setValue("phoneNumber", emp.basicField?.phoneNumber || "");
   };
 
-  // ─── Helper to format “YYYY-MM-DD” ───
   const formatForInput = (dateString: any) => {
     if (!dateString) return "";
     const d = new Date(dateString);
@@ -361,10 +421,8 @@ const SalarySlipPage = () => {
     return `${year}-${month}-${day}`;
   };
 
-  // ─── Back‐button / Loading early‐return ───
   if (loading) return <Loader />;
 
-  // ─── Handle form submission ───
   const handleFormSubmit = async (data: SalarySlipFields) => {
     data.summary = summary;
     try {
@@ -384,7 +442,6 @@ const SalarySlipPage = () => {
     }
   };
 
-  // ─── JSX ───
   return (
     <div className="container">
       <button
@@ -414,8 +471,8 @@ const SalarySlipPage = () => {
             </div>
             <div className="text-sm text-gray-800 mt-2">
               <p className="font-bold text-deepblue">
-                Office No.606, 6th Floor, Verma Centre, Boring Rd, Crossing, Sri Krishna Puri,
-                Patna, Bihar 800001
+                Office No.606, 6th Floor, Verma Centre, Boring Rd, Crossing, Sri
+                Krishna Puri, Patna, Bihar 800001
               </p>
             </div>
             <div className="mt-4 text-sm font-bold text-deepblue">
@@ -457,12 +514,16 @@ const SalarySlipPage = () => {
               <input
                 id="employeeId"
                 type="text"
-                {...register("employeeId", { required: "Employee ID is required" })}
+                {...register("employeeId", {
+                  required: "Employee ID is required",
+                })}
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
               {errors.employeeId && (
-                <span className="text-red-500">{errors.employeeId.message}</span>
+                <span className="text-red-500">
+                  {errors.employeeId.message}
+                </span>
               )}
             </div>
             <div>
@@ -476,7 +537,9 @@ const SalarySlipPage = () => {
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
-              {errors.gender && <span className="text-red-500">{errors.gender.message}</span>}
+              {errors.gender && (
+                <span className="text-red-500">{errors.gender.message}</span>
+              )}
             </div>
             <div>
               <label htmlFor="dob" className="font-bold">
@@ -489,7 +552,9 @@ const SalarySlipPage = () => {
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
-              {errors.dob && <span className="text-red-500">{errors.dob.message}</span>}
+              {errors.dob && (
+                <span className="text-red-500">{errors.dob.message}</span>
+              )}
             </div>
             <div>
               <label htmlFor="doj" className="font-bold">
@@ -498,11 +563,15 @@ const SalarySlipPage = () => {
               <input
                 id="doj"
                 type="date"
-                {...register("doj", { required: "Date of joining is required" })}
+                {...register("doj", {
+                  required: "Date of joining is required",
+                })}
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
-              {errors.doj && <span className="text-red-500">{errors.doj.message}</span>}
+              {errors.doj && (
+                <span className="text-red-500">{errors.doj.message}</span>
+              )}
             </div>
             <div>
               <label htmlFor="designation" className="font-bold">
@@ -511,12 +580,16 @@ const SalarySlipPage = () => {
               <input
                 id="designation"
                 type="text"
-                {...register("designation", { required: "Designation is required" })}
+                {...register("designation", {
+                  required: "Designation is required",
+                })}
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
               {errors.designation && (
-                <span className="text-red-500">{errors.designation.message}</span>
+                <span className="text-red-500">
+                  {errors.designation.message}
+                </span>
               )}
             </div>
             <div>
@@ -526,12 +599,16 @@ const SalarySlipPage = () => {
               <input
                 id="department"
                 type="text"
-                {...register("department", { required: "Department is required" })}
+                {...register("department", {
+                  required: "Department is required",
+                })}
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
               {errors.department && (
-                <span className="text-red-500">{errors.department.message}</span>
+                <span className="text-red-500">
+                  {errors.department.message}
+                </span>
               )}
             </div>
             <div>
@@ -568,11 +645,15 @@ const SalarySlipPage = () => {
               <input
                 id="salaryDate"
                 type="date"
-                {...register("salaryDate", { required: "Salary date is required" })}
+                {...register("salaryDate", {
+                  required: "Salary date is required",
+                })}
                 className="w-full border px-4 py-2 rounded-md mt-2"
               />
               {errors.salaryDate && (
-                <span className="text-red-500">{errors.salaryDate.message}</span>
+                <span className="text-red-500">
+                  {errors.salaryDate.message}
+                </span>
               )}
             </div>
           </div>
@@ -584,12 +665,16 @@ const SalarySlipPage = () => {
               <input
                 id="employeeName"
                 type="text"
-                {...register("employeeName", { required: "Employee name is required" })}
+                {...register("employeeName", {
+                  required: "Employee name is required",
+                })}
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
               {errors.employeeName && (
-                <span className="text-red-500">{errors.employeeName.message}</span>
+                <span className="text-red-500">
+                  {errors.employeeName.message}
+                </span>
               )}
             </div>
             <div>
@@ -621,7 +706,9 @@ const SalarySlipPage = () => {
                 readOnly
               />
               {errors.bankAccountNumber && (
-                <span className="text-red-500">{errors.bankAccountNumber.message}</span>
+                <span className="text-red-500">
+                  {errors.bankAccountNumber.message}
+                </span>
               )}
             </div>
             <div>
@@ -635,7 +722,9 @@ const SalarySlipPage = () => {
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
-              {errors.ifsc && <span className="text-red-500">{errors.ifsc.message}</span>}
+              {errors.ifsc && (
+                <span className="text-red-500">{errors.ifsc.message}</span>
+              )}
             </div>
             <div>
               <label htmlFor="pan" className="font-bold">
@@ -648,7 +737,9 @@ const SalarySlipPage = () => {
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
-              {errors.pan && <span className="text-red-500">{errors.pan.message}</span>}
+              {errors.pan && (
+                <span className="text-red-500">{errors.pan.message}</span>
+              )}
             </div>
             <div>
               <label htmlFor="phoneNumber" className="font-bold">
@@ -657,12 +748,16 @@ const SalarySlipPage = () => {
               <input
                 id="phoneNumber"
                 type="text"
-                {...register("phoneNumber", { required: "Phone number is required" })}
+                {...register("phoneNumber", {
+                  required: "Phone number is required",
+                })}
                 className="w-full border px-4 py-2 rounded-md mt-2"
                 readOnly
               />
               {errors.phoneNumber && (
-                <span className="text-red-500">{errors.phoneNumber.message}</span>
+                <span className="text-red-500">
+                  {errors.phoneNumber.message}
+                </span>
               )}
             </div>
           </div>
@@ -714,7 +809,9 @@ const SalarySlipPage = () => {
             </tbody>
             <tfoot>
               <tr>
-                <td className="font-bold border px-3 py-1 text-sm">Total Earnings:</td>
+                <td className="font-bold border px-3 py-1 text-sm">
+                  Total Earnings:
+                </td>
                 <td className="border px-3 py-1 text-sm">
                   <input
                     id="totalEarnings"
@@ -758,27 +855,34 @@ const SalarySlipPage = () => {
                 </td>
               </tr>
               {/* Other deduction fields */}
-              {["incomeTax", "providentFund", "professionalTax"].map((field) => (
-                <tr key={field} className="hover:bg-gray-50 transition-colors">
-                  <td className="border px-3 py-1 text-sm">
-                    {field.replace(/([A-Z])/g, " $1").toUpperCase()}:
-                  </td>
-                  <td className="border px-3 py-1 text-sm">
-                    <input
-                      id={field}
-                      type="number"
-                      {...register(field as keyof SalarySlipFields, {
-                        valueAsNumber: true,
-                      })}
-                      className="w-full border px-3 py-1 rounded-md"
-                    />
-                  </td>
-                </tr>
-              ))}
+              {["incomeTax", "providentFund", "professionalTax"].map(
+                (field) => (
+                  <tr
+                    key={field}
+                    className="hover:bg-gray-50 transition-colors"
+                  >
+                    <td className="border px-3 py-1 text-sm">
+                      {field.replace(/([A-Z])/g, " $1").toUpperCase()}:
+                    </td>
+                    <td className="border px-3 py-1 text-sm">
+                      <input
+                        id={field}
+                        type="number"
+                        {...register(field as keyof SalarySlipFields, {
+                          valueAsNumber: true,
+                        })}
+                        className="w-full border px-3 py-1 rounded-md"
+                      />
+                    </td>
+                  </tr>
+                )
+              )}
             </tbody>
             <tfoot>
               <tr>
-                <td className="font-bold border px-3 py-1 text-sm">Total Deductions:</td>
+                <td className="font-bold border px-3 py-1 text-sm">
+                  Total Deductions:
+                </td>
                 <td className="border px-3 py-1 text-sm">
                   <input
                     id="totalDeductions"
@@ -795,7 +899,9 @@ const SalarySlipPage = () => {
 
         {/* Net Salary */}
         <div className="mt-4">
-          <div className="font-bold text-lg mb-2">Net Payment For the Month</div>
+          <div className="font-bold text-lg mb-2">
+            Net Payment For the Month
+          </div>
           <div className="border px-4 py-2 rounded-md">
             <input
               id="netSalary"
