@@ -3,35 +3,25 @@ import clientPromise from "@/app/lib/mongodb";
 import { ObjectId } from "mongodb";
 import jwt from "jsonwebtoken";
 
-// reuse your existing getUserFromReq function
-async function getUserFromReq(
-  req: Request
-): Promise<{ userId: string } | null> {
+// Utility: extract user from cookies
+async function getUserFromReq(req: Request): Promise<{ userId: string } | null> {
   try {
     const cookieHeader = req.headers.get("cookie") || "";
     const getCookie = (name: string) => {
-      const match = cookieHeader.match(
-        new RegExp("(^|; )" + name + "=([^;]+)")
-      );
+      const match = cookieHeader.match(new RegExp("(^|; )" + name + "=([^;]+)"));
       return match ? decodeURIComponent(match[2]) : null;
     };
 
-    const token =
-      getCookie("token") || getCookie("authToken") || getCookie("session");
+    const token = getCookie("token") || getCookie("authToken") || getCookie("session");
     if (!token) return null;
 
     const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      console.warn(
-        "JWT_SECRET not set in env — getUserFromReq cannot verify token."
-      );
-      return null;
-    }
+    if (!secret) return null;
 
     const payload = jwt.verify(token, secret) as any;
-    // adjust to your token's payload shape
     const userId = payload?.sub || payload?.userId || payload?.id;
     if (!userId) return null;
+
     return { userId: String(userId) };
   } catch (err) {
     console.warn("getUserFromReq failed:", (err as Error).message);
@@ -39,80 +29,83 @@ async function getUserFromReq(
   }
 }
 
-export async function PUT(request: Request) {
+// ---------------- GET APPLICATION ----------------
+export async function GET(req: Request) {
   try {
-    const url = new URL(request.url);
-    const pathParts = url.pathname.split("/"); // e.g., ['', 'api', 'application', ':id', 'form']
-    const applicationId = pathParts[3]; // index 3 = applicationId
+    const url = new URL(req.url);
+    const id = url.searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "Missing application ID" }, { status: 400 });
 
-    if (!applicationId) {
-      return NextResponse.json(
-        { error: "Missing applicationId in URL" },
-        { status: 400 }
-      );
+    const user = await getUserFromReq(req);
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const applications = db.collection("applications");
+
+    const appDoc = await applications.findOne({ _id: new ObjectId(id) });
+    if (!appDoc) return NextResponse.json({ error: "Application not found" }, { status: 404 });
+
+    // Optional ownership check
+    if (String(appDoc.userId) !== String(user.userId)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const user = await getUserFromReq(request);
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    return NextResponse.json({
+      _id: appDoc._id,
+      userId: appDoc.userId,
+      serviceName: appDoc.serviceName,
+      serviceId: appDoc.serviceId,
+      formSubmitted: appDoc.formSubmitted || false,
+      formData: appDoc.formData || {},
+      metadata: appDoc.metadata || { templateId: 1, selectedColor: "#1E40AF" },
+      createdAt: appDoc.createdAt,
+      updatedAt: appDoc.updatedAt,
+      payment: appDoc.payment || {},
+      status: appDoc.status || "PENDING",
+    });
+  } catch (err) {
+    console.error("GET /api/application error:", err);
+    return NextResponse.json({ error: "Failed to fetch application" }, { status: 500 });
+  }
+}
 
-    const body = await request.json();
-    const { formData, formSchemaVersion = null } = body ?? {};
+// ---------------- UPDATE TEMPLATE / COLOR ----------------
+export async function PUT(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const { id } = params;
+    if (!id) return NextResponse.json({ error: "Missing application ID" }, { status: 400 });
 
-    if (!formData) {
-      return NextResponse.json(
-        { error: "Missing required field: formData" },
-        { status: 400 }
-      );
+    const user = await getUserFromReq(req);
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const body = await req.json();
+    const { templateId, selectedColor } = body;
+
+    if (!templateId && !selectedColor) {
+      return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
     }
 
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const applications = db.collection("applications");
 
-    // Find the application
-    const appDoc = await applications.findOne({
-      _id: new ObjectId(applicationId),
-    });
-    if (!appDoc) {
-      return NextResponse.json(
-        { error: "Application not found" },
-        { status: 404 }
-      );
-    }
+    const updateData: any = {};
+    if (templateId) updateData["metadata.templateId"] = Number(templateId);
+    if (selectedColor) updateData["metadata.selectedColor"] = selectedColor;
 
-    // Ownership check
-    if (String(appDoc.userId) !== String(user.userId)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
-    // Update form data
-    const updateResult = await applications.updateOne(
-      { _id: new ObjectId(applicationId) },
-      {
-        $set: {
-          formData,
-          formSubmitted: true,
-          formSchemaVersion,
-          updatedAt: new Date(),
-        },
-      }
+    const result = await applications.updateOne(
+      { _id: new ObjectId(id), userId: user.userId },
+      { $set: updateData }
     );
 
-    if (updateResult.modifiedCount === 0) {
-      return NextResponse.json({ success: false, message: "No changes made" });
+    if (result.modifiedCount === 0) {
+      return NextResponse.json({ error: "No changes made" }, { status: 400 });
     }
 
-    return NextResponse.json({
-      success: true,
-      message: "Form updated successfully",
-    });
+    return NextResponse.json({ success: true, message: "Application updated successfully" });
   } catch (err) {
-    console.error("PUT /api/application/:id/form error:", err);
-    return NextResponse.json(
-      { error: "Failed to update form" },
-      { status: 500 }
-    );
+    console.error("PUT /api/application error:", err);
+    return NextResponse.json({ error: "Failed to update application" }, { status: 500 });
   }
 }

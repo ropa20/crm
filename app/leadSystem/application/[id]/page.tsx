@@ -1,8 +1,17 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import Loader from "@/app/components/loader";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
+
+// ✅ CV Templates
+import TemplateOne from "../Templates/TemplateOne";
+import TemplateTwo from "../Templates/TemplateTwo";
+import TemplateThree from "../Templates/TemplateThree";
+import TemplateFour from "../Templates/TemplateFour";
 
 interface Application {
   _id: string;
@@ -26,28 +35,111 @@ interface Application {
   updatedAt: string;
 }
 
+/* ============================================================
+   Render the correct CV Template dynamically
+============================================================ */
+const renderTemplate = (
+  id: number,
+  formData: any,
+  selectedColor: string
+): JSX.Element => {
+  switch (id) {
+    case 1:
+      return <TemplateOne formData={formData} selectedColor={selectedColor} />;
+    case 2:
+      return <TemplateTwo formData={formData} selectedColor={selectedColor} />;
+    case 3:
+      return <TemplateThree formData={formData} selectedColor={selectedColor} />;
+    case 4:
+      return <TemplateFour formData={formData} selectedColor={selectedColor} />;
+    default:
+      return <p className="text-gray-500">Invalid template selected</p>;
+  }
+};
+
+/* ============================================================
+   MAIN COMPONENT
+============================================================ */
+
 export default function ApplicationView() {
   const { id } = useParams();
   const router = useRouter();
   const [application, setApplication] = useState<Application | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedTemplate, setSelectedTemplate] = useState<number>(1);
+  const [selectedColor, setSelectedColor] = useState<string>("#1E40AF");
 
+  // 🔹 Fetch application
   useEffect(() => {
     async function fetchApplication() {
       try {
         const res = await axios.get(`/api/application?id=${id}`);
-        setApplication(res.data);
+        const appData = res.data;
+
+        if (!appData) {
+          setApplication(null);
+          return;
+        }
+
+        // ✅ Flatten step-based formData (if available)
+        const flattenedFormData = {
+          ...(appData.formData?.step1 || {}),
+          ...(appData.formData?.step2 || {}),
+          ...(appData.formData?.step3 || {}),
+          ...(appData.formData?.step4 || {}),
+          ...(appData.formData?.step5 || {}),
+          ...(appData.formData?.step6 || {}),
+        };
+
+        setApplication({
+          ...appData,
+          formData: Object.keys(flattenedFormData).length > 0 ? flattenedFormData : appData.formData,
+        });
+
+        // ✅ Load saved template/color
+        if (appData?.metadata?.templateId) setSelectedTemplate(appData.metadata.templateId);
+        if (appData?.metadata?.selectedColor) setSelectedColor(appData.metadata.selectedColor);
       } catch (error) {
         console.error("Error fetching application:", error);
       } finally {
         setLoading(false);
       }
     }
+
     if (id) fetchApplication();
   }, [id]);
 
-  const handleEdit = (item: Application) => {
+  // 🧩 Update template dynamically
+  const handleTemplateChange = async (templateId: number) => {
+    setSelectedTemplate(templateId);
+    try {
+      await axios.put(`/api/application/${id}/updateTemplate`, { templateId });
+    } catch (error) {
+      console.error("Failed to update template:", error);
+    }
+  };
+
+  // ✏️ Edit redirect
+  const handleEdit = () => {
     router.push(`/leadSystem/application/${id}/edit`);
+  };
+
+  // 📄 Download PDF
+  const handleDownloadPDF = async () => {
+    const element = document.getElementById("CV");
+    if (!element) return;
+
+    const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+    const imgData = canvas.toDataURL("image/png");
+
+    const pdf = new jsPDF("p", "mm", "a4");
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+    pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+    pdf.save(
+      `${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`
+    );
   };
 
   if (loading) {
@@ -64,32 +156,31 @@ export default function ApplicationView() {
 
   return (
     <div className="container mx-auto px-4 py-10">
-      {/* Back and Edit Button */}
-      <div className="flex justify-between mx-10">
-        <button onClick={() => router.back()} className="mb-6 text-deepblue">
+      {/* Back + Edit Buttons */}
+      <div className="flex justify-between mb-6">
+        <button onClick={() => router.back()} className="text-deepblue">
           ← Back
         </button>
         <button
-          onClick={() => handleEdit(application)}
-          className="mb-6 text-deepblue underline"
+          onClick={handleEdit}
+          className="text-deepblue underline font-semibold"
         >
           ✎ Edit
         </button>
       </div>
 
-      {/* Header */}
       <h1 className="mb-8 text-4xl font-extrabold text-gray-900">
         Application Overview
       </h1>
 
-      {/* Application Info */}
-      <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6 hover:shadow-2xl transition">
+      {/* General Info */}
+      <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold text-gray-800">
             {application.serviceName}
           </h2>
           <span
-            className={`px-4 py-1.5 rounded-full text-sm font-semibold tracking-wide shadow-sm ${
+            className={`px-4 py-1.5 rounded-full text-sm font-semibold ${
               application.status === "SUBMITTED"
                 ? "bg-green-500 text-white"
                 : "bg-yellow-500 text-white"
@@ -99,97 +190,125 @@ export default function ApplicationView() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-6 text-gray-700">
+        <div className="grid sm:grid-cols-2 gap-y-3 gap-x-6 text-gray-700">
           <p>
-            <span className="font-medium text-gray-900">Application ID:</span>{" "}
-            {application._id}
+            <span className="font-medium">Application ID:</span> {application._id}
           </p>
           <p>
-            <span className="font-medium text-gray-900">User ID:</span>{" "}
-            {application.userId}
+            <span className="font-medium">User ID:</span> {application.userId}
           </p>
           <p>
-            <span className="font-medium text-gray-900">Service ID:</span>{" "}
-            {application.serviceId}
-          </p>
-          <p>
-            <span className="font-medium text-gray-900">Form Submitted:</span>{" "}
+            <span className="font-medium">Form Submitted:</span>{" "}
             {application.formSubmitted ? "✅ Yes" : "❌ No"}
           </p>
           <p>
-            <span className="font-medium text-gray-900">Created At:</span>{" "}
+            <span className="font-medium">Created At:</span>{" "}
             {new Date(application.createdAt).toLocaleString()}
           </p>
           <p>
-            <span className="font-medium text-gray-900">Updated At:</span>{" "}
+            <span className="font-medium">Updated At:</span>{" "}
             {new Date(application.updatedAt).toLocaleString()}
           </p>
         </div>
       </div>
 
-      {/* Payment Details */}
-      <div className="mb-8 rounded-2xl border border-gray-200 bg-gradient-to-r from-indigo-50 to-purple-50 shadow-xl p-6 hover:shadow-2xl transition">
-        <h3 className="text-xl font-bold text-gray-800 mb-4 border-b pb-2">
-          💳 Payment Details
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-6 text-gray-700">
-          <p>
-            <span className="font-medium text-gray-900">Status:</span>{" "}
-            {application.payment.status}
-          </p>
-          <p>
-            <span className="font-medium text-gray-900">Amount:</span> ₹
-            {application.payment.amount}
-          </p>
-          <p>
-            <span className="font-medium text-gray-900">Transaction ID:</span>{" "}
-            {application.payment.transactionId}
-          </p>
-          <p>
-            <span className="font-medium text-gray-900">
-              Merchant Order ID:
-            </span>{" "}
-            {application.payment.merchantOrderId}
-          </p>
-          <p>
-            <span className="font-medium text-gray-900">PhonePe Order ID:</span>{" "}
-            {application.payment.phonepeOrderId}
-          </p>
-          <p>
-            <span className="font-medium text-gray-900">Paid At:</span>{" "}
-            {new Date(application.payment.paidAt).toLocaleString()}
-          </p>
-        </div>
-      </div>
-
-      {/* Form Data */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-xl p-6 hover:shadow-2xl transition">
-        <h3 className="text-xl font-bold text-gray-800 mb-4 border-b pb-2">
-          📝 Form Data
-        </h3>
-        {application.formData ? (
-          <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 overflow-x-auto">
-            <table className="min-w-full text-sm text-gray-700">
-              <tbody>
-                {Object.entries(application.formData).map(([key, value]) => (
-                  <tr key={key} className="border-b hover:bg-gray-100">
-                    <td className="py-2 pr-6 font-semibold text-gray-800">
-                      {key}
-                    </td>
-                    <td className="py-2">
-                      {typeof value === "object"
-                        ? JSON.stringify(value, null, 2)
-                        : String(value)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Payment Section */}
+      {application.payment && (
+        <div className="mb-8 rounded-2xl border border-gray-200 bg-gradient-to-r from-indigo-50 to-purple-50 shadow-xl p-6">
+          <h3 className="text-xl font-bold text-gray-800 mb-4">💳 Payment</h3>
+          <div className="grid sm:grid-cols-2 gap-y-3 gap-x-6 text-gray-700">
+            <p>
+              <span className="font-medium">Status:</span>{" "}
+              {application.payment.status}
+            </p>
+            <p>
+              <span className="font-medium">Amount:</span> ₹
+              {application.payment.amount}
+            </p>
+            <p>
+              <span className="font-medium">Transaction ID:</span>{" "}
+              {application.payment.transactionId}
+            </p>
+            <p>
+              <span className="font-medium">Paid At:</span>{" "}
+              {new Date(application.payment.paidAt).toLocaleString()}
+            </p>
           </div>
-        ) : (
-          <p className="text-gray-600 italic">No form data available</p>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* CV Service */}
+      {application.serviceName === "CV" && application.formData && (
+        <div className="rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
+          <h3 className="text-xl font-bold text-gray-800 mb-4">📄 CV Form</h3>
+
+          {/* Template Selector */}
+          {/* <div className="mb-6 flex items-center gap-4">
+            <p className="font-semibold">Select Template:</p>
+            {[1, 2, 3, 4].map((tpl) => (
+              <div
+                key={tpl}
+                onClick={() => handleTemplateChange(tpl)}
+                className={`cursor-pointer border-2 rounded overflow-hidden ${
+                  selectedTemplate === tpl
+                    ? "border-blue-500"
+                    : "border-gray-300"
+                }`}
+              >
+                <img
+                  src={`/assets/images/template-${tpl}.png`}
+                  alt={`Template ${tpl}`}
+                  className="w-20 h-28 object-cover"
+                />
+              </div>
+            ))}
+          </div> */}
+
+          <div
+            id="CV"
+            className="border rounded-lg bg-white shadow p-6 overflow-auto"
+            style={{ borderColor: selectedColor }}
+          >
+            {renderTemplate(selectedTemplate, application.formData, selectedColor)}
+          </div>
+
+          <div className="flex justify-end mt-6">
+            <button
+              onClick={handleDownloadPDF}
+              className="px-6 py-3 rounded-lg bg-deepblue text-white font-semibold hover:bg-naranga transition"
+            >
+              Download CV as PDF
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Non-CV Form Data */}
+      {application.serviceName !== "CV" && (
+        <div className="rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
+          <h3 className="text-xl font-bold text-gray-800 mb-4">📝 Form Data</h3>
+          {application.formData && Object.keys(application.formData).length > 0 ? (
+            <div className="bg-gray-50 rounded-lg p-4 border overflow-x-auto">
+              <table className="min-w-full text-sm text-gray-700">
+                <tbody>
+                  {Object.entries(application.formData).map(([key, value]) => (
+                    <tr key={key} className="border-b hover:bg-gray-100">
+                      <td className="py-2 pr-6 font-semibold">{key}</td>
+                      <td className="py-2">
+                        {typeof value === "object"
+                          ? JSON.stringify(value, null, 2)
+                          : String(value)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-gray-600 italic">No form data available.</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

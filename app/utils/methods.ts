@@ -22,7 +22,9 @@ export const uploadS3File = async (
     await fetch(uploadURL, {
       method: "PUT",
       body: file,
-      headers: { "Content-Type": file.type },
+      headers: {
+        "Content-Type": file.type.split(";")[0], // ensure matches backend
+      },
     });
 
     return fileURL;
@@ -31,3 +33,4 @@ export const uploadS3File = async (
     return null;
   }
 };
+
