@@ -14,6 +14,7 @@ export async function GET(request: Request) {
       const page = parseInt(url.searchParams.get("page") || "1", 10); // Default page is 1
       const date = url.searchParams.get("date"); // Specific date for createdAt filter
       const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Number of documents per page
+        
       // Construct the base query object
       const query: any = {};
   
@@ -178,6 +179,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
 
 
 
