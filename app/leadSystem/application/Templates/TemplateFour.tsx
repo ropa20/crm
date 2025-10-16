@@ -21,6 +21,7 @@ export default function TemplateOne({ formData, selectedColor }: any) {
               height={112}
               className="w-full h-full object-cover rounded-full"
               unoptimized
+              crossOrigin="anonymous"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-5xl bg-gray-700">
@@ -33,11 +34,11 @@ export default function TemplateOne({ formData, selectedColor }: any) {
            <div className="w-full text-left text-sm space-y-2 break-words">
             <h2
               className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase"
-             style={{ backgroundColor: selectedColor || "#ADD8E6" }}
+             style={{ backgroundColor: "#00B7EB" }}
             >
               Contacts
             </h2>
-          {/* Address */}
+          Address
           <p className="flex items-center gap-2">
             <FaMapMarkerAlt className="text-white" />
             {formData.address?.city}, {formData.address?.country}
@@ -51,18 +52,7 @@ export default function TemplateOne({ formData, selectedColor }: any) {
             </a>
           </p>
         
-          {/* Website */}
-          <p className="flex items-center gap-2">
-            <FaGlobe className="text-white" />
-            <a
-              href={`https://${formData.website}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white hover:underline"
-            >
-              {formData.website}
-            </a>
-          </p>
+         
         
           {/* LinkedIn */}
           <p className="flex items-center gap-2">
@@ -93,7 +83,7 @@ export default function TemplateOne({ formData, selectedColor }: any) {
           <div className="mt-8 w-full text-left">
             <h2
               className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase"
-             style={{ backgroundColor: selectedColor || "#ADD8E6" }}
+             style={{ backgroundColor: "#00B7EB" }}
             >
               Skills
             </h2>
@@ -112,9 +102,9 @@ export default function TemplateOne({ formData, selectedColor }: any) {
         {/* Name + Profession */}
         <h1 className="text-3xl font-extrabold text-gray-900 uppercase tracking-wide">
           {formData.firstName || "First"}{" "}
-          <span className="text-sky-700">
-            {formData.lastName || "Last"}
-          </span>
+         <span style={{ color: "#00B7EB" }}>
+          {formData.lastName || "Last"}
+        </span>
         </h1>
        {/* About / Summary */}
         {formData.about && (
@@ -128,7 +118,7 @@ export default function TemplateOne({ formData, selectedColor }: any) {
           <div className="mb-8">
             <h2
               className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase"
-            style={{ backgroundColor: selectedColor || "#B0E0E6" }}
+            style={{ backgroundColor:  "#00B7EB" }}
             >
               Work Experience
             </h2>
@@ -164,7 +154,7 @@ export default function TemplateOne({ formData, selectedColor }: any) {
           <div>
             <h2
               className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase"
-             style={{ backgroundColor: selectedColor || "#ADD8E6" }}
+             style={{ backgroundColor: "#00B7EB" }}
             >
               Education
             </h2>
@@ -191,7 +181,7 @@ export default function TemplateOne({ formData, selectedColor }: any) {
   <div>
     <h2
       className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase"
-      style={{ backgroundColor: selectedColor || "#00B7EB" }}
+      style={{ backgroundColor:  "#00B7EB" }}
     >
       Projects
     </h2>
