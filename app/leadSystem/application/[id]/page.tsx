@@ -68,14 +68,15 @@ export default function ApplicationView() {
   const [loading, setLoading] = useState(true);
   const [selectedTemplate, setSelectedTemplate] = useState<number>(1);
   const [selectedColor, setSelectedColor] = useState<string>("#1E40AF");
-
+  const [selectedImage, setSelectedImage] = useState("");
+   
   // 🔹 Fetch application
   useEffect(() => {
     async function fetchApplication() {
       try {
         const res = await axios.get(`/api/application?id=${id}`);
         const appData = res.data;
-
+        console.log(appData,"Templates")
         if (!appData) {
           setApplication(null);
           return;
@@ -90,6 +91,13 @@ export default function ApplicationView() {
           ...(appData.formData?.step5 || {}),
           ...(appData.formData?.step6 || {}),
         };
+
+     
+        
+        console.log(appData.formData?.step6,"Hello")
+        const TemplateId = appData.formData?.step6?.cvTemplate?.templateId || 1;
+        setSelectedTemplate(TemplateId)
+
 
         setApplication({
           ...appData,
@@ -124,23 +132,46 @@ export default function ApplicationView() {
     router.push(`/leadSystem/application/${id}/edit`);
   };
 
-  // 📄 Download PDF
-  const handleDownloadPDF = async () => {
-    const element = document.getElementById("CV");
-    if (!element) return;
+// 📄 Download PDF
+const handleDownloadPDF = async () => {
+  const element = document.getElementById("CV");
+  if (!element) return;
 
-    const canvas = await html2canvas(element, { scale: 2, useCORS: true });
-    const imgData = canvas.toDataURL("image/png");
+ 
+  element.querySelectorAll("a").forEach(a => {
+    a.style.color = "black";
+    a.style.textDecoration = "none";
+  });
 
-    const pdf = new jsPDF("p", "mm", "a4");
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+  
+  await new Promise((resolve) => setTimeout(resolve, 800));
 
-    pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-    pdf.save(
-      `${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`
-    );
-  };
+  // ✅ Capture element with good clarity & accurate color (balanced scale)
+  const canvas = await html2canvas(element, {
+    scale: 1.5,             
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: null,  
+    logging: false,
+    scrollY: 0             
+  });
+
+  // 🧩 Convert to compressed JPEG (smaller file, same look)
+  const imgData = canvas.toDataURL("image/jpeg", 0.8); 
+
+  const pdf = new jsPDF("p", "mm", "a4");
+  const pdfWidth = pdf.internal.pageSize.getWidth();
+  const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+  pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
+
+  // 💾 Save PDF
+  pdf.save(
+    `${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`
+  );
+};
+
+
 
   if (loading) {
     return (
