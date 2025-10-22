@@ -15,6 +15,7 @@ type Payment = {
   phonepeOrderId?: string;
   remark?: string;
   attachment?: string;
+  serviceId?: string;
 };
 
 export default function EditPaymentPage() {
@@ -26,6 +27,7 @@ export default function EditPaymentPage() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [userPhone, setUserPhone] = useState<string>("");
 
   // payment object
   const [payment, setPayment] = useState<Payment>({
@@ -35,13 +37,14 @@ export default function EditPaymentPage() {
     paidAt: null,
     merchantOrderId: "",
     phonepeOrderId: "",
+    
   });
 
   // NEW: application-level status (outside payment)
   const [appStatus, setAppStatus] = useState<string>("");
   const [appRemark, setAppRemark] = useState<string>("");
   const [appAttachment, setAppAttachment] = useState<string>("");
-
+ 
   // Helper: convert ISO -> datetime-local value (yyyy-MM-ddTHH:mm)
   const isoToLocalInput = (iso?: string | null) => {
     if (!iso) return "";
@@ -82,12 +85,16 @@ export default function EditPaymentPage() {
           phonepeOrderId: p.phonepeOrderId ?? "",
           remark: p.remark ?? "",
           attachment: p.uploader ?? "",
+          serviceId: app.serviceId ?? "",
         });
+
 
         // NEW: set application-level status from app.status
         setAppStatus(app?.status ?? "");
         setAppRemark(app?.remark ?? "");
         setAppAttachment(app?.attachment ?? "");
+        // ✅ Fetch user's dynamic phone number
+       setUserPhone(app?.userSnapshot?.phone ?? "");
       } catch (err) {
         console.error(err);
         setError("Failed to load application. Please try again.");
@@ -121,20 +128,50 @@ export default function EditPaymentPage() {
     return null;
   };
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
 
-    setUploading(true);
+  setUploading(true);
+  setError(null);
+
+  try {
     const url = await uploadS3File(file);
-    setUploading(false);
+    if (!url) throw new Error("File upload failed");
 
-    if (url) {
-      handleChange("attachment", url);
-    } else {
-      setError("File upload failed. Try again.");
+    handleChange("attachment", url);
+    setAppAttachment(url);
+
+    if (!userPhone) {
+      console.warn("No phone number found in application data.");
+      return;
     }
-  };
+
+    const normalizedPhone = userPhone.startsWith("+") ? userPhone : `+91${userPhone.replace(/\s+/g, "")}`;
+    console.log("Sending SMS to:", normalizedPhone);
+
+    const serviceName = payment.serviceId ? payment.serviceId.toUpperCase() : "Your";
+    const res = await axios.post("/api/sms", {
+      phoneNumber: normalizedPhone,
+      serviceName,
+    });
+
+    console.log("SMS API response:", res.data);
+
+    if (res.data.messageId) {
+      alert(
+        `SMS request sent to AWS SNS (MessageId: ${res.data.messageId}). ` +
+        "If you don't receive it, check DLT registration or carrier restrictions."
+      );
+    }
+  } catch (err: any) {
+    console.error("Failed to upload or send SMS:", err);
+    setError(err.message || "Upload or SMS failed. Try again.");
+  } finally {
+    setUploading(false);
+  }
+};
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
