@@ -1,4 +1,3 @@
-// app/(your-path)/EditPaymentPage.tsx
 "use client";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -37,23 +36,20 @@ export default function EditPaymentPage() {
     paidAt: null,
     merchantOrderId: "",
     phonepeOrderId: "",
-    
   });
 
   // NEW: application-level status (outside payment)
   const [appStatus, setAppStatus] = useState<string>("");
   const [appRemark, setAppRemark] = useState<string>("");
   const [appAttachment, setAppAttachment] = useState<string>("");
- 
+
   // Helper: convert ISO -> datetime-local value (yyyy-MM-ddTHH:mm)
   const isoToLocalInput = (iso?: string | null) => {
     if (!iso) return "";
     try {
       const d = new Date(iso);
       const off = d.getTimezoneOffset();
-      const local = new Date(d.getTime() - off * 60000)
-        .toISOString()
-        .slice(0, 16);
+      const local = new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
       return local;
     } catch {
       return "";
@@ -88,13 +84,16 @@ export default function EditPaymentPage() {
           serviceId: app.serviceId ?? "",
         });
 
-
         // NEW: set application-level status from app.status
         setAppStatus(app?.status ?? "");
         setAppRemark(app?.remark ?? "");
         setAppAttachment(app?.attachment ?? "");
-        // ✅ Fetch user's dynamic phone number
-       setUserPhone(app?.userSnapshot?.phone ?? "");
+        // Fetch phoneNumber first, fallback to userSnapshot.phone, normalize to E.164
+        const phoneFromApp = app.phoneNumber ? String(app.phoneNumber).replace(/\s+/g, "") : "";
+        const phoneFromSnapshot = app?.userSnapshot?.phone ? String(app.userSnapshot.phone).replace(/\s+/g, "") : "";
+        const finalPhone = phoneFromApp || phoneFromSnapshot || "";
+        setUserPhone(finalPhone.startsWith("+") ? finalPhone : `+91${finalPhone}`);
+        console.log("Fetched phone data - app.phoneNumber:", app.phoneNumber, "userSnapshot.phone:", app?.userSnapshot?.phone, "Normalized userPhone:", userPhone);
       } catch (err) {
         console.error(err);
         setError("Failed to load application. Please try again.");
@@ -128,50 +127,46 @@ export default function EditPaymentPage() {
     return null;
   };
 
-const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-  setUploading(true);
-  setError(null);
+    setUploading(true);
+    setError(null);
 
-  try {
-    const url = await uploadS3File(file);
-    if (!url) throw new Error("File upload failed");
+    try {
+      const url = await uploadS3File(file);
+      if (!url) throw new Error("File upload failed");
 
-    handleChange("attachment", url);
-    setAppAttachment(url);
+      handleChange("attachment", url);
+      setAppAttachment(url);
 
-    if (!userPhone) {
-      console.warn("No phone number found in application data.");
-      return;
+      if (!userPhone) {
+        console.warn("No phone number found in application data.");
+        return;
+      }
+
+      const serviceName = payment.serviceId ? payment.serviceId.toUpperCase() : "Your";
+      const res = await axios.post("/api/sms", {
+        phoneNumber: userPhone,
+        serviceName,
+      });
+
+      console.log("SMS API response:", res.data);
+
+      if (res.data.messageId) {
+        alert(
+          `SMS request sent to AWS SNS (MessageId: ${res.data.messageId}). ` +
+          "If you don't receive it, check DLT registration or carrier restrictions."
+        );
+      }
+    } catch (err: any) {
+      console.error("Failed to upload or send SMS:", err);
+      setError(err.message || "Upload or SMS failed. Try again.");
+    } finally {
+      setUploading(false);
     }
-
-    const normalizedPhone = userPhone.startsWith("+") ? userPhone : `+91${userPhone.replace(/\s+/g, "")}`;
-    console.log("Sending SMS to:", normalizedPhone);
-
-    const serviceName = payment.serviceId ? payment.serviceId.toUpperCase() : "Your";
-    const res = await axios.post("/api/sms", {
-      phoneNumber: normalizedPhone,
-      serviceName,
-    });
-
-    console.log("SMS API response:", res.data);
-
-    if (res.data.messageId) {
-      alert(
-        `SMS request sent to AWS SNS (MessageId: ${res.data.messageId}). ` +
-        "If you don't receive it, check DLT registration or carrier restrictions."
-      );
-    }
-  } catch (err: any) {
-    console.error("Failed to upload or send SMS:", err);
-    setError(err.message || "Upload or SMS failed. Try again.");
-  } finally {
-    setUploading(false);
-  }
-};
-
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,9 +185,7 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
           status: (payment.status ?? "").trim(),
           transactionId: payment.transactionId ?? "",
           amount: payment.amount === "" ? 0 : Number(payment.amount ?? 0),
-          paidAt: payment.paidAt
-            ? localInputToIso(payment.paidAt as string)
-            : null,
+          paidAt: payment.paidAt ? localInputToIso(payment.paidAt as string) : null,
           merchantOrderId: payment.merchantOrderId ?? "",
           phonepeOrderId: payment.phonepeOrderId ?? "",
         },
@@ -202,7 +195,6 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
       };
       await axios.put(`/api/application?id=${id}`, payload);
       setSaved(true);
-      // small UX: show saved indicator for a moment
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
       console.error(err);
@@ -226,14 +218,9 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-gray-900">
-            ✎ Edit Payment
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Only payment details will be updated.
-          </p>
+          <h1 className="text-3xl font-extrabold text-gray-900">✎ Edit Payment</h1>
+          <p className="text-sm text-gray-500 mt-1">Only payment details will be updated.</p>
         </div>
-
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.back()}
@@ -244,21 +231,14 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
         </div>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 space-y-6"
-      >
+      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 space-y-6">
         {error && (
-          <div className="rounded-md bg-red-50 border border-red-200 p-3 text-red-700">
-            {error}
-          </div>
+          <div className="rounded-md bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>
         )}
 
         {/* NEW: Application Status (outside payment) */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Application Status
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Application Status</label>
           <select
             value={appStatus ?? ""}
             onChange={(e) => setAppStatus(e.target.value)}
@@ -274,9 +254,7 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
         {/* Status & Amount Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Payment Status <span className="text-red-500">*</span>
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Payment Status <span className="text-red-500">*</span></label>
             <select
               value={payment.status ?? ""}
               onChange={(e) => handleChange("status", e.target.value)}
@@ -289,21 +267,13 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
               <option value="REFUNDED">REFUNDED</option>
             </select>
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Amount (₹)
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
             <input
               type="number"
               step="0.01"
               value={payment.amount ?? ""}
-              onChange={(e) =>
-                handleChange(
-                  "amount",
-                  e.target.value === "" ? "" : Number(e.target.value)
-                )
-              }
+              onChange={(e) => handleChange("amount", e.target.value === "" ? "" : Number(e.target.value))}
               className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:ring-2 focus:ring-indigo-200"
               placeholder="e.g., 499.00"
             />
@@ -313,9 +283,7 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
         {/* Transaction IDs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Transaction ID
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Transaction ID</label>
             <input
               type="text"
               value={payment.transactionId ?? ""}
@@ -324,11 +292,8 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
               placeholder="Transaction ID (optional)"
             />
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Merchant Order ID
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Merchant Order ID</label>
             <input
               type="text"
               value={payment.merchantOrderId ?? ""}
@@ -341,9 +306,7 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              PhonePe Order ID
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">PhonePe Order ID</label>
             <input
               type="text"
               value={payment.phonepeOrderId ?? ""}
@@ -352,29 +315,22 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
               placeholder="PhonePe order id"
             />
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Paid At (local)
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Paid At (local)</label>
             <input
               type="datetime-local"
               value={payment.paidAt ?? ""}
               onChange={(e) => handleChange("paidAt", e.target.value)}
               className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:ring-2 focus:ring-indigo-200"
             />
-            <p className="text-xs text-gray-400 mt-1">
-              Use local date & time. Will be converted to ISO UTC automatically.
-            </p>
+            <p className="text-xs text-gray-400 mt-1">Use local date & time. Will be converted to ISO UTC automatically.</p>
           </div>
         </div>
 
         {/* Remark & Uploader */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Remark
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Remark</label>
             <textarea
               value={appRemark ?? ""}
               onChange={(e) => setAppRemark(e.target.value)}
@@ -386,15 +342,10 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
 
           {/* Modern File Upload */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Upload Attachment (Invoice / Screenshot / PDF)
-            </label>
-
+            <label className="block text-sm font-medium text-gray-700 mb-2">Upload Attachment (Invoice / Screenshot / PDF)</label>
             <div
               className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition ${
-                uploading
-                  ? "border-blue-400 bg-blue-50"
-                  : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
+                uploading ? "border-blue-400 bg-blue-50" : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
               }`}
             >
               <input
@@ -404,14 +355,7 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
                 className="absolute inset-0 opacity-0 cursor-pointer"
                 disabled={uploading}
               />
-
-              {/* Icon */}
-              <svg
-                className="w-10 h-10 text-gray-400 mb-2"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-10 h-10 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -419,27 +363,17 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
                   d="M7 16a4 4 0 01-.88-7.903A5.5 5.5 0 1115.9 6H16a5 5 0 010 10h-1m-4 4l-4-4m0 0l4-4m-4 4h12"
                 />
               </svg>
-
               <p className="text-sm text-gray-600">
                 {uploading ? (
-                  <span className="text-blue-500 font-medium">
-                    Uploading...
-                  </span>
+                  <span className="text-blue-500 font-medium">Uploading...</span>
                 ) : (
                   <>
-                    <span className="font-semibold text-indigo-600">
-                      Click to upload
-                    </span>{" "}
-                    or drag & drop
+                    <span className="font-semibold text-indigo-600">Click to upload</span> or drag & drop
                   </>
                 )}
               </p>
-              <p className="text-xs text-gray-400 mt-1">
-                PNG, JPG, or PDF (max 10MB)
-              </p>
+              <p className="text-xs text-gray-400 mt-1">PNG, JPG, or PDF (max 10MB)</p>
             </div>
-
-            {/* Uploaded file preview */}
             {appAttachment && (
               <div className="mt-4">
                 <p className="text-xs text-gray-500 mb-1">Uploaded file:</p>
@@ -453,18 +387,13 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
                     📄 View PDF
                   </a>
                 ) : (
-                  <img
-                    src={payment.attachment}
-                    alt="Uploaded file"
-                    className="h-28 rounded-lg border shadow-sm"
-                  />
+                  <img src={payment.attachment} alt="Uploaded file" className="h-28 rounded-lg border shadow-sm" />
                 )}
               </div>
             )}
           </div>
         </div>
 
-        {/* Actions */}
         <div className="flex items-center justify-end gap-3 pt-2">
           <button
             type="button"
@@ -474,12 +403,9 @@ const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
           >
             Cancel
           </button>
-
           <button
             type="submit"
-            className={`rounded-md px-4 py-2 text-sm font-medium text-white transition ${
-              saving ? "bg-deepblue" : "bg-deepblue hover:bg-parrotgreen"
-            }`}
+            className={`rounded-md px-4 py-2 text-sm font-medium text-white transition ${saving ? "bg-deepblue" : "bg-deepblue hover:bg-parrotgreen"}`}
             disabled={saving}
           >
             {saving ? "Saving..." : "Save Payment"}
