@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,6 +7,9 @@ import { useParams, useRouter } from "next/navigation";
 import Loader from "@/app/components/loader";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faVideo } from "@fortawesome/free-solid-svg-icons";
+import { uploadS3File } from "@/app/utils/methods";
 
 // ✅ CV Templates
 import TemplateOne from "../Templates/TemplateOne";
@@ -33,6 +37,7 @@ interface Application {
   metadata: Record<string, any>;
   createdAt: string;
   updatedAt: string;
+  videoAttachment?: string; // NEW: Video attachment field
 }
 
 /* ============================================================
@@ -69,14 +74,27 @@ export default function ApplicationView() {
   const [selectedTemplate, setSelectedTemplate] = useState<number>(1);
   const [selectedColor, setSelectedColor] = useState<string>("#1E40AF");
   const [selectedImage, setSelectedImage] = useState("");
-   
+  const [uploadingVideo, setUploadingVideo] = useState(false); // NEW: Track video upload
+  const [error, setError] = useState<string | null>(null); // NEW: Error handling
+  const [videoUrl, setVideoUrl] = useState<string | null>(null); // NEW: Store presigned URL for streaming
+  const [hasVideoAccess, setHasVideoAccess] = useState<boolean | null>(null); // NEW: Track video access
+
+  // 🔹 Get JWT token (replace with your method to retrieve the token)
+  const getToken = () => {
+    
+    return localStorage.getItem("token") || ""; // Adjust based on your storage method (e.g., cookies)
+  };
+
   // 🔹 Fetch application
   useEffect(() => {
     async function fetchApplication() {
       try {
-        const res = await axios.get(`/api/application?id=${id}`);
+        const token = getToken();
+        const res = await axios.get(`/api/application?id=${id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         const appData = res.data;
-        console.log(appData,"Templates")
+        console.log(appData, "Templates");
         if (!appData) {
           setApplication(null);
           return;
@@ -92,16 +110,14 @@ export default function ApplicationView() {
           ...(appData.formData?.step6 || {}),
         };
 
-     
-        
-        console.log(appData.formData?.step6,"Hello")
+        console.log(appData.formData?.step6, "Hello");
         const TemplateId = appData.formData?.step6?.cvTemplate?.templateId || 1;
-        setSelectedTemplate(TemplateId)
-
+        setSelectedTemplate(TemplateId);
 
         setApplication({
           ...appData,
           formData: Object.keys(flattenedFormData).length > 0 ? flattenedFormData : appData.formData,
+          videoAttachment: appData.videoAttachment || "",
         });
 
         // ✅ Load saved template/color
@@ -109,6 +125,7 @@ export default function ApplicationView() {
         if (appData?.metadata?.selectedColor) setSelectedColor(appData.metadata.selectedColor);
       } catch (error) {
         console.error("Error fetching application:", error);
+        setError("Failed to load application. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -117,13 +134,58 @@ export default function ApplicationView() {
     if (id) fetchApplication();
   }, [id]);
 
+  // 🔹 NEW: Check video access and fetch presigned URL
+  useEffect(() => {
+    async function checkVideoAccess() {
+      if (!application?.videoAttachment) {
+        setHasVideoAccess(false);
+        return;
+      }
+
+      try {
+        const token = getToken();
+        if (!token) {
+          setHasVideoAccess(false);
+          setError("Please log in to access the video.");
+          return;
+        }
+
+        // Check if user has purchased APS service
+        const res = await axios.get("/api/check-aps-purchase", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const canAccess = res.data.hasPurchased;
+        setHasVideoAccess(canAccess);
+
+        if (canAccess && application.videoAttachment) {
+          const videoRes = await axios.get(`/api/get-video?key=${application.videoAttachment}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          setVideoUrl(videoRes.data.url);
+        }
+      } catch (error) {
+        console.error("Error checking video access:", error);
+        setError("Failed to load video access. Please try again.");
+        setHasVideoAccess(false);
+      }
+    }
+
+    if (application) checkVideoAccess();
+  }, [application]);
+
   // 🧩 Update template dynamically
   const handleTemplateChange = async (templateId: number) => {
     setSelectedTemplate(templateId);
     try {
-      await axios.put(`/api/application/${id}/updateTemplate`, { templateId });
+      const token = getToken();
+      await axios.put(
+        `/api/application/${id}/updateTemplate`,
+        { templateId },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
     } catch (error) {
       console.error("Failed to update template:", error);
+      setError("Failed to update template. Please try again.");
     }
   };
 
@@ -132,46 +194,84 @@ export default function ApplicationView() {
     router.push(`/leadSystem/application/${id}/edit`);
   };
 
-// 📄 Download PDF
-const handleDownloadPDF = async () => {
-  const element = document.getElementById("CV");
-  if (!element) return;
+  // 📄 Download PDF
+  const handleDownloadPDF = async () => {
+    const element = document.getElementById("CV");
+    if (!element) return;
 
- 
-  element.querySelectorAll("a").forEach(a => {
-    a.style.color = "black";
-    a.style.textDecoration = "none";
-  });
+    element.querySelectorAll("a").forEach((a) => {
+      a.style.color = "black";
+      a.style.textDecoration = "none";
+    });
 
-  
-  await new Promise((resolve) => setTimeout(resolve, 800));
+    await new Promise((resolve) => setTimeout(resolve, 800));
 
-  // ✅ Capture element with good clarity & accurate color (balanced scale)
-  const canvas = await html2canvas(element, {
-    scale: 1.5,             
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: null,  
-    logging: false,
-    scrollY: 0             
-  });
+    // ✅ Capture element with good clarity & accurate color (balanced scale)
+    const canvas = await html2canvas(element, {
+      scale: 1.5,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: null,
+      logging: false,
+      scrollY: 0,
+    });
 
-  // 🧩 Convert to compressed JPEG (smaller file, same look)
-  const imgData = canvas.toDataURL("image/jpeg", 0.8); 
+    // 🧩 Convert to compressed JPEG (smaller file, same look)
+    const imgData = canvas.toDataURL("image/jpeg", 0.8);
 
-  const pdf = new jsPDF("p", "mm", "a4");
-  const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+    const pdf = new jsPDF("p", "mm", "a4");
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
 
-  pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
+    pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
 
-  // 💾 Save PDF
-  pdf.save(
-    `${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`
-  );
-};
+    // 💾 Save PDF
+    pdf.save(
+      `${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`
+    );
+  };
 
+  // 🔹 NEW: Handle video upload
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
+    if (file.size > 100 * 1024 * 1024) {
+      setError("Video file size must be less than 100MB");
+      return;
+    }
+
+    setError(null);
+    setUploadingVideo(true);
+    const key = await uploadS3File(file, "videos", true); // Upload to private bucket
+    setUploadingVideo(false);
+
+    if (key && application) {
+      try {
+        const token = getToken();
+        // Update application with videoAttachment
+        await axios.put(
+          `/api/application?id=${id}`,
+          { videoAttachment: key },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        // Update local state
+        setApplication({ ...application, videoAttachment: key });
+        // Fetch presigned URL for streaming if user has access
+        if (hasVideoAccess) {
+          const res = await axios.get(`/api/get-video?key=${key}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          setVideoUrl(res.data.url);
+        }
+      } catch (error) {
+        console.error("Error updating application with video:", error);
+        setError("Failed to save video. Please try again.");
+      }
+    } else {
+      setError("Video upload failed. Please try again.");
+    }
+  };
 
   if (loading) {
     return (
@@ -203,6 +303,13 @@ const handleDownloadPDF = async () => {
       <h1 className="mb-8 text-4xl font-extrabold text-gray-900">
         Application Overview
       </h1>
+
+      {/* Error Message */}
+      {error && (
+        <div className="rounded-md bg-red-50 border border-red-200 p-3 text-red-700 mb-5">
+          {error}
+        </div>
+      )}
 
       {/* General Info */}
       <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
@@ -268,32 +375,71 @@ const handleDownloadPDF = async () => {
         </div>
       )}
 
+      {/* NEW: Video Upload and Streaming Section (Only for APS) */}
+      {application.serviceName === "APS" && (
+        <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
+          <h3 className="text-xl font-bold text-gray-800 mb-4">🎥 Video Attachment</h3>
+          <div
+            className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition ${
+              uploadingVideo
+                ? "border-blue-400 bg-blue-50"
+                : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
+            }`}
+          >
+            <input
+              type="file"
+              accept="video/*"
+              onChange={handleVideoUpload}
+              className="absolute inset-0 opacity-0 cursor-pointer"
+              disabled={uploadingVideo}
+            />
+            <FontAwesomeIcon
+              icon={faVideo}
+              className="w-10 h-10 text-gray-400 mb-2"
+            />
+            <p className="text-sm text-gray-600">
+              {uploadingVideo ? (
+                <span className="text-blue-500 font-medium">Uploading...</span>
+              ) : (
+                <>
+                  <span className="font-semibold text-indigo-600">
+                    Click to upload video
+                  </span>{" "}
+                  or drag & drop
+                </>
+              )}
+            </p>
+            <p className="text-xs text-gray-400 mt-1">
+              MP4, AVI, or MOV (max 100MB)
+            </p>
+          </div>
+          {application.videoAttachment && hasVideoAccess === true && (
+            <div className="mt-4">
+              <p className="text-xs text-gray-500 mb-2">Stream uploaded video:</p>
+              <video
+                controls
+                src={videoUrl || ""}
+                className="w-full max-w-md rounded-md shadow"
+                style={{ maxHeight: "400px" }}
+              >
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          )}
+          {application.videoAttachment && hasVideoAccess === false && (
+            <div className="mt-4">
+              <p className="text-sm text-red-600">
+                You have not purchased the APS service to stream this video.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* CV Service */}
       {application.serviceName === "CV" && application.formData && (
         <div className="rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
           <h3 className="text-xl font-bold text-gray-800 mb-4">📄 CV Form</h3>
-
-          {/* Template Selector */}
-          {/* <div className="mb-6 flex items-center gap-4">
-            <p className="font-semibold">Select Template:</p>
-            {[1, 2, 3, 4].map((tpl) => (
-              <div
-                key={tpl}
-                onClick={() => handleTemplateChange(tpl)}
-                className={`cursor-pointer border-2 rounded overflow-hidden ${
-                  selectedTemplate === tpl
-                    ? "border-blue-500"
-                    : "border-gray-300"
-                }`}
-              >
-                <img
-                  src={`/assets/images/template-${tpl}.png`}
-                  alt={`Template ${tpl}`}
-                  className="w-20 h-28 object-cover"
-                />
-              </div>
-            ))}
-          </div> */}
 
           <div
             id="CV"
