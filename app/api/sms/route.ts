@@ -11,7 +11,7 @@ const sns = new SNSClient({
 
 export async function POST(req: NextRequest) {
   try {
-    const { phoneNumber: rawPhone, serviceName } = await req.json();
+    const { phoneNumber: rawPhone, serviceName, message } = await req.json();
     const phoneNumber = String(rawPhone || "").replace(/\s+/g, "");
 
     if (!phoneNumber.startsWith("+")) {
@@ -28,11 +28,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const message = `Your ${serviceName} application has been updated. Check your Yastudy dashboard.`;
+    // Use custom message if provided, otherwise use default
+    const finalMessage = message || `Your ${serviceName} application has been updated. Check your Yastudy dashboard.`;
 
     const cmd = new PublishCommand({
       PhoneNumber: phoneNumber,
-      Message: message,
+      Message: finalMessage,
       MessageAttributes: {
         "AWS.SNS.SMS.SenderID": {
           DataType: "String",

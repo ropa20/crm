@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
@@ -80,7 +81,7 @@ export default function EditPaymentPage() {
           merchantOrderId: p.merchantOrderId ?? "",
           phonepeOrderId: p.phonepeOrderId ?? "",
           remark: p.remark ?? "",
-          attachment: p.uploader ?? "",
+          attachment: p.attachment ?? "",
           serviceId: app.serviceId ?? "",
         });
 
@@ -146,10 +147,13 @@ export default function EditPaymentPage() {
         return;
       }
 
+      // Send SMS with attachment link
       const serviceName = payment.serviceId ? payment.serviceId.toUpperCase() : "Your";
+      const message = `Dear user, your ${serviceName} application has been successfully updated. Please find the attachment at ${url}. We kindly request you to review the details on your Yastudy dashboard. Thank you!`;
       const res = await axios.post("/api/sms", {
         phoneNumber: userPhone,
         serviceName,
+        message, // Override the default message with attachment link
       });
 
       console.log("SMS API response:", res.data);
@@ -189,8 +193,8 @@ export default function EditPaymentPage() {
           merchantOrderId: payment.merchantOrderId ?? "",
           phonepeOrderId: payment.phonepeOrderId ?? "",
         },
-        remark: payment.remark ?? "",
-        attachment: payment.attachment ?? "",
+        remark: appRemark ?? "",
+        attachment: appAttachment ?? "",
         status: appStatus ?? "",
       };
       await axios.put(`/api/application?id=${id}`, payload);
