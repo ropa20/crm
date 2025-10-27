@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -37,12 +36,9 @@ interface Application {
   metadata: Record<string, any>;
   createdAt: string;
   updatedAt: string;
-  videoAttachment?: string; // NEW: Video attachment field
+  videoAttachment?: string; // Video attachment field (shared for APS and Visa)
 }
 
-/* ============================================================
-   Render the correct CV Template dynamically
-============================================================ */
 const renderTemplate = (
   id: number,
   formData: any,
@@ -62,10 +58,6 @@ const renderTemplate = (
   }
 };
 
-/* ============================================================
-   MAIN COMPONENT
-============================================================ */
-
 export default function ApplicationView() {
   const { id } = useParams();
   const router = useRouter();
@@ -74,15 +66,14 @@ export default function ApplicationView() {
   const [selectedTemplate, setSelectedTemplate] = useState<number>(1);
   const [selectedColor, setSelectedColor] = useState<string>("#1E40AF");
   const [selectedImage, setSelectedImage] = useState("");
-  const [uploadingVideo, setUploadingVideo] = useState(false); // NEW: Track video upload
-  const [error, setError] = useState<string | null>(null); // NEW: Error handling
-  const [videoUrl, setVideoUrl] = useState<string | null>(null); // NEW: Store presigned URL for streaming
+  const [uploadingVideo, setUploadingVideo] = useState(false);// NEW: Track video upload
+  const [error, setError] = useState<string | null>(null);// NEW: Error handling
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);// NEW: Store presigned URL for streaming
   const [hasVideoAccess, setHasVideoAccess] = useState<boolean | null>(null); // NEW: Track video access
 
   // 🔹 Get JWT token (replace with your method to retrieve the token)
   const getToken = () => {
-    
-    return localStorage.getItem("token") || ""; // Adjust based on your storage method (e.g., cookies)
+    return localStorage.getItem("token") || ""; // Adjust based on your storage method
   };
 
   // 🔹 Fetch application
@@ -150,8 +141,9 @@ export default function ApplicationView() {
           return;
         }
 
-        // Check if user has purchased APS service
-        const res = await axios.get("/api/check-aps-purchase", {
+        // Check service-specific purchase (APS or Visa)
+        const serviceToCheck = application.serviceName === "Visa" ? "visa" : "aps";
+        const res = await axios.get(`/api/check-${serviceToCheck}-purchase`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const canAccess = res.data.hasPurchased;
@@ -375,7 +367,68 @@ export default function ApplicationView() {
         </div>
       )}
 
-      {/* NEW: Video Upload and Streaming Section (Only for APS) */}
+      {/* Video Upload and Streaming Section for Visa */}
+      {application.serviceName === "Visa" && (
+        <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
+          <h3 className="text-xl font-bold text-gray-800 mb-4">🎥 Video Attachment</h3>
+          <div
+            className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition ${
+              uploadingVideo
+                ? "border-blue-400 bg-blue-50"
+                : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
+            }`}
+          >
+            <input
+              type="file"
+              accept="video/*"
+              onChange={handleVideoUpload}
+              className="absolute inset-0 opacity-0 cursor-pointer"
+              disabled={uploadingVideo}
+            />
+            <FontAwesomeIcon
+              icon={faVideo}
+              className="w-10 h-10 text-gray-400 mb-2"
+            />
+            <p className="text-sm text-gray-600">
+              {uploadingVideo ? (
+                <span className="text-blue-500 font-medium">Uploading...</span>
+              ) : (
+                <>
+                  <span className="font-semibold text-indigo-600">
+                    Click to upload video
+                  </span>{" "}
+                  or drag & drop
+                </>
+              )}
+            </p>
+            <p className="text-xs text-gray-400 mt-1">
+              MP4, AVI, or MOV (max 100MB)
+            </p>
+          </div>
+          {application.videoAttachment && hasVideoAccess === true && (
+            <div className="mt-4">
+              <p className="text-xs text-gray-500 mb-2">Stream uploaded video:</p>
+              <video
+                controls
+                src={videoUrl || ""}
+                className="w-full max-w-md rounded-md shadow"
+                style={{ maxHeight: "400px" }}
+              >
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          )}
+          {application.videoAttachment && hasVideoAccess === false && (
+            <div className="mt-4">
+              <p className="text-sm text-red-600">
+                You have not purchased the Visa service to stream this video.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Video Upload and Streaming Section for APS */}
       {application.serviceName === "APS" && (
         <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
           <h3 className="text-xl font-bold text-gray-800 mb-4">🎥 Video Attachment</h3>

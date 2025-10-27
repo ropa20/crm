@@ -138,6 +138,7 @@ const Table: React.FC<TableProps> = ({
       })
       .catch((err) => console.error("Failed to load employees:", err));
   }, []);
+
   const totalPages = Math.ceil(data?.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const pageData = data?.slice(startIndex, startIndex + itemsPerPage);
@@ -211,6 +212,23 @@ const Table: React.FC<TableProps> = ({
             {display === "-" ? "UPDATE" : display}
           </button>
         );
+      case "employee":
+        if (onEmployeeSelect) {
+          return (
+            <button
+              className="px-2 py-1 bg-gradient-to-r from-green-500 to-green-700 rounded-md text-white text-[12px]"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEmployeeSelect(item);
+              }}
+            >
+              {display && display !== "-" && display.length > 2
+                ? display
+                : "Assign"}
+            </button>
+          );
+        }
+        return <span>{display}</span>;
       case "boolean":
         return (
           <span
@@ -319,7 +337,7 @@ const Table: React.FC<TableProps> = ({
                     {col.header}
                   </th>
                 ))}
-                {actions && <th className="z-10 relative  p-2 text-sm"></th>}
+                {actions && <th className="z-10 relative p-2 text-sm"></th>}
               </tr>
             </thead>
             <tbody>
