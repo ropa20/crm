@@ -221,7 +221,7 @@ export async function PUT(request: Request) {
         phoneNumber: phone,
         serviceName: "University shortlisting",
         message:
-          "You now have a Relationship Manager to guide you through university shortlisting.",
+          "You now have a Relationship Manager to guide you through university shortlisting. - YaStudy Team",
       };
 
       // Call internal SMS API - adjust base URL if required.
