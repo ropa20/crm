@@ -187,41 +187,59 @@ export default function ApplicationView() {
   };
 
   // 📄 Download PDF
-  const handleDownloadPDF = async () => {
-    const element = document.getElementById("CV");
-    if (!element) return;
 
-    element.querySelectorAll("a").forEach((a) => {
-      a.style.color = "black";
-      a.style.textDecoration = "none";
-    });
+const handleDownloadPDF = async () => {
+  const el = document.getElementById("CV");
+  if (!el) return;
 
-    await new Promise((resolve) => setTimeout(resolve, 800));
+  // Force black text
+  el.querySelectorAll("a").forEach((a) => {
+    a.style.color = "black";
+    a.style.textDecoration = "none";
+  });
+ el.classList.add("pdf-full-height");
+  await new Promise((r) => setTimeout(r, 100)); // let layout reflow
+  
+  await new Promise((r) => setTimeout(r, 1200));
 
-    // ✅ Capture element with good clarity & accurate color (balanced scale)
-    const canvas = await html2canvas(element, {
-      scale: 1.5,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: null,
-      logging: false,
-      scrollY: 0,
-    });
+  // Unlock full height
+  const orig = { overflow: el.style.overflow, height: el.style.height };
+  Object.assign(el.style, { overflow: "visible", height: "auto" });
+  el.offsetHeight; // reflow
 
-    // 🧩 Convert to compressed JPEG (smaller file, same look)
-    const imgData = canvas.toDataURL("image/jpeg", 0.8);
+  const canvas = await html2canvas(el, {
+    scale: 2,
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: "#ffffff",
+    width: el.scrollWidth,
+    height: el.scrollHeight,
+    windowWidth: el.scrollWidth,
+    windowHeight: el.scrollHeight,
+    scrollX: 0,
+    scrollY: 0,
+  });
 
-    const pdf = new jsPDF("p", "mm", "a4");
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+  Object.assign(el.style, orig); // restore
 
-    pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
+  const imgData = canvas.toDataURL("image/jpeg", 0.7);
+  const pdf = new jsPDF("p", "mm", "a4");
+  const pdfW = 210;
+  const pdfH = 297;
+  const ratio = canvas.width / pdfW;
+  const imgH = canvas.height / ratio;
 
-    // 💾 Save PDF
-    pdf.save(
-      `${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`
-    );
-  };
+  let y = 0;
+  pdf.addImage(imgData, "PNG", 0, y, pdfW, imgH);
+  y -= pdfH;
+
+  while (y >= -imgH) {
+    pdf.addPage();
+    pdf.addImage(imgData, "PNG", 0, y, pdfW, imgH);
+    y -= pdfH;
+  }
+  pdf.save(`${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`);
+};
 
   // 🔹 NEW: Handle video upload
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -494,13 +512,19 @@ export default function ApplicationView() {
         <div className="rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
           <h3 className="text-xl font-bold text-gray-800 mb-4">📄 CV Form</h3>
 
-          <div
-            id="CV"
-            className="border rounded-lg bg-white shadow p-6 overflow-auto"
-            style={{ borderColor: selectedColor }}
-          >
-            {renderTemplate(selectedTemplate, application.formData, selectedColor)}
-          </div>
+<div
+  id="CV"
+  className="bg-white"
+  style={{
+    width: "210mm",
+    margin: 0,
+    padding: 0,
+    overflow: "visible",   // Critical
+    display: "block",
+  }}
+>
+  {renderTemplate(selectedTemplate, application.formData, selectedColor)}
+</div>
 
           <div className="flex justify-end mt-6">
             <button
