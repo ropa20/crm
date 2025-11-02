@@ -7,10 +7,10 @@ import Loader from "@/app/components/loader";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faVideo } from "@fortawesome/free-solid-svg-icons";
+import { faVideo, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { uploadS3File } from "@/app/utils/methods";
 
-// ✅ CV Templates
+// CV Templates
 import TemplateOne from "../Templates/TemplateOne";
 import TemplateTwo from "../Templates/TemplateTwo";
 import TemplateThree from "../Templates/TemplateThree";
@@ -36,7 +36,7 @@ interface Application {
   metadata: Record<string, any>;
   createdAt: string;
   updatedAt: string;
-  videoAttachment?: string; // Video attachment field (shared for APS and Visa)
+  videoAttachments?: string[]; // ← Now an array
 }
 
 const renderTemplate = (
@@ -58,6 +58,8 @@ const renderTemplate = (
   }
 };
 
+const MAX_VIDEOS = 1000;
+
 export default function ApplicationView() {
   const { id } = useParams();
   const router = useRouter();
@@ -65,18 +67,14 @@ export default function ApplicationView() {
   const [loading, setLoading] = useState(true);
   const [selectedTemplate, setSelectedTemplate] = useState<number>(1);
   const [selectedColor, setSelectedColor] = useState<string>("#1E40AF");
-  const [selectedImage, setSelectedImage] = useState("");
-  const [uploadingVideo, setUploadingVideo] = useState(false);// NEW: Track video upload
-  const [error, setError] = useState<string | null>(null);// NEW: Error handling
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);// NEW: Store presigned URL for streaming
-  const [hasVideoAccess, setHasVideoAccess] = useState<boolean | null>(null); // NEW: Track video access
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [videoUrls, setVideoUrls] = useState<Record<string, string>>({});
 
-  // 🔹 Get JWT token (replace with your method to retrieve the token)
-  const getToken = () => {
-    return localStorage.getItem("token") || ""; // Adjust based on your storage method
-  };
+  const getToken = () => localStorage.getItem("token") || "";
 
-  // 🔹 Fetch application
+  // Fetch application
   useEffect(() => {
     async function fetchApplication() {
       try {
@@ -85,7 +83,7 @@ export default function ApplicationView() {
           headers: { Authorization: `Bearer ${token}` },
         });
         const appData = res.data;
-        console.log(appData, "Templates");
+
         if (!appData) {
           setApplication(null);
           return;
@@ -101,14 +99,13 @@ export default function ApplicationView() {
           ...(appData.formData?.step6 || {}),
         };
 
-        console.log(appData.formData?.step6, "Hello");
         const TemplateId = appData.formData?.step6?.cvTemplate?.templateId || 1;
         setSelectedTemplate(TemplateId);
 
         setApplication({
           ...appData,
           formData: Object.keys(flattenedFormData).length > 0 ? flattenedFormData : appData.formData,
-          videoAttachment: appData.videoAttachment || "",
+          videoAttachments: appData.videoAttachments || [],
         });
 
         // ✅ Load saved template/color
@@ -125,45 +122,36 @@ export default function ApplicationView() {
     if (id) fetchApplication();
   }, [id]);
 
-  // 🔹 NEW: Check video access and fetch presigned URL
-  useEffect(() => {
-    async function checkVideoAccess() {
-      if (!application?.videoAttachment) {
-        setHasVideoAccess(false);
-        return;
-      }
+  // Load all video URLs when application loads or changes
+useEffect(() => {
+  if (!application || application.payment?.status !== "PAID") {
+    setVideoUrls({});
+    return;
+  }
 
+  const keys = application.videoAttachments || [];
+  const missing = keys.filter((key) => !videoUrls[key]);
+
+  if (missing.length === 0) return;
+
+  (async () => {
+    const token = getToken();
+    const newUrls: Record<string, string> = {};
+
+    for (const key of missing) {
       try {
-        const token = getToken();
-        if (!token) {
-          setHasVideoAccess(false);
-          setError("Please log in to access the video.");
-          return;
-        }
-
-        // Check service-specific purchase (APS or Visa)
-        const serviceToCheck = application.serviceName === "Visa" ? "visa" : "aps";
-        const res = await axios.get(`/api/check-${serviceToCheck}-purchase`, {
+        const res = await axios.get(`/api/get-video?key=${key}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        const canAccess = res.data.hasPurchased;
-        setHasVideoAccess(canAccess);
-
-        if (canAccess && application.videoAttachment) {
-          const videoRes = await axios.get(`/api/get-video?key=${application.videoAttachment}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          setVideoUrl(videoRes.data.url);
-        }
-      } catch (error) {
-        console.error("Error checking video access:", error);
-        setError("Failed to load video access. Please try again.");
-        setHasVideoAccess(false);
+        newUrls[key] = res.data.url;
+      } catch (e) {
+        console.error("Failed to load video:", key);
       }
     }
 
-    if (application) checkVideoAccess();
-  }, [application]);
+    setVideoUrls((prev) => ({ ...prev, ...newUrls }));
+  })();
+}, [application]);
 
   // 🧩 Update template dynamically
   const handleTemplateChange = async (templateId: number) => {
@@ -177,7 +165,7 @@ export default function ApplicationView() {
       );
     } catch (error) {
       console.error("Failed to update template:", error);
-      setError("Failed to update template. Please try again.");
+      setError("Failed to update template.");
     }
   };
 
@@ -188,98 +176,145 @@ export default function ApplicationView() {
 
   // 📄 Download PDF
 
-const handleDownloadPDF = async () => {
-  const el = document.getElementById("CV");
-  if (!el) return;
+  const handleDownloadPDF = async () => {
+    const el = document.getElementById("CV");
+    if (!el) return;
 
   // Force black text
-  el.querySelectorAll("a").forEach((a) => {
-    a.style.color = "black";
-    a.style.textDecoration = "none";
-  });
- el.classList.add("pdf-full-height");
-  await new Promise((r) => setTimeout(r, 100)); // let layout reflow
-  
-  await new Promise((r) => setTimeout(r, 1200));
+    el.querySelectorAll("a").forEach((a) => {
+      a.style.color = "black";
+      a.style.textDecoration = "none";
+    });
+    el.classList.add("pdf-full-height");
+    await new Promise((r) => setTimeout(r, 100)); // let layout reflow
+    await new Promise((r) => setTimeout(r, 1200));
 
   // Unlock full height
-  const orig = { overflow: el.style.overflow, height: el.style.height };
-  Object.assign(el.style, { overflow: "visible", height: "auto" });
-  el.offsetHeight; // reflow
+    const orig = { overflow: el.style.overflow, height: el.style.height };
+    Object.assign(el.style, { overflow: "visible", height: "auto" });
+    el.offsetHeight; // reflow
 
-  const canvas = await html2canvas(el, {
-    scale: 2,
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: "#ffffff",
-    width: el.scrollWidth,
-    height: el.scrollHeight,
-    windowWidth: el.scrollWidth,
-    windowHeight: el.scrollHeight,
-    scrollX: 0,
-    scrollY: 0,
-  });
+    const canvas = await html2canvas(el, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: "#ffffff",
+      width: el.scrollWidth,
+      height: el.scrollHeight,
+      windowWidth: el.scrollWidth,
+      windowHeight: el.scrollHeight,
+      scrollX: 0,
+      scrollY: 0,
+    });
 
-  Object.assign(el.style, orig); // restore
+    Object.assign(el.style, orig);// restore
 
-  const imgData = canvas.toDataURL("image/jpeg", 0.7);
-  const pdf = new jsPDF("p", "mm", "a4");
-  const pdfW = 210;
-  const pdfH = 297;
-  const ratio = canvas.width / pdfW;
-  const imgH = canvas.height / ratio;
+    const imgData = canvas.toDataURL("image/jpeg", 0.7);
+    const pdf = new jsPDF("p", "mm", "a4");
+    const pdfW = 210;
+    const pdfH = 297;
+    const ratio = canvas.width / pdfW;
+    const imgH = canvas.height / ratio;
 
-  let y = 0;
-  pdf.addImage(imgData, "PNG", 0, y, pdfW, imgH);
-  y -= pdfH;
-
-  while (y >= -imgH) {
-    pdf.addPage();
+    let y = 0;
     pdf.addImage(imgData, "PNG", 0, y, pdfW, imgH);
     y -= pdfH;
-  }
-  pdf.save(`${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`);
-};
 
-  // 🔹 NEW: Handle video upload
+    while (y >= -imgH) {
+      pdf.addPage();
+      pdf.addImage(imgData, "PNG", 0, y, pdfW, imgH);
+      y -= pdfH;
+    }
+    pdf.save(`${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`);
+  };
+
+  // Upload multiple videos
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
-    if (file.size > 100 * 1024 * 1024) {
-      setError("Video file size must be less than 100MB");
+    const currentCount = application?.videoAttachments?.length || 0;
+    const allowed = MAX_VIDEOS - currentCount;
+    if (files.length > allowed) {
+      setError(`You can only upload ${allowed} more video(s).`);
+      return;
+    }
+
+    if (application?.payment?.status !== "PAID") {
+      setError("Payment required to upload videos.");
       return;
     }
 
     setError(null);
     setUploadingVideo(true);
-    const key = await uploadS3File(file, "videos", true); // Upload to private bucket
-    setUploadingVideo(false);
 
-    if (key && application) {
-      try {
-        const token = getToken();
-        // Update application with videoAttachment
-        await axios.put(
-          `/api/application?id=${id}`,
-          { videoAttachment: key },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        // Update local state
-        setApplication({ ...application, videoAttachment: key });
-        // Fetch presigned URL for streaming if user has access
-        if (hasVideoAccess) {
-          const res = await axios.get(`/api/get-video?key=${key}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          setVideoUrl(res.data.url);
+    const uploadedKeys: string[] = [];
+    const newUrls: Record<string, string> = { ...videoUrls };
+
+    try {
+      for (const file of files) {
+        if (file.size > 100 * 1024 * 1024) {
+          setError(`${file.name} exceeds 100MB limit.`);
+          continue;
         }
-      } catch (error) {
-        console.error("Error updating application with video:", error);
-        setError("Failed to save video. Please try again.");
+
+        const key = await uploadS3File(file, "videos", true); // Upload to private bucket
+        if (!key) throw new Error(`Failed to upload ${file.name}`);
+
+        uploadedKeys.push(key);
+
+        const token = getToken();
+        const res = await axios.get(`/api/get-video?key=${key}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        newUrls[key] = res.data.url;
       }
-    } else {
-      setError("Video upload failed. Please try again.");
+
+      const token = getToken();
+      const updated = [...(application?.videoAttachments || []), ...uploadedKeys];
+
+      await axios.put(
+        `/api/application?id=${id}`,
+        { videoAttachments: updated },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      setApplication((prev) => prev ? { ...prev, videoAttachments: updated } : null);
+      setVideoUrls((prev) => ({ ...prev, ...newUrls }));
+    } catch (error: any) {
+      console.error(error);
+      setError(error.message || "Upload failed. Try again.");
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  // Delete a video
+  const handleDeleteVideo = async (keyToDelete: string) => {
+    if (!confirm("Delete this video permanently?")) return;
+  
+    setDeleting(keyToDelete);
+    
+    try {
+      const token = getToken();
+      const updated = (application?.videoAttachments || []).filter(k => k !== keyToDelete);
+
+      await axios.put(
+        `/api/application?id=${id}`,
+        { videoAttachments: updated },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      setApplication((prev) => prev ? { ...prev, videoAttachments: updated } : null);
+      setVideoUrls((prev) => {
+        const { [keyToDelete]: _, ...rest } = prev;
+        return rest;
+      });
+    } catch (error) {
+      console.error(error);
+      setError("Failed to delete video.");
+    } finally {
+      setDeleting(null);
     }
   };
 
@@ -295,24 +330,18 @@ const handleDownloadPDF = async () => {
     return <p className="text-center text-gray-600">No application found.</p>;
   }
 
+  const isPaid = application.payment?.status === "PAID";
+  const videoCount = application.videoAttachments?.length || 0;
+
   return (
     <div className="container mx-auto px-4 py-10">
       {/* Back + Edit Buttons */}
       <div className="flex justify-between mb-6">
-        <button onClick={() => router.back()} className="text-deepblue">
-          ← Back
-        </button>
-        <button
-          onClick={handleEdit}
-          className="text-deepblue underline font-semibold"
-        >
-          ✎ Edit
-        </button>
+        <button onClick={() => router.back()} className="text-deepblue">Back</button>
+        <button onClick={handleEdit} className="text-deepblue underline font-semibold"> ✎ Edit</button>
       </div>
 
-      <h1 className="mb-8 text-4xl font-extrabold text-gray-900">
-        Application Overview
-      </h1>
+      <h1 className="mb-8 text-4xl font-extrabold text-gray-900">Application Overview</h1>
 
       {/* Error Message */}
       {error && (
@@ -324,39 +353,20 @@ const handleDownloadPDF = async () => {
       {/* General Info */}
       <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">
-            {application.serviceName}
-          </h2>
-          <span
-            className={`px-4 py-1.5 rounded-full text-sm font-semibold ${
-              application.status === "SUBMITTED"
-                ? "bg-green-500 text-white"
-                : "bg-yellow-500 text-white"
-            }`}
-          >
+          <h2 className="text-2xl font-bold text-gray-800">{application.serviceName}</h2>
+          <span className={`px-4 py-1.5 rounded-full text-sm font-semibold ${
+            application.status === "SUBMITTED" ? "bg-green-500 text-white" : "bg-yellow-500 text-white"
+          }`}>
             {application.status}
           </span>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-y-3 gap-x-6 text-gray-700">
-          <p>
-            <span className="font-medium">Application ID:</span> {application._id}
-          </p>
-          <p>
-            <span className="font-medium">User ID:</span> {application.userId}
-          </p>
-          <p>
-            <span className="font-medium">Form Submitted:</span>{" "}
-            {application.formSubmitted ? "✅ Yes" : "❌ No"}
-          </p>
-          <p>
-            <span className="font-medium">Created At:</span>{" "}
-            {new Date(application.createdAt).toLocaleString()}
-          </p>
-          <p>
-            <span className="font-medium">Updated At:</span>{" "}
-            {new Date(application.updatedAt).toLocaleString()}
-          </p>
+          <p><span className="font-medium">Application ID:</span> {application._id}</p>
+          <p><span className="font-medium">User ID:</span> {application.userId}</p>
+          <p><span className="font-medium">Form Submitted:</span> {application.formSubmitted ? "✅ Yes" : " ❌ No"}</p>
+          <p><span className="font-medium">Created At:</span> {new Date(application.createdAt).toLocaleString()}</p>
+          <p><span className="font-medium">Updated At:</span> {new Date(application.updatedAt).toLocaleString()}</p>
         </div>
       </div>
 
@@ -365,167 +375,119 @@ const handleDownloadPDF = async () => {
         <div className="mb-8 rounded-2xl border border-gray-200 bg-gradient-to-r from-indigo-50 to-purple-50 shadow-xl p-6">
           <h3 className="text-xl font-bold text-gray-800 mb-4">💳 Payment</h3>
           <div className="grid sm:grid-cols-2 gap-y-3 gap-x-6 text-gray-700">
-            <p>
-              <span className="font-medium">Status:</span>{" "}
-              {application.payment.status}
-            </p>
-            <p>
-              <span className="font-medium">Amount:</span> ₹
-              {application.payment.amount}
-            </p>
-            <p>
-              <span className="font-medium">Transaction ID:</span>{" "}
-              {application.payment.transactionId}
-            </p>
-            <p>
-              <span className="font-medium">Paid At:</span>{" "}
-              {new Date(application.payment.paidAt).toLocaleString()}
-            </p>
+            <p><span className="font-medium">Status:</span> <strong className={isPaid ? "text-green-600" : "text-red-600"}>{application.payment.status}</strong></p>
+            <p><span className="font-medium">Amount:</span> ₹{application.payment.amount}</p>
+            <p><span className="font-medium">Transaction ID:</span> {application.payment.transactionId}</p>
+            <p><span className="font-medium">Paid At:</span> {new Date(application.payment.paidAt).toLocaleString()}</p>
           </div>
         </div>
       )}
 
-      {/* Video Upload and Streaming Section for Visa */}
-      {application.serviceName === "Visa" && (
+      {/* Video Section (APS or Visa) */}
+      {(application.serviceName === "APS" || application.serviceName === "Visa") && (
         <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
-          <h3 className="text-xl font-bold text-gray-800 mb-4">🎥 Video Attachment</h3>
+          <h3 className="text-xl font-bold text-gray-800 mb-4">
+            Video Attachments ({videoCount}/{MAX_VIDEOS})
+          </h3>
+
+          {/* Upload Area */}
           <div
-            className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition ${
-              uploadingVideo
-                ? "border-blue-400 bg-blue-50"
+            className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition mb-6 ${
+              uploadingVideo || !isPaid || videoCount >= MAX_VIDEOS
+                ? "border-gray-300 bg-gray-50 cursor-not-allowed"
                 : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
             }`}
           >
             <input
               type="file"
               accept="video/*"
+              multiple
               onChange={handleVideoUpload}
               className="absolute inset-0 opacity-0 cursor-pointer"
-              disabled={uploadingVideo}
+              disabled={uploadingVideo || !isPaid || videoCount >= MAX_VIDEOS}
             />
-            <FontAwesomeIcon
-              icon={faVideo}
-              className="w-10 h-10 text-gray-400 mb-2"
-            />
+            <FontAwesomeIcon icon={faVideo} className="w-10 h-10 text-gray-400 mb-2" />
             <p className="text-sm text-gray-600">
               {uploadingVideo ? (
-                <span className="text-blue-500 font-medium">Uploading...</span>
+                <span className="text-blue-500 font-medium">Uploading videos...</span>
+              ) : !isPaid ? (
+                <span className="text-red-600">Payment required</span>
+              ) : videoCount >= MAX_VIDEOS ? (
+                <span className="text-gray-500">Max {MAX_VIDEOS} videos reached</span>
               ) : (
                 <>
-                  <span className="font-semibold text-indigo-600">
-                    Click to upload video
-                  </span>{" "}
-                  or drag & drop
+                  <span className="font-semibold text-indigo-600">Click or drop videos</span> (max {MAX_VIDEOS})
                 </>
               )}
             </p>
-            <p className="text-xs text-gray-400 mt-1">
-              MP4, AVI, or MOV (max 100MB)
-            </p>
+            <p className="text-xs text-gray-400 mt-1">MP4, AVI, MOV (max 100MB each)</p>
           </div>
-          {application.videoAttachment && hasVideoAccess === true && (
-            <div className="mt-4">
-              <p className="text-xs text-gray-500 mb-2">Stream uploaded video:</p>
-              <video
-                controls
-                src={videoUrl || ""}
-                className="w-full max-w-md rounded-md shadow"
-                style={{ maxHeight: "400px" }}
-              >
-                Your browser does not support the video tag.
-              </video>
+
+          {/* Uploaded Videos Grid */}
+          {application.videoAttachments && application.videoAttachments.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {application.videoAttachments.map((key) => (
+                <div key={key} className="relative group">
+                  <video
+                    controls
+                    src={videoUrls[key] || ""}
+                    className="w-full h-48 object-cover rounded-lg shadow"
+                    onError={() => console.error("Video failed:", key)}
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+
+                  <button
+                    onClick={() => handleDeleteVideo(key)}
+                    disabled={deleting === key}
+                    className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition hover:bg-red-600 disabled:opacity-50"
+                    title="Delete video"
+                  >
+                    <FontAwesomeIcon
+                      icon={faTrash}
+                      className={`w-4 h-4 ${deleting === key ? "animate-spin" : ""}`}
+                    />
+                  </button>
+
+                  {!videoUrls[key] && (
+                    <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg">
+                      <div className="text-white text-sm">Loading...</div>
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           )}
-          {application.videoAttachment && hasVideoAccess === false && (
-            <div className="mt-4">
-              <p className="text-sm text-red-600">
-                You have not purchased the Visa service to stream this video.
-              </p>
-            </div>
+
+          {/* Empty state */}
+          {isPaid && videoCount === 0 && (
+            <p className="text-center text-gray-500 italic">No videos uploaded yet.</p>
+          )}
+
+          {/* Not paid */}
+          {!isPaid && (
+            <p className="text-center text-red-600 font-medium">
+              Complete payment to upload and view videos.
+            </p>
           )}
         </div>
       )}
 
-      {/* Video Upload and Streaming Section for APS */}
-      {application.serviceName === "APS" && (
-        <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
-          <h3 className="text-xl font-bold text-gray-800 mb-4">🎥 Video Attachment</h3>
-          <div
-            className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition ${
-              uploadingVideo
-                ? "border-blue-400 bg-blue-50"
-                : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
-            }`}
-          >
-            <input
-              type="file"
-              accept="video/*"
-              onChange={handleVideoUpload}
-              className="absolute inset-0 opacity-0 cursor-pointer"
-              disabled={uploadingVideo}
-            />
-            <FontAwesomeIcon
-              icon={faVideo}
-              className="w-10 h-10 text-gray-400 mb-2"
-            />
-            <p className="text-sm text-gray-600">
-              {uploadingVideo ? (
-                <span className="text-blue-500 font-medium">Uploading...</span>
-              ) : (
-                <>
-                  <span className="font-semibold text-indigo-600">
-                    Click to upload video
-                  </span>{" "}
-                  or drag & drop
-                </>
-              )}
-            </p>
-            <p className="text-xs text-gray-400 mt-1">
-              MP4, AVI, or MOV (max 100MB)
-            </p>
-          </div>
-          {application.videoAttachment && hasVideoAccess === true && (
-            <div className="mt-4">
-              <p className="text-xs text-gray-500 mb-2">Stream uploaded video:</p>
-              <video
-                controls
-                src={videoUrl || ""}
-                className="w-full max-w-md rounded-md shadow"
-                style={{ maxHeight: "400px" }}
-              >
-                Your browser does not support the video tag.
-              </video>
-            </div>
-          )}
-          {application.videoAttachment && hasVideoAccess === false && (
-            <div className="mt-4">
-              <p className="text-sm text-red-600">
-                You have not purchased the APS service to stream this video.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* CV Service */}
+      {/* CV Section */}
       {application.serviceName === "CV" && application.formData && (
         <div className="rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
           <h3 className="text-xl font-bold text-gray-800 mb-4">📄 CV Form</h3>
-
-<div
-  id="CV"
-  className="bg-white"
-  style={{
-    width: "210mm",
-    margin: 0,
-    padding: 0,
-    overflow: "visible",   // Critical
-    display: "block",
-  }}
->
-  {renderTemplate(selectedTemplate, application.formData, selectedColor)}
-</div>
-
+          <div
+            id="CV"
+            className="bg-white"
+            style={{ width: "210mm", 
+              margin: 0, 
+              padding: 0, 
+              overflow: "visible", // Critical 
+              display: "block" }}
+          >
+            {renderTemplate(selectedTemplate, application.formData, selectedColor)}
+          </div>
           <div className="flex justify-end mt-6">
             <button
               onClick={handleDownloadPDF}
@@ -549,9 +511,7 @@ const handleDownloadPDF = async () => {
                     <tr key={key} className="border-b hover:bg-gray-100">
                       <td className="py-2 pr-6 font-semibold">{key}</td>
                       <td className="py-2">
-                        {typeof value === "object"
-                          ? JSON.stringify(value, null, 2)
-                          : String(value)}
+                        {typeof value === "object" ? JSON.stringify(value, null, 2) : String(value)}
                       </td>
                     </tr>
                   ))}

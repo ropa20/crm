@@ -2,99 +2,60 @@ import { NextResponse } from "next/server";
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import jwt from "jsonwebtoken";
-import { ObjectId } from "mongodb";
-import clientPromise from "@/app/lib/mongodb";
 
-// Utility: extract user from cookies (reused from /api/application)
-async function getUserFromReq(req: Request): Promise<{ userId: string } | null> {
-  try {
-    const cookieHeader = req.headers.get("cookie") || "";
-    const getCookie = (name: string) => {
-      const match = cookieHeader.match(new RegExp("(^|; )" + name + "=([^;]+)"));
-      return match ? decodeURIComponent(match[2]) : null;
-    };
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION!,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+});
 
-    const token = getCookie("token") || getCookie("authToken") || getCookie("session");
-    if (!token) return null;
+function extractToken(req: Request): string | null {
+  const auth = req.headers.get("authorization");
+  if (auth?.startsWith("Bearer ")) return auth.split(" ")[1];
 
-    const secret = process.env.JWT_SECRET;
-    if (!secret) return null;
-
-    const payload = jwt.verify(token, secret) as any;
-    const userId = payload?.sub || payload?.userId || payload?.id;
-    if (!userId) return null;
-
-    return { userId: String(userId) };
-  } catch (err) {
-    console.warn("getUserFromReq failed:", (err as Error).message);
-    return null;
-  }
+  const cookie = req.headers.get("cookie") || "";
+  const match = cookie.match(/(?:^|; )\s*(?:token|authToken|session)=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
 }
 
-// Check if user has purchased APS service
-async function hasVideoAccess(userId: string): Promise<boolean> {
+function verifyToken(token: string): string | null {
   try {
-    const client = await clientPromise;
-    const db = client.db("mydatabase");
-    const applications = db.collection("applications");
-
-    const apsPurchase = await applications.findOne({
-      userId: new ObjectId(userId), // Convert userId to ObjectId
-      serviceName: "APS",
-      status: { $in: ["SUBMITTED", "ACTIVE"] }, // Adjust status as needed
-    });
-
-    return !!apsPurchase;
-  } catch (error) {
-    console.error("Error checking APS purchase:", error);
-    return false;
+    const payload = jwt.verify(token, process.env.JWT_SECRET!) as any;
+    return payload?.sub || payload?.userId || payload?.id || null;
+  } catch {
+    return null;
   }
 }
 
 export async function GET(request: Request) {
   try {
-    // Get user from cookies
-    const user = await getUserFromReq(request);
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized: Missing or invalid token" }, { status: 401 });
+    const token = extractToken(request);
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized: No token" }, { status: 401 });
     }
 
-    // Check if user has access
-    const hasAccess = await hasVideoAccess(user.userId);
-    if (!hasAccess) {
-      return NextResponse.json({ error: "Forbidden: You have not purchased the APS service" }, { status: 403 });
+    const userId = verifyToken(token);
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized: Invalid token" }, { status: 401 });
     }
 
     const url = new URL(request.url);
     const key = url.searchParams.get("key");
-
     if (!key) {
-      return NextResponse.json({ error: "Key is required" }, { status: 400 });
+      return NextResponse.json({ error: "Key required" }, { status: 400 });
     }
 
-    const s3Client = new S3Client({
-      region: process.env.AWS_REGION,
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-      },
-    });
-
     const command = new GetObjectCommand({
-      Bucket: process.env.AWS_S3_BUCKET_NAME_PRIVATE,
+      Bucket: process.env.AWS_S3_BUCKET_NAME_PRIVATE!,
       Key: key,
     });
 
-    const presignedUrl = await getSignedUrl(s3Client, command, {
-      expiresIn: 3600, // URL valid for 1 hour
-    });
-
-    return NextResponse.json({ url: presignedUrl });
-  } catch (error) {
-    console.error("Error generating presigned URL:", error);
-    return NextResponse.json(
-      { error: "Failed to generate video URL" },
-      { status: 500 }
-    );
+    const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+    return NextResponse.json({ url: signedUrl });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json({ error: "Failed to generate URL" }, { status: 500 });
   }
 }

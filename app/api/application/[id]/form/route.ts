@@ -45,7 +45,7 @@ export async function GET(req: Request) {
 
     const appDoc = await applications.findOne({ _id: new ObjectId(id) });
     if (!appDoc) return NextResponse.json({ error: "Application not found" }, { status: 404 });
-
+    
     // Optional ownership check
     if (String(appDoc.userId) !== String(user.userId)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
