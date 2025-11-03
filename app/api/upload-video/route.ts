@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     });
 
     const bucketName = process.env.AWS_S3_BUCKET_NAME_PRIVATE;
-    const key = `videos/${Date.now()}-${fileName}`; // Unique key with timestamp
+    const key = `videos/${Date.now()}-${fileName}`;// Unique key with timestamp
 
     const command = new PutObjectCommand({
       Bucket: bucketName,
@@ -31,13 +31,11 @@ export async function POST(request: Request) {
       ACL: "private",
     });
 
-    const presignedUrl = await getSignedUrl(s3Client, command, {
-      expiresIn: 3600, // URL valid for 1 hour
-    });
+    const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: 3600 });// URL valid for 1 hour
 
     return NextResponse.json({
       uploadURL: presignedUrl,
-      fileURL: key, // Return key for private bucket
+      fileURL: key,// Return key for private bucket
     });
   } catch (error) {
     console.error("Error generating presigned URL:", error);
