@@ -19,6 +19,7 @@ import Pagination from "../../components/pagination";
 import { usePersistentPage } from "../../hooks/usePersistentPage";
 import SearchableSelect from "../../components/searchableSelect";
 import apiClient from "../../utils/apiClient";
+import StatusModal from "@/app/components/statusModal";
 
 const statuses = ["DONE", "PENDING", "PROGRESS"];
 
@@ -48,6 +49,7 @@ const TaskManagePageContent = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedStatus, setSelectedStatus] = useState("");
+  const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
 
   // Columns definition for <Table>
   const columns = [
@@ -59,7 +61,7 @@ const TaskManagePageContent = () => {
       type: "dateTime",
     },
     { header: "Assigned to", accessor: "employee.name", type: "employee" },
-    { header: "Status", accessor: "status", type: "priority" },
+    { header: "Status", accessor: "status", type: "status" },
     { header: "Priority", accessor: "priority", type: "priority" },
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
@@ -166,7 +168,30 @@ const TaskManagePageContent = () => {
       console.error(e);
     }
   }
-
+  const handleStatus = async (status: string) => {
+    if (selectedItem) {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
+      const createdAt = new Date(now.getTime() + istOffset);
+      const payload = {
+        ...selectedItem,
+        status: status,
+        statusUpdatedAt: createdAt,
+      };
+      try {
+        const response = await apiClient.put(
+          `/api/tasks?id=${selectedItem._id}`,
+          payload
+        );
+        if (response.status === 200) {
+          fetchTaskManage();
+          setShowStatusModal(false);
+        }
+      } catch (error) {
+        console.error("Error updating status:", error);
+      }
+    }
+  };
   async function handleDelete() {
     if (!selectedItem) return;
     try {
@@ -232,7 +257,10 @@ const TaskManagePageContent = () => {
     setTaskManageName(null); // Reset the taskManageName state
     setShowTaskManageModal(true);
   };
-
+  const openStatusModal = (item: any) => {
+    setSelectedItem(item);
+    setShowStatusModal(true);
+  };
   if (loading && !searchQuery) return <Loader />;
 
   return (
@@ -319,6 +347,7 @@ const TaskManagePageContent = () => {
               setSelectedItem(item);
               setShowRemarkModal(true);
             }}
+            onStatusChangeClick={openStatusModal}
             actions={(item) => (
               <div className="flex gap-2">
                 <button onClick={() => handleView(item)}>
@@ -371,6 +400,12 @@ const TaskManagePageContent = () => {
           onSave={handleRemark}
           initialDates={selectedItem?.remarkUpdatedAt}
           initialValues={selectedItem?.remark}
+        />
+        <StatusModal
+          show={showStatusModal}
+          onClose={() => setShowStatusModal(false)}
+          //@ts-ignore
+          onStatusChange={handleStatus}
         />
         <TaskModal
           show={showTaskManageModal}
