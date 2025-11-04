@@ -10,11 +10,36 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 
+// Helper: Check if date string (YYYY-MM-DD) is today
+const isToday = (dateString: string): boolean => {
+  if (!dateString || dateString === "-") return false;
+  const [year, month, day] = dateString.split("-").map(Number);
+  const today = new Date();
+  const inputDate = new Date(year, month - 1, day); // month is 0-indexed
+  return (
+    inputDate.getFullYear() === today.getFullYear() &&
+    inputDate.getMonth() === today.getMonth() &&
+    inputDate.getDate() === today.getDate()
+  );
+};
+
+// Updated columns with "New" badge
 const columns = [
+  { header: "Applicant Name", accessor: "studentName" },
   { header: "Title", accessor: "serviceName" },
   { header: "Form Submitted", accessor: "formSubmitted", type: "boolean" },
   { header: "Payment Status", accessor: "payment.status" },
   { header: "Uploaded On", accessor: "uploadedAt" },
+  /* {
+    header: "New",
+    accessor: "uploadedAt",
+    render: (value: string) =>
+      isToday(value) ? (
+        <span className="inline-block px-2 py-0.5 text-xs font-semibold text-white bg-red-600 rounded-full">
+          New
+        </span>
+      ) : null,
+  }, */
 ];
 
 type Application = {
@@ -24,18 +49,16 @@ type Application = {
   email?: string;
   uploadedAt?: string;
   serviceName?: string;
+  isOpened?: boolean;
+  fullName?: string;
   [k: string]: any;
 };
 
 const ApplicationsPageContent = () => {
   const router = useRouter();
-
   const [loading, setLoading] = useState(true);
   const [allApps, setAllApps] = useState<Application[]>([]);
-  const [tabOptions, setTabOptions] = useState<
-    { value: string; label: string }[]
-  >([]);
-
+  const [tabOptions, setTabOptions] = useState<{ value: string; label: string }[]>([]);
   const [selectedItem, setSelectedItem] = useState<Application | null>(null);
   const [showModal, setShowModal] = useState(false);
 
@@ -55,31 +78,52 @@ const ApplicationsPageContent = () => {
           ? payload
           : payload?.applications || payload?.data || [];
 
-        const normalized: Application[] = apps.map((a: any, i: number) => ({
-          id: a.id ?? a._id ?? `app_${i}`,
-          title: a.title ?? a.name ?? a.documentTitle ?? "-",
-          studentName:
-            a.studentName ??
-            a.student_name ??
-            a.userName ??
-            a.formData?.fullName ??
-            "-",
-          email: a.email ?? a.userEmail ?? "-",
-          uploadedAt: a.uploadedAt
-            ? new Date(a.uploadedAt).toISOString().split("T")[0]
-            : a.createdAt
-            ? new Date(a.createdAt).toISOString().split("T")[0]
-            : "-",
-          serviceName: a.serviceName ?? a.service_name ?? a.service ?? "Other",
-          ...a,
-        }));
+        const normalized: Application[] = apps.map((a: any, i: number) => {
+          const fullName =
+            a.studentName ||
+            a.student_name ||
+            a.userName ||
+            a.name ||
+            a.fullName ||
+            a.applicantName ||
+            a.clientName ||
+            a.formData?.fullName ||
+            a.formData?.name ||
+            a.formData?.studentName ||
+            a.formData?.student_name ||
+            a.formData?.passportFullName ||
+            a.formData?.nameOnPassport ||
+            a.formData?.cvFullName ||
+            a.formData?.cvName ||
+            (a.formData?.step1?.firstName && a.formData?.step1?.lastName
+              ? `${a.formData.step1.firstName} ${a.formData.step1.lastName}`
+              : a.formData?.step1?.firstName) ||
+            "-";
+
+          const isOpened = a.isOpened ?? false;
+
+          return {
+            id: a.id ?? a._id ?? `app_${i}`,
+            title: a.title ?? a.name ?? a.documentTitle ?? "-",
+            studentName: fullName,
+            fullName,
+            email: a.email ?? a.userEmail ?? "-",
+            uploadedAt: a.uploadedAt
+              ? new Date(a.uploadedAt).toISOString().split("T")[0]
+              : a.createdAt
+              ? new Date(a.createdAt).toISOString().split("T")[0]
+              : "-",
+            serviceName: a.serviceName ?? a.service_name ?? a.service ?? "Other",
+            isOpened,
+            ...a,
+          };
+        });
 
         setAllApps(normalized);
 
+        // Build tab list safely
         const services = Array.from(
-          new Map(
-            normalized.map((a) => [a.serviceName, a.serviceName])
-          ).values()
+          new Map(normalized.map((a) => [a.serviceName, a.serviceName])).values()
         );
         const tabs = services.map((s) => ({ value: s, label: s }));
 
@@ -96,8 +140,9 @@ const ApplicationsPageContent = () => {
         }
       } catch (err) {
         console.error("Failed to fetch applications", err);
+        const fallback = [{ value: "All", label: "All" }];
         setAllApps([]);
-        setTabOptions([{ value: "All", label: "All" }]);
+        setTabOptions(fallback);
         if (!activeTab) changeTab("All");
       } finally {
         if (mounted) setLoading(false);
@@ -105,7 +150,6 @@ const ApplicationsPageContent = () => {
     }
 
     fetchApplications();
-
     return () => {
       mounted = false;
     };
@@ -116,12 +160,22 @@ const ApplicationsPageContent = () => {
       ? allApps
       : allApps.filter((a) => a.serviceName === activeTab);
 
-  // 🔹 View application
-  const handleView = (item: Application) => {
+  const handleView = async (item: Application) => {
+    try {
+      await axios.put(`/api/application?id=${item.id}`, { isOpened: true });
+    } catch {}
+
+    setAllApps((prev) =>
+      prev.map((app) =>
+        app.id === item.id
+          ? { ...app, isOpened: true, studentName: app.fullName }
+          : app
+      )
+    );
+
     router.push(`/leadSystem/application/${item.id}`);
   };
 
-  // 🔹 Delete application
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -140,21 +194,29 @@ const ApplicationsPageContent = () => {
   };
 
   const renderActions = (item: Application) => (
-    <div className="flex gap-3">
-      <button
-        className="text-bloodred hover:text-red-700"
-        onClick={() => openDeleteModal(item)}
-      >
-        <FontAwesomeIcon icon={faTrashCan} />
-      </button>
-    </div>
+    <div className="flex items-center gap-3">
+    <button
+      className="text-bloodred hover:text-red-700"
+      onClick={() => openDeleteModal(item)}
+    >
+      <FontAwesomeIcon icon={faTrashCan} />
+    </button>
+
+    {isToday(item.uploadedAt ?? "") && (
+      <span className="px-2 py-0.5 text-xs font-semibold text-white bg-red-600 rounded-full">
+        New
+      </span>
+    )}
+  </div>
+
+    
   );
 
   return (
     <div className="container px-4 mt-10">
       <div className="text-lg md:text-3xl text-deepblue mb-5">Applications</div>
 
-      {/* Tab Navigation */}
+      {/* Tabs */}
       <div className="flex flex-wrap gap-2 md:gap-5 mb-8">
         {tabOptions.map((tab) => (
           <div
@@ -171,7 +233,6 @@ const ApplicationsPageContent = () => {
         ))}
       </div>
 
-      {/* Table */}
       {loading ? (
         <Loader />
       ) : (
@@ -184,7 +245,6 @@ const ApplicationsPageContent = () => {
         />
       )}
 
-      {/* Delete Modal */}
       <DeleteModal
         show={showModal}
         onClose={() => setShowModal(false)}

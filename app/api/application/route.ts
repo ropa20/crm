@@ -29,7 +29,11 @@ export async function GET(request: Request) {
       }
       return NextResponse.json(app);
     } else {
-      const items = await collection.find({}).toArray();
+      const items = await collection
+        .find({})
+        .sort({ createdAt: -1 }) // ✅ Sort latest first
+        .toArray();
+
       return NextResponse.json(items);
     }
   } catch (e) {
@@ -37,6 +41,7 @@ export async function GET(request: Request) {
     return NextResponse.error();
   }
 }
+
 
 // Handle POST requests to create a new application
 export async function POST(request: Request) {
