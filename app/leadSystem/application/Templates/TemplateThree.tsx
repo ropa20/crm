@@ -104,25 +104,7 @@ export default function TemplateThree({ formData }: TemplateThreeProps) {
 
   return (
     <>
-        <style jsx>{`
-  @media print {
-    .print\\:text-black { color: #000 !important; }
-    .print\\:no-underline { text-decoration: none !important; }
-    .print\\:mt-28 { margin-top: 7rem !important; }   /* 88px */
-    .page { page-break-inside: avoid; }
-    .page + .page { page-break-before: auto; }
-    .page-break-before { page-break-before: always; }
-    .print\\:underline { text-decoration: underline !important; }
-  .print\\:border-b-1 { border-bottom: 1px solid #000 !important; }
-  }
-  .hyphens-auto {
-    hyphens: auto;
-    word-break: break-word;
-    overflow-wrap: break-word;
-    white-space: pre-wrap;
-    line-height: 1.4;
-  }
-`}</style>
+
 
       {/* ────────────────────── A4 EXACT CONTAINER ────────────────────── */}
       <div
@@ -132,7 +114,7 @@ export default function TemplateThree({ formData }: TemplateThreeProps) {
         <div className="flex">
           {/* LEFT SIDEBAR */}
           <aside
-            className="w-2/5 p-6 flex flex-col items-center page"
+            className="w-2/5 p-6 flex flex-col items-center justify-start min-h-[296.8mm]"
             style={{ backgroundColor: "#FDC500" }}
           >
             {/* Avatar */}
@@ -285,6 +267,7 @@ export default function TemplateThree({ formData }: TemplateThreeProps) {
           <p className="text-xs text-gray-600 print:text-black">
             {edu.startYear} – {edu.endYear}
           </p>
+          
         </div>
       ))}
     </section>

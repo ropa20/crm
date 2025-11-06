@@ -176,57 +176,64 @@ useEffect(() => {
 
   // 📄 Download PDF
 
-  const handleDownloadPDF = async () => {
-    const el = document.getElementById("CV");
-    if (!el) return;
+const handleDownloadPDF = async () => {
+  const el = document.getElementById("CV");
+  if (!el) return;
 
-  // Force black text
-    el.querySelectorAll("a").forEach((a) => {
-      a.style.color = "black";
-      a.style.textDecoration = "none";
-    });
-    el.classList.add("pdf-full-height");
-    await new Promise((r) => setTimeout(r, 100)); // let layout reflow
-    await new Promise((r) => setTimeout(r, 1200));
+  // Force black links
+  el.querySelectorAll("a").forEach((a) => {
+    a.style.color = "black";
+    a.style.textDecoration = "none";
+  });
 
   // Unlock full height
-    const orig = { overflow: el.style.overflow, height: el.style.height };
-    Object.assign(el.style, { overflow: "visible", height: "auto" });
-    el.offsetHeight; // reflow
+  const orig = { overflow: el.style.overflow, height: el.style.height };
+  Object.assign(el.style, { overflow: "visible", height: "auto" });
 
-    const canvas = await html2canvas(el, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      width: el.scrollWidth,
-      height: el.scrollHeight,
-      windowWidth: el.scrollWidth,
-      windowHeight: el.scrollHeight,
-      scrollX: 0,
-      scrollY: 0,
-    });
+  // Wait for layout to settle
+  await new Promise((r) => setTimeout(r, 400));
 
-    Object.assign(el.style, orig);// restore
+  // Create high-res canvas
+  const canvas = await html2canvas(el, {
+    scale: 3, // ✅ Higher DPI = sharper text
+    useCORS: true,
+    allowTaint: false,
+    backgroundColor: "#ffffff",
+    scrollX: 0,
+    scrollY: 0,
+  });
+
+  // Restore styles
+  Object.assign(el.style, orig);
 
     const imgData = canvas.toDataURL("image/jpeg", 0.7);
-    const pdf = new jsPDF("p", "mm", "a4");
-    const pdfW = 210;
-    const pdfH = 297;
-    const ratio = canvas.width / pdfW;
-    const imgH = canvas.height / ratio;
+  const pdf = new jsPDF("p", "mm", "a4");
 
-    let y = 0;
-    pdf.addImage(imgData, "PNG", 0, y, pdfW, imgH);
-    y -= pdfH;
+  const pdfWidth = pdf.internal.pageSize.getWidth();
+  const pdfHeight = pdf.internal.pageSize.getHeight();
 
-    while (y >= -imgH) {
-      pdf.addPage();
-      pdf.addImage(imgData, "PNG", 0, y, pdfW, imgH);
-      y -= pdfH;
-    }
-    pdf.save(`${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`);
-  };
+  const imgWidth = pdfWidth;
+  const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+  let heightLeft = imgHeight;
+  let position = 0;
+
+  // Add first page
+  pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+  heightLeft -= pdfHeight;
+
+  // Add additional pages if needed
+  while (heightLeft > 0) {
+    position = heightLeft - imgHeight;
+    pdf.addPage();
+    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+    heightLeft -= pdfHeight;
+  }
+
+  const filename = `${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`;
+  pdf.save(filename);
+};
+
 
   // Upload multiple videos
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

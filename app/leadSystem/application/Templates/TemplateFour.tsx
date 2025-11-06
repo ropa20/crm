@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import React from "react";
+import React, { useEffect } from "react";
 
 interface Address {
   type?: string;
@@ -107,28 +107,25 @@ export default function TemplateFour({ formData }: TemplateFourProps) {
     return <p className="text-center text-gray-500 mt-10">No data available for this CV.</p>;
   }
 
+const sectionTitleStyle: React.CSSProperties = {
+  backgroundColor: "#00B7EB",
+  display: "flex",
+  alignItems: "flex-start",
+  justifyContent: "center",
+  paddingTop: "2px",
+  height: "38px",
+  lineHeight: "1.1",
+  textAlign: "center",
+  color: "white",
+  textTransform: "uppercase",
+  fontWeight: 800,
+  fontSize: "1.125rem",
+};
+
+
   return (
     <>
-      {/* ────────────────────── PRINT STYLES ────────────────────── */}
-      <style jsx>{`
-        @media print {
-          .print\\:text-black { color: #000 !important; }
-          .print\\:no-underline { text-decoration: none !important; }
-          .print\\:mt-28 { margin-top: 7rem !important; }
-          .print\\:border-b-1 { border-bottom: 1px solid #000 !important; }
-          .page { page-break-inside: avoid; }
-          .page + .page { page-break-before: auto; }
-          .page-break-before { page-break-before: always; }
-        }
-        .hyphens-auto {
-  hyphens: auto;
-  word-break: break-word;
-  overflow-wrap: break-word;
-  white-space: pre-wrap;
-  line-height: 1.4;
-}
-      `}</style>
-
+    
       {/* ────────────────────── A4 EXACT CONTAINER ────────────────────── */}
       <div
         className="w-[210mm] bg-white font-sans text-sm"
@@ -136,44 +133,39 @@ export default function TemplateFour({ formData }: TemplateFourProps) {
       >
         <div className="flex">
           {/* LEFT SIDEBAR */}
-          <aside className="w-2/5 bg-gray-900 text-white p-6 flex flex-col items-center page">
-            {/* Avatar */}
-            <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-white mb-6">
-              {formData.avatar ? (
-                <Image
-                  src={formData.avatar}
-                  alt="Profile"
-                  width={112}
-                  height={112}
-                  className="w-full h-full object-cover rounded-full"
-                  unoptimized
-                  crossOrigin="anonymous"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-5xl bg-gray-700">
-                  👤
-                </div>
-              )}
-            </div>
+          <aside className="w-2/5 bg-gray-900 text-white p-6 flex flex-col items-center justify-start">
+    {/* Avatar */}
+    <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-white mb-6">
+      {formData.avatar ? (
+        <Image
+          src={formData.avatar}
+          alt="Profile"
+          width={112}
+          height={112}
+          className="w-full h-full object-cover rounded-full"
+          unoptimized
+          crossOrigin="anonymous"
+        />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center text-5xl bg-gray-700">
+          👤
+        </div>
+      )}
+    </div>
 
-            {/* Contact */}
-            <section className="w-full space-y-3 text-left page">
-  <h2
-              className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase"
-             style={{ backgroundColor: "#00B7EB" }}
-            >Contact</h2>
-
-  {/* City */}
-  {formData.address && (
+    {/* Contact Section */}
+    <section className="w-full space-y-3 text-left">
+      <h2 style={sectionTitleStyle}>Contact</h2>
+      {formData.address && (
     <div className="flex items-center gap-2 print:text-black mt-2">
       <div className="w-5 h-5 flex justify-center items-center flex-shrink-0">
         <svg className="w-5 h-5 flex-shrink-0 mr-1 print:mr-1" viewBox="0 0 24 24" fill="currentColor">
-  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-</svg>
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+          </svg>
       </div>
       <span className="break-words leading-none mb-4">{formData.address.city}, {formData.address.country}</span>
-    </div>
-  )}
+        </div>
+      )}
 
   {/* Phone */}
   <div className="flex items-center gap-2 print:text-black">
@@ -194,41 +186,35 @@ export default function TemplateFour({ formData }: TemplateFourProps) {
         </svg>
       </div>
       <span className="break-words leading-none mb-4">{formData.linkedin}</span>
-    </div>
-  )}
+        </div>
+      )}
 
   {/* Email */}
   <div className="flex items-center gap-2 print:text-black print:no-underline mt-2">
     <div className="w-5 h-5 flex justify-center items-center flex-shrink-0">
       <svg className="w-full h-full" viewBox="0 0 24 24" fill="currentColor">
         <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-      </svg>
+        </svg>
     </div>
     <span className="break-words leading-none mb-4">{formData.email}</span>
-  </div>
-</section>
+      </div>
+    </section>
 
-            {/* Skills */}
-          {/* Skills */}
-{(formData.skills ?? []).length > 0 && (
+    {/* Skills */}
+    {(formData.skills ?? []).length > 0 && (
   <section className="mt-8 w-full text-left page">
-    <h2
-      className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase print:text-black"
-      style={{ backgroundColor: "#00B7EB" }}
-    >
-      Skills
-    </h2>
+     <h2 style={sectionTitleStyle}>Skills</h2>
     <div className="mt-3 text-sm space-y-2 text-gray-100 print:text-black">
       {formData.skills!.map((skill, idx) => (
         <div key={idx} className="flex items-start gap-0">
           <span className="w-5 text-center flex-shrink-0 mt-0.5">•</span>
           <span className="flex-1 break-words hyphens-auto">{skill}</span>
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
-  </section>
-)}
-          </aside>
+      </section>
+    )}
+  </aside>
 
           {/* RIGHT MAIN CONTENT */}
           <main className="w-3/5 bg-white p-8 page">
@@ -248,14 +234,9 @@ export default function TemplateFour({ formData }: TemplateFourProps) {
             {/* Work Experience */}
             {(formData.workExperience ?? []).length > 0 && (
               <section className="mb-8 page">
-                <h2
-                  className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase print:text-black"
-                  style={{ backgroundColor: "#00B7EB" }}
-                >
-                  Work Experience
-                </h2>
+                <h2 style={sectionTitleStyle}>Work Experience</h2>
                 {formData.workExperience!.map((work, idx) => (
-                  <div key={idx} className="mb-6 page">
+                  <div key={idx} className="mb-6 mt-4 page">
                     <p className="font-semibold text-gray-900 print:text-black">{work.position}</p>
                     <p className="text-sm text-gray-900 print:text-black">{work.company}</p>
                     <p className="text-sm text-gray-500 print:text-black mb-2">
@@ -268,21 +249,20 @@ export default function TemplateFour({ formData }: TemplateFourProps) {
             )}
 
             {/* Education */}
-            {(formData.education ?? []).length > 0 && (
-              <section className="page">
-                <h2
-                  className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase print:text-black"
-                  style={{ backgroundColor: "#00B7EB" }}
-                >
-                  Education
-                </h2>
-                {formData.education!.map((edu, idx) => (
-                  <div key={idx} className="mb-4 page">
-                    <p className="font-semibold text-gray-900 text-md print:text-black">{edu.degree}</p>
-                    <p className="text-sm text-gray-700 print:text-black">{edu.institution}</p>
-                    <p className="text-sm text-gray-500 print:text-black">
-                      {edu.startYear} – {edu.endYear}
-                    </p>
+           {Array.isArray(formData.education) && formData.education.length > 0 && (
+              <section className="mb-6 page">
+               <h2 style={sectionTitleStyle}>Education</h2>
+               
+                {formData.education.map((e: any, i: number) => (
+                  <div key={i} className="flex items-start gap-0 pl-1 mb-3 mt-4 page">
+                    <span className="text-lg leading-none flex-shrink-0 mt-0.5 w-4">•</span>
+                    <div className="flex-1">
+                      <p className="font-semibold print:text-black">{e.institution}</p>
+                      <p className="text-sm print:text-black">{e.degree}</p>
+                      <p className="text-xs text-gray-600 print:text-black">
+                        {e.startYear} – {e.endYear}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </section>
@@ -296,14 +276,9 @@ export default function TemplateFour({ formData }: TemplateFourProps) {
                   ${(formData.workExperience ?? []).length > 0 || (formData.education ?? []).length > 0 ? 'page-break-before' : ''}
                 `}
               >
-                <h2
-                  className="text-lg font-bold text-white px-4 py-2 mb-4 uppercase print:text-black print:mt-28"
-                  style={{ backgroundColor: "#00B7EB" }}
-                >
-                  Projects
-                </h2>
+               <h2 style={sectionTitleStyle}>Project</h2>
                 {formData.projects!.map((proj, i) => (
-                  <div key={i} className="mb-6 page">
+                  <div key={i} className="mb-6 mt-4 page">
                     <p className="font-semibold text-sm text-gray-900 print:text-black print:border-b-1">
                       {proj.title}
                     </p>
