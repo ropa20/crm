@@ -6,6 +6,7 @@ import Sidebar from "./components/sidebar";
 import { PermissionsProvider } from "./contexts/permissionContext";
 import { EmployeeProvider } from "./contexts/employeeContext";
 import SocketManager from "./components/socketManager";
+import { useTokenCheck } from "./hooks/useTokenCheck";
 
 export default function RootLayout({
   children,
@@ -13,6 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+
+  useTokenCheck(); // This runs on every page to check token validity
 
   return (
     <EmployeeProvider>

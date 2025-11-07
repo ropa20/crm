@@ -5,8 +5,11 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import apiClient from "../utils/apiClient";
+import { useTokenCheck } from "../hooks/useTokenCheck";
 
 const Profile = () => {
+
+/* useTokenCheck(); */ // protects this page
 
   const { employeeId } = useEmployeeContext();
   
@@ -15,48 +18,45 @@ const Profile = () => {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
+useEffect(() => {
+  const fetchEmployeeDetails = async () => {
     const email = localStorage.getItem("email");
     const role = localStorage.getItem("role");
-    const fetchEmployeeDetails = async () => {
-      if (!token) {        
-        router.push("/");
-        return;
+
+    if (!email || !role) {
+      router.push("/employee-login");
+      return;
+    }
+
+    try {
+      let response;
+      if (role === "EMPLOYEE") {
+        response = await apiClient.get(`/api/employees?email=${email}`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+        });
+        setUserDetails(response.data);
+      } else if (role === "ADMIN") {
+        response = await apiClient.get(`/api/auth/admin/login?email=${email}`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+        });
+        setUserDetails(response.data.admin);
       }
-      try {
-        if (email && role === "EMPLOYEE") {          
-          const response = await apiClient.get(`/api/employees?email=${email}`, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          });
-          setUserDetails(response.data);
-        } else if (email && role === "ADMIN") {
-          const response = await apiClient.get(
-            `/api/auth/admin/login?email=${email}`,
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            }
-          );
-          setUserDetails(response.data.admin);
-        }
-        setLoading(false); // Stop loading once data is fetched
-      } catch (error) {
-        console.error("Error fetching employee details:", error);
-        setError("Failed to fetch employee details.");
-        setLoading(false); // Stop loading even if there is an error
-        console.log("log in bug2");
+      setLoading(false);// Stop loading once data is fetched
+    } catch (error: any) {
+      console.error("Fetch error:", error);
+      setError("Failed to load profile.");
+      setLoading(false);// Stop loading even if there is an error
 
-        router.push("/"); // Redirect to login if there is an error
+      // Only redirect on auth errors
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        localStorage.clear();
+        router.push("/");// Redirect to login if there is an error
       }
-    };
+    }
+  };
 
-    fetchEmployeeDetails();
-
-  }, [router]);
+  fetchEmployeeDetails();
+}, [router]);
 
   if (loading) {
     return <div className="container">Loading...</div>;
