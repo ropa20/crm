@@ -15,6 +15,7 @@ export interface College {
   publish?: boolean;
   _id?: string;
   top?: boolean;
+  website?: string;
 }
 
 interface CollegeModalProps {
@@ -58,7 +59,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     "AUSTRALIA",
     "RUSSIA",
     "ITALY",
-    "MAURITIUS"
+    "MAURITIUS",
   ];
   const countryOptions = countries.map((c) => ({ value: c, label: c }));
 
@@ -123,6 +124,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     publish: college?.publish || false,
     _id: college?._id,
     top: college?.top || false,
+    website: college?.website || "",
   };
 
   return (
@@ -148,7 +150,11 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
               if (values.country === "INDIA" && states.length === 0) {
                 fetchStates();
               }
-              if (values.country === "INDIA" && values.state && cities.length === 0) {
+              if (
+                values.country === "INDIA" &&
+                values.state &&
+                cities.length === 0
+              ) {
                 fetchCities(values.state);
               }
             }, [values.country, values.state]);
@@ -173,7 +179,10 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                 <Field name="country">
                   {({ field, form }: any) => (
                     <div className="flex flex-col mb-2">
-                      <label htmlFor="country" className="text-sm font-semibold">
+                      <label
+                        htmlFor="country"
+                        className="text-sm font-semibold"
+                      >
                         Country
                       </label>
                       <Select
@@ -210,19 +219,21 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     </div>
                   )}
                 </Field>
-                {values.country !== "INDIA" && <div className="flex flex-col mb-2">
-                  <label className="text-sm font-semibold">City</label>
-                  <Field
-                    name="city"
-                    placeholder="Enter City"
-                    className="border rounded-lg px-4 py-2 mt-1"
-                  />
-                  <ErrorMessage
-                    name="city"
-                    component="div"
-                    className="text-red-500 text-xs mt-1"
-                  />
-                </div>}
+                {values.country !== "INDIA" && (
+                  <div className="flex flex-col mb-2">
+                    <label className="text-sm font-semibold">City</label>
+                    <Field
+                      name="city"
+                      placeholder="Enter City"
+                      className="border rounded-lg px-4 py-2 mt-1"
+                    />
+                    <ErrorMessage
+                      name="city"
+                      component="div"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
+                )}
                 {/* State Dropdown */}
                 {values.country === "INDIA" && (
                   <div className="flex flex-col mb-2">
@@ -231,7 +242,9 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                       as="select"
                       name="state"
                       className="border rounded-lg px-4 py-2 mt-1"
-                      onChange={async (e: React.ChangeEvent<HTMLSelectElement>) => {
+                      onChange={async (
+                        e: React.ChangeEvent<HTMLSelectElement>
+                      ) => {
                         setFieldValue("state", e.target.value);
                         await fetchCities(e.target.value);
                         setFieldValue("city", "");
@@ -298,6 +311,14 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     as="textarea"
                     name="desc"
                     placeholder="Enter Description"
+                    className="border rounded-lg px-4 py-2 mt-1 resize-none"
+                  />
+                </div>
+                <div className="flex flex-col mb-2">
+                  <label className="text-sm font-semibold">Website</label>
+                  <Field
+                    name="website"
+                    placeholder="https://..."
                     className="border rounded-lg px-4 py-2 mt-1 resize-none"
                   />
                 </div>
@@ -370,7 +391,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                       });
                       onClose();
                       setStates([]);
-                      setCities([])
+                      setCities([]);
                     }}
                   >
                     Cancel
