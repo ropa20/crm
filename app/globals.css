@@ -85,15 +85,3 @@ body {
   color: #fff;
 }
 
-
-@media print {
-  h2 {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-    line-height: 1 !important;
-  }
-  * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-}
