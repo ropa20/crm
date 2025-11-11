@@ -30,16 +30,7 @@ const columns = [
   { header: "Form Submitted", accessor: "formSubmitted", type: "boolean" },
   { header: "Payment Status", accessor: "payment.status" },
   { header: "Uploaded On", accessor: "uploadedAt" },
-  /* {
-    header: "New",
-    accessor: "uploadedAt",
-    render: (value: string) =>
-      isToday(value) ? (
-        <span className="inline-block px-2 py-0.5 text-xs font-semibold text-white bg-red-600 rounded-full">
-          New
-        </span>
-      ) : null,
-  }, */
+  
 ];
 
 type Application = {

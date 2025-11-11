@@ -58,24 +58,6 @@ export default function TemplateTwo({ formData }: TemplateTwoProps) {
 
   return (
     <>
-      
-   <style jsx>{`
-  @media print {
-    .print\\:text-black { color: #000 !important; }
-    .print\\:no-underline { text-decoration: none !important; }
-    .print\\:mt-28 { margin-top: 7rem !important; }   /* 88px */
-    .page { page-break-inside: avoid; }
-    .page + .page { page-break-before: auto; }
-    .page-break-before { page-break-before: always; }
-  }
-  .hyphens-auto {
-    hyphens: auto;
-    word-break: break-word;
-    overflow-wrap: break-word;
-    white-space: pre-wrap;
-    line-height: 1.4;
-  }
-`}</style>
 
      
       <div

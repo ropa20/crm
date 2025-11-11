@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     const token = jwt.sign(
       { id: employee._id, email: employee.basicField.email },
       JWT_SECRET,
-      { expiresIn: "24h" }
+      { expiresIn: "7d" } //Token expire in 7days
     );
 
     // Return the token to the client
