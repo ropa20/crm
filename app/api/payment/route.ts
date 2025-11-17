@@ -1,72 +1,123 @@
 // app/api/payment/route.ts
 import { NextResponse } from "next/server";
-import axios from "axios";
-import crypto from "crypto";
-
-const PHONEPE_BASE_URL = process.env.PHONEPE_BASE_URL;
-const MERCHANT_ID = process.env.PHONEPE_MERCHANT_ID;
-const SALT_KEY = process.env.PHONEPE_SALT_KEY;
-const SALT_INDEX = process.env.PHONEPE_SALT_INDEX;
+import clientPromise from "@/app/lib/mongodb";
+import { ObjectId } from "mongodb";
+import { sendEmail } from "@/app/lib/ses";
+import { paymentReceivedTemplate } from "@/app/email/paymentReceivedTemplate";
+import { paymentReceiptTemplate } from "@/app/email/paymentReceiptTemplate";
+import {paymentFailedTemplate} from "@/app/email/paymentFailedTemplate";
 
 export async function POST(req: Request) {
   try {
-    console.log(PHONEPE_BASE_URL, MERCHANT_ID, SALT_KEY, SALT_INDEX);
+    const body = await req.json();
 
-    // Parse the request body to get payment details
-    const { amount, orderId, customerEmail, customerPhone } = await req.json();
-    console.log("data", amount);
+    const {
+      userId,
+      applicationId,
+      serviceName,
+      amount,
+      transactionId,
+      paymentStatus,
+    } = body;
 
-    // Create the payload for PhonePe
-    const payload = {
-      merchantId: MERCHANT_ID,
-      merchantTransactionId: orderId,
-      merchantUserId: customerPhone,
-      amount: amount * 100, // Convert amount to paise
-      redirectUrl: "/",
-      redirectMode: "REDIRECT",
-      callbackUrl: "https://europass.in/",
-      mobileNumber: customerPhone,
-      paymentInstrument: {
-        type: "PAY_PAGE",
-      },
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+
+    // SAVE PAYMENT
+    const paymentData = {
+      userId: new ObjectId(userId),
+      applicationId: new ObjectId(applicationId),
+      serviceName,
+      amount,
+      transactionId,
+      paymentStatus,
+      createdAt: new Date(),
     };
 
-    // Generate the checksum for the request
-    const payloadStr = JSON.stringify(payload);
+    await db.collection("payments").insertOne(paymentData);
 
-    // Base64 encode the payload
-    const base64Payload = Buffer.from(payloadStr).toString("base64");
+    // GET USER DATA
+    const user = await db
+      .collection("users")
+      .findOne({ _id: new ObjectId(userId) });
 
-    // Construct the string for hashing: base64 payload + endpoint + salt key
-    const stringToHash = `${base64Payload}/pg/v1/pay${SALT_KEY}`;
+    const userEmail = user?.email;
+    const userName = user?.name || "User";
 
-    // Generate the SHA256 hash of the constructed string
-    const checksum = crypto
-      .createHash("sha256")
-      .update(stringToHash)
-      .digest("hex");
+    if (!userEmail) {
+      return NextResponse.json(
+        { error: "User email not found." },
+        { status: 400 }
+      );
+    }
 
-    // Construct the X-VERIFY header: SHA256 hash + ### + salt index
-    const xVerifyHeader = `${checksum}###${SALT_INDEX}`;
+    // PDF DOWNLOAD URL
+    const receiptUrl =
+      `https://yastudy.com/api/payment/generate-receipt/${applicationId}?` +
+      `name=${encodeURIComponent(userName)}` +
+      `&serviceName=${encodeURIComponent(serviceName)}` +
+      `&amount=${amount}` +
+      `&transactionId=${transactionId}` +
+      `&paidAt=${encodeURIComponent(new Date().toISOString())}`;
 
-    // Make the request to PhonePe API
-    const response = await axios.post(
-      `${PHONEPE_BASE_URL}`, // Ensure you are hitting the correct endpoint
-      { request: base64Payload },
-      {
-        headers: {
-          "Content-Type": "application/json",
-          "X-VERIFY": xVerifyHeader,
-        },
-      }
-    );
+    // PAYMENT SUCCESS EMAIL
+    if (paymentStatus === "SUCCESS") {
+      const successHtml = paymentReceivedTemplate(
+        userName,
+        serviceName,
+        amount,
+        transactionId
+      );
 
-    // Return the response data
-    return NextResponse.json({ data: response.data });
-  } catch (error) {
-    console.error("Error processing payment:", error);
+      await sendEmail({
+        to: userEmail,
+        subject: "Payment Successful ✔",
+        html: successHtml,
+      });
+    }
+
+
+if (paymentStatus === "FAILED") {
+      const failedHtml = paymentFailedTemplate(
+        userName,
+        serviceName,
+        amount,
+        transactionId
+      );
+
+      await sendEmail({
+        to: userEmail,
+        subject: "Payment Failed ❌ — Please Try Again",
+        html: failedHtml,
+      });
+    }
+
+
+    // PAYMENT RECEIPT EMAIL
+    const receiptHtml = paymentReceiptTemplate({
+      name: userName,
+      serviceName,
+      amount,
+      transactionId,
+      paidAt: new Date().toISOString(),
+      receiptUrl,
+      applicationId: String(applicationId),
+    });
+
+    await sendEmail({
+      to: userEmail,
+      subject: "Your Payment Receipt",
+      html: receiptHtml,
+    });
+
     return NextResponse.json(
-      { message: "Error processing payment" },
+      { message: "Payment saved & emails sent successfully." },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("Payment Route Error:", error);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
       { status: 500 }
     );
   }

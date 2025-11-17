@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.676.0",
+    "@aws-sdk/client-ses": "^3.931.0",
+    "@aws-sdk/client-sesv2": "^3.931.0",
     "@aws-sdk/client-sns": "^3.830.0",
     "@aws-sdk/s3-request-presigner": "^3.676.0",
     "@ckeditor/ckeditor5-build-classic": "^43.2.0",
