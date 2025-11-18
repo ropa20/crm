@@ -15,7 +15,6 @@ export async function GET(request: Request) {
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
-    // Fetch by document ID
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
@@ -36,42 +35,25 @@ export async function GET(request: Request) {
       return NextResponse.json(user, { status: 200 });
     }
 
-    // Build query object dynamically
     const query: any = {};
 
-    // Add search functionality
     if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: "i" } },
-      ];
+      query.$or = [{ name: { $regex: search, $options: "i" } }];
     }
 
-    // Get total count based on the query (filtered by search or employeeId)
     const totalCount = await collection.countDocuments(query);
-
-    // Calculate total pages based on filtered totalCount
     const totalPages = Math.ceil(totalCount / limit);
-
-    // Pagination logic: calculate documents to skip
     const skip = (page - 1) * limit;
 
-    // Fetch paginated users based on query
     const users = await collection
       .find(query)
-      .sort({ _id: -1 }) // Sort by _id in descending order
+      .sort({ _id: -1 })
       .skip(skip)
       .limit(limit)
       .toArray();
 
-    // Reverse the order for pagination to show the most recent first
-
     return NextResponse.json(
-      {
-        users, // Paginated users for the current page
-        totalCount, // Total users matching the query (independent of pagination)
-        totalPages, // Total pages based on filtered totalCount and limit
-        currentPage: page, // Current page number
-      },
+      { users, totalCount, totalPages, currentPage: page },
       { status: 200 }
     );
   } catch (e) {
@@ -110,7 +92,7 @@ export async function DELETE(request: Request) {
       );
     }
 
-    return NextResponse.json({ message: "user deleted successfully" });
+    return NextResponse.json({ message: "User deleted successfully" });
   } catch (error) {
     console.error("Failed to delete user:", error);
     return NextResponse.json(
@@ -120,7 +102,7 @@ export async function DELETE(request: Request) {
   }
 }
 
-//PUT API
+// PUT API (Update user + Send Email Notification)
 export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
@@ -131,7 +113,6 @@ export async function PUT(request: Request) {
     const id = url.searchParams.get("id");
 
     if (!id || !ObjectId.isValid(id)) {
-      console.error("Invalid or missing ID");
       return NextResponse.json(
         { error: "Invalid or missing ID" },
         { status: 400 }
@@ -139,33 +120,55 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    console.log("Original Request Body:", body);
 
     if (!body || Object.keys(body).length === 0) {
-      console.error("No update data provided");
       return NextResponse.json(
         { error: "No update data provided" },
         { status: 400 }
       );
     }
 
-    // Remove _id from the payload to avoid immutable field error
     const { _id, ...updateData } = body;
-    console.log("Sanitized Update Data:", updateData);
 
+    // Update user
     const result = await collection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updateData }
     );
 
-    console.log("Update Result:", result);
+    // Fetch updated user (to get name, email etc.)
+    const updatedUser = await collection.findOne({ _id: new ObjectId(id) });
+
+    if (!updatedUser || !updatedUser.email) {
+      return NextResponse.json(
+        { message: "User updated but email not found" },
+        { status: 200 }
+      );
+    }
+
+    // Send email using your reusable email route
+    await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/email/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: id,
+        subject: "Your Profile Has Been Updated",
+        html: `
+          <div>
+            <h2>Hello ${updatedUser.name || "User"},</h2>
+            <p>Your profile information has been updated successfully.</p>
+            <p>If you did not make this change, please contact support immediately.</p>
+          </div>
+        `,
+      }),
+    });
 
     return NextResponse.json(
-      { message: "Document updated successfully" },
+      { message: "Document updated and email sent successfully" },
       { status: 200 }
     );
   } catch (e) {
-    console.error("Error occurred during PUT operation:", e);
+    console.error("Error in PUT:", e);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }
