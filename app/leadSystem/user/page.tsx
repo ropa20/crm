@@ -149,6 +149,21 @@ const UserPage = () => {
  // Handle actions
   const handleView = (item: any) => router.push(`/leadSystem/user/${item._id}`);
 
+const handleSendEmail = async (item: any) => {
+  try {
+    setLoading(true);
+    await apiClient.get(`/api/users/send-email?id=${item._id}`);
+
+    alert(`Email sent to: ${item.email}`);
+  } catch (error) {
+    console.error("Email sending failed:", error);
+    alert("Failed to send email");
+  } finally {
+    setLoading(false);
+  }
+};
+
+
   const handleDelete = async () => {
     if (selectedItem) {
       try {
@@ -226,6 +241,15 @@ const UserPage = () => {
                 <button className="h-5 w-5" onClick={() => handleView(item)}>
                   <FontAwesomeIcon icon={faEye} />
                 </button>
+
+{/* SEND EMAIL BUTTON */}
+  <button
+    className="px-2 py-1 text-sm bg-blue-600 text-white rounded"
+    onClick={() => handleSendEmail(item)}
+  >
+    Send Email
+  </button>
+
                 {checkButtonVisibility(permissions, "user", "delete") && (
                   <button
                     className="h-5 w-5 text-bloodred"

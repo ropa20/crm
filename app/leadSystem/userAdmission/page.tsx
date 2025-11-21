@@ -16,6 +16,7 @@ import RemarkModal from "../../components/remarkModal";
 import { useEmployeeContext } from "../../contexts/employeeContext";
 import Pagination from "../../components/pagination";
 import apiClient from "../../utils/apiClient";
+import { welcomeEmail } from "@/app/email/welcomeEmail";
 
 const statuses = [
   "DONE",
@@ -135,6 +136,28 @@ const UserPage = () => {
       setLoading(false);
     }
   };
+
+const handleSendEmail = async (item: any) => {
+  try {
+    setLoading(true);
+
+    const payload = {
+      userId: item._id,
+      subject: "Welcome to Our Platform!",
+      html: welcomeEmail(item.name), // <-- your email template
+    };
+
+    await apiClient.post("/api/email", payload);
+
+    alert(`Email sent to: ${item.email}`);
+  } catch (error) {
+    console.error("Email sending failed:", error);
+    alert("Failed to send email");
+  } finally {
+    setLoading(false);
+  }
+};
+
   // Fetch user by id
   const fetchUserId = async (id:any) => {
       setLoading(true);
@@ -277,15 +300,26 @@ const UserPage = () => {
             pagination="manual"
             actions={(item) => (
               <div className="flex gap-2">
-                {checkButtonVisibility(permissions, "userAdmission", "delete") && (
-                  <button
-                    className="h-5 w-5 text-bloodred"
-                    onClick={() => openDeleteModal(item)}
-                  >
-                    <FontAwesomeIcon icon={faTrashCan} />
-                  </button>
-                )}
-              </div>
+
+    {/* Send Email Button */}
+    {/*<button
+      className="h-5 w-5 text-blue-600"
+      onClick={() => handleSendEmail(item)}
+      title="Send Email"
+    >
+      <FontAwesomeIcon icon={faEdit} />
+    </button> */}
+
+    {/* Delete Button (Already Present) */}
+    {checkButtonVisibility(permissions, "userAdmission", "delete") && (
+      <button
+        className="h-5 w-5 text-bloodred"
+        onClick={() => openDeleteModal(item)}
+      >
+        <FontAwesomeIcon icon={faTrashCan} />
+      </button>
+    )}
+  </div>
             )}
             handleView={handleView}
           />
