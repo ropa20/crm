@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
+import { sendEmail } from "@/app/lib/ses";
+import { welcomeEmail } from "@/app/email/welcomeEmail";
 
+// ← Import your welcome email HTML template
 // Handle GET requests to fetch all user or a specific user by ID
 export async function GET(request: Request) {
   try {
@@ -65,6 +68,138 @@ export async function GET(request: Request) {
   }
 }
 
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { name, email, phoneNumber } = body;
+
+    if (!name || !email) {
+      return NextResponse.json(
+        { error: "Name and email are required" },
+        { status: 400 }
+      );
+    }
+
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+
+    // Insert the new user
+    const result = await db.collection("users").insertOne({
+      name,
+      email,
+      phoneNumber,
+      createdAt: new Date(),
+    });
+
+    const userId = result.insertedId;
+
+    // ----------- 🎉 SEND WELCOME EMAIL HERE -------------
+    await sendEmail({
+      to: email,
+      subject: "Welcome to Our Platform!",
+      html: welcomeEmail(name), // HTML Email Template
+    });
+    // -----------------------------------------------------
+
+    return NextResponse.json(
+      { message: "User created & welcome email sent", userId },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    console.error("POST USER ERROR:", error);
+    return NextResponse.json(
+      { error: error.message || "Failed to create user" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(request: Request) {
+  try {
+    const client = await clientPromise;
+    const db = client.db("mydatabase");
+    const collection = db.collection("users");
+
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
+
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { error: "Invalid or missing ID" },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json();
+    if (!body || Object.keys(body).length === 0) {
+      return NextResponse.json(
+        { error: "No update data provided" },
+        { status: 400 }
+      );
+    }
+
+    // Fetch existing user to check if email changed
+    const existingUser = await collection.findOne({ _id: new ObjectId(id) });
+    if (!existingUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const oldEmail = existingUser.email;
+    const newEmail = body.email;
+
+    // Remove _id from update payload
+    const { _id, ...updateData } = body;
+
+    // Update user
+    await collection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updateData }
+    );
+
+    /** =============================
+     *  SEND WELCOME EMAIL IF CHANGED
+     * ============================= */
+    if (newEmail && newEmail !== oldEmail) {
+      try {
+
+const BASE_URL =
+  process.env.NODE_ENV === "development"
+    ? "http://localhost:3000"
+    : "https://yastudy.com";
+
+
+        // Call your email trigger API
+        await fetch(`${BASE_URL}/api/email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: id,
+            subject: "Welcome to Our Platform!",
+            html: welcomeEmail(existingUser.name || "User"),
+          }),
+        });
+
+        console.log("Welcome email sent to:", newEmail);
+      } catch (emailError) {
+        console.error("Failed to send email:", emailError);
+      }
+    }
+
+    return NextResponse.json(
+      { message: "Document updated successfully" },
+      { status: 200 }
+    );
+  } catch (e) {
+    console.error("Error:", e);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+}
+
+
 // Handle DELETE requests to delete a user record by ID
 export async function DELETE(request: Request) {
   const url = new URL(request.url);
@@ -102,76 +237,3 @@ export async function DELETE(request: Request) {
   }
 }
 
-// PUT API (Update user + Send Email Notification)
-export async function PUT(request: Request) {
-  try {
-    const client = await clientPromise;
-    const db = client.db("mydatabase");
-    const collection = db.collection("users");
-
-    const url = new URL(request.url);
-    const id = url.searchParams.get("id");
-
-    if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { error: "Invalid or missing ID" },
-        { status: 400 }
-      );
-    }
-
-    const body = await request.json();
-
-    if (!body || Object.keys(body).length === 0) {
-      return NextResponse.json(
-        { error: "No update data provided" },
-        { status: 400 }
-      );
-    }
-
-    const { _id, ...updateData } = body;
-
-    // Update user
-    const result = await collection.updateOne(
-      { _id: new ObjectId(id) },
-      { $set: updateData }
-    );
-
-    // Fetch updated user (to get name, email etc.)
-    const updatedUser = await collection.findOne({ _id: new ObjectId(id) });
-
-    if (!updatedUser || !updatedUser.email) {
-      return NextResponse.json(
-        { message: "User updated but email not found" },
-        { status: 200 }
-      );
-    }
-
-    // Send email using your reusable email route
-    await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/email/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        userId: id,
-        subject: "Your Profile Has Been Updated",
-        html: `
-          <div>
-            <h2>Hello ${updatedUser.name || "User"},</h2>
-            <p>Your profile information has been updated successfully.</p>
-            <p>If you did not make this change, please contact support immediately.</p>
-          </div>
-        `,
-      }),
-    });
-
-    return NextResponse.json(
-      { message: "Document updated and email sent successfully" },
-      { status: 200 }
-    );
-  } catch (e) {
-    console.error("Error in PUT:", e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
