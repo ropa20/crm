@@ -4,6 +4,9 @@ import { ObjectId } from "mongodb";
 import { sendEmail } from "@/app/lib/ses";
 import { welcomeEmail } from "@/app/email/welcomeEmail";
 
+import axios from "axios";
+import { emailUpdatedTemplate } from "@/app/email/emailUpdatedTemplate";
+
 // ← Import your welcome email HTML template
 // Handle GET requests to fetch all user or a specific user by ID
 export async function GET(request: Request) {
@@ -68,52 +71,11 @@ export async function GET(request: Request) {
   }
 }
 
-
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const { name, email, phoneNumber } = body;
-
-    if (!name || !email) {
-      return NextResponse.json(
-        { error: "Name and email are required" },
-        { status: 400 }
-      );
-    }
-
-    const client = await clientPromise;
-    const db = client.db("mydatabase");
-
-    // Insert the new user
-    const result = await db.collection("users").insertOne({
-      name,
-      email,
-      phoneNumber,
-      createdAt: new Date(),
-    });
-
-    const userId = result.insertedId;
-
-    // ----------- 🎉 SEND WELCOME EMAIL HERE -------------
-    await sendEmail({
-      to: email,
-      subject: "Welcome to Our Platform!",
-      html: welcomeEmail(name), // HTML Email Template
-    });
-    // -----------------------------------------------------
-
-    return NextResponse.json(
-      { message: "User created & welcome email sent", userId },
-      { status: 201 }
-    );
-  } catch (error: any) {
-    console.error("POST USER ERROR:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to create user" },
-      { status: 500 }
-    );
-  }
-}
+const ADMIN_BASE_URL =
+  process.env.NODE_ENV === "development"
+    ? "http://localhost:3000"
+    : "https://admin.yastudy.com";
+    
 
 export async function PUT(request: Request) {
   try {
@@ -132,6 +94,7 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
+
     if (!body || Object.keys(body).length === 0) {
       return NextResponse.json(
         { error: "No update data provided" },
@@ -139,65 +102,67 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Fetch existing user to check if email changed
-    const existingUser = await collection.findOne({ _id: new ObjectId(id) });
-    if (!existingUser) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    // Fetch old user BEFORE update
+    const oldUser = await collection.findOne({ _id: new ObjectId(id) });
+
+    if (!oldUser) {
+      return NextResponse.json(
+        { error: "User not found" },
+        { status: 404 }
+      );
     }
 
-    const oldEmail = existingUser.email;
-    const newEmail = body.email;
-
-    // Remove _id from update payload
     const { _id, ...updateData } = body;
 
-    // Update user
+    // Update user in DB
     await collection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updateData }
     );
 
-    /** =============================
-     *  SEND WELCOME EMAIL IF CHANGED
-     * ============================= */
-    if (newEmail && newEmail !== oldEmail) {
+    // ---------------------------------------------
+    // 📧 SEND EMAIL IF EMAIL WAS UPDATED
+    // ---------------------------------------------
+    const emailChanged =
+      updateData.email &&
+      updateData.email !== oldUser.email;
+
+    if (emailChanged) {
+      console.log("📧 Email changed! Sending welcome email...");
+
+      // Build welcome email
+      const htmlTemplate = emailUpdatedTemplate(
+  oldUser.name || "User",
+  updateData.email
+);
+
       try {
-
-const BASE_URL =
-  process.env.NODE_ENV === "development"
-    ? "http://localhost:3000"
-    : "https://yastudy.com";
-
-
-        // Call your email trigger API
-        await fetch(`${BASE_URL}/api/email`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId: id,
-            subject: "Welcome to Our Platform!",
-            html: welcomeEmail(existingUser.name || "User"),
-          }),
+        await axios.post(`${ADMIN_BASE_URL}/api/email`, {
+          userId: id,
+          subject: "Welcome to YaStudy – Your Email Has Been Updated!",
+          html: htmlTemplate,
         });
 
-        console.log("Welcome email sent to:", newEmail);
-      } catch (emailError) {
-        console.error("Failed to send email:", emailError);
+        console.log("✔ Welcome Email Sent Successfully!");
+      } catch (emailErr: any) {
+        console.error("❌ Failed to send email:", emailErr.message);
       }
     }
 
     return NextResponse.json(
-      { message: "Document updated successfully" },
+      { message: "User updated successfully" },
       { status: 200 }
     );
+
   } catch (e) {
-    console.error("Error:", e);
+    console.error("PUT Error:", e);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }
     );
   }
 }
+
 
 
 // Handle DELETE requests to delete a user record by ID

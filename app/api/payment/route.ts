@@ -1,111 +1,101 @@
-// app/api/payment/route.ts
 import { NextResponse } from "next/server";
+import axios from "axios";
+import crypto from "crypto";
 import clientPromise from "@/app/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { sendEmail } from "@/app/lib/ses";
-import { paymentReceivedTemplate } from "@/app/email/paymentReceivedTemplate";
-import { paymentReceiptTemplate } from "@/app/email/paymentReceiptTemplate";
-import { paymentFailedTemplate } from "@/app/email/paymentFailedTemplate";
+
+const PHONEPE_BASE_URL = process.env.PHONEPE_BASE_URL;
+const MERCHANT_ID = process.env.PHONEPE_MERCHANT_ID;
+const SALT_KEY = process.env.PHONEPE_SALT_KEY;
+const SALT_INDEX = process.env.PHONEPE_SALT_INDEX;
+
+const ADMIN_BASE_URL =
+  process.env.NODE_ENV === "development"
+    ? "http://localhost:3000"
+    : "https://admin.yastudy.com";
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const {
-      userId,
-      applicationId,
-      serviceName,
-      amount,
-      transactionId,
-      paymentStatus,
-    } = body;
+    const { amount, orderId, userId, serviceName } = await req.json();
+
+    const payload = {
+      merchantId: MERCHANT_ID,
+      merchantTransactionId: orderId,
+      merchantUserId: userId,
+      amount: amount * 100,
+      redirectUrl: "/",
+      redirectMode: "REDIRECT",
+      callbackUrl: "/",
+      paymentInstrument: {
+        type: "PAY_PAGE",
+      },
+    };
+
+    const base64Payload = Buffer.from(JSON.stringify(payload)).toString("base64");
+
+    const stringToHash = `${base64Payload}/pg/v1/pay${SALT_KEY}`;
+    const checksum = crypto.createHash("sha256").update(stringToHash).digest("hex");
+    const xVerifyHeader = `${checksum}###${SALT_INDEX}`;
+
+    // CALL PHONEPE API
+    const response = await axios.post(
+      PHONEPE_BASE_URL!,
+      { request: base64Payload },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-VERIFY": xVerifyHeader,
+        },
+      }
+    );
+
+    const phonePeResponse = response.data;
 
     const client = await clientPromise;
-    const db = client.db("applications");
+    const db = client.db("mydatabase");
+    const users = db.collection("users");
 
-    await db.collection("payments").insertOne({
-      userId: new ObjectId(userId),
-      applicationId: new ObjectId(applicationId),
-      serviceName,
-      amount,
-      transactionId,
-      paymentStatus,
-      createdAt: new Date(),
-    });
+    // ==============================
+    // 🔥 UPDATE MONGO → CHANGE STREAM SENDS EMAIL
+    // ==============================
 
-    // GET USER DATA
-    const user = await db
-      .collection("users")
-      .findOne({ _id: new ObjectId(userId) });
+    if (phonePeResponse.success === true) {
+      console.log("✔ Payment Success — updating MongoDB…");
 
-    const userEmail = user?.email;
-    const userName = user?.name || "User";
-
-    if (!userEmail) return NextResponse.json({ error: "User email not found" });
-
-     // PDF DOWNLOAD URL
-    const receiptUrl =
-      `https://yastudy.com/api/payment/generate-receipt/${applicationId}?` +
-      `name=${encodeURIComponent(userName)}` +
-      `&serviceName=${encodeURIComponent(serviceName)}` +
-      `&amount=${amount}` +
-      `&transactionId=${transactionId}` +
-      `&paidAt=${encodeURIComponent(new Date().toISOString())}`;
-
-    // PAYMENT SUCCESS EMAIL
-      if (paymentStatus === "PAID") {
-      await sendEmail({
-        to: userEmail,
-        subject: "Payment Successful ✔",
-        html: paymentReceivedTemplate(
-          userName,
-          serviceName,
-          amount,
-          transactionId
-        ),
-      });
-    }
-
-   if (paymentStatus === "FAILED") {
-      const failedHtml = paymentFailedTemplate(
-        userName,
-        serviceName,
-        amount,
-        transactionId
+      await users.updateOne(
+        { _id: new ObjectId(userId) },
+        {
+          $set: {
+            paymentStatus: "PAID",
+            amount,
+            orderId,
+            serviceName,
+            paidAt: new Date(),
+          },
+        }
       );
-    
-      await sendEmail({
-        to: userEmail,
-        subject: "Payment Failed ❌ — Please Try Again",
-        html: failedHtml,
-      });
-    }
-// PAYMENT RECEIPT EMAIL
-    const receiptHtml = paymentReceiptTemplate({
-      name: userName,
-      serviceName,
-      amount,
-      transactionId,
-      paidAt: new Date().toISOString(),
-      receiptUrl,
-      applicationId: String(applicationId),
-    });
-    await sendEmail({
-      to: userEmail,
-      subject: "Your Payment Receipt",
-      html: paymentReceiptTemplate({
-        name: userName,
-        serviceName,
-        amount,
-        transactionId,
-        receiptUrl,
-        applicationId,
-        paidAt: new Date().toISOString(),
-      }),
-    });
+    } else {
+      console.log("❌ Payment Failed — updating MongoDB…");
 
-    return NextResponse.json({ message: "CRM email sent" });
-  } catch (err) {
-    console.error("CRM Payment Error:", err);
-    return NextResponse.json({ error: "Internal Server Error" });
+      await users.updateOne(
+        { _id: new ObjectId(userId) },
+        {
+          $set: {
+            paymentStatus: "FAILED",
+            amount,
+            orderId,
+            serviceName,
+          },
+        }
+      );
+    }
+
+    return NextResponse.json({ data: phonePeResponse });
+  } catch (error) {
+    console.log("Payment error:", error);
+    return NextResponse.json(
+      { message: "Payment processing error" },
+      { status: 500 }
+    );
   }
 }
