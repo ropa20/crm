@@ -1,3 +1,4 @@
+// app/cv-preview/page.tsx
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -6,12 +7,7 @@ import axios from "axios";
 import { useSearchParams, useRouter } from "next/navigation";
 import Loader from "@/app/components/loader";
 
-/**
- * Dynamic client-only imports for templates.
- * ssr: false prevents server-side evaluation during build/export,
- * which solves most "export encountered errors" caused by templates
- * that rely on browser APIs or other client-only behaviour.
- */
+// Client-only dynamic template imports (prevent SSR errors)
 const TemplateOne = dynamic(
   () => import("../leadSystem/application/Templates/TemplateOne"),
   { ssr: false }
@@ -86,7 +82,6 @@ export default function CVResumePage() {
           return;
         }
 
-        // Flatten step-based form data if present
         const flattenedFormData = {
           ...(appData.formData?.step1 || {}),
           ...(appData.formData?.step2 || {}),
@@ -115,8 +110,6 @@ export default function CVResumePage() {
           });
         }
       } catch (err) {
-        // better error message for debugging exports
-        // (will show in client; build/export errors will appear in build logs)
         console.error("Failed to fetch application for CV preview:", err);
         if (!cancelled) setError("Failed to load application.");
       } finally {
@@ -138,7 +131,6 @@ export default function CVResumePage() {
     if (!token) return alert("You must be logged in to download the CV");
     if (!appId) return alert("No application id available to download");
 
-    // Open the API in a new tab (triggers download)
     window.open(`/api/pdf/cv?id=${appId}&token=${token}`, "_blank");
   };
 

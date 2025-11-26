@@ -7,12 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 4000",
-    "lint": "next lint"
+    "lint": "next lint",
+    "stream": "ts-node changeStream.js"
   },
- "scripts": {
-  "dev": "next dev",
-  "stream": "ts-node changeStream.js"
-},
   "dependencies": {
     "@aws-sdk/client-s3": "^3.676.0",
     "@aws-sdk/client-ses": "^3.931.0",
