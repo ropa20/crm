@@ -1,15 +1,33 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import axios from "axios";
 import { useSearchParams, useRouter } from "next/navigation";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 import Loader from "@/app/components/loader";
-import TemplateOne from "../leadSystem/application/Templates/TemplateOne";
-import TemplateTwo from "../leadSystem/application/Templates/TemplateTwo";
-import TemplateThree from "../leadSystem/application/Templates/TemplateThree";
-import TemplateFour from "../leadSystem/application/Templates/TemplateFour";
+
+/**
+ * Dynamic client-only imports for templates.
+ * ssr: false prevents server-side evaluation during build/export,
+ * which solves most "export encountered errors" caused by templates
+ * that rely on browser APIs or other client-only behaviour.
+ */
+const TemplateOne = dynamic(
+  () => import("../leadSystem/application/Templates/TemplateOne"),
+  { ssr: false }
+);
+const TemplateTwo = dynamic(
+  () => import("../leadSystem/application/Templates/TemplateTwo"),
+  { ssr: false }
+);
+const TemplateThree = dynamic(
+  () => import("../leadSystem/application/Templates/TemplateThree"),
+  { ssr: false }
+);
+const TemplateFour = dynamic(
+  () => import("../leadSystem/application/Templates/TemplateFour"),
+  { ssr: false }
+);
 
 const renderTemplate = (id: number, formData: any, selectedColor: string) => {
   switch (id) {
@@ -31,7 +49,7 @@ const renderTemplate = (id: number, formData: any, selectedColor: string) => {
 export default function CVResumePage() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const id = searchParams.get("id");
+  const urlId = searchParams?.get("id") || "";
 
   const [application, setApplication] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,7 +61,7 @@ export default function CVResumePage() {
     typeof window !== "undefined" ? localStorage.getItem("token") || "" : "";
 
   useEffect(() => {
-    if (!id) {
+    if (!urlId) {
       setError("No id provided in query string.");
       setLoading(false);
       return;
@@ -55,18 +73,20 @@ export default function CVResumePage() {
       setLoading(true);
       try {
         const token = getToken();
-        const res = await axios.get(`/api/application?id=${id}`, {
+        const res = await axios.get(`/api/application?id=${urlId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
         const appData = res.data;
         if (!appData) {
-          setApplication(null);
-          setError("Application not found.");
+          if (!cancelled) {
+            setApplication(null);
+            setError("Application not found.");
+          }
           return;
         }
 
-        // Flatten step-based form data if present (same approach as your application view)
+        // Flatten step-based form data if present
         const flattenedFormData = {
           ...(appData.formData?.step1 || {}),
           ...(appData.formData?.step2 || {}),
@@ -95,6 +115,8 @@ export default function CVResumePage() {
           });
         }
       } catch (err) {
+        // better error message for debugging exports
+        // (will show in client; build/export errors will appear in build logs)
         console.error("Failed to fetch application for CV preview:", err);
         if (!cancelled) setError("Failed to load application.");
       } finally {
@@ -107,16 +129,17 @@ export default function CVResumePage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [urlId]);
 
   const downloadPDF = () => {
-    const token = localStorage.getItem("token");
-    const id = "68fa81f96a8f7c1dd985b9fd"; // your CV/application ID
-
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    const appId = application?._id || urlId;
     if (!token) return alert("You must be logged in to download the CV");
+    if (!appId) return alert("No application id available to download");
 
     // Open the API in a new tab (triggers download)
-    window.open(`/api/pdf/cv?id=${id}&token=${token}`, "_blank");
+    window.open(`/api/pdf/cv?id=${appId}&token=${token}`, "_blank");
   };
 
   if (loading) {
@@ -153,7 +176,21 @@ export default function CVResumePage() {
 
   return (
     <div className="">
-      <div id="CV_PREVIEW">
+      <div className="flex items-center justify-between p-4">
+        <div>
+          <h2 className="text-lg font-semibold">CV Preview</h2>
+        </div>
+        <div>
+          <button
+            onClick={downloadPDF}
+            className="rounded bg-deepblue px-3 py-1 text-white"
+          >
+            Download PDF
+          </button>
+        </div>
+      </div>
+
+      <div id="CV_PREVIEW" className="p-6">
         {renderTemplate(
           selectedTemplate,
           application.formData || {},
