@@ -1,4 +1,4 @@
-// app/cv-preview/page.tsx
+// app/cv-preview/CVPreviewClient.tsx
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -6,8 +6,12 @@ import dynamic from "next/dynamic";
 import axios from "axios";
 import { useSearchParams, useRouter } from "next/navigation";
 import Loader from "@/app/components/loader";
+import { Suspense } from "react";
 
-// Client-only dynamic template imports (prevent SSR errors)
+/**
+ * Dynamic client-only template imports (ssr: false).
+ * Keeps heavy/browser-only template code out of server prerender.
+ */
 const TemplateOne = dynamic(
   () => import("../leadSystem/application/Templates/TemplateOne"),
   { ssr: false }
@@ -42,10 +46,10 @@ const renderTemplate = (id: number, formData: any, selectedColor: string) => {
   }
 };
 
-export default function CVResumePage() {
+function CVPreviewClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const urlId = searchParams?.get("id") || "";
+  const id = searchParams.get("id");
 
   const [application, setApplication] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,7 +61,7 @@ export default function CVResumePage() {
     typeof window !== "undefined" ? localStorage.getItem("token") || "" : "";
 
   useEffect(() => {
-    if (!urlId) {
+    if (!id) {
       setError("No id provided in query string.");
       setLoading(false);
       return;
@@ -69,7 +73,7 @@ export default function CVResumePage() {
       setLoading(true);
       try {
         const token = getToken();
-        const res = await axios.get(`/api/application?id=${urlId}`, {
+        const res = await axios.get(`/api/application?id=${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -122,12 +126,12 @@ export default function CVResumePage() {
     return () => {
       cancelled = true;
     };
-  }, [urlId]);
+  }, [id]);
 
   const downloadPDF = () => {
     const token =
       typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    const appId = application?._id || urlId;
+    const appId = application?._id || id;
     if (!token) return alert("You must be logged in to download the CV");
     if (!appId) return alert("No application id available to download");
 
@@ -190,5 +194,26 @@ export default function CVResumePage() {
         )}
       </div>
     </div>
+  );
+}
+// app/cv-preview/page.tsx
+
+/**
+ * Import the client component lazily on the server so we don't force evaluation
+ * at build-time. We could also direct import, but dynamic import keeps
+ * server bundle smaller in some cases.
+ */
+
+export default function Page() {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-[70vh] flex items-center justify-center">
+          Loading preview…
+        </div>
+      }
+    >
+      <CVPreviewClient />
+    </Suspense>
   );
 }
