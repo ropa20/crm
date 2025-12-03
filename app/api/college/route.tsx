@@ -54,13 +54,19 @@ export async function GET(request: Request) {
 
     const filter: any = {};
     if (ids) {
-      const idArray = ids.split(",").map((s) => s.trim()).filter(Boolean);
+      const idArray = ids
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
       if (idArray.length) {
         filter._id = { $in: idArray.map((s) => new ObjectId(s)) };
       }
     } else if (id) {
       if (!ObjectId.isValid(id)) {
-        return NextResponse.json({ error: "Invalid college ID" }, { status: 400 });
+        return NextResponse.json(
+          { error: "Invalid college ID" },
+          { status: 400 }
+        );
       }
       filter._id = new ObjectId(id);
     }
@@ -153,7 +159,6 @@ export async function GET(request: Request) {
     );
   }
 }
-
 
 // PUT API - Update College by ID
 export async function PUT(request: Request) {

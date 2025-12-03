@@ -14,12 +14,12 @@ import {
 } from "recharts";
 
 type InvoiceItem = {
-  itemDate: string;
-  paidamount: string;
+  itemDate?: string | null;
+  paidamount?: string | number | null;
 };
 
 type Invoice = {
-  items: InvoiceItem[];
+  items?: InvoiceItem[] | null;
 };
 
 interface PaidAmountChartProps {
@@ -47,24 +47,39 @@ export default function PaidAmountChart({ invoices }: PaidAmountChartProps) {
   const [yearFilter, setYearFilter] = useState<number>(-1);
   const [monthFilter, setMonthFilter] = useState<number>(-1);
 
-  // Flatten + parse all items
-  const items = useMemo(
-    () =>
-      invoices.flatMap(inv =>
-        inv.items.map(it => {
-          if (!it.itemDate || isNaN(Date.parse(it.itemDate))) return null;
-          const date = parseISO(it.itemDate);
-          const paid = Number(it.paidamount);
-          return { date, paid: isNaN(paid) ? 0 : paid };
+  // Flatten + parse all items (defensive)
+  const items = useMemo(() => {
+    return invoices
+      .flatMap((inv) =>
+        (inv.items || []).map((it) => {
+          if (!it || !it.itemDate) return null;
+          // parseISO throws if invalid; guard with try/catch
+          try {
+            const date = parseISO(it.itemDate);
+            if (Number.isNaN(date.getTime())) return null;
+            const paidRaw =
+              typeof it.paidamount === "number"
+                ? it.paidamount
+                : Number(it.paidamount);
+            const paid = isFinite(paidRaw) ? paidRaw : 0;
+            return { date, paid };
+          } catch {
+            return null;
+          }
         })
-      ).filter((x): x is { date: Date; paid: number } => x !== null),
-    [invoices]
-  );
+      )
+      .filter((x): x is { date: Date; paid: number } => x !== null);
+  }, [invoices]);
 
-  // Unique years in data
+  // Unique years in data (sorted desc). If none, include current year as option.
   const years = useMemo(() => {
     const set = new Set(items.map(({ date }) => getYear(date)));
-    return Array.from(set).sort((a, b) => b - a);
+    const arr = Array.from(set).sort((a, b) => b - a);
+    if (arr.length === 0) {
+      const current = new Date().getFullYear();
+      return [current];
+    }
+    return arr;
   }, [items]);
 
   // Total revenue (all filtered)
@@ -86,11 +101,12 @@ export default function PaidAmountChart({ invoices }: PaidAmountChartProps) {
     const sums = Array(12).fill(0);
     items.forEach(({ date, paid }) => {
       if (yearFilter < 0 || getYear(date) === yearFilter) {
-        sums[getMonth(date)] += paid;
+        const m = getMonth(date);
+        if (m >= 0 && m < 12) sums[m] += paid;
       }
     });
     return sums.map((total, idx) => ({
-      label: MONTHS[idx + 1].label,
+      label: MONTHS[idx + 1].label, // MONTHS[0] is "All"
       value: total,
     }));
   }, [items, yearFilter]);
@@ -102,8 +118,12 @@ export default function PaidAmountChart({ invoices }: PaidAmountChartProps) {
     const daysInMonth = getDaysInMonth(new Date(year, monthFilter));
     const sums = Array(daysInMonth).fill(0);
     items.forEach(({ date, paid }) => {
-      if (getMonth(date) === monthFilter && (yearFilter < 0 || getYear(date) === yearFilter)) {
-        sums[getDate(date) - 1] += paid;
+      if (
+        getMonth(date) === monthFilter &&
+        (yearFilter < 0 || getYear(date) === yearFilter)
+      ) {
+        const d = getDate(date);
+        if (d >= 1 && d <= daysInMonth) sums[d - 1] += paid;
       }
     });
     return sums.map((total, idx) => ({
@@ -114,7 +134,8 @@ export default function PaidAmountChart({ invoices }: PaidAmountChartProps) {
 
   // Revenue for selected month & year
   const monthlyRevenue = useMemo(
-    () => (monthFilter < 0 ? 0 : dailyData.reduce((sum, d) => sum + d.value, 0)),
+    () =>
+      monthFilter < 0 ? 0 : dailyData.reduce((sum, d) => sum + d.value, 0),
     [dailyData, monthFilter]
   );
 
@@ -126,29 +147,40 @@ export default function PaidAmountChart({ invoices }: PaidAmountChartProps) {
       {/* Filters */}
       <div className="flex flex-wrap gap-4">
         <div className="flex items-center gap-2">
-          <label htmlFor="year" className="font-medium">Year:</label>
+          <label htmlFor="year" className="font-medium">
+            Year:
+          </label>
           <select
             id="year"
             value={yearFilter}
-            onChange={e => { setYearFilter(Number(e.target.value)); setMonthFilter(-1); }}
+            onChange={(e) => {
+              setYearFilter(Number(e.target.value));
+              setMonthFilter(-1);
+            }}
             className="border rounded px-3 py-1"
           >
             <option value={-1}>All</option>
-            {years.map(y => (
-              <option key={y} value={y}>{y}</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
             ))}
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <label htmlFor="month" className="font-medium">Month:</label>
+          <label htmlFor="month" className="font-medium">
+            Month:
+          </label>
           <select
             id="month"
             value={monthFilter}
-            onChange={e => setMonthFilter(Number(e.target.value))}
+            onChange={(e) => setMonthFilter(Number(e.target.value))}
             className="border rounded px-3 py-1"
           >
-            {MONTHS.map(m => (
-              <option key={m.value} value={m.value}>{m.label}</option>
+            {MONTHS.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
             ))}
           </select>
         </div>
@@ -158,20 +190,31 @@ export default function PaidAmountChart({ invoices }: PaidAmountChartProps) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
         <div className="p-4 bg-gray-100 rounded">
           <p className="text-sm text-gray-600">Total Revenue</p>
-          <p className="mt-1 text-2xl font-semibold">₹{totalRevenue.toLocaleString()}</p>
+          <p className="mt-1 text-2xl font-semibold">
+            ₹{totalRevenue.toLocaleString()}
+          </p>
         </div>
         <div className="p-4 bg-gray-100 rounded">
           <p className="text-sm text-gray-600">
             {yearFilter < 0 ? "All-Year Revenue" : `${yearFilter} Revenue`}
           </p>
-          <p className="mt-1 text-2xl font-semibold">₹{yearlyRevenue.toLocaleString()}</p>
-        </div>
-        {monthFilter >= 0 && <div className="p-4 bg-gray-100 rounded">
-          <p className="text-sm text-gray-600">
-            {`${MONTHS[monthFilter + 1].label} ${yearFilter < 0 ? "" : yearFilter}`} Revenue
+          <p className="mt-1 text-2xl font-semibold">
+            ₹{yearlyRevenue.toLocaleString()}
           </p>
-          <p className="mt-1 text-2xl font-semibold">₹{monthlyRevenue.toLocaleString()}</p>
-        </div>}
+        </div>
+        {monthFilter >= 0 && (
+          <div className="p-4 bg-gray-100 rounded">
+            <p className="text-sm text-gray-600">
+              {`${MONTHS[monthFilter + 1].label} ${
+                yearFilter < 0 ? "" : yearFilter
+              }`}{" "}
+              Revenue
+            </p>
+            <p className="mt-1 text-2xl font-semibold">
+              ₹{monthlyRevenue.toLocaleString()}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Chart */}

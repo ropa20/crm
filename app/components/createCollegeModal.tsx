@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 import apiClient from "../utils/apiClient";
@@ -15,6 +15,7 @@ export interface College {
   publish?: boolean;
   _id?: string;
   top?: boolean;
+  website?: string;
 }
 
 interface CollegeModalProps {
@@ -30,11 +31,13 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
   onSave,
   college,
 }) => {
+  const formikRef = useRef<any>(null);
+
   const [states, setStates] = useState<{ label: string; value: string }[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-
-  if (!show) return null;
+  const [previewUrl, setPreviewUrl] = useState<string>(college?.img || "");
+  const [loadingUpload, setLoadingUpload] = useState(false);
 
   const countries = [
     "INDIA",
@@ -58,9 +61,14 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     "AUSTRALIA",
     "RUSSIA",
     "ITALY",
-    "MAURITIUS"
+    "MAURITIUS",
   ];
   const countryOptions = countries.map((c) => ({ value: c, label: c }));
+
+  // helpers to detect file type from URL
+  const isImageUrl = (url: string) =>
+    /\.(jpe?g|png|gif|webp|bmp|svg)(\?.*)?$/i.test(url);
+  const isPdfUrl = (url: string) => /\.pdf(\?.*)?$/i.test(url);
 
   // Fetch states from the API
   const fetchStates = async () => {
@@ -82,33 +90,57 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     }
   };
 
-  // File upload function
+  // File upload function (same behaviour as TaskModal)
   const handleFileUpload = async (
     file: File,
-    fieldName: string,
-    setFieldValue: (field: string, value: any) => void
+    formFieldName: string,
+    setFieldValue: (f: string, v: any) => void,
+    folderNameFromConfig?: string
   ) => {
-    setLoading(true);
+    setLoadingUpload(true);
+    const folder = "colleges";
+
     try {
-      const folderName = "collegeimages"; // Use a constant for the folder name
-
-      const response = await apiClient.post("/api/auth/sign_s3", {
-        fileName: file.name,
-        fileType: file.type,
-        folderName,
-      });
-      const { uploadURL, fileURL } = response.data;
-
-      await apiClient.put(uploadURL, file, {
-        headers: { "Content-Type": file.type },
+      const signRes = await fetch("/api/auth/sign_s3", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fileName: file.name,
+          fileType: file.type,
+          folderName: folder,
+        }),
       });
 
-      setFieldValue(fieldName, fileURL);
+      if (!signRes.ok) {
+        throw new Error("Failed to get signed URL: " + signRes.status);
+      }
+
+      const signJson = await signRes.json();
+      const { uploadURL, fileURL } = signJson;
+
+      if (!uploadURL || !fileURL) {
+        throw new Error("Signed URL or file URL missing in response");
+      }
+
+      const uploadRes = await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": file.type,
+        },
+      });
+
+      if (!uploadRes.ok) {
+        throw new Error("Upload failed with status: " + uploadRes.status);
+      }
+
+      setFieldValue(formFieldName, fileURL);
+      setPreviewUrl(fileURL);
     } catch (error) {
-      console.error("Error uploading file:", error);
-      alert("File upload failed. Please try again.");
+      console.error("File upload failed:", error);
+      alert("Upload failed. Please try again.");
     } finally {
-      setLoading(false);
+      setLoadingUpload(false);
     }
   };
 
@@ -123,34 +155,68 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
     publish: college?.publish || false,
     _id: college?._id,
     top: college?.top || false,
+    website: college?.website || "",
   };
 
+  // Reset form and preview when modal opens or college prop changes (same pattern as TaskModal)
+  useEffect(() => {
+    if (show) {
+      // reset Formik form if available
+      formikRef.current?.resetForm({
+        values: {
+          ...initialValues,
+        },
+      });
+      setPreviewUrl(initialValues.img || "");
+      // Pre-fetch states/cities if editing and required
+      if (initialValues.country === "INDIA") {
+        fetchStates();
+        if (initialValues.state) fetchCities(initialValues.state);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, college]);
+
+  if (!show) return null;
+
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg p-6 w-full max-w-3xl max-h-1/2">
+    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 w-full max-w-3xl max-h-[90vh] overflow-auto">
         <h2 className="text-lg font-semibold text-center mb-2">
           {college ? "Edit College Details" : "Enter College Details"}
         </h2>
         <Formik
+          innerRef={formikRef}
           enableReinitialize
           initialValues={initialValues}
           validationSchema={Yup.object().shape({
             name: Yup.string().required("Name is required"),
             country: Yup.string().required("Country is required"),
           })}
-          onSubmit={(values) => {
-            onSave(values);
+          onSubmit={(values, { setSubmitting }) => {
+            setSubmitting(true);
+            try {
+              onSave(values);
+              onClose();
+            } finally {
+              setSubmitting(false);
+            }
           }}
         >
           {({ values, setFieldValue, resetForm }) => {
-            // Auto-fetch states/cities based on initial values (if editing)
+            // Auto-fetch states/cities based on values (keeps behaviour same as before)
             useEffect(() => {
               if (values.country === "INDIA" && states.length === 0) {
                 fetchStates();
               }
-              if (values.country === "INDIA" && values.state && cities.length === 0) {
+              if (
+                values.country === "INDIA" &&
+                values.state &&
+                cities.length === 0
+              ) {
                 fetchCities(values.state);
               }
+              // eslint-disable-next-line react-hooks/exhaustive-deps
             }, [values.country, values.state]);
 
             return (
@@ -169,11 +235,15 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     className="text-red-500 text-xs mt-1"
                   />
                 </div>
+
                 {/* Country Dropdown */}
                 <Field name="country">
                   {({ field, form }: any) => (
                     <div className="flex flex-col mb-2">
-                      <label htmlFor="country" className="text-sm font-semibold">
+                      <label
+                        htmlFor="country"
+                        className="text-sm font-semibold"
+                      >
                         Country
                       </label>
                       <Select
@@ -210,19 +280,23 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     </div>
                   )}
                 </Field>
-                {values.country !== "INDIA" && <div className="flex flex-col mb-2">
-                  <label className="text-sm font-semibold">City</label>
-                  <Field
-                    name="city"
-                    placeholder="Enter City"
-                    className="border rounded-lg px-4 py-2 mt-1"
-                  />
-                  <ErrorMessage
-                    name="city"
-                    component="div"
-                    className="text-red-500 text-xs mt-1"
-                  />
-                </div>}
+
+                {values.country !== "INDIA" && (
+                  <div className="flex flex-col mb-2">
+                    <label className="text-sm font-semibold">City</label>
+                    <Field
+                      name="city"
+                      placeholder="Enter City"
+                      className="border rounded-lg px-4 py-2 mt-1"
+                    />
+                    <ErrorMessage
+                      name="city"
+                      component="div"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
+                )}
+
                 {/* State Dropdown */}
                 {values.country === "INDIA" && (
                   <div className="flex flex-col mb-2">
@@ -231,7 +305,9 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                       as="select"
                       name="state"
                       className="border rounded-lg px-4 py-2 mt-1"
-                      onChange={async (e: React.ChangeEvent<HTMLSelectElement>) => {
+                      onChange={async (
+                        e: React.ChangeEvent<HTMLSelectElement>
+                      ) => {
                         setFieldValue("state", e.target.value);
                         await fetchCities(e.target.value);
                         setFieldValue("city", "");
@@ -246,6 +322,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     </Field>
                   </div>
                 )}
+
                 {/* City Dropdown */}
                 {values.country === "INDIA" && values.state && (
                   <div className="flex flex-col mb-2">
@@ -264,33 +341,75 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     </Field>
                   </div>
                 )}
+
                 {/* File Upload */}
                 <div className="flex flex-col mb-2">
                   <label className="text-sm font-semibold">College Image</label>
-                  {values.img && (
-                    <img
-                      src={values.img}
-                      alt="College"
-                      className="w-auto h-[100px] w-auto mb-2"
-                    />
-                  )}
-                  <input
-                    type="file"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) {
-                        handleFileUpload(file, "img", setFieldValue);
-                      }
-                    }}
-                    accept=".pdf, .jpg, .jpeg, .png"
-                    className="border rounded-lg px-4 py-2"
-                  />
-                  <ErrorMessage
-                    name="img"
-                    component="div"
-                    className="text-red-500 text-xs mt-1"
-                  />
+
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-24 h-24 bg-gray-50 border rounded flex items-center justify-center overflow-hidden">
+                      {previewUrl ? (
+                        isImageUrl(previewUrl) ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={previewUrl}
+                            alt="College"
+                            className="object-cover w-full h-full"
+                          />
+                        ) : isPdfUrl(previewUrl) ? (
+                          <div className="flex flex-col items-center justify-center p-2">
+                            <img src="/dummy.png" alt="pdf" />
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">File</span>
+                        )
+                      ) : (
+                        <span className="text-xs text-gray-400">No file</span>
+                      )}
+                    </div>
+
+                    <div className="flex-1">
+                      <input
+                        type="file"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            handleFileUpload(file, "img", setFieldValue);
+                          }
+                        }}
+                        accept=".pdf, .jpg, .jpeg, .png"
+                        className="border rounded-lg px-4 py-2"
+                        disabled={loadingUpload}
+                      />
+                      <div className="text-xs text-gray-500 mt-1">
+                        {loadingUpload
+                          ? "Uploading..."
+                          : "Accepted: images, PDF"}
+                      </div>
+
+                      {/* If preview is PDF, show a link to open it */}
+                      {previewUrl && isPdfUrl(previewUrl) && (
+                        <div className="mt-2">
+                          <a
+                            href={previewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-blue-600 underline"
+                          >
+                            View PDF
+                          </a>
+                        </div>
+                      )}
+
+                      <ErrorMessage
+                        name="img"
+                        component="div"
+                        className="text-red-500 text-xs mt-1"
+                      />
+                    </div>
+                  </div>
                 </div>
+
                 {/* Description as Textarea */}
                 <div className="flex flex-col mb-2">
                   <label className="text-sm font-semibold">Description</label>
@@ -301,6 +420,16 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     className="border rounded-lg px-4 py-2 mt-1 resize-none"
                   />
                 </div>
+
+                <div className="flex flex-col mb-2">
+                  <label className="text-sm font-semibold">Website</label>
+                  <Field
+                    name="website"
+                    placeholder="https://..."
+                    className="border rounded-lg px-4 py-2 mt-1 resize-none"
+                  />
+                </div>
+
                 {/* Sliding Toggle for Publish on Website */}
                 <div className="flex items-center mb-2">
                   <label
@@ -322,6 +451,7 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     </span>
                   </label>
                 </div>
+
                 {/* Sliding Toggle for Top University on Website */}
                 <div className="flex items-center mb-2">
                   <label
@@ -343,8 +473,9 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                     </span>
                   </label>
                 </div>
+
                 {/* Buttons */}
-                <div className="flex justify-between">
+                <div className="flex justify-between mt-4">
                   <button
                     type="submit"
                     className="bg-deepblue text-white px-4 py-2 rounded-lg"
@@ -366,17 +497,18 @@ const CollegeModal: React.FC<CollegeModalProps> = ({
                           publish: false,
                           _id: "",
                           top: false,
+                          website: "",
                         },
                       });
                       onClose();
                       setStates([]);
-                      setCities([])
+                      setCities([]);
+                      setPreviewUrl("");
                     }}
                   >
                     Cancel
                   </button>
                 </div>
-                {/* Exit Edit button appears in edit mode on every step */}
               </Form>
             );
           }}

@@ -21,12 +21,12 @@ export default function RootLayout({
     <EmployeeProvider>
       <PermissionsProvider>
         <html lang="en">
-          <head>
-          </head>
+          <head></head>
           <body className="relative">
             <SocketManager />
             {/* Hide Sidebar for paths containing 'auth' or for the root path '/' */}
             {!pathname.includes("auth") &&
+              !pathname.includes("cv-preview") &&
               !pathname.includes("invoicePdf") &&
               !pathname.includes("privacy-policy") &&
               !pathname.includes("data-deletion") &&

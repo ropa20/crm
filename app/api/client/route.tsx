@@ -53,13 +53,19 @@ export async function GET(request: Request) {
 
     if (id) {
       if (!ObjectId.isValid(id)) {
-        return NextResponse.json({ error: "Invalid client ID" }, { status: 400 });
+        return NextResponse.json(
+          { error: "Invalid client ID" },
+          { status: 400 }
+        );
       }
 
       const client = await clientsCollection.findOne({ _id: new ObjectId(id) });
 
       if (!client) {
-        return NextResponse.json({ error: "Client not found" }, { status: 404 });
+        return NextResponse.json(
+          { error: "Client not found" },
+          { status: 404 }
+        );
       }
 
       return NextResponse.json(client, { status: 200 });
@@ -72,20 +78,28 @@ export async function GET(request: Request) {
     }
     if (rm) {
       if (!ObjectId.isValid(rm)) {
-        return NextResponse.json({ error: "Invalid employee ID for rm" }, { status: 400 });
+        return NextResponse.json(
+          { error: "Invalid employee ID for rm" },
+          { status: 400 }
+        );
       }
-    
+
       const employeesCollection = await getEmployeesCollection();
-      const employee = await employeesCollection.findOne({ _id: new ObjectId(rm) });
-    
+      const employee = await employeesCollection.findOne({
+        _id: new ObjectId(rm),
+      });
+
       if (!employee) {
-        return NextResponse.json({ error: "Employee not found for given ID" }, { status: 404 });
+        return NextResponse.json(
+          { error: "Employee not found for given ID" },
+          { status: 404 }
+        );
       }
-    
+
       // Use the employee's email to match clients
       query["studentInfo.rm"] = employee.basicField.email;
     }
-    
+
     if (search) {
       const searchQuery = {
         $or: [
@@ -134,7 +148,6 @@ export async function GET(request: Request) {
   }
 }
 
-// PUT API - Update client by ID
 export async function PUT(request: Request) {
   const updates = await request.json();
 
@@ -148,7 +161,7 @@ export async function PUT(request: Request) {
     );
   }
 
-  if (Object.keys(updates).length === 0) {
+  if (!updates || Object.keys(updates).length === 0) {
     return NextResponse.json(
       { error: "No valid fields to update" },
       { status: 400 }
@@ -156,15 +169,25 @@ export async function PUT(request: Request) {
   }
 
   try {
-    // If updating the password, hash it before saving
-    // if (updates.password) {
-    //   updates.password = await bcrypt.hash(updates.password, 10);
-    // }
-
     const clientsCollection = await getclientsCollection();
+
+    // Fetch the existing document so we can detect changes (especially for studentInfo.rm)
+    const existing = await clientsCollection.findOne({ _id: new ObjectId(id) });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "No client found with that ID" },
+        { status: 404 }
+      );
+    }
+
+    // Prepare update payload (don't include id in $set)
+    const { id: _ignored, ...toSet } = updates;
+
+    // Perform update
     const result = await clientsCollection.updateOne(
       { _id: new ObjectId(id) },
-      { $set: updates }
+      { $set: { ...toSet } }
     );
 
     if (result.matchedCount === 0) {
@@ -174,8 +197,69 @@ export async function PUT(request: Request) {
       );
     }
 
-    return NextResponse.json({message: "client created successfully",
-      clientId: id});
+    // Detect if studentInfo.rm changed
+    const newRm =
+      updates.studentInfo && updates.studentInfo.rm !== undefined
+        ? updates.studentInfo.rm
+        : undefined;
+
+    const oldRm = existing.studentInfo?.rm;
+
+    const rmChanged = newRm !== undefined && String(newRm) !== String(oldRm);
+
+    if (rmChanged) {
+      // determine phone to use: prefer updated contact if provided, else existing
+      const phone =
+        (updates.studentInfo && updates.studentInfo.contact) ||
+        existing.studentInfo?.contact ||
+        existing.studentInfo?.phone ||
+        existing.phoneNumber ||
+        "";
+
+      // format message exactly as requested
+      const smsPayload = {
+        phoneNumber: phone,
+        serviceName: "University shortlisting",
+        message:
+          "You now have a Relationship Manager to guide you through university shortlisting. - YaStudy Team",
+      };
+
+      // Call internal SMS API - adjust base URL if required.
+      // Using relative path should work when called from server (same origin).
+      // If your deployment requires absolute URL, set NEXT_PUBLIC_BASE_URL env var.
+      const smsUrl = (process.env.NEXT_PUBLIC_BASE_URL || "") + "/api/sms";
+
+      try {
+        // Use fetch so we keep everything server-side
+        const smsRes = await fetch(smsUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(smsPayload),
+        });
+
+        if (!smsRes.ok) {
+          const txt = await smsRes.text().catch(() => "");
+          console.error(
+            `SMS API returned ${smsRes.status}: ${txt || "(no body)"}`
+          );
+          // Note: not throwing - we don't want SMS failure to rollback the DB update
+        } else {
+          // optional: parse response for logging
+          const smsJson = await smsRes.json().catch(() => null);
+          console.log("SMS sent successfully:", smsJson);
+        }
+      } catch (smsErr) {
+        console.error("Failed to send SMS after RM change:", smsErr);
+        // Again, don't throw; DB update succeeded
+      }
+    }
+
+    return NextResponse.json({
+      message: "client created successfully",
+      clientId: id,
+    });
   } catch (error) {
     console.error("Failed to update client:", error);
     return NextResponse.json(

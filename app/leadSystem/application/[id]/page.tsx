@@ -50,7 +50,9 @@ const renderTemplate = (
     case 2:
       return <TemplateTwo formData={formData} selectedColor={selectedColor} />;
     case 3:
-      return <TemplateThree formData={formData} selectedColor={selectedColor} />;
+      return (
+        <TemplateThree formData={formData} selectedColor={selectedColor} />
+      );
     case 4:
       return <TemplateFour formData={formData} selectedColor={selectedColor} />;
     default:
@@ -104,13 +106,18 @@ export default function ApplicationView() {
 
         setApplication({
           ...appData,
-          formData: Object.keys(flattenedFormData).length > 0 ? flattenedFormData : appData.formData,
+          formData:
+            Object.keys(flattenedFormData).length > 0
+              ? flattenedFormData
+              : appData.formData,
           videoAttachments: appData.videoAttachments || [],
         });
 
         // ✅ Load saved template/color
-        if (appData?.metadata?.templateId) setSelectedTemplate(appData.metadata.templateId);
-        if (appData?.metadata?.selectedColor) setSelectedColor(appData.metadata.selectedColor);
+        if (appData?.metadata?.templateId)
+          setSelectedTemplate(appData.metadata.templateId);
+        if (appData?.metadata?.selectedColor)
+          setSelectedColor(appData.metadata.selectedColor);
       } catch (error) {
         console.error("Error fetching application:", error);
         setError("Failed to load application. Please try again.");
@@ -123,35 +130,35 @@ export default function ApplicationView() {
   }, [id]);
 
   // Load all video URLs when application loads or changes
-useEffect(() => {
-  if (!application || application.payment?.status !== "PAID") {
-    setVideoUrls({});
-    return;
-  }
-
-  const keys = application.videoAttachments || [];
-  const missing = keys.filter((key) => !videoUrls[key]);
-
-  if (missing.length === 0) return;
-
-  (async () => {
-    const token = getToken();
-    const newUrls: Record<string, string> = {};
-
-    for (const key of missing) {
-      try {
-        const res = await axios.get(`/api/get-video?key=${key}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        newUrls[key] = res.data.url;
-      } catch (e) {
-        console.error("Failed to load video:", key);
-      }
+  useEffect(() => {
+    if (!application || application.payment?.status !== "PAID") {
+      setVideoUrls({});
+      return;
     }
 
-    setVideoUrls((prev) => ({ ...prev, ...newUrls }));
-  })();
-}, [application]);
+    const keys = application.videoAttachments || [];
+    const missing = keys.filter((key) => !videoUrls[key]);
+
+    if (missing.length === 0) return;
+
+    (async () => {
+      const token = getToken();
+      const newUrls: Record<string, string> = {};
+
+      for (const key of missing) {
+        try {
+          const res = await axios.get(`/api/get-video?key=${key}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          newUrls[key] = res.data.url;
+        } catch (e) {
+          console.error("Failed to load video:", key);
+        }
+      }
+
+      setVideoUrls((prev) => ({ ...prev, ...newUrls }));
+    })();
+  }, [application]);
 
   // 🧩 Update template dynamically
   const handleTemplateChange = async (templateId: number) => {
@@ -176,64 +183,15 @@ useEffect(() => {
 
   // 📄 Download PDF
 
-const handleDownloadPDF = async () => {
-  const el = document.getElementById("CV");
-  if (!el) return;
+  const handleDownloadPDF = async () => {
+    const token = localStorage.getItem("token");
+    const id = "68fa81f96a8f7c1dd985b9fd"; // your CV/application ID
 
-  // Force black links
-  el.querySelectorAll("a").forEach((a) => {
-    a.style.color = "black";
-    a.style.textDecoration = "none";
-  });
+    if (!token) return alert("You must be logged in to download the CV");
 
-  // Unlock full height
-  const orig = { overflow: el.style.overflow, height: el.style.height };
-  Object.assign(el.style, { overflow: "visible", height: "auto" });
-
-  // Wait for layout to settle
-  await new Promise((r) => setTimeout(r, 400));
-
-  // Create high-res canvas
-  const canvas = await html2canvas(el, {
-    scale: 3, // ✅ Higher DPI = sharper text
-    useCORS: true,
-    allowTaint: false,
-    backgroundColor: "#ffffff",
-    scrollX: 0,
-    scrollY: 0,
-  });
-
-  // Restore styles
-  Object.assign(el.style, orig);
-
-    const imgData = canvas.toDataURL("image/jpeg", 0.7);
-  const pdf = new jsPDF("p", "mm", "a4");
-
-  const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = pdf.internal.pageSize.getHeight();
-
-  const imgWidth = pdfWidth;
-  const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-
-  let heightLeft = imgHeight;
-  let position = 0;
-
-  // Add first page
-  pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-  heightLeft -= pdfHeight;
-
-  // Add additional pages if needed
-  while (heightLeft > 0) {
-    position = heightLeft - imgHeight;
-    pdf.addPage();
-    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-    heightLeft -= pdfHeight;
-  }
-
-  const filename = `${application?.formData?.firstName || "CV"}_${application?.formData?.lastName || ""}.pdf`;
-  pdf.save(filename);
-};
-
+    // Open the API in a new tab (triggers download)
+    window.open(`/api/pdf/cv?id=${id}&token=${token}`, "_blank");
+  };
 
   // Upload multiple videos
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -278,7 +236,10 @@ const handleDownloadPDF = async () => {
       }
 
       const token = getToken();
-      const updated = [...(application?.videoAttachments || []), ...uploadedKeys];
+      const updated = [
+        ...(application?.videoAttachments || []),
+        ...uploadedKeys,
+      ];
 
       await axios.put(
         `/api/application?id=${id}`,
@@ -286,7 +247,9 @@ const handleDownloadPDF = async () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      setApplication((prev) => prev ? { ...prev, videoAttachments: updated } : null);
+      setApplication((prev) =>
+        prev ? { ...prev, videoAttachments: updated } : null
+      );
       setVideoUrls((prev) => ({ ...prev, ...newUrls }));
     } catch (error: any) {
       console.error(error);
@@ -299,12 +262,14 @@ const handleDownloadPDF = async () => {
   // Delete a video
   const handleDeleteVideo = async (keyToDelete: string) => {
     if (!confirm("Delete this video permanently?")) return;
-  
+
     setDeleting(keyToDelete);
-    
+
     try {
       const token = getToken();
-      const updated = (application?.videoAttachments || []).filter(k => k !== keyToDelete);
+      const updated = (application?.videoAttachments || []).filter(
+        (k) => k !== keyToDelete
+      );
 
       await axios.put(
         `/api/application?id=${id}`,
@@ -312,7 +277,9 @@ const handleDownloadPDF = async () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      setApplication((prev) => prev ? { ...prev, videoAttachments: updated } : null);
+      setApplication((prev) =>
+        prev ? { ...prev, videoAttachments: updated } : null
+      );
       setVideoUrls((prev) => {
         const { [keyToDelete]: _, ...rest } = prev;
         return rest;
@@ -344,11 +311,21 @@ const handleDownloadPDF = async () => {
     <div className="container mx-auto px-4 py-10">
       {/* Back + Edit Buttons */}
       <div className="flex justify-between mb-6">
-        <button onClick={() => router.back()} className="text-deepblue">Back</button>
-        <button onClick={handleEdit} className="text-deepblue underline font-semibold"> ✎ Edit</button>
+        <button onClick={() => router.back()} className="text-deepblue">
+          Back
+        </button>
+        <button
+          onClick={handleEdit}
+          className="text-deepblue underline font-semibold"
+        >
+          {" "}
+          ✎ Edit
+        </button>
       </div>
 
-      <h1 className="mb-8 text-4xl font-extrabold text-gray-900">Application Overview</h1>
+      <h1 className="mb-8 text-4xl font-extrabold text-gray-900">
+        Application Overview
+      </h1>
 
       {/* Error Message */}
       {error && (
@@ -360,20 +337,40 @@ const handleDownloadPDF = async () => {
       {/* General Info */}
       <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">{application.serviceName}</h2>
-          <span className={`px-4 py-1.5 rounded-full text-sm font-semibold ${
-            application.status === "SUBMITTED" ? "bg-green-500 text-white" : "bg-yellow-500 text-white"
-          }`}>
+          <h2 className="text-2xl font-bold text-gray-800">
+            {application.serviceName}
+          </h2>
+          <span
+            className={`px-4 py-1.5 rounded-full text-sm font-semibold ${
+              application.status === "SUBMITTED"
+                ? "bg-green-500 text-white"
+                : "bg-yellow-500 text-white"
+            }`}
+          >
             {application.status}
           </span>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-y-3 gap-x-6 text-gray-700">
-          <p><span className="font-medium">Application ID:</span> {application._id}</p>
-          <p><span className="font-medium">User ID:</span> {application.userId}</p>
-          <p><span className="font-medium">Form Submitted:</span> {application.formSubmitted ? "✅ Yes" : " ❌ No"}</p>
-          <p><span className="font-medium">Created At:</span> {new Date(application.createdAt).toLocaleString()}</p>
-          <p><span className="font-medium">Updated At:</span> {new Date(application.updatedAt).toLocaleString()}</p>
+          <p>
+            <span className="font-medium">Application ID:</span>{" "}
+            {application._id}
+          </p>
+          <p>
+            <span className="font-medium">User ID:</span> {application.userId}
+          </p>
+          <p>
+            <span className="font-medium">Form Submitted:</span>{" "}
+            {application.formSubmitted ? "✅ Yes" : " ❌ No"}
+          </p>
+          <p>
+            <span className="font-medium">Created At:</span>{" "}
+            {new Date(application.createdAt).toLocaleString()}
+          </p>
+          <p>
+            <span className="font-medium">Updated At:</span>{" "}
+            {new Date(application.updatedAt).toLocaleString()}
+          </p>
         </div>
       </div>
 
@@ -382,16 +379,31 @@ const handleDownloadPDF = async () => {
         <div className="mb-8 rounded-2xl border border-gray-200 bg-gradient-to-r from-indigo-50 to-purple-50 shadow-xl p-6">
           <h3 className="text-xl font-bold text-gray-800 mb-4">💳 Payment</h3>
           <div className="grid sm:grid-cols-2 gap-y-3 gap-x-6 text-gray-700">
-            <p><span className="font-medium">Status:</span> <strong className={isPaid ? "text-green-600" : "text-red-600"}>{application.payment.status}</strong></p>
-            <p><span className="font-medium">Amount:</span> ₹{application.payment.amount}</p>
-            <p><span className="font-medium">Transaction ID:</span> {application.payment.transactionId}</p>
-            <p><span className="font-medium">Paid At:</span> {new Date(application.payment.paidAt).toLocaleString()}</p>
+            <p>
+              <span className="font-medium">Status:</span>{" "}
+              <strong className={isPaid ? "text-green-600" : "text-red-600"}>
+                {application.payment.status}
+              </strong>
+            </p>
+            <p>
+              <span className="font-medium">Amount:</span> ₹
+              {application.payment.amount}
+            </p>
+            <p>
+              <span className="font-medium">Transaction ID:</span>{" "}
+              {application.payment.transactionId}
+            </p>
+            <p>
+              <span className="font-medium">Paid At:</span>{" "}
+              {new Date(application.payment.paidAt).toLocaleString()}
+            </p>
           </div>
         </div>
       )}
 
       {/* Video Section (APS or Visa) */}
-      {(application.serviceName === "APS" || application.serviceName === "Visa") && (
+      {(application.serviceName === "APS" ||
+        application.serviceName === "Visa") && (
         <div className="mb-8 rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
           <h3 className="text-xl font-bold text-gray-800 mb-4">
             Video Attachments ({videoCount}/{MAX_VIDEOS})
@@ -413,62 +425,79 @@ const handleDownloadPDF = async () => {
               className="absolute inset-0 opacity-0 cursor-pointer"
               disabled={uploadingVideo || !isPaid || videoCount >= MAX_VIDEOS}
             />
-            <FontAwesomeIcon icon={faVideo} className="w-10 h-10 text-gray-400 mb-2" />
+            <FontAwesomeIcon
+              icon={faVideo}
+              className="w-10 h-10 text-gray-400 mb-2"
+            />
             <p className="text-sm text-gray-600">
               {uploadingVideo ? (
-                <span className="text-blue-500 font-medium">Uploading videos...</span>
+                <span className="text-blue-500 font-medium">
+                  Uploading videos...
+                </span>
               ) : !isPaid ? (
                 <span className="text-red-600">Payment required</span>
               ) : videoCount >= MAX_VIDEOS ? (
-                <span className="text-gray-500">Max {MAX_VIDEOS} videos reached</span>
+                <span className="text-gray-500">
+                  Max {MAX_VIDEOS} videos reached
+                </span>
               ) : (
                 <>
-                  <span className="font-semibold text-indigo-600">Click or drop videos</span> (max {MAX_VIDEOS})
+                  <span className="font-semibold text-indigo-600">
+                    Click or drop videos
+                  </span>{" "}
+                  (max {MAX_VIDEOS})
                 </>
               )}
             </p>
-            <p className="text-xs text-gray-400 mt-1">MP4, AVI, MOV (max 100MB each)</p>
+            <p className="text-xs text-gray-400 mt-1">
+              MP4, AVI, MOV (max 100MB each)
+            </p>
           </div>
 
           {/* Uploaded Videos Grid */}
-          {application.videoAttachments && application.videoAttachments.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {application.videoAttachments.map((key) => (
-                <div key={key} className="relative group">
-                  <video
-                    controls
-                    src={videoUrls[key] || ""}
-                    className="w-full h-48 object-cover rounded-lg shadow"
-                    onError={() => console.error("Video failed:", key)}
-                  >
-                    Your browser does not support the video tag.
-                  </video>
+          {application.videoAttachments &&
+            application.videoAttachments.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {application.videoAttachments.map((key) => (
+                  <div key={key} className="relative group">
+                    <video
+                      controls
+                      src={videoUrls[key] || ""}
+                      className="w-full h-48 object-cover rounded-lg shadow"
+                      onError={() => console.error("Video failed:", key)}
+                    >
+                      Your browser does not support the video tag.
+                    </video>
 
-                  <button
-                    onClick={() => handleDeleteVideo(key)}
-                    disabled={deleting === key}
-                    className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition hover:bg-red-600 disabled:opacity-50"
-                    title="Delete video"
-                  >
-                    <FontAwesomeIcon
-                      icon={faTrash}
-                      className={`w-4 h-4 ${deleting === key ? "animate-spin" : ""}`}
-                    />
-                  </button>
+                    <button
+                      onClick={() => handleDeleteVideo(key)}
+                      disabled={deleting === key}
+                      className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition hover:bg-red-600 disabled:opacity-50"
+                      title="Delete video"
+                    >
+                      <FontAwesomeIcon
+                        icon={faTrash}
+                        className={`w-4 h-4 ${
+                          deleting === key ? "animate-spin" : ""
+                        }`}
+                      />
+                    </button>
 
-                  {!videoUrls[key] && (
-                    <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg">
-                      <div className="text-white text-sm">Loading...</div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+                    {!videoUrls[key] && (
+                      <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg">
+                        <div className="text-white text-sm">Loading...</div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
           {/* Empty state */}
           {isPaid && videoCount === 0 && (
-            <p className="text-center text-gray-500 italic">No videos uploaded yet.</p>
+            <p className="text-center text-gray-500 italic">
+              No videos uploaded yet.
+            </p>
           )}
 
           {/* Not paid */}
@@ -487,13 +516,19 @@ const handleDownloadPDF = async () => {
           <div
             id="CV"
             className="bg-white"
-            style={{ width: "210mm", 
-              margin: 0, 
-              padding: 0, 
-              overflow: "visible", // Critical 
-              display: "block" }}
+            style={{
+              width: "210mm",
+              margin: 0,
+              padding: 0,
+              overflow: "visible", // Critical
+              display: "block",
+            }}
           >
-            {renderTemplate(selectedTemplate, application.formData, selectedColor)}
+            {renderTemplate(
+              selectedTemplate,
+              application.formData,
+              selectedColor
+            )}
           </div>
           <div className="flex justify-end mt-6">
             <button
@@ -510,7 +545,8 @@ const handleDownloadPDF = async () => {
       {application.serviceName !== "CV" && (
         <div className="rounded-2xl border border-gray-200 bg-white shadow-xl p-6">
           <h3 className="text-xl font-bold text-gray-800 mb-4">📝 Form Data</h3>
-          {application.formData && Object.keys(application.formData).length > 0 ? (
+          {application.formData &&
+          Object.keys(application.formData).length > 0 ? (
             <div className="bg-gray-50 rounded-lg p-4 border overflow-x-auto">
               <table className="min-w-full text-sm text-gray-700">
                 <tbody>
@@ -518,7 +554,9 @@ const handleDownloadPDF = async () => {
                     <tr key={key} className="border-b hover:bg-gray-100">
                       <td className="py-2 pr-6 font-semibold">{key}</td>
                       <td className="py-2">
-                        {typeof value === "object" ? JSON.stringify(value, null, 2) : String(value)}
+                        {typeof value === "object"
+                          ? JSON.stringify(value, null, 2)
+                          : String(value)}
                       </td>
                     </tr>
                   ))}

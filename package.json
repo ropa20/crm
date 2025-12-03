@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p 4000",
+    "lint": "next lint",
     "stream": "ts-node changeStream.js"
   },
   "dependencies": {
