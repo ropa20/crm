@@ -29,8 +29,9 @@ export default function AddSlotPage() {
     "07:00 pm to 09:00 pm",
     "07:30 pm to 09:00 pm",
     "08:00 pm to 09:30 pm",
-    "08:30pm  to 10:00 pm",
+    "08:30 pm  to 10:00 pm",
     "09:00 pm to 10:30 pm",
+    "10:00 pm to 11:30 pm"
   ];
 
   const handleAdd = async () => {
