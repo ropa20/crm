@@ -19,15 +19,11 @@ const columns = [
   { header: "Status", accessor: "status", type: "status" },
   { header: "Comment", accessor: "comment", type: "comment" },
 ];
-const statuses = [
-  "DONE",
-  "PENDING",
-  "PROGRESS"
-];
+const statuses = ["DONE", "PENDING", "PROGRESS"];
 const MyTaskPageContent = () => {
   const router = useRouter();
   const { employeeId } = useEmployeeContext();
-  
+
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,20 +36,21 @@ const MyTaskPageContent = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchTasks = async (page= 1) => {
-    if(employeeId)
-    {
-        setLoading(true);
-        setError(null);
-        try {
-          const response = await apiClient.get(`/api/tasks?employeeId=${employeeId}&status=${selectedStatus}&page=${page}&limit=${pageLimit}`);
-          setTasks(response.data?.tasks);
-          setTotalPages(response.data?.totalPages)
-        } catch (err) {
-          setError("Failed to load tasks.");
-        } finally {
-          setLoading(false);
-        }
+  const fetchTasks = async (page = 1) => {
+    if (employeeId) {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await apiClient.get(
+          `/api/tasks?employeeId=${employeeId}&status=${selectedStatus}&page=${page}&limit=${pageLimit}`
+        );
+        setTasks(response.data?.tasks);
+        setTotalPages(response.data?.totalPages);
+      } catch (err) {
+        setError("Failed to load tasks.");
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -83,7 +80,7 @@ const MyTaskPageContent = () => {
           payload
         );
         if (response.status === 200) {
-          fetchTasks(currentPage)
+          fetchTasks(currentPage);
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -91,12 +88,12 @@ const MyTaskPageContent = () => {
       }
     }
   };
-  const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {    
+  const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {
     if (selectedItem) {
       const payload = {
         ...selectedItem,
-        remark: remark,
-        remarkUpdatedAt: remarkUpdatedAt
+        comment: remark,
+        commentUpdatedAt: remarkUpdatedAt,
       };
       try {
         const response = await apiClient.put(
@@ -104,13 +101,13 @@ const MyTaskPageContent = () => {
           payload
         );
         if (response.status === 200) {
-            fetchTasks(currentPage);
-            setShowRemarkModal(false);
-            setLoading(false)
+          fetchTasks(currentPage);
+          setShowRemarkModal(false);
+          setLoading(false);
         }
       } catch (error) {
         console.error("Error updating status:", error);
-        setLoading(false)
+        setLoading(false);
       }
     }
   };
@@ -135,22 +132,24 @@ const MyTaskPageContent = () => {
       //@ts-ignore
       fetchTasks(page);
     }
-  }; 
+  };
   if (loading) {
     return <Loader />;
   }
 
   return (
-      <div className="container">
-        <div className="flex items-center justify-between px-4 mt-10">
-          <div className="text-3xl text-deepblue">My Tasks</div>
-        </div>
-        <div className="flex mx-4 my-4 gap-2 flex-wrap">
-          <div className="flex flex-col mb-4 relative w-48">
+    <div className="container">
+      <div className="flex items-center justify-between px-4 mt-10">
+        <div className="text-3xl text-deepblue">My Tasks</div>
+      </div>
+      <div className="flex mx-4 my-4 gap-2 flex-wrap">
+        <div className="flex flex-col mb-4 relative w-48">
           <select
-            className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${selectedStatus ? 'pr-8 appearance-none' : 'pr-4'}`}
+            className={`border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${
+              selectedStatus ? "pr-8 appearance-none" : "pr-4"
+            }`}
             value={selectedStatus || ""}
-            onChange={(e : any) => setSelectedStatus(e.target.value)}
+            onChange={(e: any) => setSelectedStatus(e.target.value)}
           >
             <option value="" label="Status" />
             {statuses.map((status) => (
@@ -168,45 +167,45 @@ const MyTaskPageContent = () => {
             </button>
           )}
         </div>
-        </div>
-        <div className="my-10 px-2">
-          <Table
-            data={tasks}
-            //@ts-ignore
-            columns={columns}
-            actions={renderActions}
-            handleView={handleView}
-            onStatusChangeClick={openStatusModal}
-            onRemarkChangeClick={openRemarkModal}
-            pagination="manual"
-            itemsPerPage={pageLimit}
-            db={currentPage - 1}
-          />
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-            onPageLimitChange={(limit) => {
+      </div>
+      <div className="my-10 px-2">
+        <Table
+          data={tasks}
+          //@ts-ignore
+          columns={columns}
+          actions={renderActions}
+          handleView={handleView}
+          onStatusChangeClick={openStatusModal}
+          onRemarkChangeClick={openRemarkModal}
+          pagination="manual"
+          itemsPerPage={pageLimit}
+          db={currentPage - 1}
+        />
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={(limit) => {
             setPageLimit(limit);
             changePage(1); // Reset to first page when limit changes
-            }}
-            pageLimit={pageLimit}
-          />
-        </div>
-        <RemarkModal
-          show={showRemarkModal}
-          onClose={() => setShowRemarkModal(false)}
-          onSave={handleRemark}
-          initialDates={selectedItem?.remarkUpdatedAt}
-          initialValues={selectedItem?.remark}
+          }}
+          pageLimit={pageLimit}
         />
-        <StatusModal
+      </div>
+      <RemarkModal
+        show={showRemarkModal}
+        onClose={() => setShowRemarkModal(false)}
+        onSave={handleRemark}
+        initialDates={selectedItem?.remarkUpdatedAt}
+        initialValues={selectedItem?.remark}
+      />
+      <StatusModal
         show={showStatusModal}
         onClose={() => setShowStatusModal(false)}
         //@ts-ignore
         onStatusChange={handleStatus}
       />
-      </div>
+    </div>
   );
 };
 const MyTaskPage = () => {

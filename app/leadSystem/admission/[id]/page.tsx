@@ -27,6 +27,10 @@ const AdmissionViewPage = () => {
       value: "courseName",
     },
     {
+      label: "Stream",
+      value: "streamName",
+    },
+    {
       label: "Email",
       value: "email",
     },

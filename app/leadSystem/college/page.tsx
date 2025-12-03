@@ -15,7 +15,6 @@ import { usePersistentTab } from "../../hooks/usePersistentTab";
 import { usePersistentPage } from "../../hooks/usePersistentPage";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBuilding, faEdit, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import SearchableSelect from "../../components/searchableSelect";
 import usePersistentState from "../../hooks/usePersistentState";
 import CollegeCard from "../../components/collegeCard";
 import apiClient from "../../utils/apiClient";

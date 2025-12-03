@@ -13,29 +13,25 @@ const ContactViewPage = () => {
   const [loading, setLoading] = useState<boolean>(true); // Loading state
 
   const contactFields = [
-    {
-      label: "Name",
-      value: "name",
-    },
-    {
-      label: "Email",
-      value: "email",
-    },
-    {
-      label: "Mobile",
-      value: "phoneNumber",
-    },
-    {
-      label: "Action taken",
-      value: "action",
-    },
-    {
-      label: "Called at",
-      value: "calledAt",
-      type: "dateArray",
-    },
+    { label: "Name", value: "name", type: "text" },
+    { label: "Email", value: "email", type: "text" },
+    { label: "Mobile", value: "phoneNumber", type: "text" },
+    { label: "Action taken", value: "action", type: "text" },
+    { label: "Called at", value: "calledAt", type: "dateArray" },
     { label: "Looking for", value: "course", type: "text" },
     { label: "Remark", value: "remark", type: "dateArray" },
+
+    // New fields
+    { label: "Budget", value: "budget", type: "text" },
+    { label: "City", value: "city", type: "text" },
+    { label: "Created At", value: "createdAt", type: "date" },
+    { label: "Exam", value: "exam", type: "text" },
+    { label: "Flag", value: "flag", type: "text" },
+    { label: "Notes", value: "notes", type: "text" },
+    { label: "Notified", value: "notified", type: "boolean" },
+    { label: "Percentile", value: "percentile", type: "text" },
+    { label: "Source", value: "sourceHeading", type: "text" },
+    { label: "WhatsApp", value: "whatsapp", type: "text" },
   ];
 
   const fetchContact = async (id: any) => {
