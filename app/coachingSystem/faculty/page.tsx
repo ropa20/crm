@@ -28,10 +28,7 @@ const options = [
   { value: "BIHAR", label: "BIHAR" },
   { value: "DEHRADUN", label: "DEHRADUN" },
 ];
-const statuses = [
-  "ACTIVE",
-  "INACTIVE",
-];
+const statuses = ["ACTIVE", "INACTIVE"];
 const FacultyPageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
@@ -56,9 +53,9 @@ const FacultyPageContent = () => {
       const response = await apiClient.get(
         `/api/facultys?searchTerm=${search}&page=${page}&limit=${pageLimit}&location=${activeTab}&status=${selectedStatus}`
       );
-  
+
       let updatedFacultys = response.data?.facultys || [];
-    
+
       setFacultys(updatedFacultys);
       setTotalPages(response.data?.totalPages);
     } catch (error: any) {
@@ -66,14 +63,14 @@ const FacultyPageContent = () => {
     } finally {
       setLoading(false);
     }
-  };  
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchFacultys(searchQuery, currentPage);
     }, 500);
-    return () => clearTimeout(timer); 
-  }, [ activeTab, pageLimit, currentPage, selectedStatus]);  
+    return () => clearTimeout(timer);
+  }, [activeTab, pageLimit, currentPage, selectedStatus]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -82,7 +79,7 @@ const FacultyPageContent = () => {
 
   const handleView = (item: any) => {
     setSelectedItem(item);
-    router.push(`/leadSystem/faculty/${item._id}`);
+    router.push(`/coachingSystem/faculty/${item._id}`);
   };
 
   const handleDelete = async () => {
@@ -102,7 +99,7 @@ const FacultyPageContent = () => {
       changePage(page);
       fetchFacultys(searchQuery, page);
     }
-  };  
+  };
 
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -136,7 +133,6 @@ const FacultyPageContent = () => {
               <Link
                 href={`/coachingSystem/faculty/add`}
                 className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
-                
               >
                 + Add Faculty
               </Link>
@@ -158,7 +154,10 @@ const FacultyPageContent = () => {
           {options.map((location) => (
             <div
               key={location.value}
-              onClick={() => {changeTab(location.value); changePage(1)}}
+              onClick={() => {
+                changeTab(location.value);
+                changePage(1);
+              }}
               className={`cursor-pointer px-2 py-1 md:px-3 md:pr-6 md:py-3 rounded-lg shadow-md transition-colors duration-200 ${
                 activeTab === location.value
                   ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
@@ -178,30 +177,30 @@ const FacultyPageContent = () => {
         </div>
         {/* Filters */}
         <div className="flex flex-wrap gap-2 mx-5 my-2">
-        <div className="flex flex-col relative w-40">
-          <select
-            className={`border border-gray-300 rounded-lg px-2 py-1 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${
-              selectedStatus ? "pr-8" : "pr-4"
-            } text-xs md:text-sm`}
-            value={selectedStatus || ""}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-          >
-            <option value="" label="Status" />
-            {statuses.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-          {selectedStatus && (
-            <button
-              className="absolute right-6 top-2 text-gray-500 hover:text-red-500 text-xs"
-              onClick={() => setSelectedStatus("")}
+          <div className="flex flex-col relative w-40">
+            <select
+              className={`border border-gray-300 rounded-lg px-2 py-1 mt-1 focus:ring focus:ring-deepblue focus:outline-none ${
+                selectedStatus ? "pr-8" : "pr-4"
+              } text-xs md:text-sm`}
+              value={selectedStatus || ""}
+              onChange={(e) => setSelectedStatus(e.target.value)}
             >
-              ✕
-            </button>
-          )}
-        </div>
+              <option value="" label="Status" />
+              {statuses.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+            {selectedStatus && (
+              <button
+                className="absolute right-6 top-2 text-gray-500 hover:text-red-500 text-xs"
+                onClick={() => setSelectedStatus("")}
+              >
+                ✕
+              </button>
+            )}
+          </div>
         </div>
         <div className="my-8 px-2">
           <Table

@@ -37,17 +37,16 @@ const facultyFields = [
     label: " Parant's Contact Number",
     value: "basicField.parantNumber",
     type: "text",
-   
   },
   {
     label: " Emergency Contact Number",
     value: "basicField.emengencyNumber",
-    type:"text",
+    type: "text",
   },
   {
     label: "D.O.B.",
     value: "basicField.dob",
-    type: "dateTime"
+    type: "dateTime",
   },
   {
     label: "Personal email id",
@@ -134,57 +133,57 @@ const facultyFields = [
     value: "bankField.ifscCode",
     type: "text",
   },
-    {
-      label: "Basic Salary",
-      value: "earning.basicSalary",
-      type: "number",
-    },
-    {
-      label: "HRA (House Rent Allowance)",
-      value: "earning.hra",
-      type: "number",
-    },
-    {
-      label: "Telephone Reimbursement",
-      value: "earning.telephoneReimbursement",
-      type: "number",
-    },
-    {
-      label: "Bonus",
-      value: "earning.bonus",
-      type: "number",
-    },
-    {
-      label: "LTA (Leave Travel Allowance)",
-      value: "earning.lta",
-      type: "number",
-    },
-    {
-      label: "Special Allowance / Petrol Allowance",
-      value: "earning.specialAllowancePetrolAllowance",
-      type: "number",
-    },
-    {
-      label: "Incentive",
-      value: "earning.incentive",
-      type: "number",
-    },
-    {
-      label: "Income Tax",
-      value: "tax.incomeTax",
-      type: "number",
-      required: true,
-    },
-    {
-      label: "Provident Fund",
-      value: "tax.providentFund",
-      type: "number",
-    },
-    {
-      label: "Professional Tax",
-      value: "tax.professionalTax",
-      type: "number",
-    },
+  {
+    label: "Basic Salary",
+    value: "earning.basicSalary",
+    type: "number",
+  },
+  {
+    label: "HRA (House Rent Allowance)",
+    value: "earning.hra",
+    type: "number",
+  },
+  {
+    label: "Telephone Reimbursement",
+    value: "earning.telephoneReimbursement",
+    type: "number",
+  },
+  {
+    label: "Bonus",
+    value: "earning.bonus",
+    type: "number",
+  },
+  {
+    label: "LTA (Leave Travel Allowance)",
+    value: "earning.lta",
+    type: "number",
+  },
+  {
+    label: "Special Allowance / Petrol Allowance",
+    value: "earning.specialAllowancePetrolAllowance",
+    type: "number",
+  },
+  {
+    label: "Incentive",
+    value: "earning.incentive",
+    type: "number",
+  },
+  {
+    label: "Income Tax",
+    value: "tax.incomeTax",
+    type: "number",
+    required: true,
+  },
+  {
+    label: "Provident Fund",
+    value: "tax.providentFund",
+    type: "number",
+  },
+  {
+    label: "Professional Tax",
+    value: "tax.professionalTax",
+    type: "number",
+  },
   {
     label: "Bank Passbook",
     value: "bankField.passbook",
@@ -250,7 +249,7 @@ const facultyFields = [
     value: "docField.otherDoc",
     type: "file",
   },
-/*   {
+  /*   {
     label: "Europass Email address",
     value: "companyField.email",
     type: "text",
@@ -361,53 +360,57 @@ const FacultyViewPage = () => {
           />
           <div className="overflow-x-auto my-5 bg-white flex flex-col justify-center py-5 shadow-lg rounded-lg">
             <strong className="text-lg m-5">Permissions :</strong>
-            {selectedItem?.permissions !== "all" ?<table className="table-auto border-collapse border border-gray-300 w-4/5 text-left mx-5">
-              <thead>
-                <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
-                  <th className="border border-gray-300 px-2 py-2">Tab</th>
-                  <th className="border border-gray-300 px-2 py-2 text-center">
-                    View
-                  </th>
-                  <th className="border border-gray-300 px-2 py-2 text-center">
-                    Add
-                  </th>
-                  <th className="border border-gray-300 px-2 py-2 text-center">
-                    Edit
-                  </th>
-                  <th className="border border-gray-300 px-2 py-2 text-center">
-                    Delete
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {selectedItem?.permissions &&
-                  Object.entries(selectedItem.permissions).map(
-                    ([tab, actions]) => (
-                      <tr key={tab}>
-                        <td className="border border-gray-300 px-2 py-2 capitalize">
-                          {tab === "database" ? "Database Management" : tab}
-                        </td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">
-                          {/* @ts-ignore */}
-                          {actions.includes("view") ? "✔️" : "❌"}
-                        </td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">
-                          {/* @ts-ignore */}
-                          {actions.includes("add") ? "✔️" : "❌"}
-                        </td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">
-                          {/* @ts-ignore */}
-                          {actions.includes("edit") ? "✔️" : "❌"}
-                        </td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">
-                          {/* @ts-ignore */}
-                          {actions.includes("delete") ? "✔️" : "❌"}
-                        </td>
-                      </tr>
-                    )
-                  )}
-              </tbody>
-            </table>:<div className="mx-10">All </div>}
+            {selectedItem?.permissions !== "all" ? (
+              <table className="table-auto border-collapse border border-gray-300 w-4/5 text-left mx-5">
+                <thead>
+                  <tr className="bg-gradient-to-r from-green-900 to-parrotgreen text-white">
+                    <th className="border border-gray-300 px-2 py-2">Tab</th>
+                    <th className="border border-gray-300 px-2 py-2 text-center">
+                      View
+                    </th>
+                    <th className="border border-gray-300 px-2 py-2 text-center">
+                      Add
+                    </th>
+                    <th className="border border-gray-300 px-2 py-2 text-center">
+                      Edit
+                    </th>
+                    <th className="border border-gray-300 px-2 py-2 text-center">
+                      Delete
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selectedItem?.permissions &&
+                    Object.entries(selectedItem.permissions).map(
+                      ([tab, actions]) => (
+                        <tr key={tab}>
+                          <td className="border border-gray-300 px-2 py-2 capitalize">
+                            {tab === "database" ? "Database Management" : tab}
+                          </td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">
+                            {/* @ts-ignore */}
+                            {actions.includes("view") ? "✔️" : "❌"}
+                          </td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">
+                            {/* @ts-ignore */}
+                            {actions.includes("add") ? "✔️" : "❌"}
+                          </td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">
+                            {/* @ts-ignore */}
+                            {actions.includes("edit") ? "✔️" : "❌"}
+                          </td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">
+                            {/* @ts-ignore */}
+                            {actions.includes("delete") ? "✔️" : "❌"}
+                          </td>
+                        </tr>
+                      )
+                    )}
+                </tbody>
+              </table>
+            ) : (
+              <div className="mx-10">All </div>
+            )}
           </div>
         </>
       ) : (

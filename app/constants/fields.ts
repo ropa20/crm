@@ -191,6 +191,45 @@ export const employeeAddFields = {
       dependsOn: { field: "permissions", valueIsNot: "all" },
     },
     {
+      label: "Database Management",
+      name: "permissions.database",
+      type: "multiselect",
+      display: "horizontal",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      dependsOn: { field: "permissions", valueIsNot: "all" },
+    },
+    {
+      label: "Ground Leads Management",
+      name: "permissions.leadmanage",
+      type: "multiselect",
+      display: "horizontal",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      dependsOn: { field: "permissions", valueIsNot: "all" },
+    },
+    {
+      label: "Ground Leads",
+      name: "permissions.lead",
+      type: "multiselect",
+      display: "horizontal",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      dependsOn: { field: "permissions", valueIsNot: "all" },
+    },
+    {
       label: "Clients",
       name: "permissions.client",
       type: "multiselect",
@@ -254,6 +293,32 @@ export const employeeAddFields = {
     {
       label: "Invoice",
       name: "permissions.invoice",
+      type: "multiselect",
+      display: "horizontal",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      dependsOn: { field: "permissions", valueIsNot: "all" },
+    },
+    {
+      label: "Document formats",
+      name: "permissions.format",
+      type: "multiselect",
+      display: "horizontal",
+      options: [
+        { value: "view", label: "view" },
+        { value: "add", label: "add" },
+        { value: "edit", label: "edit" },
+        { value: "delete", label: "delete" },
+      ],
+      dependsOn: { field: "permissions", valueIsNot: "all" },
+    },
+    {
+      label: "B2B",
+      name: "permissions.b2b",
       type: "multiselect",
       display: "horizontal",
       options: [
