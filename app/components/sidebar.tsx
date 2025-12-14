@@ -214,6 +214,13 @@ const SidebarContent: React.FC = () => {
           showFor: "ALL",
         },
         {
+  icon: faCalendarCheck,  // Good icon for time slots / booking
+  label: "Slots",
+  link: "/slots",
+  permission: "slots",           // This should match your backend permission key
+  showFor: "ALL",
+},
+        {
           icon: faPhone,
           label: "Enquiry",
           link: "/enquiry",
