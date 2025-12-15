@@ -27,6 +27,22 @@ const BlogAddPageContent = () => {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(!!blogId);
   const [error, setError] = useState<string | null>(null);
+  const [publish, setPublish] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState<string>(""); // NEW (datetime-local value)
+
+
+  function toDatetimeLocalValue(iso?: string | null): string {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    // Convert to local, then format yyyy-MM-ddTHH:mm
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+  } catch {
+    return "";
+  }
+}
 
   // Fetch existing blog if editing
   useEffect(() => {
@@ -45,6 +61,8 @@ const BlogAddPageContent = () => {
         setCategory(b.category);
         setDesc(b.desc);
         setContent(b.content);
+        setPublish(!!b.publish);
+        setScheduledAt(toDatetimeLocalValue(b.scheduledAt)); // NEW
       })
       .catch(() => setError("Failed to load blog."))
       .finally(() => setFetching(false));
@@ -78,7 +96,13 @@ const BlogAddPageContent = () => {
     setLoading(true);
     setError(null);
     try {
-      const payload = { title, author, date, picture: pictureUrl, metaDesc, category, desc, content };
+      // Convert datetime-local to ISO string or null
+      const scheduledIso =
+        scheduledAt && scheduledAt.trim()
+          ? new Date(scheduledAt).toISOString()
+          : null;
+
+      const payload = { title, author, date, picture: pictureUrl, metaDesc, category, desc, content,  publish, scheduledAt: scheduledIso,  };
       if (blogId) {
         await apiClient.put(`/api/blogs?id=${blogId}`, payload);
       } else {
@@ -190,6 +214,24 @@ const BlogAddPageContent = () => {
               {/* add any more as needed */}
             </select>
           </div>
+
+
+{/* Schedule Publish */}
+          <div>
+            <label className="block font-semibold mb-1 text-deepblue">
+              Schedule Publish (optional)
+            </label>
+            <input
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(e) => setScheduledAt(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-deepblue focus:border-deepblue"
+            />
+            <p className="text-xs text-slate-500 mt-1">
+              Set a future date & time to auto‑publish. If this is in the future, the post stays unpublished until that time.
+            </p>
+          </div>
+
           {/* Meta Description */}
           <div>
             <label className="block font-semibold mb-1 text-deepblue">Meta Description</label>
@@ -244,6 +286,32 @@ const BlogAddPageContent = () => {
               className="bg-white rounded-lg border border-gray-200"
             />
           </div>
+
+
+          {/* Publish on Website */}
+<div className="flex items-center mb-2">
+  <label
+    htmlFor="publish"
+    className="flex items-center cursor-pointer"
+  >
+    <div className="relative">
+      <input
+        id="publish"
+        type="checkbox"
+        name="publish"
+        checked={publish}
+        onChange={(e) => setPublish(e.target.checked)}
+        className="sr-only peer"
+      />
+      <div className="w-14 h-8 bg-gray-300 rounded-full peer peer-checked:bg-deepblue transition-colors duration-200"></div>
+      <div className="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform duration-200 peer-checked:translate-x-6"></div>
+    </div>
+    <span className="ml-3 text-sm font-medium text-gray-700">
+      Publish on Website
+    </span>
+  </label>
+</div>
+
 
           {/* Submit */}
           <div className="text-center">

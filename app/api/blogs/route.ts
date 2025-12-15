@@ -9,12 +9,11 @@ export async function GET(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("blogs");
 
-    // Extract the blog ID from the request URL if provided
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
+    const onlyPublished = url.searchParams.get("published"); // optional ?published=true
 
     if (id) {
-      // Validate if id is a valid ObjectId before querying the database
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
@@ -22,7 +21,6 @@ export async function GET(request: Request) {
         );
       }
 
-      // Fetch a single blog by ID
       const blog = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!blog) {
@@ -34,8 +32,13 @@ export async function GET(request: Request) {
 
       return NextResponse.json(blog);
     } else {
-      // Fetch all blogs if no ID is provided
-      const items = await collection.find({}).toArray();
+      const filter: Record<string, any> = {};
+      // If you call /api/blogs?published=true, only return published ones
+      if (onlyPublished === "true") {
+        filter.publish = true;
+      }
+
+      const items = await collection.find(filter).toArray();
       return NextResponse.json(items);
     }
   } catch (e) {
@@ -45,6 +48,7 @@ export async function GET(request: Request) {
 }
 
 // Handle POST requests to create a new blog post
+// POST: create new blog (with optional scheduledAt)
 export async function POST(request: Request) {
   try {
     const client = await clientPromise;
@@ -53,11 +57,19 @@ export async function POST(request: Request) {
 
     const data = await request.json();
 
-    // Destructure only the required fields from the incoming data
-    const { title, metaDesc, category, desc, content, author, date, picture } =
-      data;
+    const {
+      title,
+      metaDesc,
+      category,
+      desc,
+      content,
+      author,
+      date,
+      picture,
+      publish,
+      scheduledAt,
+    } = data;
 
-    // Ensure that all required fields are provided
     if (
       !title ||
       !content ||
@@ -74,7 +86,24 @@ export async function POST(request: Request) {
       );
     }
 
-    // Create the blog object with only the necessary fields
+    const now = new Date();
+    let publishFlag = publish === true;
+    let scheduledDate: Date | null = null;
+
+    if (scheduledAt) {
+      const d = new Date(scheduledAt); // scheduledAt is ISO string from frontend
+      if (!isNaN(d.getTime())) {
+        // Always store as Date so cron can compare
+        scheduledDate = d;
+        // If in the future, keep unpublished until cron runs; if in past, publish immediately
+        if (d > now) {
+          publishFlag = false;
+        } else {
+          publishFlag = true;
+        }
+      }
+    }
+
     const newBlog = {
       title,
       metaDesc,
@@ -84,11 +113,11 @@ export async function POST(request: Request) {
       author,
       date,
       picture,
+      publish: publishFlag,
+      scheduledAt: scheduledDate,
     };
 
-    // Insert the new blog into the collection
     const result = await collection.insertOne(newBlog);
-
     return NextResponse.json(result);
   } catch (e) {
     console.error(e);
@@ -96,7 +125,9 @@ export async function POST(request: Request) {
   }
 }
 
+
 // Handle PUT requests to update a blog by ID
+// PUT: update blog by ID (including scheduling fields)
 export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
@@ -109,28 +140,51 @@ export async function PUT(request: Request) {
     if (!id) {
       return NextResponse.json({ error: "ID is required" }, { status: 400 });
     }
-
-    // Validate if id is a valid ObjectId before querying the database
     if (!ObjectId.isValid(id)) {
       return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
     }
 
     const data = await request.json();
-    const { title, metaDesc, category, desc, content, author, date, picture } =
-      data;
+    const {
+      title,
+      metaDesc,
+      category,
+      desc,
+      content,
+      author,
+      date,
+      picture,
+      publish,
+      scheduledAt,
+    } = data;
 
-    // Only update fields that are provided in the request
     const updatedBlog: { [key: string]: any } = {};
-    if (title) updatedBlog.title = title;
-    if (metaDesc) updatedBlog.metaDesc = metaDesc;
-    if (category) updatedBlog.category = category;
-    if (desc) updatedBlog.desc = desc;
-    if (content) updatedBlog.content = content;
-    if (author) updatedBlog.author = author;
-    if (date) updatedBlog.date = date;
-    if (picture) updatedBlog.picture = picture;
+    if (title !== undefined) updatedBlog.title = title;
+    if (metaDesc !== undefined) updatedBlog.metaDesc = metaDesc;
+    if (category !== undefined) updatedBlog.category = category;
+    if (desc !== undefined) updatedBlog.desc = desc;
+    if (content !== undefined) updatedBlog.content = content;
+    if (author !== undefined) updatedBlog.author = author;
+    if (date !== undefined) updatedBlog.date = date;
+    if (picture !== undefined) updatedBlog.picture = picture;
 
-    // Perform the update
+    // 1) Handle scheduledAt: just store/clear it as Date, don't decide publish here
+    if (scheduledAt !== undefined) {
+      if (!scheduledAt) {
+        updatedBlog.scheduledAt = null;
+      } else {
+        const d = new Date(scheduledAt);
+        if (!isNaN(d.getTime())) {
+          updatedBlog.scheduledAt = d;
+        }
+      }
+    }
+
+    // 2) Always respect explicit publish from payload
+    if (publish !== undefined) {
+      updatedBlog.publish = !!publish;
+    }
+
     const result = await collection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updatedBlog }
@@ -150,6 +204,7 @@ export async function PUT(request: Request) {
   }
 }
 
+
 // Handle DELETE requests to delete a blog by ID
 export async function DELETE(request: Request) {
   try {
@@ -157,7 +212,6 @@ export async function DELETE(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("blogs");
 
-    // Extract the blog ID from the request URL
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
 
@@ -165,7 +219,10 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "ID is required" }, { status: 400 });
     }
 
-    // Perform the deletion
+    if (!ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
+    }
+
     const result = await collection.deleteOne({ _id: new ObjectId(id) });
     if (result.deletedCount === 0) {
       return NextResponse.json(
