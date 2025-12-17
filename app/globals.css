@@ -84,3 +84,72 @@ body {
   background-color: #007bff;
   color: #fff;
 }
+/* TipTap / ProseMirror base fixes */
+.ProseMirror {
+  outline: none;
+  min-height: 200px;
+  line-height: 1.6;
+}
+
+/* Tables: visible borders, spacing and header style */
+.ProseMirror table {
+  width: 100%;
+  border-collapse: collapse; /* important */
+  border-spacing: 0;
+  margin: 1rem 0;
+  table-layout: fixed;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  border: 1px solid #cbd5e1 !important; /* slate-300 */
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+  word-break: break-word;
+}
+
+.ProseMirror thead th {
+  background-color: #f8fafc; /* slate-50 */
+  font-weight: 600;
+}
+
+.ProseMirror table p {
+  margin: 0;
+}
+
+/* Make column resize handle visible (TipTap's resizable uses col-resize) */
+.ProseMirror table td,
+.ProseMirror table th {
+  position: relative;
+}
+
+/* Optional: make selected cell slightly highlighted */
+.ProseMirror td.is-selected,
+.ProseMirror th.is-selected {
+  background: rgba(59, 130, 246, 0.05); /* subtle blue */
+}
+
+/* Ensure images inside editor scale down */
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.editor-content h1 {
+  font-size: 2.25rem;
+  font-weight: 700;
+}
+
+.editor-content h2 {
+  font-size: 1.875rem;
+  font-weight: 600;
+}
+
+.editor-content h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.editor-content p {
+  font-size: 1rem;
+}
