@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 import apiClient from "@/app/utils/apiClient";
@@ -41,10 +41,6 @@ import {
   FaAlignRight,
   FaAlignJustify,
 } from "react-icons/fa";
-
-export default function BlogAddPage() {
-  return <BlogAddPageContent />;
-}
 
 function BlogAddPageContent() {
   const router = useRouter();
@@ -686,3 +682,13 @@ function BlogAddPageContent() {
     </div>
   );
 }
+
+const BlogPage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <BlogAddPageContent />
+    </Suspense>
+  );
+};
+
+export default BlogPage;
