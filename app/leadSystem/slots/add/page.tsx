@@ -6,17 +6,25 @@ import { format } from "date-fns";
 import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faClock, faPlus } from "@fortawesome/free-solid-svg-icons";
+import {
+  faArrowLeft,
+  faClock,
+  faPlus,
+} from "@fortawesome/free-solid-svg-icons";
 import Loader from "../../../components/loader";
 import apiClient from "../../../utils/apiClient";
 import RouteGuard from "../../../components/routegaurd";
+
+type CourseType = "IELTS" | "IELTS_DEMO" | "GERMAN" | "GERMAN_DEMO";
+
+type GermanBatch = "A1" | "A2" | "B1";
 
 export default function AddSlotPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  const [course, setCourse] = useState<"IELTS" | "GERMAN">("IELTS");
-  const [batch, setBatch] = useState<"A1" | "A2" | "B1">("A1");
+  const [course, setCourse] = useState<CourseType>("IELTS");
+  const [batch, setBatch] = useState<GermanBatch>("A1");
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [timeSlot, setTimeSlot] = useState("");
 
@@ -24,15 +32,19 @@ export default function AddSlotPage() {
     "07:00 am to 08:30 am",
     "08:00 am to 09:30 am",
     "10:00 am to 11:30 am",
+    "02:30 pm to 04:00 pm",
     "06:00 pm to 07:30 pm",
+    "06:30 pm to 08:00 pm",
     "07:00 pm to 08:30 pm",
     "07:00 pm to 09:00 pm",
     "07:30 pm to 09:00 pm",
     "08:00 pm to 09:30 pm",
-    "08:30 pm  to 10:00 pm",
+    "08:30 pm to 10:00 pm",
     "09:00 pm to 10:30 pm",
-    "10:00 pm to 11:30 pm"
+    "10:00 pm to 11:30 pm",
   ];
+
+  const requiresBatch = course === "GERMAN" || course === "GERMAN_DEMO";
 
   const handleAdd = async () => {
     if (!selectedDate || !timeSlot) {
@@ -40,7 +52,7 @@ export default function AddSlotPage() {
       return;
     }
 
-    if (course === "GERMAN" && !batch) {
+    if (requiresBatch && !batch) {
       alert("Please select German batch");
       return;
     }
@@ -51,7 +63,7 @@ export default function AddSlotPage() {
       timeSlot,
     };
 
-    if (course === "GERMAN") {
+    if (requiresBatch) {
       payload.batch = batch;
     }
 
@@ -71,8 +83,12 @@ export default function AddSlotPage() {
     <RouteGuard requiredPermission="slots">
       <div className="min-h-screen bg-gray-50 py-8 px-4">
         <div className="max-w-5xl mx-auto">
+          {/* Header */}
           <div className="flex items-center gap-5 mb-8">
-            <button onClick={() => router.back()} className="p-4 bg-white rounded-full shadow-lg">
+            <button
+              onClick={() => router.back()}
+              className="p-4 bg-white rounded-full shadow-lg"
+            >
               <FontAwesomeIcon icon={faArrowLeft} className="w-6 h-6" />
             </button>
             <h1 className="text-4xl font-bold text-deepblue flex items-center gap-4">
@@ -84,8 +100,11 @@ export default function AddSlotPage() {
           <div className="bg-white rounded-3xl shadow-2xl p-10">
             {/* Course Selection */}
             <div className="mb-10">
-              <h3 className="text-2xl font-bold text-deepblue mb-6">Select Course</h3>
-              <div className="grid grid-cols-2 gap-6 max-w-md">
+              <h3 className="text-2xl font-bold text-deepblue mb-6">
+                Select Course
+              </h3>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl">
                 <button
                   onClick={() => setCourse("IELTS")}
                   className={`py-6 rounded-2xl font-bold text-xl border-4 transition-all ${
@@ -96,6 +115,18 @@ export default function AddSlotPage() {
                 >
                   IELTS
                 </button>
+
+                <button
+                  onClick={() => setCourse("IELTS_DEMO")}
+                  className={`py-6 rounded-2xl font-bold text-xl border-4 transition-all ${
+                    course === "IELTS_DEMO"
+                      ? "bg-indigo-600 text-white border-indigo-800 shadow-xl"
+                      : "bg-indigo-50 text-indigo-700 border-indigo-300"
+                  }`}
+                >
+                  IELTS DEMO
+                </button>
+
                 <button
                   onClick={() => setCourse("GERMAN")}
                   className={`py-6 rounded-2xl font-bold text-xl border-4 transition-all ${
@@ -106,13 +137,26 @@ export default function AddSlotPage() {
                 >
                   GERMAN
                 </button>
+
+                <button
+                  onClick={() => setCourse("GERMAN_DEMO")}
+                  className={`py-6 rounded-2xl font-bold text-xl border-4 transition-all ${
+                    course === "GERMAN_DEMO"
+                      ? "bg-purple-600 text-white border-purple-800 shadow-xl"
+                      : "bg-purple-50 text-purple-700 border-purple-300"
+                  }`}
+                >
+                  GERMAN DEMO
+                </button>
               </div>
             </div>
 
             {/* German Batch Selector */}
-            {course === "GERMAN" && (
+            {requiresBatch && (
               <div className="mb-10">
-                <h3 className="text-2xl font-bold text-deepblue mb-6">Select Batch</h3>
+                <h3 className="text-2xl font-bold text-deepblue mb-6">
+                  Select Batch
+                </h3>
                 <div className="flex gap-4 flex-wrap">
                   {(["A1", "A2", "B1"] as const).map((b) => (
                     <button
@@ -131,10 +175,12 @@ export default function AddSlotPage() {
               </div>
             )}
 
+            {/* Date + Time */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-              {/* Calendar */}
               <div>
-                <h3 className="text-2xl font-bold text-deepblue mb-6">Pick Date</h3>
+                <h3 className="text-2xl font-bold text-deepblue mb-6">
+                  Pick Date
+                </h3>
                 <Calendar
                   onChange={(v) => setSelectedDate(v as Date)}
                   value={selectedDate}
@@ -143,9 +189,10 @@ export default function AddSlotPage() {
                 />
               </div>
 
-              {/* Time Slots */}
               <div>
-                <h3 className="text-2xl font-bold text-deepblue mb-6">Choose Time</h3>
+                <h3 className="text-2xl font-bold text-deepblue mb-6">
+                  Choose Time
+                </h3>
                 <div className="grid grid-cols-2 gap-4">
                   {timeOptions.map((time) => (
                     <button
@@ -172,17 +219,26 @@ export default function AddSlotPage() {
                   {format(selectedDate, "do MMMM yyyy")} · {timeSlot}
                 </p>
                 <p className="text-2xl mt-4">
-                  Course: <strong>{course}</strong>
-                  {course === "GERMAN" && <> · Batch: <strong>{batch}</strong></>}
+                  Course: <strong>{course.replace("_", " ")}</strong>
+                  {requiresBatch && (
+                    <>
+                      {" "}
+                      · Batch: <strong>{batch}</strong>
+                    </>
+                  )}
                 </p>
               </div>
             )}
 
-            {/* Buttons */}
+            {/* Actions */}
             <div className="flex justify-end gap-6 mt-10">
-              <button onClick={() => router.back()} className="px-10 py-4 border-2 border-gray-400 rounded-xl font-bold text-lg hover:bg-gray-100">
+              <button
+                onClick={() => router.back()}
+                className="px-10 py-4 border-2 border-gray-400 rounded-xl font-bold text-lg hover:bg-gray-100"
+              >
                 Cancel
               </button>
+
               <button
                 onClick={handleAdd}
                 disabled={loading || !selectedDate || !timeSlot}
@@ -192,7 +248,13 @@ export default function AddSlotPage() {
                     : "bg-gray-400 cursor-not-allowed"
                 }`}
               >
-                {loading ? <Loader /> : <><FontAwesomeIcon icon={faPlus} /> Add Slot</>}
+                {loading ? (
+                  <Loader />
+                ) : (
+                  <>
+                    <FontAwesomeIcon icon={faPlus} /> Add Slot
+                  </>
+                )}
               </button>
             </div>
           </div>
