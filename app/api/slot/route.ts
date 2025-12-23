@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
 
     const result = await db.collection("slots").insertOne({
       course,
-      batch: course === "GERMAN" ? batch : null,
+      batch: course === "GERMAN" || course === "GERMAN_DEMO" ? batch : null,
       date,
       timeSlot,
       isActive: true,
