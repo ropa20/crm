@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import React, { Suspense, useEffect, useState } from "react";
 import Table from "../../components/table";
 import Link from "next/link";
@@ -40,7 +40,6 @@ const StudentPageContent: React.FC = () => {
   const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
   const [selectedAssignments, setSelectedAssignments] = useState<Assignment[]>([]);
 
-  // Fetch students & batches
   const fetchStudents = async () => {
     setLoading(true);
     setError(null);
@@ -53,16 +52,24 @@ const StudentPageContent: React.FC = () => {
       setLoading(false);
     }
   };
+
   const fetchBatches = async () => {
     try {
       const resp = await apiClient.get<Batch[]>("/api/batch");
       setBatches(resp.data);
     } catch { /* ignore */ }
   };
-  useEffect(() => { fetchStudents(); fetchBatches(); }, []);
 
-  // Delete
-  const openDelete = (s: any) => { setToDelete(s); setShowDeleteModal(true); };
+  useEffect(() => {
+    fetchStudents();
+    fetchBatches();
+  }, []);
+
+  const openDelete = (s: any) => {
+    setToDelete(s);
+    setShowDeleteModal(true);
+  };
+
   const handleDelete = async () => {
     if (!toDelete) return;
     await apiClient.delete(`/api/students?id=${toDelete._id}`);
@@ -70,13 +77,13 @@ const StudentPageContent: React.FC = () => {
     setShowDeleteModal(false);
   };
 
-  // Assign: open modal and prefill if exists
   const openAssign = (s: any) => {
     setStudentForAssign(s);
     const exist: StudentBatch[] = s.batches || [];
     setSelectedBatchIds(exist.map(b => b.id));
-    // flatten schedules
-    const flat: Assignment[] = exist.flatMap(b => b.schedules.map(sch => ({ batchId: b.id, schedule: sch })));
+    const flat: Assignment[] = exist.flatMap(b =>
+      b.schedules.map(sch => ({ batchId: b.id, schedule: sch }))
+    );
     setSelectedAssignments(flat);
     setAssignOpen(true);
   };
@@ -90,28 +97,48 @@ const StudentPageContent: React.FC = () => {
 
   const toggleSchedule = (batchId: string, sched: Schedule) => {
     setSelectedAssignments(prev => {
-      const exists = prev.some(a => a.batchId === batchId && a.schedule.day === sched.day && a.schedule.time === sched.time);
-      if (exists) return prev.filter(a => !(a.batchId === batchId && a.schedule.day === sched.day && a.schedule.time === sched.time));
+      const exists = prev.some(
+        a =>
+          a.batchId === batchId &&
+          a.schedule.day === sched.day &&
+          a.schedule.time === sched.time
+      );
+      if (exists) {
+        return prev.filter(
+          a =>
+            !(
+              a.batchId === batchId &&
+              a.schedule.day === sched.day &&
+              a.schedule.time === sched.time
+            )
+        );
+      }
       return [...prev, { batchId, schedule: sched }];
     });
   };
 
-  // PUT with grouped schedules per batch
   const handleAssign = async () => {
     if (!studentForAssign) return;
     try {
-      const grouped = selectedAssignments.reduce((acc: Record<string, Schedule[]>, cur) => {
-        if (!acc[cur.batchId]) acc[cur.batchId] = [];
-        acc[cur.batchId].push(cur.schedule);
-        return acc;
-      }, {} as Record<string, Schedule[]>);
+      const grouped = selectedAssignments.reduce(
+        (acc: Record<string, Schedule[]>, cur) => {
+          if (!acc[cur.batchId]) acc[cur.batchId] = [];
+          acc[cur.batchId].push(cur.schedule);
+          return acc;
+        },
+        {} as Record<string, Schedule[]>
+      );
 
-      const payload: StudentBatch[] = Object.entries(grouped).map(([id, schedules]) => {
-        const batch = batches.find(b => b._id === id)!;
-        return { id, name: batch.name, schedules };
+      const payload: StudentBatch[] = Object.entries(grouped).map(
+        ([id, schedules]) => {
+          const batch = batches.find(b => b._id === id)!;
+          return { id, name: batch.name, schedules };
+        }
+      );
+
+      await apiClient.put(`/api/students?id=${studentForAssign._id}`, {
+        batches: payload,
       });
-
-      await apiClient.put(`/api/students?id=${studentForAssign._id}`, { batches: payload });
       await fetchStudents();
       setAssignOpen(false);
     } catch (e) {
@@ -120,29 +147,43 @@ const StudentPageContent: React.FC = () => {
     }
   };
 
-  // Render actions: show enrolled batches or assign
+  // ✅ updated actions: assign + delete
   const actions = (item: any) => {
     const enrolled: StudentBatch[] = item.batches || [];
-    if (enrolled.length > 0) {
-      const names = enrolled.map(b => b.name).join(", ");
-      return (
-        <button
-          onClick={() => openAssign(item)}
-          className="text-green-600 underline text-sm"
-        >
-          {names}
-        </button>
-      );
-    }
+    const names = enrolled.map(b => b.name).join(", ");
+
     return (
-      checkButtonVisibility(permissions, "student", "edit") && (
-        <button
-          onClick={() => openAssign(item)}
-          className="text-blue-600 underline text-sm"
-        >
-          Assign
-        </button>
-      )
+      <div className="flex items-center gap-3">
+        {/* Assign / enrolled batches */}
+        {enrolled.length > 0 ? (
+          <button
+            onClick={() => openAssign(item)}
+            className="text-green-600 underline text-sm"
+          >
+            {names}
+          </button>
+        ) : (
+          checkButtonVisibility(permissions, "student", "edit") && (
+            <button
+              onClick={() => openAssign(item)}
+              className="text-blue-600 underline text-sm"
+            >
+              Assign
+            </button>
+          )
+        )}
+
+        {/* Delete icon */}
+        {checkButtonVisibility(permissions, "student", "delete") && (
+          <button
+            className="h-5 w-5 text-bloodred"
+            onClick={() => openDelete(item)}
+            title="Delete student"
+          >
+            <FontAwesomeIcon icon={faTrashCan} />
+          </button>
+        )}
+      </div>
     );
   };
 
@@ -154,7 +195,8 @@ const StudentPageContent: React.FC = () => {
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold">Students</h1>
           {checkButtonVisibility(permissions, "student", "add") && (
-            <Link href="/coachingSystem/student/add"
+            <Link
+              href="/coachingSystem/student/add"
               className="ml-2 md:ml-4 bg-gradient-to-r from-blue-900 to-deepblue hover:bg-gradient-to-r hover:from-green-900 hover:to-parrotgreen text-white px-2 py-1 md:px-6 md:py-4 rounded-lg md:rounded-xl text-sm md:text-base transition duration-200"
             >
               + Add Student
@@ -176,7 +218,6 @@ const StudentPageContent: React.FC = () => {
           onDelete={handleDelete}
         />
 
-        {/* Assign Modal */}
         {assignOpen && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-white p-6 rounded-lg w-full max-w-lg space-y-4">
@@ -209,7 +250,12 @@ const StudentPageContent: React.FC = () => {
                               <input
                                 type="checkbox"
                                 className="mr-1"
-                                checked={selectedAssignments.some(a => a.batchId === id && a.schedule.day === s.day && a.schedule.time === s.time)}
+                                checked={selectedAssignments.some(
+                                  a =>
+                                    a.batchId === id &&
+                                    a.schedule.day === s.day &&
+                                    a.schedule.time === s.time
+                                )}
                                 onChange={() => toggleSchedule(id, s)}
                               />
                               {s.day} @ {s.time}
@@ -245,12 +291,10 @@ const StudentPageContent: React.FC = () => {
   );
 };
 
-const StudentPage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <StudentPageContent />
-    </Suspense>
-  );
-};
+const StudentPage = () => (
+  <Suspense fallback={<div>Loading...</div>}>
+    <StudentPageContent />
+  </Suspense>
+);
 
 export default StudentPage;
