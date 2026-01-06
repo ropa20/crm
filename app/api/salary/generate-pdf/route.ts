@@ -1,3 +1,4 @@
+// app/api/salary/generate-pdf/route.ts
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import fs from "fs";
 import path from "path";
@@ -16,13 +17,13 @@ export async function POST(req: Request) {
       department,
       designation,
       location,
-      salaryDate,
+      salaryDate, // this is the PAYMENT DATE
       dob,
       doj,
       gender,
       bankAccountNumber,
       pan,
-      lopDays,
+      lop,
     } = salary;
 
     const basicSalary = parseNumber(salary.basicSalary);
@@ -38,7 +39,6 @@ export async function POST(req: Request) {
     const incomeTax = parseNumber(salary.incomeTax);
     const providentFund = parseNumber(salary.providentFund);
     const professionalTax = parseNumber(salary.professionalTax);
-    const lop = parseNumber(salary.lop);
 
     const totalEarnings =
       basicSalary +
@@ -50,27 +50,47 @@ export async function POST(req: Request) {
       incentive;
 
     const totalDeductions =
-      incomeTax + providentFund + professionalTax + lop;
+      incomeTax + providentFund + professionalTax + parseNumber(lop);
+
     const netPayment = totalEarnings - totalDeductions;
 
-        // Corrected Net Salary to Words Conversion
-        //@ts-ignore
-        const convertToWords = (num) => {
-            const crore = Math.floor(num / 10000000);  // 1 Crore = 10,000,000
-            const lakhs = Math.floor(num / 100000);
-            const thousands = Math.floor((num % 100000) / 1000);
-            const hundreds = Math.floor((num % 1000) / 100);
-            const remainder = num % 100;
+    // === Determine the actual salary month (not payment month) ===
+    const paymentDate = new Date(salaryDate);
+    const paymentDay = paymentDate.getDate();
 
-            let words = '';
-            if (crore > 0) words += toWords(crore) + ' Crore ';
-            if (lakhs > 0) words += toWords(lakhs) + ' Lakhs ';
-            if (thousands > 0) words += toWords(thousands) + ' Thousand ';
-            if (hundreds > 0) words += toWords(hundreds) + ' Hundred ';
-            if (remainder > 0) words += toWords(remainder);
+    let salaryMonthDate = paymentDate;
+    if (paymentDay <= 7) {
+      // Paid early → salary for previous month (e.g., Jan 6 → Dec 2025)
+      salaryMonthDate = new Date(
+        paymentDate.getFullYear(),
+        paymentDate.getMonth() - 1
+      );
+    }
 
-            return words.trim().replace(/\b\w/g, (char) => char.toUpperCase());
-        }
+    const salaryMonth = salaryMonthDate.toLocaleString("default", {
+      month: "long",
+      year: "numeric",
+    });
+
+    // === Net Salary in Words (Indian style) ===
+    const convertToWords = (num: number) => {
+      if (num === 0) return "Zero";
+
+      const crore = Math.floor(num / 10000000); // 1 Crore = 10,000,000
+      const lakhs = Math.floor((num % 10000000) / 100000);
+      const thousands = Math.floor((num % 100000) / 1000);
+      const hundreds = Math.floor((num % 1000) / 100);
+      const remainder = num % 100;
+
+      let words = "";
+      if (crore > 0) words += toWords(crore) + " Crore ";
+      if (lakhs > 0) words += toWords(lakhs) + " Lakh ";
+      if (thousands > 0) words += toWords(thousands) + " Thousand ";
+      if (hundreds > 0) words += toWords(hundreds) + " Hundred ";
+      if (remainder > 0) words += toWords(remainder);
+
+      return words.trim().replace(/\b\w/g, (char) => char.toUpperCase()) + " Only";
+    };
 
     const netSalaryInWords = convertToWords(netPayment);
 
@@ -87,7 +107,12 @@ export async function POST(req: Request) {
     const logoBytes = fs.readFileSync(logoPath);
     const logoImage = await pdfDoc.embedPng(logoBytes);
 
-    page.drawImage(logoImage, { x: 50, y: height - 100, width: 80, height: 60 });
+    page.drawImage(logoImage, {
+      x: 50,
+      y: height - 100,
+      width: 80,
+      height: 60,
+    });
 
     page.drawText("Europass Immigration Private Limited", {
       x: 150,
@@ -96,13 +121,16 @@ export async function POST(req: Request) {
       font: bold,
       color: rgb(0.8, 0.3, 0.1),
     });
-    page.drawText("Office No. 606, 6th Floor, Verma Centre,Boring Road, Patna, Bihar - 800001", {
-      x: 150,
-      y: height - 88,
-      size: 10,
-      font: times,
-      color: rgb(0.2, 0.2, 0.2),
-    });
+    page.drawText(
+      "Office No. 606, 6th Floor, Verma Centre, Boring Road, Patna, Bihar - 800001",
+      {
+        x: 150,
+        y: height - 88,
+        size: 10,
+        font: times,
+        color: rgb(0.2, 0.2, 0.2),
+      }
+    );
 
     page.drawText("Payslip For the Month", {
       x: width - 220,
@@ -110,10 +138,6 @@ export async function POST(req: Request) {
       size: 12,
       font: times,
       color: rgb(0.3, 0.3, 0.3),
-    });
-    const salaryMonth = new Date(salaryDate).toLocaleString("default", {
-      month: "long",
-      year: "numeric",
     });
     page.drawText(salaryMonth, {
       x: width - 220,
@@ -123,7 +147,7 @@ export async function POST(req: Request) {
       color: rgb(0, 0, 0),
     });
 
-    // line separator
+    // Separator line
     page.drawLine({
       start: { x: 40, y: height - 110 },
       end: { x: width - 40, y: height - 110 },
@@ -148,16 +172,16 @@ export async function POST(req: Request) {
       ["Designation", designation],
       ["Department", department],
       ["Location", location],
-      ["Date of Birth", dob],
-      ["Date of Joining", doj],
-      ["Gender", gender],
-      ["Bank A/c No.", bankAccountNumber],
-      ["PAN No.", pan],
+      ["Date of Birth", dob || "-"],
+      ["Date of Joining", doj || "-"],
+      ["Gender", gender || "-"],
+      ["Bank A/c No.", bankAccountNumber || "-"],
+      ["PAN No.", pan || "-"],
     ];
 
     let rowY = startY;
     summary.forEach((row, i) => {
-      const colX = i % 2 === 0 ? 50 : width / 2-100;
+      const colX = i % 2 === 0 ? 50 : width / 2 - 100;
       if (i % 2 === 0 && i > 0) rowY -= 20;
 
       page.drawText(`${row[0]} :`, {
@@ -174,7 +198,7 @@ export async function POST(req: Request) {
       });
     });
 
-    // Net Pay box
+    // Net Pay Box
     const boxX = width - 280;
     const boxY = height - 260;
     page.drawRectangle({
@@ -186,7 +210,7 @@ export async function POST(req: Request) {
       borderColor: rgb(0.6, 0.9, 0.6),
       borderWidth: 1,
     });
-    page.drawText(`Rs.${netPayment.toFixed(2)}`, {
+    page.drawText(`Rs. ${netPayment.toFixed(2)}`, {
       x: boxX + 30,
       y: boxY + 60,
       size: 16,
@@ -205,13 +229,7 @@ export async function POST(req: Request) {
       thickness: 0.5,
       color: rgb(0.7, 0.7, 0.7),
     });
-   /*  page.drawText(`Paid Days : ${paidDays || "-"}`, {
-      x: boxX + 30,
-      y: boxY + 20,
-      size: 9,
-      font: times,
-    }); */
-    page.drawText(`LOP Days : ${lopDays || "0"}`, {
+    page.drawText(`LOP Days : ${parseNumber(lop).toFixed(2)}`, {
       x: boxX + 140,
       y: boxY + 20,
       size: 9,
@@ -233,11 +251,12 @@ export async function POST(req: Request) {
       ["Incentive", incentive],
       ["Gross Earnings", totalEarnings],
     ];
+
     const deductions = [
       ["Income Tax", incomeTax],
       ["Provident Fund", providentFund],
       ["Professional Tax", professionalTax],
-      ["Loss of Pay", lop],
+      ["Loss of Pay", parseNumber(lop)],
       ["Total Deductions", totalDeductions],
     ];
 
@@ -268,7 +287,7 @@ export async function POST(req: Request) {
           borderWidth: 0.5,
         });
         page.drawText(row[0], { x: x + 5, y: curY + 6, size: 9, font: times });
-        page.drawText("Rs." + row[1].toFixed(2), {
+        page.drawText("Rs." + parseNumber(row[1]).toFixed(2), {
           x: x + colWidth - 100,
           y: curY + 6,
           size: 9,
@@ -325,13 +344,14 @@ export async function POST(req: Request) {
       color: rgb(0.5, 0.5, 0.5),
     });
 
-    // SAVE
+    // === SAVE & RETURN ===
     const pdfBytes = await pdfDoc.save();
     const arrayBuffer = new Uint8Array(pdfBytes).buffer;
+
     return new Response(arrayBuffer, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": 'attachment; filename="salary-slip.pdf"',
+        "Content-Disposition": `attachment; filename="Salary_Slip_${employeeName.replace(/\s+/g, "_")}_${salaryMonth}.pdf"`,
       },
     });
   } catch (err: any) {

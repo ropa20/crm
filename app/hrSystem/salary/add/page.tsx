@@ -1,6 +1,5 @@
 "use client";
-
-import React, { Suspense, useEffect, useState, useMemo } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import apiClient from "@/app/utils/apiClient";
@@ -34,7 +33,7 @@ interface SalarySlipFields {
   providentFund: any;
   professionalTax: any;
   netSalary: any;
-  salaryDate: string; // YYYY-MM-DD
+  salaryDate: string; // Payment date: YYYY-MM-DD
   phoneNumber: string;
   summary?: any; // may or may not exist in initialData
 }
@@ -85,18 +84,8 @@ interface LeaveSummary {
 }
 
 const monthNames = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
 const SalarySlipPage: React.FC = () => {
@@ -107,9 +96,7 @@ const SalarySlipPage: React.FC = () => {
   const [initialData, setInitialData] = useState<SalarySlipFields | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
-    null
-  );
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [summary, setSummary] = useState<LeaveSummary | null>(null);
 
@@ -127,15 +114,10 @@ const SalarySlipPage: React.FC = () => {
 
   // Determine edit mode and whether stored summary exists
   const isEditMode = initialData !== null;
-  const hasExistingSummary =
-    isEditMode &&
-    initialData?.summary &&
-    Object.keys(initialData.summary).length > 0;
+  const hasExistingSummary = isEditMode && initialData?.summary && Object.keys(initialData.summary).length > 0;
 
-  // WATCHERS
-  const salaryDate = watch("salaryDate"); // YYYY-MM-DD
-
-  // watch earnings fields together so we can trigger LOP recalculation
+// watch earnings fields together so we can trigger LOP recalculation
+  const salaryDate = watch("salaryDate"); // Payment date
   const watchedEarnings = [
     watch("basicSalary"),
     watch("hra"),
@@ -146,7 +128,42 @@ const SalarySlipPage: React.FC = () => {
     watch("incentive"),
   ];
 
-  // LOP Calculation Effect
+  // Helper: Determine which month the salary is FOR based on payment date
+  const getSalaryMonthYear = () => {
+    if (!salaryDate) return { year: null, monthIndex: null, monthName: null };
+
+    const paymentDate = new Date(salaryDate);
+    const paymentDay = paymentDate.getDate();
+    let targetDate = paymentDate;
+
+    if (paymentDay <= 9) {
+      // Paid early → salary for previous month
+      targetDate = new Date(paymentDate.getFullYear(), paymentDate.getMonth() - 1);
+    }
+
+    return {
+      year: targetDate.getFullYear(),
+      monthIndex: targetDate.getMonth(),
+      monthName: monthNames[targetDate.getMonth()],
+    };
+  };
+
+  // Display formatted salary month/year in header
+  const getSalaryMonthYearDisplay = () => {
+    if (!salaryDate) return "Select a Salary Date";
+
+    const paymentDate = new Date(salaryDate);
+    const paymentDay = paymentDate.getDate();
+    let displayDate = paymentDate;
+
+    if (paymentDay <= 7) {
+      displayDate = new Date(paymentDate.getFullYear(), paymentDate.getMonth() - 1);
+    }
+
+    return `${displayDate.toLocaleString("default", { month: "long" })} ${displayDate.getFullYear()}`;
+  };
+
+  // LOP Calculation Effect — NOW USES CORRECT SALARY MONTH
   useEffect(() => {
     // If editing and a proper summary exists, use stored LOP and skip fetch
     if (isEditMode && hasExistingSummary) {
@@ -161,17 +178,14 @@ const SalarySlipPage: React.FC = () => {
       return;
     }
 
-    const [yearStr, monthStr] = (salaryDate || "").split("-");
-    const year = Number(yearStr);
-    const monthIndex = Number(monthStr) - 1; // 0-based
-    if (!year || monthIndex < 0 || monthIndex > 11) {
+    const { year, monthIndex, monthName } = getSalaryMonthYear();
+    if (year === null || monthIndex === null || monthName === null) {
       setValue("lop", "0");
       return;
     }
 
-    const monthName = monthNames[monthIndex];
-
     let cancelled = false;
+
     (async () => {
       try {
         const res = await apiClient.get<{
@@ -192,30 +206,19 @@ const SalarySlipPage: React.FC = () => {
 
         setSummary(fetchedSummary);
 
-        const entitlement =
-          typeof fetchedSummary.entitlementThisMonth === "number"
-            ? fetchedSummary.entitlementThisMonth
-            : 1.5;
+        const entitlement = typeof fetchedSummary.entitlementThisMonth === "number"
+          ? fetchedSummary.entitlementThisMonth
+          : 1.5;
         const taken = fetchedSummary.leavesTakenThisMonth ?? 0;
         const absents = fetchedSummary.absentsThisMonth ?? 0;
         const overheadLeaves = Math.max(taken - entitlement, 0);
-
         const totalLOPDays = absents + overheadLeaves;
 
         const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-
-        // Determine totalEarnings (sum of watched earnings)
+         // Determine totalEarnings (sum of watched earnings)
         // If you want LOP based on BASIC only, replace this with Number(watch('basicSalary') || 0)
-        const totalEarnings = [
-          Number(watchedEarnings[0] || 0),
-          Number(watchedEarnings[1] || 0),
-          Number(watchedEarnings[2] || 0),
-          Number(watchedEarnings[3] || 0),
-          Number(watchedEarnings[4] || 0),
-          Number(watchedEarnings[5] || 0),
-          Number(watchedEarnings[6] || 0),
-        ].reduce((s, v) => s + v, 0);
 
+        const totalEarnings = watchedEarnings.reduce((sum, val) => sum + Number(val || 0), 0);
         const perDay = daysInMonth > 0 ? totalEarnings / daysInMonth : 0;
         const lopAmount = perDay * totalLOPDays;
 
@@ -235,51 +238,30 @@ const SalarySlipPage: React.FC = () => {
     isEditMode,
     hasExistingSummary,
     initialData,
-    // include each watched earning so effect runs when they change
-    watchedEarnings[0],
-    watchedEarnings[1],
-    watchedEarnings[2],
-    watchedEarnings[3],
-    watchedEarnings[4],
-    watchedEarnings[5],
-    watchedEarnings[6],
+    ...watchedEarnings,
     setValue,
   ]);
 
-  // Calculate totals
+  // Calculations
   const calculateTotalEarnings = () => {
-    const earningsFields: Array<keyof SalarySlipFields> = [
-      "basicSalary",
-      "hra",
-      "telephoneReimbursement",
-      "bonus",
-      "lta",
-      "specialAllowancePetrolAllowance",
-      "incentive",
+    const fields: Array<keyof SalarySlipFields> = [
+      "basicSalary", "hra", "telephoneReimbursement", "bonus",
+      "lta", "specialAllowancePetrolAllowance", "incentive",
     ];
-    return earningsFields.reduce((sum, field) => {
-      const val = Number(watch(field) || 0);
-      return sum + val;
-    }, 0);
+    return fields.reduce((sum, field) => sum + Number(watch(field) || 0), 0);
   };
 
   const calculateTotalDeductions = () => {
-    const deductionFields: Array<keyof SalarySlipFields> = [
-      "incomeTax",
-      "providentFund",
-      "professionalTax",
-      "lop",
-    ];
-    return deductionFields.reduce((sum, field) => {
-      const val = Number(watch(field) || 0);
-      return sum + val;
-    }, 0);
+    return [
+      Number(watch("lop") || 0),
+      Number(watch("incomeTax") || 0),
+      Number(watch("providentFund") || 0),
+      Number(watch("professionalTax") || 0),
+    ].reduce((a, b) => a + b, 0);
   };
 
   const calculateNetSalary = () => {
-    const totalEarnings = calculateTotalEarnings();
-    const totalDeductions = calculateTotalDeductions();
-    return totalEarnings - totalDeductions;
+    return calculateTotalEarnings() - calculateTotalDeductions();
   };
 
   // Fetch employees
@@ -288,19 +270,16 @@ const SalarySlipPage: React.FC = () => {
     async function fetchEmployees() {
       try {
         const response = await apiClient.get("/api/employees?status=ACTIVE");
-        if (cancelled) return;
-        setEmployees(response.data || []);
+        if (!cancelled) setEmployees(response.data || []);
       } catch (err) {
         console.error("Error fetching employees:", err);
       }
     }
     fetchEmployees();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
-  // Fetch existing salary slip when editing
+  // Fetch existing salary slip
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
@@ -310,15 +289,13 @@ const SalarySlipPage: React.FC = () => {
         const response = await apiClient.get(`/api/salary?id=${id}`);
         const data: SalarySlipFields = response.data;
         if (cancelled) return;
+
         setInitialData(data);
 
         const toFormatted = (dateString: any) => {
           if (!dateString) return "";
           const d = new Date(dateString);
-          const day = String(d.getDate()).padStart(2, "0");
-          const month = String(d.getMonth() + 1).padStart(2, "0");
-          const year = d.getFullYear();
-          return `${year}-${month}-${day}`;
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         };
 
         // populate
@@ -341,19 +318,14 @@ const SalarySlipPage: React.FC = () => {
         setValue("hra", data.hra);
         setValue("telephoneReimbursement", data.telephoneReimbursement);
         setValue("lta", data.lta);
-        setValue(
-          "specialAllowancePetrolAllowance",
-          data.specialAllowancePetrolAllowance
-        );
+        setValue("specialAllowancePetrolAllowance", data.specialAllowancePetrolAllowance);
         setValue("incentive", data.incentive);
         setValue("incomeTax", data.incomeTax);
         setValue("providentFund", data.providentFund);
         setValue("professionalTax", data.professionalTax);
         setValue("phoneNumber", data.phoneNumber);
 
-        if (data.summary) {
-          setSummary(data.summary);
-        }
+        if (data.summary) setSummary(data.summary);
       } catch (err) {
         console.error("Error fetching salary slip data:", err);
       } finally {
@@ -361,64 +333,47 @@ const SalarySlipPage: React.FC = () => {
       }
     }
     fetchSalarySlipData();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [id, setValue]);
 
   // handle employee selection
   const handleEmployeeChange = (employeeId: string) => {
-    const emp = employees.find(
-      (e) => e._id === employeeId || e.basicField.empId === employeeId
-    );
+    const emp = employees.find(e => e._id === employeeId || e.basicField.empId === employeeId);
     if (!emp) return;
+
     setSelectedEmployee(emp);
 
-    // populate fields
+    const formatForInput = (dateString: any) => {
+      if (!dateString) return "";
+      const d = new Date(dateString);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+
     setValue("employeeId", emp.basicField.empId || emp._id);
     setValue("employeeName", emp.basicField.name);
     setValue("designation", emp.basicField.jobRole || "");
     setValue("gender", emp.basicField.gender || "");
-    setValue(
-      "dob",
-      emp.basicField.dob ? formatForInput(emp.basicField.dob) : ""
-    );
-    setValue(
-      "doj",
-      emp.basicField.doj ? formatForInput(emp.basicField.doj) : ""
-    );
+    setValue("dob", emp.basicField.dob ? formatForInput(emp.basicField.dob) : "");
+    setValue("doj", emp.basicField.doj ? formatForInput(emp.basicField.doj) : "");
     setValue("bankName", emp.bankField.bankName);
     setValue("bankAccountNumber", emp.bankField.bankAccountNumber);
     setValue("ifsc", emp.bankField.ifscCode);
     setValue("pan", emp.basicField.pan);
     setValue("department", emp.basicField.department);
     setValue("location", emp.basicField.jobLocation);
+    setValue("phoneNumber", emp.basicField.phoneNumber || "");
+
     setValue("basicSalary", emp.earning?.basicSalary ?? 0);
-    setValue("bonus", emp.earning?.bonus ?? 0);
     setValue("hra", emp.earning?.hra ?? 0);
-    setValue(
-      "telephoneReimbursement",
-      emp.earning?.telephoneReimbursement ?? 0
-    );
+    setValue("telephoneReimbursement", emp.earning?.telephoneReimbursement ?? 0);
+    setValue("bonus", emp.earning?.bonus ?? 0);
     setValue("lta", emp.earning?.lta ?? 0);
-    setValue(
-      "specialAllowancePetrolAllowance",
-      emp.earning?.specialAllowancePetrolAllowance ?? 0
-    );
+    setValue("specialAllowancePetrolAllowance", emp.earning?.specialAllowancePetrolAllowance ?? 0);
     setValue("incentive", emp.earning?.incentive ?? 0);
+
     setValue("incomeTax", emp.tax?.incomeTax ?? 0);
     setValue("providentFund", emp.tax?.providentFund ?? 0);
     setValue("professionalTax", emp.tax?.professionalTax ?? 0);
-    setValue("phoneNumber", emp.basicField?.phoneNumber || "");
-  };
-
-  const formatForInput = (dateString: any) => {
-    if (!dateString) return "";
-    const d = new Date(dateString);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
   };
 
   if (loading) return <Loader />;
@@ -452,11 +407,7 @@ const SalarySlipPage: React.FC = () => {
       </button>
 
       <div className="absolute inset-0 pointer-events-none opacity-20 flex justify-center items-center mt-34">
-        <img
-          src="/logo.png"
-          alt="Watermark"
-          className="w-4/6 h-auto sm:w-3/4 md:w-2/3 right-2 max-w-full max-h-full object-contain transform -translate-y-3/2 absolute top-1/2"
-        />
+        <img src="/logo.png" alt="Watermark" className="w-4/6 h-auto sm:w-3/4 md:w-2/3 right-2 max-w-full max-h-full object-contain transform -translate-y-3/2 absolute top-1/2" />
       </div>
 
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
@@ -471,28 +422,23 @@ const SalarySlipPage: React.FC = () => {
             </div>
             <div className="text-sm text-gray-800 mt-2">
               <p className="font-bold text-deepblue">
-                Office No.606, 6th Floor, Verma Centre, Boring Rd, Crossing, Sri
-                Krishna Puri, Patna, Bihar 800001
+                Office No.606, 6th Floor, Verma Centre, Boring Rd, Crossing, Sri Krishna Puri, Patna, Bihar 800001
               </p>
             </div>
             <div className="mt-4 text-sm font-bold text-deepblue">
               <p>
                 PAYSLIP OF THE MONTH{" "}
                 <span className="font-normal text-deepblue font-bold">
-                  {salaryDate
-                    ? `(${new Date(salaryDate).toLocaleString("default", {
-                        month: "long",
-                      })} ${new Date(salaryDate).getFullYear()})`
-                    : "Select a Salary Date"}
+                  ({getSalaryMonthYearDisplay()})
                 </span>
               </p>
             </div>
           </div>
 
-          {/* Employee Dropdown */}
+          {/* Employee Selector */}
           <div className="flex flex-col mt-2 border-deepblue">
             <p
-              className="w-1/3 bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-2 text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3"
+              className="w-1/3 bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen ml-2 text-white rounded-lg text-xs md:text-sm lg:text-base px-4 py-1 md:px-6 md:py-2 lg:px-8 lg:py-3 cursor-pointer"
               onClick={() => setShowEmployeeModal(true)}
             >
               {selectedEmployee?.basicField?.name || "Select Employee"}
