@@ -44,7 +44,7 @@ const SalarySlipPage = () => {
     const paymentDay = paymentDate.getDate();
 
     let targetDate = paymentDate;
-    if (paymentDay <= 7) {
+    if (paymentDay <= 30) {
       // Paid early in month → salary for previous month
       targetDate = new Date(paymentDate.getFullYear(), paymentDate.getMonth() - 1);
     }
