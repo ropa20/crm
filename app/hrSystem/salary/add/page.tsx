@@ -136,7 +136,7 @@ const SalarySlipPage: React.FC = () => {
     const paymentDay = paymentDate.getDate();
     let targetDate = paymentDate;
 
-    if (paymentDay <= 9) {
+    if (paymentDay <= 30) {
       // Paid early → salary for previous month
       targetDate = new Date(paymentDate.getFullYear(), paymentDate.getMonth() - 1);
     }
@@ -156,7 +156,7 @@ const SalarySlipPage: React.FC = () => {
     const paymentDay = paymentDate.getDate();
     let displayDate = paymentDate;
 
-    if (paymentDay <= 7) {
+    if (paymentDay <= 30) {
       displayDate = new Date(paymentDate.getFullYear(), paymentDate.getMonth() - 1);
     }
 

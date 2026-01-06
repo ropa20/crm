@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     const paymentDay = paymentDate.getDate();
 
     let salaryMonthDate = paymentDate;
-    if (paymentDay <= 7) {
+    if (paymentDay <= 30) {
       // Paid early → salary for previous month (e.g., Jan 6 → Dec 2025)
       salaryMonthDate = new Date(
         paymentDate.getFullYear(),
