@@ -222,7 +222,7 @@ const SalaryPage = () => {
                     handlePdf={handlePdf}
                 />
             </div>
-
+            
             {/* Delete Modal */}
             <DeleteModal
                 show={showModal}
