@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+/* import { NextRequest, NextResponse } from "next/server";
 import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
 
 const sns = new SNSClient({
@@ -59,4 +59,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+} */

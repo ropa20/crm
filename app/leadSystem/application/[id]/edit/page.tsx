@@ -89,12 +89,12 @@ export default function EditPaymentPage() {
         setAppStatus(app?.status ?? "");
         setAppRemark(app?.remark ?? "");
         setAppAttachment(app?.attachment ?? "");
+        
         // Fetch phoneNumber first, fallback to userSnapshot.phone, normalize to E.164
         const phoneFromApp = app.phoneNumber ? String(app.phoneNumber).replace(/\s+/g, "") : "";
         const phoneFromSnapshot = app?.userSnapshot?.phone ? String(app.userSnapshot.phone).replace(/\s+/g, "") : "";
         const finalPhone = phoneFromApp || phoneFromSnapshot || "";
         setUserPhone(finalPhone.startsWith("+") ? finalPhone : `+91${finalPhone}`);
-        console.log("Fetched phone data - app.phoneNumber:", app.phoneNumber, "userSnapshot.phone:", app?.userSnapshot?.phone, "Normalized userPhone:", userPhone);
       } catch (err) {
         console.error(err);
         setError("Failed to load application. Please try again.");
@@ -142,31 +142,12 @@ export default function EditPaymentPage() {
       handleChange("attachment", url);
       setAppAttachment(url);
 
-      if (!userPhone) {
-        console.warn("No phone number found in application data.");
-        return;
-      }
-
-      // Send SMS with attachment link
-      const serviceName = payment.serviceId ? payment.serviceId.toUpperCase() : "Your";
-      const message = `Dear user, your ${serviceName} application has been successfully updated. Please find the attachment at ${url}. We kindly request you to review the details on your Yastudy dashboard. Thank you!`;
-      const res = await axios.post("/api/sms", {
-        phoneNumber: userPhone,
-        serviceName,
-        message, // Override the default message with attachment link
-      });
-
-      console.log("SMS API response:", res.data);
-
-      if (res.data.messageId) {
-        alert(
-          `SMS request sent to AWS SNS (MessageId: ${res.data.messageId}). ` +
-          "If you don't receive it, check DLT registration or carrier restrictions."
-        );
-      }
+      // ✅ File uploaded successfully - no SMS needed
+      console.log("✅ File uploaded:", url);
+      
     } catch (err: any) {
-      console.error("Failed to upload or send SMS:", err);
-      setError(err.message || "Upload or SMS failed. Try again.");
+      console.error("Failed to upload:", err);
+      setError(err.message || "Upload failed. Try again.");
     } finally {
       setUploading(false);
     }
@@ -197,6 +178,7 @@ export default function EditPaymentPage() {
         attachment: appAttachment ?? "",
         status: appStatus ?? "",
       };
+      
       await axios.put(`/api/application?id=${id}`, payload);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -258,7 +240,9 @@ export default function EditPaymentPage() {
         {/* Status & Amount Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Payment Status <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Payment Status <span className="text-red-500">*</span>
+            </label>
             <select
               value={payment.status ?? ""}
               onChange={(e) => handleChange("status", e.target.value)}
@@ -344,12 +328,16 @@ export default function EditPaymentPage() {
             />
           </div>
 
-          {/* Modern File Upload */}
+          {/* Modern File Upload - Upload only, no SMS */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Upload Attachment (Invoice / Screenshot / PDF)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Upload Attachment (Invoice / Screenshot / PDF)
+            </label>
             <div
               className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition ${
-                uploading ? "border-blue-400 bg-blue-50" : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
+                uploading 
+                  ? "border-blue-400 bg-blue-50" 
+                  : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
               }`}
             >
               <input
@@ -359,7 +347,12 @@ export default function EditPaymentPage() {
                 className="absolute inset-0 opacity-0 cursor-pointer"
                 disabled={uploading}
               />
-              <svg className="w-10 h-10 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg 
+                className="w-10 h-10 text-gray-400 mb-2" 
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -391,7 +384,11 @@ export default function EditPaymentPage() {
                     📄 View PDF
                   </a>
                 ) : (
-                  <img src={payment.attachment} alt="Uploaded file" className="h-28 rounded-lg border shadow-sm" />
+                  <img 
+                    src={payment.attachment} 
+                    alt="Uploaded file" 
+                    className="h-28 rounded-lg border shadow-sm" 
+                  />
                 )}
               </div>
             )}
@@ -409,7 +406,9 @@ export default function EditPaymentPage() {
           </button>
           <button
             type="submit"
-            className={`rounded-md px-4 py-2 text-sm font-medium text-white transition ${saving ? "bg-deepblue" : "bg-deepblue hover:bg-parrotgreen"}`}
+            className={`rounded-md px-4 py-2 text-sm font-medium text-white transition ${
+              saving ? "bg-deepblue" : "bg-deepblue hover:bg-parrotgreen"
+            }`}
             disabled={saving}
           >
             {saving ? "Saving..." : "Save Payment"}
