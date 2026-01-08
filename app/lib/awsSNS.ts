@@ -1,4 +1,4 @@
-import AWS from 'aws-sdk';
+/* import AWS from 'aws-sdk';
 
 AWS.config.update({
   region: 'us-east-1', // Ensure this is your correct AWS region
@@ -23,3 +23,4 @@ export async function sendOTP(phoneNumber: string, otp: string) {
     return false;
   }
 }
+ */
