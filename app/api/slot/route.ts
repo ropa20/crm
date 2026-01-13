@@ -2,32 +2,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
 import { ObjectId } from "mongodb";
-import jwt from "jsonwebtoken"; // Fixed import
 
-// Helper to get database
 const getDb = async () => {
   const client = await clientPromise;
-  return client.db(); // Make sure your DB name is set in .env or default
+  return client.db();
 };
 
-// GET - Public: Fetch all active slots (Website + CRM)
-// GET - Public: Fetch slots (supports ?course=GERMAN&batch=A1)
+// GET – Public (Website + CRM)
 export async function GET(request: NextRequest) {
   try {
     const db = await getDb();
     const { searchParams } = new URL(request.url);
+
     const course = searchParams.get("course");
-    const batch = searchParams.get("batch"); // New: A1, A2, B1
+    const batch = searchParams.get("batch");
 
     const filter: any = { isActive: true };
 
-    if (course && ["IELTS", "GERMAN"].includes(course)) {
-      filter.course = course;
-    }
-
-    if (batch && ["A1", "A2", "B1"].includes(batch)) {
-      filter.batch = batch;
-    }
+    if (course) filter.course = course;
+    if (batch) filter.batch = batch;
 
     const slots = await db
       .collection("slots")
@@ -35,140 +28,65 @@ export async function GET(request: NextRequest) {
       .sort({ date: 1 })
       .toArray();
 
-    const formattedSlots = slots.map((slot: any) => {
-      const dateObj = new Date(slot.date);
-      const day = dateObj.getDate();
-      const month = dateObj.toLocaleString("en-GB", { month: "long" });
-      const year = dateObj.getFullYear();
-      const suffix =
-        ["th", "st", "nd", "rd"][day % 10 < 4 ? day % 10 : 0] || "th";
-      const displayDate = `${day}${suffix} ${month} ${year}`;
-
-      const batchLabel = slot.batch ? ` ${slot.batch}` : "";
-      return {
-        _id: slot._id.toString(),
-        course: slot.course,
-        batch: slot.batch || null,
-        date: slot.date,
-        timeSlot: slot.timeSlot,
-        display: `${displayDate} - ${slot.timeSlot} (${slot.course}${batchLabel})`,
-      };
-    });
-
-    return NextResponse.json({ success: true, slots: formattedSlots });
-  } catch (error: any) {
-    console.error("GET /api/slots error:", error);
-    return NextResponse.json(
-      { success: false, message: "Failed to fetch slots" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: true, slots });
+  } catch (err) {
+    console.error("GET /slots error:", err);
+    return NextResponse.json({ success: false }, { status: 500 });
   }
 }
 
-// POST - Add slot with batch
+// POST – Admin only (CRM)
 export async function POST(request: NextRequest) {
   try {
     const db = await getDb();
-    const body = await request.json();
-    const { course, date, timeSlot, batch } = body;
+    const { course, date, timeSlot, batch } = await request.json();
 
     if (!course || !date || !timeSlot) {
-      return NextResponse.json(
-        { success: false, message: "course, date, timeSlot required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
 
-    if (!["IELTS", "GERMAN", "IELTS_DEMO", "GERMAN_DEMO"].includes(course)) {
-      return NextResponse.json(
-        { success: false, message: "Invalid course" },
-        { status: 400 }
-      );
-    }
-
-    // For German, batch is required
-    if (course === "GERMAN" && !["A1", "A2", "B1"].includes(batch)) {
-      return NextResponse.json(
-        { success: false, message: "German requires batch: A1, A2, or B1" },
-        { status: 400 }
-      );
-    }
-
-    const duplicateFilter: any = { course, date, timeSlot, isActive: true };
-    if (batch) duplicateFilter.batch = batch;
-
-    const exists = await db.collection("slots").findOne(duplicateFilter);
-    if (exists) {
-      return NextResponse.json(
-        { success: false, message: "Slot already exists" },
-        { status: 409 }
-      );
-    }
-
-    const result = await db.collection("slots").insertOne({
+    const exists = await db.collection("slots").findOne({
       course,
-      batch: course === "GERMAN" || course === "GERMAN_DEMO" ? batch : null,
+      date,
+      timeSlot,
+      batch: batch || null,
+      isActive: true,
+    });
+
+    if (exists) {
+      return NextResponse.json({ error: "Slot already exists" }, { status: 409 });
+    }
+
+    await db.collection("slots").insertOne({
+      course,
+      batch: batch || null,
       date,
       timeSlot,
       isActive: true,
       createdAt: new Date(),
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Slot added",
-        slot: {
-          _id: result.insertedId.toString(),
-          course,
-          batch,
-          date,
-          timeSlot,
-        },
-      },
-      { status: 201 }
-    );
-  } catch (error: any) {
-    return NextResponse.json(
-      { success: false, message: "Server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error("POST /slots error:", err);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
-// DELETE - Protected: Delete slot by ID (CRM only)
+
+// DELETE – Admin only
 export async function DELETE(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
+    const db = await getDb();
+    const id = new URL(request.url).searchParams.get("id");
 
     if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { success: false, message: "Valid slot ID is required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
 
-    const db = await getDb();
-    const result = await db.collection("slots").deleteOne({
-      _id: new ObjectId(id),
-    });
-
-    if (result.deletedCount === 0) {
-      return NextResponse.json(
-        { success: false, message: "Slot not found" },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json(
-      { success: true, message: "Slot deleted successfully" },
-      { status: 200 }
-    );
-  } catch (error: any) {
-    console.error("DELETE /api/slots error:", error);
-    return NextResponse.json(
-      { success: false, message: "Server error" },
-      { status: 500 }
-    );
+    await db.collection("slots").deleteOne({ _id: new ObjectId(id) });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error("DELETE /slots error:", err);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
