@@ -71,36 +71,69 @@ useEffect(() => {
   fetchStudentData();
 }, [id]);
 
-  const handleFormSubmit = async (data : any) => {
-    try {
-      if (id) {
-        delete data._id;
-      }
-      console.log("data", data);
-      
-      const payload = data;
-      const method = id ? "PUT" : "POST"; // Use PUT for edit, POST for add
-      const url = id ? `/api/students?id=${id}` : "/api/students";
-      const response = await fetch(url, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
+const handleFormSubmit = async (formData: any) => {
+  try {
+    if (id) delete formData._id;
+
+    // 1. Save student first
+    const method = id ? "PUT" : "POST";
+    const url = id ? `/api/students?id=${id}` : "/api/students";
+
+    const studentResponse = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formData),
+    });
+
+    if (!studentResponse.ok) {
+      const err = await studentResponse.json();
+      throw new Error(err.error || "Failed to save student");
+    }
+
+    const studentResult = await studentResponse.json();
+
+    // Get correct student ID (adjust according to what your API returns)
+    const createdStudentId = id || studentResult._id || studentResult.insertedId;
+
+    // 2. If slot is selected → directly create booking
+    if (formData.selectedSlotId) {
+      const payload = {
+        course: formData.course || "Manual Admission",
+        slotId: formData.selectedSlotId,
+        name: formData.name,
+        phoneNumber: formData.phoneNumber,
+        email: formData.email || "",
+        // Fake/offline payment details (no real payment)
+        paymentDetails: {
+          method: "OFFLINE / CASH / MANUAL",
+          amount: 0,
+          status: "success",
+          transactionId: `MANUAL-${Date.now()}`,
+          createdAt: new Date().toISOString(),
         },
+      };
+
+      const bookingResponse = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        console.log("Form Data Submitted Successfully:", result);
-        router.push("/coachingSystem/student"); // Redirect after successful submission
+      if (bookingResponse.ok) {
+        console.log("Booking created successfully for manual student");
       } else {
-        const errorData = await response.json();
-        console.error("Error submitting form:", errorData.error);
+        const bookingError = await bookingResponse.json();
+        console.warn("Booking failed (but student was saved):", bookingError);
+        // You can show a warning toast here if you have one
       }
-    } catch (error) {
-      console.error("Error submitting form:", error);
     }
-  };
+
+    router.push("/coachingSystem/student");
+  } catch (err) {
+    console.error("Submission failed:", err);
+    alert("Error saving student. Please try again.");
+  }
+};
 
   return (
     <div className="container">
