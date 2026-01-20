@@ -1,7 +1,5 @@
-// app/api/webhooks/phonepe/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
-import { ObjectId } from "mongodb";
 
 const getDb = async () => {
   const client = await clientPromise;
@@ -10,113 +8,84 @@ const getDb = async () => {
 
 export async function POST(req: NextRequest) {
   try {
+    // 1️⃣ Basic source validation
+    const source = req.headers.get("x-source");
+    const secret = req.headers.get("x-webhook-secret");
+
+    if (
+      source !== "yastudy-website" ||
+      secret !== process.env.CRM_WEBHOOK_SECRET
+    ) {
+      console.warn("[CRM] Unauthorized webhook");
+      return NextResponse.json({ success: true });
+    }
+
     const body = await req.json();
-    console.log("[CRM-phonepe-webhook] Payment received:", body);
 
-    // Extract merchantOrderId (which = applicationId from website)
-    const merchantOrderId = 
-      body?.merchantOrderId || 
-      body?.data?.merchantOrderId || 
-      body?.orderId;
+    const {
+      merchantOrderId,
+      paymentStatus,
+      name,
+      email,
+      phone,
+      course,
+      slotId
+    } = body;
 
-    if (!merchantOrderId) {
-      console.log("[CRM-webhook] No merchantOrderId");
+    if (paymentStatus !== "SUCCESS") {
+      return NextResponse.json({ success: true });
+    }
+
+    // Only allowed courses
+    const allowedCourses = ["german", "ielts", "german demo"];
+    if (!allowedCourses.includes(course)) {
       return NextResponse.json({ success: true });
     }
 
     const db = await getDb();
 
-    // 1. Find application by merchantOrderId
-    const application = await db.collection("applications").findOne({
-      $or: [
-        { _id: new ObjectId(merchantOrderId) },
-        { "payment.merchantOrderId": merchantOrderId },
-        { "payment.transactionId": merchantOrderId }
-      ]
-    });
+    // 2️⃣ Resolve / Create Student (email = unique)
+    let student = await db.collection("students").findOne({ email });
 
-    if (!application) {
-      console.log("[CRM-webhook] Application not found:", merchantOrderId);
-      return NextResponse.json({ success: true });
+    if (!student) {
+      const insertRes = await db.collection("students").insertOne({
+        name,
+        email,
+        phone,
+        course,
+        source: "yastudy.com",
+        createdAt: new Date()
+      });
+
+      student = { _id: insertRes.insertedId };
+      console.log("[CRM] Student created:", email);
     }
 
-    // 2. Check payment status
-    const paymentDetails = application.payment || {};
-    const isSuccess = paymentDetails.status === "SUCCESS";
-
-    if (!isSuccess) {
-      console.log("[CRM-webhook] Payment failed:", merchantOrderId);
-      return NextResponse.json({ success: true });
-    }
-
-    // 3. German courses only
-    const germanCourses = ["german", "ielts", "german demo"];
-    if (!germanCourses.includes(application.course)) {
-      console.log("[CRM-webhook] Not German course:", application.course);
-      return NextResponse.json({ success: true });
-    }
-
-    // 4. Find first available slot
-    const slots = await db.collection("slots").find({
-      course: application.course,
-      isActive: true
-    }).sort({ date: 1 }).limit(1).toArray();
-
-    if (slots.length === 0) {
-      console.log("[CRM-webhook] No slots for:", application.course);
-      return NextResponse.json({ success: true });
-    }
-
-    const slot = slots[0];
-
-    // 5. Check if already booked (prevent duplicates)
+    // 3️⃣ Prevent duplicate booking
     const existingBooking = await db.collection("bookings").findOne({
-      applicationId: new ObjectId(application._id),
-      status: { $ne: "cancelled" }
+      merchantOrderId
     });
 
     if (existingBooking) {
-      console.log("[CRM-webhook] Already booked:", application.name);
+      console.log("[CRM] Booking already exists:", merchantOrderId);
       return NextResponse.json({ success: true });
     }
 
-    // 6. Auto-create student + booking
-    const bookingPayload = {
-      course: application.course,
-      slotId: slot._id.toString(),
-      batch: slot.batch || null,
-      email: application.email,
-      phoneNumber: application.phoneNumber || application.mobile,
-      name: application.name || application.studentName,
-      paymentDetails: {
-        transactionId: paymentDetails.transactionId || merchantOrderId,
-        amount: paymentDetails.amount,
-        status: "success",
-        gateway: "phonepe"
-      },
-      applicationId: application._id.toString()
-    };
-
-    // Call bookings API (use relative URL for internal call)
-    const crmBaseUrl = process.env.NEXT_PUBLIC_BASE_URL || process.env.BASE_URL || 'http://localhost:3000';
-    const bookingResponse = await fetch(`${crmBaseUrl}/api/bookings`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(bookingPayload)
+    // 4️⃣ Create booking
+    await db.collection("bookings").insertOne({
+      studentId: student._id,
+      merchantOrderId,
+      course,
+      slotId,
+      source: "phonepe",
+      createdAt: new Date()
     });
 
-    const bookingResult = await bookingResponse.json();
-
-    if (bookingResult.success) {
-      console.log(`✅ [CRM-webhook] Student created: ${application.name} | Slot: ${slot.date} @ ${slot.timeSlot}`);
-    } else {
-      console.error("[CRM-webhook] Booking failed:", bookingResult);
-    }
+    console.log("✅ [CRM] Booking created for:", email);
 
     return NextResponse.json({ success: true });
-
   } catch (err) {
     console.error("[CRM-phonepe-webhook] Error:", err);
-    return NextResponse.json({ success: true }); // Always acknowledge webhook
+    return NextResponse.json({ success: true });
   }
 }
