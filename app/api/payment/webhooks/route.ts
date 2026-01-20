@@ -83,8 +83,6 @@ export async function POST(req: NextRequest) {
 
     console.log("✅ [CRM] Booking created for:", email);
 
-    // 🔜 EventBridge hook will be added HERE later
-
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("[CRM-phonepe-webhook] Error:", err);

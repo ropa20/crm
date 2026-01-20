@@ -36,23 +36,19 @@ export async function GET(request: NextRequest) {
     const validAppId = safeObjectId(applicationId);
     if (validAppId) filter.applicationId = validAppId;
 
-    // ────────────────────────────────────────────────
     // STUDENT FILTER – support both common field names
-    // Many manual inserts / old code use "student" instead of "studentId"
-    // ────────────────────────────────────────────────
     const studentIdInput = studentIdParam;
     const oid = safeObjectId(studentIdInput);
 
     if (oid) {
       filter.$or = [
-        { studentId: oid },           // the field your POST uses
-        { student: oid },             // very common alternative
-        { student: studentIdInput },  // in case someone stored string
-        { studentId: studentIdInput } // string fallback (rare but possible)
+        { studentId: oid },
+        { student: oid },
+        { student: studentIdInput },
+        { studentId: studentIdInput }
       ];
     }
 
-    // Default filter when no params → show active bookings
     if (Object.keys(filter).length === 0) {
       filter.status = { $ne: "cancelled" };
     }
@@ -90,20 +86,104 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST – Auto-create student + booking from payment
-
+// 🔥 POST – COMPLETE MANUAL + PAYMENT BOOKING SUPPORT
 export async function POST(request: NextRequest) {
   try {
     const db = await getDb();
     const body = await request.json();
 
-    const { course, slotId, email, phoneNumber, name, paymentDetails, applicationId, batch } = body;
+    console.log("📥 POST /bookings:", {
+      course: body.course,
+      slotId: body.slotId,
+      hasStudentId: !!body.studentId,
+      name: body.name
+    });
+
+    const { course, slotId, email, phoneNumber, name, paymentDetails, studentId, applicationId, batch } = body;
 
     if (!course || !slotId) {
       return NextResponse.json({ error: "Course and slotId required" }, { status: 400 });
     }
 
-    // 1. Validate slot
+    // 🔥 CASE 1: MANUAL BOOKING WITHOUT studentId (Postman Test - NEW STUDENT)
+    if (slotId.startsWith("MANUAL_") && (!studentId || !ObjectId.isValid(studentId))) {
+      console.log("✅ MANUAL NEW STUDENT - Creating student + booking");
+      
+      // Create student first
+      const studentResult = await db.collection("students").insertOne({
+        name: name || "Postman Student",
+        email: email || "",
+        phoneNumber: phoneNumber || "",
+        course,
+        source: "postman_test",
+        regDate: new Date(),
+        createdAt: new Date()
+      });
+
+      // Create booking
+      const bookingResult = await db.collection("bookings").insertOne({
+        course,
+        batch: batch || "Postman Test",
+        slotId,
+        studentId: studentResult.insertedId,  // ✅ Use NEW student ID
+        paymentDetails: paymentDetails || null,
+        status: "confirmed",
+        createdAt: new Date(),
+        slotInfo: { 
+          date: "manual", 
+          timeSlot: "postman-test", 
+          type: "manual" 
+        },
+        isManual: true,
+        source: "postman_test"
+      });
+
+      console.log("✅ NEW STUDENT + BOOKING CREATED:", {
+        studentId: studentResult.insertedId.toString(),
+        bookingId: bookingResult.insertedId.toString()
+      });
+
+      return NextResponse.json({
+        success: true,
+        studentId: studentResult.insertedId.toString(),
+        bookingId: bookingResult.insertedId.toString(),
+        message: "New student + booking created successfully"
+      });
+    }
+
+    // 🔥 CASE 2: MANUAL BOOKING WITH EXISTING studentId (Batch Assign)
+    if (slotId.startsWith("MANUAL_") && studentId && ObjectId.isValid(studentId)) {
+      console.log("✅ MANUAL EXISTING STUDENT:", studentId);
+      
+      const bookingResult = await db.collection("bookings").insertOne({
+        course,
+        batch: batch || "Manual Assignment",
+        slotId,
+        studentId: new ObjectId(studentId),
+        paymentDetails: paymentDetails || null,
+        status: "confirmed",
+        createdAt: new Date(),
+        slotInfo: { 
+          date: "manual", 
+          timeSlot: "batch-assignment", 
+          type: "manual" 
+        },
+        isManual: true,
+        source: "batch_assignment"
+      });
+
+      console.log("✅ BOOKING ADDED TO STUDENT:", studentId);
+      
+      return NextResponse.json({
+        success: true,
+        studentId,
+        bookingId: bookingResult.insertedId.toString(),
+        message: "Booking added to existing student"
+      });
+    }
+
+    // 🟢 CASE 3: REAL SLOT PAYMENT (your original code)
+    console.log("🔍 Real slot validation...");
     const slot = await db.collection("slots").findOne({
       _id: new ObjectId(slotId),
       isActive: true,
@@ -113,7 +193,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid slot" }, { status: 404 });
     }
 
-    // 2. Check double booking
+    // ... rest of your existing payment logic (unchanged) ...
     const existingBooking = await db.collection("bookings").findOne({
       slotId: new ObjectId(slotId),
       status: { $ne: "cancelled" },
@@ -143,8 +223,8 @@ export async function POST(request: NextRequest) {
       ...(application && { applicationId: new ObjectId(application._id) }),
     };
 
-    // 5. Find or create student
-    let studentId: string;
+ // 5. Find or create student
+    let finalStudentId: string;
     const existingStudent = await db.collection("students").findOne({
       $or: [
         { email: studentData.email, phoneNumber: studentData.phoneNumber },
@@ -153,19 +233,17 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingStudent) {
-      studentId = existingStudent._id.toString();
+      finalStudentId = existingStudent._id.toString();
     } else {
       const result = await db.collection("students").insertOne({
         ...studentData,
-        batches: [
-          {
-            id: batch || slot.batch || slot._id.toString(),
-            name: batch || slot.batch || "Auto-batch",
-            schedules: [{ day: slot.date, time: slot.timeSlot }],
-          },
-        ],
+        batches: [{
+          id: batch || slot.batch || slot._id.toString(),
+          name: batch || slot.batch || "Auto-batch",
+          schedules: [{ day: slot.date, time: slot.timeSlot }],
+        }],
       });
-      studentId = result.insertedId.toString();
+      finalStudentId = result.insertedId.toString();
     }
 
     // 6. Create booking
@@ -173,7 +251,7 @@ export async function POST(request: NextRequest) {
       course,
       batch: batch || slot.batch || null,
       slotId: new ObjectId(slotId),
-      studentId: new ObjectId(studentId), // ← consistent field name
+      studentId: new ObjectId(finalStudentId),
       ...(application && { applicationId: new ObjectId(application._id) }),
       paymentDetails: paymentDetails || null,
       status: "confirmed",
@@ -184,11 +262,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       bookingId: bookingResult.insertedId.toString(),
-      studentId,
-      message: "Student and booking created successfully",
+      studentId: finalStudentId,
+      message: "Payment booking created successfully",
     });
+
   } catch (err) {
-    console.error("POST /bookings error:", err);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+    console.error("❌ POST /bookings ERROR:", err);
+    return NextResponse.json({ 
+      success: false,
+      error: `Server error: ${err instanceof Error ? err.message : String(err)}`
+    }, { status: 500 });
   }
 }
+

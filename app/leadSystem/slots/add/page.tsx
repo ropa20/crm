@@ -10,14 +10,15 @@ import {
   faArrowLeft,
   faClock,
   faPlus,
+  faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import Loader from "../../../components/loader";
 import apiClient from "../../../utils/apiClient";
 import RouteGuard from "../../../components/routegaurd";
 
 type CourseType = "IELTS" | "IELTS_DEMO" | "GERMAN" | "GERMAN_DEMO";
-
 type GermanBatch = "A1" | "A2" | "B1";
+type Slot = { date: Date; timeSlot: string };
 
 export default function AddSlotPage() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function AddSlotPage() {
 
   const [course, setCourse] = useState<CourseType>("IELTS");
   const [batch, setBatch] = useState<GermanBatch>("A1");
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDates, setSelectedDates] = useState<Date[]>([]);
   const [timeSlot, setTimeSlot] = useState("");
 
   const timeOptions = [
@@ -46,34 +47,56 @@ export default function AddSlotPage() {
 
   const requiresBatch = course === "GERMAN" || course === "GERMAN_DEMO";
 
+  // Add single date to selection
+  const addDate = (date: Date) => {
+    if (!selectedDates.find((d) => d.toDateString() === date.toDateString())) {
+      setSelectedDates([...selectedDates, date]);
+    }
+  };
+
+  // Remove date from selection
+  const removeDate = (date: Date) => {
+    setSelectedDates(selectedDates.filter((d) => d.toDateString() !== date.toDateString()));
+  };
+
+  // Clear all selections
+  const clearAll = () => {
+    setSelectedDates([]);
+    setTimeSlot("");
+  };
+
+  // Generate slots from current selections
+  const generateSlots = (): Slot[] => {
+    return selectedDates.map((date) => ({ date, timeSlot }));
+  };
+
   const handleAdd = async () => {
-    if (!selectedDate || !timeSlot) {
-      alert("Please select date and time");
+    if (selectedDates.length === 0 || !timeSlot) {
+      alert("Please select at least one date and a time slot");
       return;
     }
 
-    if (requiresBatch && !batch) {
-      alert("Please select German batch");
-      return;
-    }
-
-    const payload: any = {
-      course,
-      date: format(selectedDate, "yyyy-MM-dd"),
-      timeSlot,
-    };
-
-    if (requiresBatch) {
-      payload.batch = batch;
-    }
+    const slots = generateSlots();
+    console.log("🚀 Adding multiple slots:", slots);
 
     setLoading(true);
     try {
-      await apiClient.post("/api/slot", payload);
-      alert("Slot added successfully!");
+      // Send all slots in bulk
+      const response = await apiClient.post("/api/scheduling", {
+        course,
+        slots: slots.map((slot) => ({
+          date: format(slot.date, "yyyy-MM-dd"),
+          timeSlot: slot.timeSlot,
+        })),
+        
+      });
+
+      console.log("✅ Bulk response:", response.data);
+      alert(`✅ ${slots.length} slots created successfully!`);
       router.push("/leadSystem/slots");
     } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to add slot");
+      console.error("❌ Bulk error:", err.response?.data);
+      alert(err.response?.data?.error || "Failed to add slots");
     } finally {
       setLoading(false);
     }
@@ -93,7 +116,7 @@ export default function AddSlotPage() {
             </button>
             <h1 className="text-4xl font-bold text-deepblue flex items-center gap-4">
               <FontAwesomeIcon icon={faClock} className="text-5xl" />
-              Add New Slot
+              Add Multiple Slots
             </h1>
           </div>
 
@@ -103,7 +126,6 @@ export default function AddSlotPage() {
               <h3 className="text-2xl font-bold text-deepblue mb-6">
                 Select Course
               </h3>
-
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl">
                 <button
                   onClick={() => setCourse("IELTS")}
@@ -115,7 +137,6 @@ export default function AddSlotPage() {
                 >
                   IELTS
                 </button>
-
                 <button
                   onClick={() => setCourse("IELTS_DEMO")}
                   className={`py-6 rounded-2xl font-bold text-xl border-4 transition-all ${
@@ -126,7 +147,6 @@ export default function AddSlotPage() {
                 >
                   IELTS DEMO
                 </button>
-
                 <button
                   onClick={() => setCourse("GERMAN")}
                   className={`py-6 rounded-2xl font-bold text-xl border-4 transition-all ${
@@ -137,7 +157,6 @@ export default function AddSlotPage() {
                 >
                   GERMAN
                 </button>
-
                 <button
                   onClick={() => setCourse("GERMAN_DEMO")}
                   className={`py-6 rounded-2xl font-bold text-xl border-4 transition-all ${
@@ -155,7 +174,7 @@ export default function AddSlotPage() {
             {requiresBatch && (
               <div className="mb-10">
                 <h3 className="text-2xl font-bold text-deepblue mb-6">
-                  Select Batch
+                  Select Level
                 </h3>
                 <div className="flex gap-4 flex-wrap">
                   {(["A1", "A2", "B1"] as const).map((b) => (
@@ -168,31 +187,45 @@ export default function AddSlotPage() {
                           : "bg-gray-100 text-deepblue border-gray-300"
                       }`}
                     >
-                      German {b}
+                      {b}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Date + Time */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            {/* Date + Time Selection */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-10">
               <div>
-                <h3 className="text-2xl font-bold text-deepblue mb-6">
-                  Pick Date
-                </h3>
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-2xl font-bold text-deepblue">
+                    Pick Dates ({selectedDates.length})
+                  </h3>
+                  {selectedDates.length > 0 && (
+                    <button
+                      onClick={() => setSelectedDates([])}
+                      className="text-red-600 hover:text-red-800 font-bold text-sm"
+                    >
+                      Clear All
+                    </button>
+                  )}
+                </div>
                 <Calendar
-                  onChange={(v) => setSelectedDate(v as Date)}
-                  value={selectedDate}
+                  onChange={(v) => addDate(v as Date)}
+                  value={selectedDates.length > 0 ? selectedDates[0] : undefined}
                   minDate={new Date()}
+                  selectRange={false}
                   className="rounded-2xl border-4 border-gray-200 shadow-xl"
+                  tileClassName={({ date }) =>
+                    selectedDates.find((d) => d.toDateString() === date.toDateString())
+                      ? "bg-blue-500 text-white rounded-full"
+                      : ""
+                  }
                 />
               </div>
 
               <div>
-                <h3 className="text-2xl font-bold text-deepblue mb-6">
-                  Choose Time
-                </h3>
+                <h3 className="text-2xl font-bold text-deepblue mb-6">Choose Time</h3>
                 <div className="grid grid-cols-2 gap-4">
                   {timeOptions.map((time) => (
                     <button
@@ -211,39 +244,65 @@ export default function AddSlotPage() {
               </div>
             </div>
 
-            {/* Preview */}
-            {selectedDate && timeSlot && (
-              <div className="mt-10 p-8 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl border-4 border-emerald-300">
-                <p className="text-xl font-bold text-emerald-800">New Slot:</p>
-                <p className="text-3xl font-bold text-deepblue mt-3">
-                  {format(selectedDate, "do MMMM yyyy")} · {timeSlot}
-                </p>
-                <p className="text-2xl mt-4">
-                  Course: <strong>{course.replace("_", " ")}</strong>
-                  {requiresBatch && (
-                    <>
-                      {" "}
-                      · Batch: <strong>{batch}</strong>
-                    </>
-                  )}
-                </p>
+            {/* Multiple Slots Preview */}
+            {selectedDates.length > 0 && timeSlot && (
+              <div className="mb-10">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-2xl font-bold text-emerald-800">
+                    Preview ({selectedDates.length} slots)
+                  </h3>
+                  <button
+                    onClick={clearAll}
+                    className="flex items-center gap-2 px-4 py-2 bg-red-100 text-red-700 rounded-xl hover:bg-red-200 font-medium"
+                  >
+                    <FontAwesomeIcon icon={faTrash} />
+                    Clear All
+                  </button>
+                </div>
+                <div className="space-y-3 max-h-96 overflow-y-auto">
+                  {generateSlots().map((slot, index) => (
+                    <div
+                      key={index}
+                      className="p-6 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl border-4 border-emerald-300 flex justify-between items-start"
+                    >
+                      <div>
+                        <p className="text-2xl font-bold text-deepblue">
+                          {format(slot.date, "do MMMM yyyy")} · {slot.timeSlot}
+                        </p>
+                        <p className="text-lg mt-1">
+                          Course: <strong>{course.replace("_", " ")}</strong>
+                          {requiresBatch && (
+                            <>
+                              {" "}· Batch: <strong>{batch}</strong>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => removeDate(slot.date)}
+                        className="p-2 text-red-500 hover:text-red-700"
+                      >
+                        <FontAwesomeIcon icon={faTrash} className="w-5 h-5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
             {/* Actions */}
-            <div className="flex justify-end gap-6 mt-10">
+            <div className="flex justify-end gap-6">
               <button
                 onClick={() => router.back()}
                 className="px-10 py-4 border-2 border-gray-400 rounded-xl font-bold text-lg hover:bg-gray-100"
               >
                 Cancel
               </button>
-
               <button
                 onClick={handleAdd}
-                disabled={loading || !selectedDate || !timeSlot}
+                disabled={loading || selectedDates.length === 0 || !timeSlot}
                 className={`px-12 py-5 rounded-xl font-bold text-xl text-white flex items-center gap-3 transition-all shadow-2xl ${
-                  selectedDate && timeSlot
+                  selectedDates.length > 0 && timeSlot
                     ? "bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-700 hover:to-emerald-600"
                     : "bg-gray-400 cursor-not-allowed"
                 }`}
@@ -252,7 +311,8 @@ export default function AddSlotPage() {
                   <Loader />
                 ) : (
                   <>
-                    <FontAwesomeIcon icon={faPlus} /> Add Slot
+                    <FontAwesomeIcon icon={faPlus} />
+                    Add {selectedDates.length} Slot{selectedDates.length !== 1 ? "s" : ""}
                   </>
                 )}
               </button>
