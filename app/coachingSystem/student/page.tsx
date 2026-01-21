@@ -4,7 +4,7 @@ import Table from "../../components/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrashCan, faCalendarCheck } from "@fortawesome/free-solid-svg-icons";
+import { faTrashCan, faCalendarCheck, faClock } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import RouteGuard from "../../components/routegaurd";
 import Loader from "../../components/loader";
@@ -12,62 +12,44 @@ import apiClient from "../../utils/apiClient";
 import { checkButtonVisibility } from "../../utils/helperFunc";
 import { usePermissions } from "../../contexts/permissionContext";
 
-interface Schedule { 
-  day: string; 
-  time: string; 
-}
-
-interface Batch { 
-  _id: string; 
-  name: string; 
-  schedule?: Schedule[]; // can be empty or undefined for slot-only batches
-}
-
-interface StudentBatch { 
-  id: string; 
-  name: string; 
-  schedules: Schedule[]; 
-}
-
-interface Assignment { 
-  batchId: string; 
-  schedule?: Schedule;           // recurring weekly (if exists)
-  slotId?: string;               // one-time slot
-  slotInfo?: { date: string; timeSlot: string };
-}
-
-interface Booking { 
-  _id: string; 
-  course: string; 
-  slotInfo: { date: string; timeSlot: string }; 
-  status: string;
-  paymentDetails?: any;
-}
-
 interface EnhancedStudent { 
   email: string; 
   _id: string; 
   name: string; 
   phoneNumber: string; 
   regDate: string; 
-  batches?: StudentBatch[]; 
+  batches?: any[]; 
   source?: string;
   paymentStatus?: string;
   bookingCount: number;
-  bookings: Booking[];
+  bookings: any[];
   sourceDisplay: string;
+}
+
+interface Batch {
+  _id: string;
+  name: string;
+  course: string;
+  classType: string;
+  capacity: number;
 }
 
 interface AvailableSlot {
   _id: string;
-  batchId: string;
-  date: string;           // e.g. "2026-01-21"
-  startTime: string;      // e.g. "20:30"
-  endTime: string;        // e.g. "22:00"
-  display: string;        // e.g. "2026-01-21 08:30 pm to 10:00 pm"
-  isBooked: boolean;
+  batch: string;  // batch._id
+  batchInfo: Batch;
+  date: string;
+  timeSlot: string;
+  display: string;
   currentBookings: number;
   maxCapacity: number;
+  isBooked: boolean;
+}
+
+interface Assignment {
+  batchId: string;
+  slotId?: string;
+  slotInfo?: { date: string; timeSlot: string };
 }
 
 const columns = [
@@ -134,22 +116,38 @@ const StudentPageContent: React.FC = () => {
     }
   }, [refreshKey]);
 
+  // ✅ UPDATED: Fetch batches from scheduling API
   const fetchBatches = async () => {
     try {
-      const resp = await apiClient.get<Batch[]>("/api/batch");
-      setBatches(resp.data);
-    } catch { }
+      const resp = await apiClient.get("/api/scheduling?type=batches");
+      setBatches(resp.data || []);
+    } catch (err) {
+      console.error("Failed to fetch batches:", err);
+    }
   };
 
-  // Fetch available date-specific slots whenever selected batches change
+  // ✅ UPDATED: Fetch available slots from scheduling API
   useEffect(() => {
     if (assignOpen && selectedBatchIds.length > 0) {
       const fetchSlots = async () => {
         try {
-          const resp = await apiClient.get("/api/slots/available", {
-            params: { batchIds: selectedBatchIds.join(",") }
-          });
-          setAvailableSlots(resp.data || []);
+          const batchIds = selectedBatchIds.join(",");
+          const resp = await apiClient.get(`/api/scheduling?type=slots`);
+          const allSlots: AvailableSlot[] = resp.data?.slots || resp.data || [];
+          
+          // Filter for selected batches + enhance
+          const relevantSlots = allSlots
+            .filter(slot => selectedBatchIds.includes(slot.batch))
+            .map(slot => ({
+              ...slot,
+              display: `${slot.date} • ${slot.timeSlot}`,
+              currentBookings: 0, // TODO: Add booking count aggregation in API if needed
+              maxCapacity: slot.batchInfo?.capacity || 20,
+              isBooked: false, // TODO: Check against student bookings
+            }))
+            .sort((a, b) => a.date.localeCompare(b.date) || a.timeSlot.localeCompare(b.timeSlot));
+          
+          setAvailableSlots(relevantSlots);
         } catch (err) {
           console.error("Failed to load slots:", err);
           setAvailableSlots([]);
@@ -168,24 +166,6 @@ const StudentPageContent: React.FC = () => {
     setSelectedAssignments(prev => prev.filter(a => a.batchId !== id));
   };
 
-  const toggleRecurringSchedule = (batchId: string, sched: Schedule) => {
-    setSelectedAssignments(prev => {
-      const exists = prev.some(
-        a => a.batchId === batchId &&
-             a.schedule?.day === sched.day &&
-             a.schedule?.time === sched.time
-      );
-      if (exists) {
-        return prev.filter(a => !(
-          a.batchId === batchId &&
-          a.schedule?.day === sched.day &&
-          a.schedule?.time === sched.time
-        ));
-      }
-      return [...prev, { batchId, schedule: sched }];
-    });
-  };
-
   const toggleSlot = (batchId: string, slot: AvailableSlot) => {
     setSelectedAssignments(prev => {
       const exists = prev.some(a => a.batchId === batchId && a.slotId === slot._id);
@@ -199,7 +179,7 @@ const StudentPageContent: React.FC = () => {
           slotId: slot._id,
           slotInfo: {
             date: slot.date,
-            timeSlot: `${slot.startTime} to ${slot.endTime}`
+            timeSlot: slot.timeSlot
           }
         }
       ];
@@ -208,64 +188,45 @@ const StudentPageContent: React.FC = () => {
 
   const handleAssign = async () => {
     if (!studentForAssign || selectedAssignments.length === 0) {
-      alert("Please select at least one batch/slot");
+      alert("Please select at least one slot");
       return;
     }
 
     try {
-      // 1. Save recurring schedules (if any)
-      const groupedRecurring = selectedAssignments.reduce(
-        (acc: Record<string, Schedule[]>, cur) => {
-          if (cur.schedule) {
-            if (!acc[cur.batchId]) acc[cur.batchId] = [];
-            acc[cur.batchId].push(cur.schedule);
-          }
-          return acc;
-        },
-        {}
-      );
+      // Create bookings for selected slots
+      const bookingPromises = selectedAssignments.map(async (assignment) => {
+        if (!assignment.slotId || !assignment.slotInfo) return;
 
-      const batchPayload = Object.entries(groupedRecurring).map(([id, schedules]) => {
-        const batch = batches.find(b => b._id === id)!;
-        return { id, name: batch.name, schedules };
+        const batch = batches.find(b => b._id === assignment.batchId);
+        if (!batch) return;
+
+        const bookingPayload = {
+          studentId: studentForAssign._id,
+          batchId: assignment.batchId,
+          course: batch.course,
+          slotId: assignment.slotId,
+          slotInfo: assignment.slotInfo,
+          name: studentForAssign.name,
+          phoneNumber: studentForAssign.phoneNumber,
+          email: studentForAssign.email || "",
+          paymentDetails: {
+            method: "BATCH_ASSIGNMENT",
+            amount: 0,
+            status: "confirmed",
+            transactionId: `ASSIGN-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            createdAt: new Date().toISOString(),
+          },
+        };
+
+        return apiClient.post("/api/bookings", bookingPayload);
       });
 
-      if (batchPayload.length > 0) {
-        await apiClient.put(`/api/students?id=${studentForAssign._id}`, {
-          batches: batchPayload,
-        });
-      }
-
-      // 2. Create bookings for selected date-specific slots
-      for (const assignment of selectedAssignments) {
-        if (assignment.slotId && assignment.slotInfo) {
-          const batch = batches.find(b => b._id === assignment.batchId)!;
-
-          const bookingPayload = {
-            studentId: studentForAssign._id,
-            batchId: assignment.batchId,
-            course: batch.name,
-            slotId: assignment.slotId,
-            slotInfo: assignment.slotInfo,
-            name: studentForAssign.name,
-            phoneNumber: studentForAssign.phoneNumber,
-            email: studentForAssign.email || "",
-            paymentDetails: {
-              method: "BATCH_ASSIGNMENT",
-              amount: 0,
-              status: "confirmed",
-              transactionId: `BATCH-${Date.now()}`,
-              createdAt: new Date().toISOString(),
-            },
-          };
-
-          await apiClient.post("/api/bookings", bookingPayload);
-        }
-      }
-
+      await Promise.all(bookingPromises.filter(Boolean));
+      
       await fetchStudents();
       setAssignOpen(false);
-      alert("Success! Selected batches & slots assigned.");
+      setSelectedAssignments([]);
+      alert(`✅ Assigned ${selectedAssignments.length} slots successfully!`);
       
     } catch (error: any) {
       console.error("Assignment failed:", error);
@@ -289,13 +250,8 @@ const StudentPageContent: React.FC = () => {
 
   const openAssign = (s: EnhancedStudent) => {
     setStudentForAssign(s);
-    const exist = s.batches || [];
-    setSelectedBatchIds(exist.map(b => b.id));
-    
-    const flatAssignments: Assignment[] = exist.flatMap(b =>
-      b.schedules.map(sch => ({ batchId: b.id, schedule: sch }))
-    );
-    setSelectedAssignments(flatAssignments);
+    setSelectedBatchIds([]);
+    setSelectedAssignments([]);
     setAssignOpen(true);
   };
 
@@ -306,54 +262,48 @@ const StudentPageContent: React.FC = () => {
     setShowDeleteModal(false);
   };
 
-  const actions = (item: EnhancedStudent) => {
-    const enrolled = item.batches || [];
-    return (
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <div className="flex items-center gap-1 text-xs">
-          {item.bookingCount > 0 ? (
-            <span className="flex items-center gap-1 text-green-600 font-medium">
-              <FontAwesomeIcon icon={faCalendarCheck} className="text-xs" />
-              {item.bookingCount} slot{item.bookingCount > 1 ? 's' : ''}
-            </span>
-          ) : (
-            <span className="text-gray-500">No bookings</span>
-          )}
-        </div>
-
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          item.source === 'phonepe_payment' 
-            ? 'bg-green-100 text-green-800' 
-            : 'bg-blue-100 text-blue-800'
-        }`}>
-          {item.sourceDisplay}
-        </span>
-
-        {checkButtonVisibility(permissions, "student", "edit") && (
-          <button
-            onClick={() => openAssign(item)}
-            className={`underline text-sm hover:no-underline ${
-              enrolled.length > 0 ? "text-green-600" : "text-blue-600"
-            }`}
-          >
-            {enrolled.length > 0 
-              ? enrolled.map(b => b.name).join(", ").slice(0, 20) + (enrolled.length > 1 ? "..." : "")
-              : "Assign batches & slots"}
-          </button>
-        )}
-
-        {checkButtonVisibility(permissions, "student", "delete") && (
-          <button
-            className="h-5 w-5 text-red-600 hover:text-red-800"
-            onClick={() => openDelete(item)}
-            title="Delete student"
-          >
-            <FontAwesomeIcon icon={faTrashCan} />
-          </button>
+  const actions = (item: EnhancedStudent) => (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex items-center gap-1 text-xs">
+        {item.bookingCount > 0 ? (
+          <span className="flex items-center gap-1 text-green-600 font-medium">
+            <FontAwesomeIcon icon={faCalendarCheck} className="text-xs" />
+            {item.bookingCount} slot{item.bookingCount > 1 ? 's' : ''}
+          </span>
+        ) : (
+          <span className="text-gray-500">No bookings</span>
         )}
       </div>
-    );
-  };
+
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+        item.source === 'phonepe_payment' 
+          ? 'bg-green-100 text-green-800' 
+          : 'bg-blue-100 text-blue-800'
+      }`}>
+        {item.sourceDisplay}
+      </span>
+
+      {checkButtonVisibility(permissions, "student", "edit") && (
+        <button
+          onClick={() => openAssign(item)}
+          className="underline text-sm hover:no-underline text-blue-600 flex items-center gap-1"
+        >
+          <FontAwesomeIcon icon={faClock} className="text-xs" />
+          Assign Slots
+        </button>
+      )}
+
+      {checkButtonVisibility(permissions, "student", "delete") && (
+        <button
+          className="h-5 w-5 text-red-600 hover:text-red-800"
+          onClick={() => openDelete(item)}
+          title="Delete student"
+        >
+          <FontAwesomeIcon icon={faTrashCan} />
+        </button>
+      )}
+    </div>
+  );
 
   if (loading) return <Loader />;
 
@@ -364,7 +314,7 @@ const StudentPageContent: React.FC = () => {
           <div>
             <h1 className="text-2xl font-bold">Students ({students.length})</h1>
             <p className="text-sm text-gray-600 mt-1">
-              Auto-refresh every 30s • <button onClick={handleRefresh} className="text-blue-600 underline hover:no-underline text-xs">Refresh now</button>
+              Auto-refresh every 30s -  <button onClick={handleRefresh} className="text-blue-600 underline hover:no-underline text-xs">Refresh now</button>
             </p>
           </div>
           
@@ -395,130 +345,114 @@ const StudentPageContent: React.FC = () => {
           onDelete={handleDelete}
         />
 
-        {/* Assign Modal */}
+        {/* ✅ UPDATED Assign Modal - Slots Only */}
         {assignOpen && studentForAssign && (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
-              <div className="p-6">
-                <h2 className="text-2xl font-bold mb-6">
-                  Assign Batches & Slots - {studentForAssign.name}
+            <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl">
+              <div className="p-6 sticky top-0 bg-white border-b">
+                <h2 className="text-2xl font-bold mb-2">
+                  Assign Slots - {studentForAssign.name}
                 </h2>
+                <p className="text-gray-600">Select available slots from batches</p>
+              </div>
 
-                {/* Batch Selection */}
-                <div className="mb-6">
-                  <h3 className="font-semibold mb-3">Select Batches</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {batches.map(b => (
-                      <label key={b._id} className="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          className="mr-3 w-5 h-5"
-                          checked={selectedBatchIds.includes(b._id)}
-                          onChange={() => toggleBatch(b._id)}
-                        />
-                        <span className="font-medium">{b.name}</span>
-                      </label>
-                    ))}
-                  </div>
+              {/* Batch Selection */}
+              <div className="p-6 border-b">
+                <h3 className="font-semibold mb-4">Filter by Batch ({selectedBatchIds.length} selected)</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-h-40 overflow-y-auto">
+                  {batches.map(batch => (
+                    <label key={batch._id} className="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="mr-3 w-5 h-5"
+                        checked={selectedBatchIds.includes(batch._id)}
+                        onChange={() => toggleBatch(batch._id)}
+                      />
+                      <div>
+                        <div className="font-medium text-sm">{batch.name}</div>
+                        <div className="text-xs text-gray-500">{batch.course} -  {batch.capacity} seats</div>
+                      </div>
+                    </label>
+                  ))}
                 </div>
+              </div>
 
-                {selectedBatchIds.length > 0 && (
-                  <div className="space-y-6">
-                    {selectedBatchIds.map(id => {
-                      const batch = batches.find(b => b._id === id);
-                      if (!batch) return null;
-
-                      const batchSlots = availableSlots.filter(s => s.batchId === id);
-                      const hasRecurring = (batch.schedule?.length ?? 0) > 0;
-
+              {/* Available Slots */}
+              {selectedBatchIds.length > 0 && availableSlots.length > 0 ? (
+                <div className="p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-semibold text-lg">
+                      Available Slots ({availableSlots.length})
+                    </h4>
+                    <span className="text-sm text-gray-500">
+                      {selectedAssignments.length} selected
+                    </span>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto">
+                    {availableSlots.map(slot => {
+                      const batch = slot.batchInfo;
+                      const isSelected = selectedAssignments.some(a => a.slotId === slot._id);
+                      
                       return (
-                        <div key={id} className="border rounded-lg p-5 bg-gray-50">
-                          <h3 className="font-bold text-lg mb-4">{batch.name}</h3>
-
-                          {hasRecurring && (
-                            <div className="mb-6">
-                              <h4 className="text-sm font-semibold text-gray-700 mb-3">Recurring Weekly Schedules</h4>
-                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {batch.schedule!.map((s, i) => (
-                                  <label key={i} className="flex items-center p-3 border rounded hover:bg-white cursor-pointer">
-                                    <input
-                                      type="checkbox"
-                                      className="mr-3 w-5 h-5"
-                                      checked={selectedAssignments.some(
-                                        a => a.batchId === id && 
-                                             a.schedule?.day === s.day && 
-                                             a.schedule?.time === s.time
-                                      )}
-                                      onChange={() => toggleRecurringSchedule(id, s)}
-                                    />
-                                    <span>{s.day} @ {s.time}</span>
-                                  </label>
-                                ))}
+                        <label
+                          key={slot._id}
+                          className={`p-4 border-2 rounded-xl cursor-pointer transition-all hover:shadow-md ${
+                            isSelected 
+                              ? 'border-blue-500 bg-blue-50 shadow-md' 
+                              : 'border-gray-200 hover:border-blue-300'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between">
+                            <input
+                              type="checkbox"
+                              className="mr-4 w-5 h-5 mt-0.5 flex-shrink-0"
+                              checked={isSelected}
+                              onChange={() => toggleSlot(slot.batch, slot)}
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="font-bold text-lg mb-1">{slot.display}</div>
+                              <div className="flex items-center gap-2 text-sm mb-2">
+                                <span className="px-2 py-1 bg-gray-100 rounded-full text-xs">
+                                  {batch?.name || 'Unknown Batch'}
+                                </span>
+                                <span className="px-2 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs">
+                                  {batch?.course}
+                                </span>
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                Capacity: {slot.currentBookings}/{slot.maxCapacity}
                               </div>
                             </div>
-                          )}
-
-                          {/* Date-Specific Slots (always shown for slot-only batches) */}
-                          <div>
-                            <h4 className="text-sm font-semibold text-gray-700 mb-3">
-                              {hasRecurring ? "Available Date-Specific Slots" : "Available Slots"}
-                            </h4>
-                            {batchSlots.length > 0 ? (
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {batchSlots.map(slot => (
-                                  <label
-                                    key={slot._id}
-                                    className={`flex items-center p-4 border rounded-lg cursor-pointer transition ${
-                                      slot.isBooked 
-                                        ? 'bg-gray-100 opacity-60 cursor-not-allowed' 
-                                        : 'hover:bg-blue-50'
-                                    }`}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      className="mr-4 w-5 h-5"
-                                      disabled={slot.isBooked}
-                                      checked={selectedAssignments.some(
-                                        a => a.batchId === id && a.slotId === slot._id
-                                      )}
-                                      onChange={() => toggleSlot(id, slot)}
-                                    />
-                                    <div>
-                                      <div className="font-medium">{slot.display}</div>
-                                      <div className="text-xs text-gray-500 mt-1">
-                                        {slot.currentBookings}/{slot.maxCapacity} booked
-                                      </div>
-                                    </div>
-                                  </label>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="text-gray-500 text-center py-8 italic">
-                                No available slots found for this batch
-                              </p>
-                            )}
                           </div>
-                        </div>
+                        </label>
                       );
                     })}
                   </div>
-                )}
-
-                <div className="flex justify-end gap-4 mt-8 pt-6 border-t">
-                  <button
-                    onClick={() => setAssignOpen(false)}
-                    className="px-6 py-2 border rounded-lg hover:bg-gray-100"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleAssign}
-                    disabled={selectedAssignments.length === 0}
-                    className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Save Assignments ({selectedAssignments.length})
-                  </button>
                 </div>
+              ) : selectedBatchIds.length > 0 ? (
+                <div className="p-8 text-center py-12">
+                  <FontAwesomeIcon icon={faClock} className="text-4xl text-gray-300 mx-auto mb-4 block" />
+                  <p className="text-gray-500 text-lg font-medium mb-2">No available slots</p>
+                  <p className="text-sm text-gray-400">Try selecting different batches or create more slots</p>
+                </div>
+              ) : null}
+
+              <div className="p-6 border-t bg-gray-50 flex justify-end gap-4">
+                <button
+                  onClick={() => setAssignOpen(false)}
+                  className="px-8 py-3 border rounded-xl hover:bg-gray-100 font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleAssign}
+                  disabled={selectedAssignments.length === 0}
+                  className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-medium hover:from-blue-700 hover:to-blue-800 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  <FontAwesomeIcon icon={faCalendarCheck} />
+                  Assign {selectedAssignments.length} Slot{selectedAssignments.length !== 1 ? 's' : ''}
+                </button>
               </div>
             </div>
           </div>
