@@ -9,6 +9,7 @@ import {
   faEnvelopeCircleCheck,
   faUserPlus,
   faSyncAlt,
+  faClock,
 } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import RouteGuard from "../../components/routegaurd";
@@ -52,13 +53,13 @@ const BatchPage = () => {
   const { permissions } = usePermissions();
 
   const [data, setData] = useState<any[]>([]);
-  const [faculties, setFaculties] = useState<any[]>([]); // ✅ NEW: Faculty list
+  const [faculties, setFaculties] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [assignModal, setAssignModal] = useState(false); // ✅ NEW: Faculty assign modal
-  const [selectedFaculty, setSelectedFaculty] = useState<string>(""); // ✅ NEW
+  const [assignModal, setAssignModal] = useState(false);
+  const [selectedFaculty, setSelectedFaculty] = useState<string>("");
 
   // email state
   const [selectedTemplate, setSelectedTemplate] = useState<string>("courseLaunch");
@@ -67,40 +68,38 @@ const BatchPage = () => {
   const [sending, setSending] = useState(false);
 
   // ✅ NEW: Fetch batches AND faculties
-const fetchData = async () => {
-  setLoading(true);
-  try {
-    const [batchesRes, facultiesRes] = await Promise.all([
-      apiClient.get("/api/scheduling?type=batches"),
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [batchesRes, facultiesRes] = await Promise.all([
+        apiClient.get("/api/scheduling?type=batches"),
       apiClient.get("/api/facultys"), // ✅ Your endpoint name
-    ]);
-    
-    console.log("📋 Batches:", batchesRes.data);
-    console.log("👥 Faculties RAW:", facultiesRes.data); // DEBUG
-    
-    // ✅ FIXED: Handle different faculty data structures
-    let facultyList = [];
-    if (facultiesRes.data && facultiesRes.data.faculties) {
-      facultyList = facultiesRes.data.faculties; // {faculties: [...]}
-    } else if (Array.isArray(facultiesRes.data)) {
-      facultyList = facultiesRes.data; // [...]
-    } else if (facultiesRes.data && facultiesRes.data.length === undefined) {
-      facultyList = [facultiesRes.data]; // Single object
-    }
-    
-    console.log("👥 Faculties FINAL:", facultyList); // DEBUG
-    console.log("✅ Faculty count:", facultyList.length);
-    
-    setData(batchesRes.data || []);
-    setFaculties(facultyList || []);
-  } catch (error) {
-    console.error("❌ fetchData error:", error);
-    setError("Failed to load batches or faculties.");
-  } finally {
-    setLoading(false);
-  }
-};
+      ]);
+      
+      console.log("📋 Batches:", batchesRes.data);
+      console.log("👥 Faculties RAW:", facultiesRes.data);
 
+    // ✅ FIXED: Handle different faculty data structures
+      let facultyList = [];
+      if (facultiesRes.data && facultiesRes.data.faculties) {
+      facultyList = facultiesRes.data.faculties; // {faculties: [...]}
+      } else if (Array.isArray(facultiesRes.data)) {
+      facultyList = facultiesRes.data; // [...]
+      } else if (facultiesRes.data && facultiesRes.data.length === undefined) {
+        facultyList = [facultiesRes.data]; // Single object
+      }
+      
+      console.log("👥 Faculties FINAL:", facultyList);
+      
+      setData(batchesRes.data || []);
+      setFaculties(facultyList || []);
+    } catch (error) {
+      console.error("❌ fetchData error:", error);
+      setError("Failed to load batches or faculties.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     fetchData();
@@ -163,6 +162,7 @@ const fetchData = async () => {
     setAssignModal(true);
   };
 
+  // ✅ FIXED: View Slots button added INSIDE renderActions
   const renderActions = (item: any) => (
     <div className="flex items-center gap-2">
       {/* checkbox for bulk */}
@@ -174,7 +174,7 @@ const fetchData = async () => {
         title="Select batch for bulk email"
       />
       
-      {/* ✅ NEW: Assign Faculty Button */}
+      {/* Assign Faculty Button */}
       {!item.facultyId && (
         <button
           className="h-5 w-5 text-green-600 hover:text-green-800"
@@ -184,6 +184,15 @@ const fetchData = async () => {
           <FontAwesomeIcon icon={faUserPlus} />
         </button>
       )}
+      
+      {/* ✅ FIXED: View Slots Button - NOW INSIDE renderActions */}
+      <button
+        className="h-5 w-5 text-purple-600 hover:text-purple-800"
+        onClick={() => router.push(`/coachingSystem/batch/${item._id}/slots`)}
+        title="View Slots"
+      >
+        <FontAwesomeIcon icon={faClock} />
+      </button>
       
       <button
         className="h-5 w-5 text-deepblue"
@@ -254,8 +263,8 @@ const fetchData = async () => {
 
       const sendPromises = selectedBatches.map(async (batchId) => {
         try {
-          const res = await apiClient.get(`/api/batch?id=${batchId}`);
-          const batch = res.data?.batch || res.data;
+          const res = await apiClient.get(`/api/scheduling?type=batches&id=${batchId}`);
+          const batch = res.data;
 
           const html = pickTemplateHtml(selectedTemplate, batch?.name || "Student");
 
@@ -309,7 +318,6 @@ const fetchData = async () => {
               Refresh
             </button>
 
-            {/* Your existing email controls */}
             <select
               className="border rounded-lg p-2 text-xs md:text-sm"
               value={selectedTemplate}
@@ -375,78 +383,75 @@ const fetchData = async () => {
           />
         </div>
 
-        {/* ✅ NEW: Faculty Assignment Modal */}
-      {/* ✅ Faculty Assignment Modal - COMPLETE */}
-{assignModal && selectedItem && (
-  <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-    <div className="bg-white p-8 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-      <h2 className="text-2xl font-bold text-deepblue mb-6 flex items-center gap-3">
-        <FontAwesomeIcon icon={faUserPlus} />
-        Assign Faculty to Batch
-      </h2>
-      
+        {/* Faculty Assignment Modal */}
+        {assignModal && selectedItem && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white p-8 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+              <h2 className="text-2xl font-bold text-deepblue mb-6 flex items-center gap-3">
+                <FontAwesomeIcon icon={faUserPlus} />
+                Assign Faculty to Batch
+              </h2>
+              
       {/* ✅ FIXED Debug */}
-      <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-xs">
-        Debug: <strong>{faculties.length}</strong> faculties loaded
-        <br />
-        Sample: {faculties[0]?.basicField?.name || "No name"}
-      </div>
-      
+              <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-xs">
+                Debug: <strong>{faculties.length}</strong> faculties loaded
+                <br />
+                Sample: {faculties[0]?.basicField?.name || "No name"}
+              </div>
+              
       {/* Batch info */}
-      <div className="mb-6 p-4 bg-gray-50 rounded-xl">
-        <p className="font-bold text-lg text-deepblue">{selectedItem.name}</p>
-      </div>
+              <div className="mb-6 p-4 bg-gray-50 rounded-xl">
+                <p className="font-bold text-lg text-deepblue">{selectedItem.name}</p>
+              </div>
 
       {/* ✅ FIXED Faculty Select */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Select Faculty:
-        </label>
-        <select
-          value={selectedFaculty}
-          onChange={(e) => setSelectedFaculty(e.target.value)}
-          className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-        >
-          <option value="">Choose faculty...</option>
-          {faculties.map((faculty) => (
-            <option key={faculty._id} value={faculty._id}>
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Faculty:
+                </label>
+                <select
+                  value={selectedFaculty}
+                  onChange={(e) => setSelectedFaculty(e.target.value)}
+                  className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="">Choose faculty...</option>
+                  {faculties.map((faculty) => (
+                    <option key={faculty._id} value={faculty._id}>
               {/* ✅ FIXED: Nested structure */}
-              {faculty.basicField?.name || `Faculty ${faculty._id.slice(-4)}`}
-              {faculty.basicField?.subject ? ` (${faculty.basicField.subject})` : ""}
-            </option>
-          ))}
-        </select>
-      </div>
+                      {faculty.basicField?.name || `Faculty ${faculty._id.slice(-4)}`}
+                      {faculty.basicField?.subject ? ` (${faculty.basicField.subject})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-      <div className="flex justify-end gap-3">
-        <button
-          onClick={() => {
-            setAssignModal(false);
-            setSelectedItem(null);
-            setSelectedFaculty("");
-          }}
-          className="px-6 py-3 border border-gray-300 rounded-xl text-sm hover:bg-gray-50"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={assignFacultyToBatch}
-          disabled={!selectedFaculty || loading}
-          className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl text-sm font-medium hover:from-green-700 hover:to-emerald-700 disabled:opacity-50 flex items-center gap-2"
-        >
-          <FontAwesomeIcon icon={faUserPlus} />
-          Assign Faculty
-        </button>
-      </div>
-    </div>
-  </div>
-)}
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => {
+                    setAssignModal(false);
+                    setSelectedItem(null);
+                    setSelectedFaculty("");
+                  }}
+                  className="px-6 py-3 border border-gray-300 rounded-xl text-sm hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={assignFacultyToBatch}
+                  disabled={!selectedFaculty || loading}
+                  className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl text-sm font-medium hover:from-green-700 hover:to-emerald-700 disabled:opacity-50 flex items-center gap-2"
+                >
+                  <FontAwesomeIcon icon={faUserPlus} />
+                  Assign Faculty
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
-
-
-        {/* Your existing modals */}
-        <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
-       
+        <DeleteModal show={showModal} 
+        onClose={() => setShowModal(false)} 
+        onDelete={handleDelete} />
       </div>
     </RouteGuard>
   );
