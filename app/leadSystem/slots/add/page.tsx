@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
@@ -21,8 +21,6 @@ type Slot = { date: Date; timeSlot: string };
 
 export default function AddSlotPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  
   const [loading, setLoading] = useState(false);
   const [course, setCourse] = useState<CourseType>("IELTS");
   const [batchLevel, setBatchLevel] = useState<GermanBatch>("A1");
@@ -30,15 +28,24 @@ export default function AddSlotPage() {
   const [timeSlot, setTimeSlot] = useState("");
 
   const [timeInput, setTimeInput] = useState("07:00");
-  
 
   const timeOptions = [
-    "07:00 am to 08:30 am", "08:00 am to 09:30 am", "10:00 am to 11:30 am",
-    "02:30 pm to 04:00 pm", "06:00 pm to 07:30 pm", "06:30 pm to 08:00 pm",
-    "07:00 pm to 08:30 pm", "07:00 pm to 09:00 pm", "07:30 pm to 09:00 pm",
-    "08:00 pm to 09:30 pm", "08:30 pm to 10:00 pm", "09:00 pm to 10:30 pm",
-    "10:00 pm to 11:30 pm", "08:00 pm to 08:45 pm", "07:00 pm to 07:45 pm",
-    "09:00 pm to 10:00 pm"
+    "07:00 am to 08:30 am",
+    "08:00 am to 09:30 am",
+    "10:00 am to 11:30 am",
+    "02:30 pm to 04:00 pm",
+    "06:00 pm to 07:30 pm",
+    "06:30 pm to 08:00 pm",
+    "07:00 pm to 08:30 pm",
+    "07:00 pm to 09:00 pm",
+    "07:30 pm to 09:00 pm",
+    "08:00 pm to 09:30 pm",
+    "08:30 pm to 10:00 pm",
+    "09:00 pm to 10:30 pm",
+    "10:00 pm to 11:30 pm",
+    "08:00 pm to 08:45 pm",
+    "07:00 pm to 07:45 pm",
+    "09:00 pm to 10:00 pm",
   ];
 
   const requiresBatchLevel = course === "GERMAN" || course === "GERMAN_DEMO";
@@ -52,7 +59,9 @@ export default function AddSlotPage() {
 
   // Remove date from selection
   const removeDate = (date: Date) => {
-    setSelectedDates(selectedDates.filter((d) => d.toDateString() !== date.toDateString()));
+    setSelectedDates(
+      selectedDates.filter((d) => d.toDateString() !== date.toDateString()),
+    );
   };
 
   // Clear all selections
@@ -74,33 +83,38 @@ export default function AddSlotPage() {
     }
 
     const slots = generateSlots();
-    
+
     // ✅ Generate batch name automatically
     const batchName = `${course.replace("_", " ")}${
-  requiresBatchLevel ? ` ${batchLevel}` : ""
-} - ${format(new Date(), "MMM dd")}`;
+      requiresBatchLevel ? ` ${batchLevel}` : ""
+    } - ${format(new Date(), "MMM dd")}`;
     const classType = "Online"; // Default
     const capacity = 25; // Default
 
-    console.log("🚀 Creating batch + slots:", { batchName, course, batchLevel, slots });
+    console.log("🚀 Creating batch + slots:", {
+      batchName,
+      course,
+      batchLevel,
+      slots,
+    });
 
     setLoading(true);
     try {
       // 🔥 ONE API CALL creates BOTH batch + slots
-    const response = await apiClient.post("/api/scheduling", { 
-  // Batch details (auto-created)
-  batch: {
-    name: batchName,
-    course: course,
-    classType: classType,
-    capacity: capacity,
-  },
-  // Slots for this batch
-  slots: slots.map((slot) => ({
-    date: format(slot.date, "yyyy-MM-dd"),
-    timeSlot: slot.timeSlot,
-  })),
-});
+      const response = await apiClient.post("/api/scheduling", {
+        // Batch details (auto-created)
+        batch: {
+          name: batchName,
+          course: course,
+          classType: classType,
+          capacity: capacity,
+        },
+        // Slots for this batch
+        slots: slots.map((slot) => ({
+          date: format(slot.date, "yyyy-MM-dd"),
+          timeSlot: slot.timeSlot,
+        })),
+      });
 
       console.log("✅ Batch + Slots created:", response.data);
       alert(`✅ New batch "${batchName}" created with ${slots.length} slots!`);
@@ -134,7 +148,9 @@ export default function AddSlotPage() {
           <div className="bg-white rounded-3xl shadow-2xl p-10">
             {/* Course Selection */}
             <div className="mb-10">
-              <h3 className="text-2xl font-bold text-deepblue mb-6">Select Course</h3>
+              <h3 className="text-2xl font-bold text-deepblue mb-6">
+                Select Course
+              </h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl">
                 <button
                   onClick={() => setCourse("IELTS")}
@@ -182,7 +198,9 @@ export default function AddSlotPage() {
             {/* German Level */}
             {requiresBatchLevel && (
               <div className="mb-10">
-                <h3 className="text-2xl font-bold text-deepblue mb-6">Select Level</h3>
+                <h3 className="text-2xl font-bold text-deepblue mb-6">
+                  Select Level
+                </h3>
                 <div className="flex gap-4 flex-wrap">
                   {(["A1", "A2", "B1"] as const).map((level) => (
                     <button
@@ -203,9 +221,13 @@ export default function AddSlotPage() {
 
             {/* Preview Batch Name */}
             <div className="mb-10 p-6 bg-blue-50 border-4 border-blue-200 rounded-2xl">
-              <h3 className="text-xl font-bold text-deepblue mb-2">New Batch Will Be:</h3>
+              <h3 className="text-xl font-bold text-deepblue mb-2">
+                New Batch Will Be:
+              </h3>
               <p className="text-2xl font-bold text-blue-800">
-                {course.replace("_", " ")}{requiresBatchLevel && ` ${batchLevel}`} - {format(new Date(), "MMM dd")}
+                {course.replace("_", " ")}
+                {requiresBatchLevel && ` ${batchLevel}`} -{" "}
+                {format(new Date(), "MMM dd")}
               </p>
             </div>
 
@@ -227,12 +249,16 @@ export default function AddSlotPage() {
                 </div>
                 <Calendar
                   onChange={(v) => addDate(v as Date)}
-                  value={selectedDates.length > 0 ? selectedDates[0] : undefined}
+                  value={
+                    selectedDates.length > 0 ? selectedDates[0] : undefined
+                  }
                   minDate={new Date()}
                   selectRange={false}
                   className="rounded-2xl border-4 border-gray-200 shadow-xl"
                   tileClassName={({ date }) =>
-                    selectedDates.find((d) => d.toDateString() === date.toDateString())
+                    selectedDates.find(
+                      (d) => d.toDateString() === date.toDateString(),
+                    )
                       ? "bg-blue-500 text-white rounded-full"
                       : ""
                   }
@@ -240,7 +266,9 @@ export default function AddSlotPage() {
               </div>
 
               <div>
-                <h3 className="text-2xl font-bold text-deepblue mb-6">Choose Time</h3>
+                <h3 className="text-2xl font-bold text-deepblue mb-6">
+                  Choose Time
+                </h3>
                 <div className="grid grid-cols-2 gap-4">
                   {timeOptions.map((time) => (
                     <button
@@ -285,7 +313,11 @@ export default function AddSlotPage() {
                           {format(slot.date, "do MMMM yyyy")} · {slot.timeSlot}
                         </p>
                         <p className="text-lg mt-1">
-                          New Batch: <strong>{course.replace("_", " ")}{requiresBatchLevel && ` ${batchLevel}`}</strong>
+                          New Batch:{" "}
+                          <strong>
+                            {course.replace("_", " ")}
+                            {requiresBatchLevel && ` ${batchLevel}`}
+                          </strong>
                         </p>
                       </div>
                       <button
@@ -322,7 +354,8 @@ export default function AddSlotPage() {
                 ) : (
                   <>
                     <FontAwesomeIcon icon={faPlus} />
-                    Create Batch + {selectedDates.length} Slot{selectedDates.length !== 1 ? "s" : ""}
+                    Create Batch + {selectedDates.length} Slot
+                    {selectedDates.length !== 1 ? "s" : ""}
                   </>
                 )}
               </button>
