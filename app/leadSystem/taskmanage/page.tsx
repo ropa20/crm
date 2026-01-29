@@ -45,16 +45,16 @@ const TaskManagePageContent = () => {
   // Persisted filters using usePersistentState
   const [selectedEmployee, setSelectedEmployee] = usePersistentState(
     "task-filter-employee",
-    ""
+    "",
   );
   const [selectedStatus, setSelectedStatus] = usePersistentState(
     "task-filter-status",
-    ""
+    "",
   );
 
   const [searchQuery, setSearchQuery] = usePersistentState(
     "task-filter-search",
-    ""
+    "",
   );
 
   const { currentPage, changePage } = usePersistentPage(1);
@@ -74,6 +74,8 @@ const TaskManagePageContent = () => {
     { header: "Assigned to", accessor: "employee.name", type: "employee" },
     { header: "Status", accessor: "status", type: "status" },
     { header: "Priority", accessor: "priority", type: "priority" },
+    { header: "Deadline", accessor: "deadline", type: "date" },
+
     { header: "Remark", accessor: "remark", type: "remark" },
   ];
 
@@ -84,7 +86,7 @@ const TaskManagePageContent = () => {
         currentPage,
         searchQuery,
         selectedEmployee,
-        selectedStatus
+        selectedStatus,
       );
     }, 300);
     return () => clearTimeout(timer);
@@ -118,7 +120,7 @@ const TaskManagePageContent = () => {
     page = currentPage,
     search: string | undefined = undefined,
     empId: string | undefined = undefined,
-    status: string | undefined = undefined
+    status: string | undefined = undefined,
   ) {
     setLoading(true);
     setError(null);
@@ -131,8 +133,8 @@ const TaskManagePageContent = () => {
     try {
       const resp = await apiClient.get(
         `/api/tasks?search=${encodeURIComponent(
-          q
-        )}&employeeId=${eId}&page=${page}&limit=${pageLimit}&status=${st}`
+          q,
+        )}&employeeId=${eId}&page=${page}&limit=${pageLimit}&status=${st}`,
       );
       setTaskManage(resp.data?.tasks || []);
       setTotalPages(resp.data?.totalPages || 1);
@@ -200,7 +202,7 @@ const TaskManagePageContent = () => {
       try {
         const response = await apiClient.put(
           `/api/tasks?id=${selectedItem._id}`,
-          payload
+          payload,
         );
         if (response.status === 200) {
           fetchTaskManage();
@@ -228,7 +230,8 @@ const TaskManagePageContent = () => {
     name: string,
     desc: string,
     priority: string,
-    img: string
+    img: string,
+    deadline: string,
   ) {
     try {
       setLoading(true);
@@ -238,6 +241,7 @@ const TaskManagePageContent = () => {
           desc,
           priority,
           img,
+          deadline,
         });
       } else {
         await apiClient.post("/api/tasks", {
@@ -246,6 +250,7 @@ const TaskManagePageContent = () => {
           priority,
           status: "PENDING",
           img,
+          deadline,
         });
       }
       fetchTaskManage();
@@ -478,6 +483,7 @@ const TaskManagePageContent = () => {
           defaultDesc={taskManageName?.desc}
           defaultPriority={taskManageName?.priority}
           defaultImg={taskManageName?.img}
+          defaultDeadline={taskManageName?.deadline}
         />
         <EmployeeListModal
           show={showEmployeeModal}

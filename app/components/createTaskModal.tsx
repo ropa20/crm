@@ -12,13 +12,15 @@ interface DatabaseModalProps {
     name: string,
     desc?: string,
     priority?: string,
-    imageUrl?: string
+    imageUrl?: string,
+    deadline?: string,
   ) => void;
   name: string;
   defaultValue?: string;
   defaultDesc?: string;
   defaultPriority?: string;
   defaultImg?: string;
+  defaultDeadline?: string;
 }
 
 const TaskModal: React.FC<DatabaseModalProps> = ({
@@ -30,11 +32,11 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
   defaultDesc = "",
   defaultPriority = "MEDIUM",
   defaultImg = "",
+  defaultDeadline = "",
 }) => {
   const formikRef = React.useRef<any>(null);
   const [loadingUpload, setLoadingUpload] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string>(defaultImg || "");
-  console.log(defaultImg);
 
   useEffect(() => {
     if (show) {
@@ -44,15 +46,22 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
           desc: defaultDesc,
           priority: defaultPriority,
           image: defaultImg || "",
+          deadline: defaultDeadline || "",
         },
       });
       setPreviewUrl(defaultImg || "");
     }
-  }, [show, defaultValue, defaultDesc, defaultPriority, defaultImg]);
+  }, [
+    show,
+    defaultValue,
+    defaultDesc,
+    defaultPriority,
+    defaultImg,
+    defaultDeadline,
+  ]);
 
   if (!show) return null;
 
-  // helpers to detect file type from URL
   const isImageUrl = (url: string) =>
     /\.(jpe?g|png|gif|webp|bmp|svg)(\?.*)?$/i.test(url);
   const isPdfUrl = (url: string) => /\.pdf(\?.*)?$/i.test(url);
@@ -61,7 +70,7 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
     file: File,
     formFieldName: string,
     setFieldValue: (f: string, v: any) => void,
-    folderNameFromConfig?: string
+    folderNameFromConfig?: string,
   ) => {
     setLoadingUpload(true);
     const folder =
@@ -78,16 +87,9 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
         }),
       });
 
-      if (!signRes.ok) {
-        throw new Error("Failed to get signed URL: " + signRes.status);
-      }
+      if (!signRes.ok) throw new Error("Failed to get signed URL");
 
-      const signJson = await signRes.json();
-      const { uploadURL, fileURL } = signJson;
-
-      if (!uploadURL || !fileURL) {
-        throw new Error("Signed URL or file URL missing in response");
-      }
+      const { uploadURL, fileURL } = await signRes.json();
 
       const uploadRes = await fetch(uploadURL, {
         method: "PUT",
@@ -97,14 +99,12 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
         },
       });
 
-      if (!uploadRes.ok) {
-        throw new Error("Upload failed with status: " + uploadRes.status);
-      }
+      if (!uploadRes.ok) throw new Error("Upload failed");
 
       setFieldValue(formFieldName, fileURL);
       setPreviewUrl(fileURL);
     } catch (error) {
-      console.error("File upload failed:", error);
+      console.error(error);
       alert("Upload failed. Please try again.");
     } finally {
       setLoadingUpload(false);
@@ -125,22 +125,28 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
             desc: defaultDesc,
             priority: defaultPriority,
             image: defaultImg || "",
+            deadline: defaultDeadline || "",
           }}
           validationSchema={Yup.object({
             name: Yup.string().required(`${name} name is required`),
             desc: Yup.string(),
-            priority: Yup.string().oneOf(
-              ["HIGH", "MEDIUM", "LOW"],
-              "Invalid priority value"
-            ),
+            priority: Yup.string().oneOf(["HIGH", "MEDIUM", "LOW"]),
+            deadline: Yup.string().nullable(),
           })}
           onSubmit={(values) => {
-            onSave(values.name, values.desc, values.priority, values.image);
+            onSave(
+              values.name,
+              values.desc,
+              values.priority,
+              values.image,
+              values.deadline,
+            );
             onClose();
           }}
         >
-          {({ setFieldValue, values }) => (
+          {({ setFieldValue }) => (
             <Form>
+              {/* Name */}
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold text-deepblue">
                   {name} Name
@@ -157,6 +163,7 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
                 />
               </div>
 
+              {/* Description */}
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold text-deepblue">
                   Description
@@ -174,6 +181,24 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
                 />
               </div>
 
+              {/* Deadline */}
+              <div className="flex flex-col mb-4">
+                <label className="text-sm font-semibold text-deepblue">
+                  Deadline
+                </label>
+                <Field
+                  type="date"
+                  name="deadline"
+                  className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+                />
+                <ErrorMessage
+                  name="deadline"
+                  component="div"
+                  className="text-red-500 text-xs mt-1"
+                />
+              </div>
+
+              {/* Priority */}
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold text-deepblue">
                   Priority
@@ -187,14 +212,9 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
                   <option value="MEDIUM">MEDIUM</option>
                   <option value="LOW">LOW</option>
                 </Field>
-                <ErrorMessage
-                  name="priority"
-                  component="div"
-                  className="text-red-500 text-xs mt-1"
-                />
               </div>
 
-              {/* File uploader (images + PDF) */}
+              {/* File Upload */}
               <div className="flex flex-col mb-4">
                 <label className="text-sm font-semibold text-deepblue mb-2">
                   {previewUrl ? "File Preview" : "Upload File (Image or PDF)"}
@@ -204,7 +224,6 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
                   <div className="w-20 h-20 bg-gray-50 border rounded flex items-center justify-center overflow-hidden">
                     {previewUrl ? (
                       isImageUrl(previewUrl) ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={previewUrl}
                           alt="preview"
@@ -239,7 +258,6 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
                       {loadingUpload ? "Uploading..." : "Accepted: images, PDF"}
                     </div>
 
-                    {/* If preview is PDF, show a link to open it */}
                     {previewUrl && isPdfUrl(previewUrl) && (
                       <div className="mt-2">
                         <a
@@ -254,15 +272,11 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
                     )}
 
                     <Field type="hidden" name="image" />
-                    <ErrorMessage
-                      name="image"
-                      component="div"
-                      className="text-red-500 text-xs mt-1"
-                    />
                   </div>
                 </div>
               </div>
 
+              {/* Buttons */}
               <div className="flex justify-between">
                 <button
                   type="submit"
@@ -273,6 +287,7 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
                 >
                   {defaultValue ? "Update" : "Create"}
                 </button>
+
                 <button
                   type="button"
                   className="bg-gray-200 text-gray-700 py-2 px-4 rounded-lg"
