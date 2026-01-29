@@ -35,3 +35,4 @@ export async function markSent(id, sentAt) {
     { $set: { notified: true, notifiedAt: sentAt } }
   );
 }
+
