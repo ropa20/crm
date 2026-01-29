@@ -30,22 +30,13 @@ export default function AddSlotPage() {
   const [timeInput, setTimeInput] = useState("07:00");
 
   const timeOptions = [
-    "07:00 am to 08:30 am",
-    "08:00 am to 09:30 am",
-    "10:00 am to 11:30 am",
-    "02:30 pm to 04:00 pm",
-    "06:00 pm to 07:30 pm",
-    "06:30 pm to 08:00 pm",
-    "07:00 pm to 08:30 pm",
-    "07:00 pm to 09:00 pm",
-    "07:30 pm to 09:00 pm",
-    "08:00 pm to 09:30 pm",
-    "08:30 pm to 10:00 pm",
-    "09:00 pm to 10:30 pm",
-    "10:00 pm to 11:30 pm",
-    "08:00 pm to 08:45 pm",
-    "07:00 pm to 07:45 pm",
-    "09:00 pm to 10:00 pm",
+    "07:00 am to 08:30 am", "08:00 am to 09:30 am", "10:00 am to 11:30 am",
+    "02:30 pm to 04:00 pm", "06:00 pm to 07:30 pm", "06:30 pm to 08:00 pm",
+    "07:00 pm to 08:30 pm", "07:00 pm to 09:00 pm", "07:30 pm to 09:00 pm",
+    "08:00 pm to 09:30 pm", "08:30 pm to 10:00 pm", "09:00 pm to 10:30 pm",
+    "10:00 pm to 11:30 pm", "08:00 pm to 08:45 pm", "07:00 pm to 07:45 pm",
+    "09:00 pm to 10:00 pm", "06:00 pm to 07:00 pm", "07:00 pm to 08:00 pm",
+    "08:00 pm to 09:00 pm"
   ];
 
   const requiresBatchLevel = course === "GERMAN" || course === "GERMAN_DEMO";

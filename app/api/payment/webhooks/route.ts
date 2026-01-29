@@ -1,3 +1,4 @@
+// CRM PhonePe Webhook (No changes needed - already correct for internal calls)
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
 
@@ -8,7 +9,7 @@ const getDb = async () => {
 
 export async function POST(req: NextRequest) {
   try {
-    // 1️⃣ Basic source validation
+    // 1️⃣ Validate source (internal security - no PhonePe salt involved)
     const source = req.headers.get("x-source");
     const secret = req.headers.get("x-webhook-secret");
 
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
 
     const db = await getDb();
 
-    // 2️⃣ Resolve / Create Student (email = unique)
+    // 2️⃣ Resolve / Create Student (email unique)
     let student = await db.collection("students").findOne({ email });
 
     if (!student) {
