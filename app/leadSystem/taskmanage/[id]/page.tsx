@@ -138,6 +138,10 @@ const TaskViewPage = () => {
               {formatDateTime(task.employee?.assignedAt) || "N/A"}
             </p>
           </div>
+          <div>
+            <h3 className="text-sm font-medium text-gray-500">Deadline</h3>
+            <p className="mt-1 text-sm">{task.deadline || "N/A"}</p>
+          </div>
           {/* Status Updated At */}
           <div>
             <h3 className="text-sm font-medium text-gray-500">
