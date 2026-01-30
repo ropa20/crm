@@ -5,40 +5,74 @@ import axios from "axios";
 
 // Handle GET requests to fetch all task or a specific task by ID
 
-export async function GET(req: NextRequest) {
+export async function GET(request: Request) {
   try {
     const client = await clientPromise;
-    const db = client.db("tasks");
+    const db = client.db("mydatabase");
     const collection = db.collection("tasks");
 
-    const { searchParams } = new URL(req.url);
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id");
+    const employeeId = url.searchParams.get("employeeId");
+    const status = url.searchParams.get("status");
+    const search = url.searchParams.get("search");
+    const page = parseInt(url.searchParams.get("page") || "1", 10);
+    const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
-    const limit = parseInt(searchParams.get("limit") || "10");
-    const page = parseInt(searchParams.get("page") || "1");
-    const employee = searchParams.get("employee");
-    const priority = searchParams.get("priority");
-    const status = searchParams.get("status");
-    const search = searchParams.get("search");
+    // Fetch by document ID
+    if (id) {
+      if (!ObjectId.isValid(id)) {
+        return NextResponse.json(
+          { error: "Invalid ID format" },
+          { status: 400 },
+        );
+      }
 
-    const skip = (page - 1) * limit;
+      const task = await collection.findOne({ _id: new ObjectId(id) });
 
-    // Build dynamic query
-    const query: any = {};
-    if (employee) query["employee.id"] = employee;
-    if (priority) query.priority = priority;
-    if (status) query.status = status;
-    if (search) {
-      query.name = { $regex: search, $options: "i" };
+      if (!task) {
+        return NextResponse.json(
+          { error: "No document found with that ID" },
+          { status: 404 },
+        );
+      }
+
+      return NextResponse.json(task, { status: 200 });
     }
 
-    // Total count
+    // Build query object dynamically
+    const query: any = {};
+    if (employeeId) {
+      query["employee.id"] = employeeId;
+    }
+    if (status) {
+      query.status = status;
+    }
+
+    // Add search functionality
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { "employee.name": { $regex: search, $options: "i" } },
+        { "employee.email": { $regex: search, $options: "i" } },
+        { "by.employeeName": { $regex: search, $options: "i" } },
+        { "by.employeeEmail": { $regex: search, $options: "i" } },
+      ];
+    }
+
+    // Get total count based on the query (filtered by search or employeeId)
     const totalCount = await collection.countDocuments(query);
+
+    // Calculate total pages based on filtered totalCount
     const totalPages = Math.ceil(totalCount / limit);
 
-    // Fetch records
+    // Pagination logic: calculate documents to skip
+    const skip = (page - 1) * limit;
+
+    // Fetch paginated tasks based on query
     const tasks = await collection
       .find(query)
-      .sort({ _id: -1 })
+      .sort({ _id: -1 }) // Sort by _id in descending order
       .skip(skip)
       .limit(limit)
       .toArray();
