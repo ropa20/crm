@@ -1,4 +1,5 @@
-// CRM PhonePe Webhook (No changes needed - already correct for internal calls)
+// CRM PhonePe Webhook – Course Family Aware (German A1/A2/B1 supported)
+
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
 
@@ -7,9 +8,22 @@ const getDb = async () => {
   return client.db("mydatabase");
 };
 
+function normalizeCourse(course: string) {
+  const raw = course.toLowerCase().replace(/_/g, " ").trim();
+
+  const parts = raw.split(" ");
+
+  return {
+    raw,                            // "german a1"
+    family: parts[0],               // "german"
+    level: parts.length > 1 ? parts[1].toUpperCase() : null, // "A1"
+    label: course                   // Original label
+  };
+}
+
 export async function POST(req: NextRequest) {
   try {
-    // 1️⃣ Validate source (internal security - no PhonePe salt involved)
+    // 1️⃣ Validate internal source
     const source = req.headers.get("x-source");
     const secret = req.headers.get("x-webhook-secret");
 
@@ -21,8 +35,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
+    // 2️⃣ Read payload
     const body = await req.json();
-
     const {
       merchantOrderId,
       paymentStatus,
@@ -37,15 +51,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
-    // Only allowed courses
-    const allowedCourses = ["german", "ielts", "german demo"];
-    if (!allowedCourses.includes(course)) {
+    if (!course || !email) {
+      console.warn("[CRM] Missing course or email");
+      return NextResponse.json({ success: true });
+    }
+
+    // 3️⃣ Normalize & validate course
+    const courseData = normalizeCourse(course);
+
+    const allowedCourseFamilies = ["german", "ielts"];
+
+    if (!allowedCourseFamilies.includes(courseData.family)) {
+      console.warn("[CRM] Course not allowed:", course);
       return NextResponse.json({ success: true });
     }
 
     const db = await getDb();
 
-    // 2️⃣ Resolve / Create Student (email unique)
+    // 4️⃣ Resolve / Create Student (email unique)
     let student = await db.collection("students").findOne({ email });
 
     if (!student) {
@@ -53,36 +76,40 @@ export async function POST(req: NextRequest) {
         name,
         email,
         phone,
-        course,
+        courseFamily: courseData.family,
         source: "yastudy.com",
         createdAt: new Date()
       });
 
       student = { _id: insertRes.insertedId };
-      console.log("[CRM] Student created:", email);
+      console.log("👤 [CRM] Student created:", email);
     }
 
-    // 3️⃣ Prevent duplicate booking
+    // 5️⃣ Prevent duplicate booking
     const existingBooking = await db.collection("bookings").findOne({
       merchantOrderId
     });
 
     if (existingBooking) {
-      console.log("[CRM] Booking already exists:", merchantOrderId);
+      console.log("⚠️ [CRM] Booking already exists:", merchantOrderId);
       return NextResponse.json({ success: true });
     }
 
-    // 4️⃣ Create booking
+    // 6️⃣ Create booking (LEVEL AWARE)
     await db.collection("bookings").insertOne({
       studentId: student._id,
       merchantOrderId,
-      course,
+      courseFamily: courseData.family,   // german / ielts
+      courseLevel: courseData.level,     // A1 / A2 / B1 / null
+      courseLabel: courseData.label,     // "German A1"
       slotId,
       source: "phonepe",
       createdAt: new Date()
     });
 
-    console.log("✅ [CRM] Booking created for:", email);
+    console.log(
+      `✅ [CRM] Booking created → ${email} | ${courseData.family.toUpperCase()} ${courseData.level || ""}`
+    );
 
     return NextResponse.json({ success: true });
   } catch (err) {
