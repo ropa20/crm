@@ -2,18 +2,7 @@ import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
 
-// Generate slug from title
-const generateSlug = (title: string): string => {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
-    .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .replace(/-+/g, '-') // Replace multiple hyphens with single
-    .trim()
-    .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
-};
-
-// Handle GET requests to fetch all blogs or a specific blog by ID/slug
+// Handle GET requests to fetch all blogs or a specific blog by ID
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -22,24 +11,8 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
-    const slug = url.searchParams.get("slug");
     const onlyPublished = url.searchParams.get("published"); // optional ?published=true
 
-    // GET BY SLUG
-    if (slug) {
-      const blog = await collection.findOne({ slug });
-
-      if (!blog) {
-        return NextResponse.json(
-          { error: "No document found with that slug" },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json(blog);
-    }
-
-    // GET BY ID
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
@@ -131,24 +104,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Generate slug from title
-    const baseSlug = generateSlug(title);
-    
-    // Check if slug already exists and make it unique
-    let slug = baseSlug;
-    let counter = 1;
-    
-    while (true) {
-      const existingBlog = await collection.findOne({ slug });
-      if (!existingBlog) break;
-      
-      slug = `${baseSlug}-${counter}`;
-      counter++;
-    }
-
     const newBlog = {
       title,
-      slug,
       metaDesc,
       category,
       desc,
@@ -202,31 +159,7 @@ export async function PUT(request: Request) {
     } = data;
 
     const updatedBlog: { [key: string]: any } = {};
-    
-    // If title is being updated, also update the slug
-    if (title !== undefined) {
-      updatedBlog.title = title;
-      
-      // Generate new slug
-      const baseSlug = generateSlug(title);
-      let slug = baseSlug;
-      let counter = 1;
-      
-      // Check for existing slugs (excluding current blog)
-      while (true) {
-        const existingBlog = await collection.findOne({ 
-          slug, 
-          _id: { $ne: new ObjectId(id) } 
-        });
-        if (!existingBlog) break;
-        
-        slug = `${baseSlug}-${counter}`;
-        counter++;
-      }
-      
-      updatedBlog.slug = slug;
-    }
-    
+    if (title !== undefined) updatedBlog.title = title;
     if (metaDesc !== undefined) updatedBlog.metaDesc = metaDesc;
     if (category !== undefined) updatedBlog.category = category;
     if (desc !== undefined) updatedBlog.desc = desc;
