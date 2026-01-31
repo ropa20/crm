@@ -52,6 +52,7 @@ function BlogAddPageContent() {
   const [date, setDate] = useState("");
   const [pictureUrl, setPictureUrl] = useState("");
   const [previewSrc, setPreviewSrc] = useState("");
+  const [featuredImageAlt, setFeaturedImageAlt] = useState(""); // ✅ NEW
   const [metaDesc, setMetaDesc] = useState("");
   const [category, setCategory] = useState("");
   const [desc, setDesc] = useState("");
@@ -61,6 +62,23 @@ function BlogAddPageContent() {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(!!blogId);
   const [error, setError] = useState<string | null>(null);
+
+  const CustomImage = Image.extend({
+    addAttributes() {
+      return {
+        ...this.parent?.(),
+        alt: {
+          default: "",
+          renderHTML: (attributes) => {
+            if (!attributes.alt) {
+              return {};
+            }
+            return { alt: attributes.alt };
+          },
+        },
+      };
+    },
+  });
 
   /* Fetch existing blog */
   useEffect(() => {
@@ -74,6 +92,7 @@ function BlogAddPageContent() {
         setAuthor(b.author || "");
         setDate((b.date || "").slice(0, 10));
         setPictureUrl(b.picture || "");
+        setFeaturedImageAlt(b.featuredImageAlt || ""); // ✅ NEW
         setPreviewSrc(b.picture || "");
         setMetaDesc(b.metaDesc || "");
         setCategory(b.category || "");
@@ -83,7 +102,7 @@ function BlogAddPageContent() {
         setScheduledAt(
           b.scheduledAt
             ? new Date(b.scheduledAt).toISOString().slice(0, 16)
-            : ""
+            : "",
         );
       })
       .catch(() => setError("Failed to load blog"))
@@ -102,7 +121,7 @@ function BlogAddPageContent() {
       Color.configure({ types: ["textStyle"] }), // color applies to textStyle mark (inline)
       Highlight,
       Link.configure({ openOnClick: false }),
-      Image,
+      CustomImage, // ✅ ALT-enabled image
       TextAlign.configure({ types: ["heading", "paragraph"] }), // alignment allowed on headings
       Table.configure({ resizable: true }),
       TableRow,
@@ -147,19 +166,55 @@ function BlogAddPageContent() {
   };
 
   /* ---------- Insert image in editor ---------- */
+  // const insertImageInEditor = async (
+  //   e: React.ChangeEvent<HTMLInputElement>,
+  // ) => {
+  //   const file = e.target.files?.[0];
+  //   if (!file || !editor) return;
+  //   try {
+  //     const res = await apiClient.post("/api/auth/sign_s3", {
+  //       fileName: file.name,
+  //       fileType: file.type,
+  //       folderName: "blog-images",
+  //     });
+  //     await fetch(res.data.uploadURL, { method: "PUT", body: file });
+  //     editor.chain().focus().setImage({ src: res.data.fileURL }).run();
+  //   } catch {
+  //     setError("Image upload into editor failed");
+  //   } finally {
+  //     (e.target as HTMLInputElement).value = "";
+  //   }
+  // };
   const insertImageInEditor = async (
-    e: React.ChangeEvent<HTMLInputElement>
+    e: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = e.target.files?.[0];
     if (!file || !editor) return;
+
+    // ✅ Ask alt text from user
+    const altText =
+      window.prompt("Enter image alt text (for SEO & accessibility)") || "";
+
     try {
       const res = await apiClient.post("/api/auth/sign_s3", {
         fileName: file.name,
         fileType: file.type,
         folderName: "blog-images",
       });
-      await fetch(res.data.uploadURL, { method: "PUT", body: file });
-      editor.chain().focus().setImage({ src: res.data.fileURL }).run();
+
+      await fetch(res.data.uploadURL, {
+        method: "PUT",
+        body: file,
+      });
+
+      editor
+        .chain()
+        .focus()
+        .setImage({
+          src: res.data.fileURL,
+          alt: altText, // ✅ ALT STORED
+        })
+        .run();
     } catch {
       setError("Image upload into editor failed");
     } finally {
@@ -196,6 +251,7 @@ function BlogAddPageContent() {
         author,
         date,
         picture: pictureUrl,
+        featuredImageAlt, // ✅ NEW
         metaDesc,
         category,
         desc,
@@ -273,13 +329,14 @@ function BlogAddPageContent() {
         </div>
 
         {/* Featured Image */}
+        {/* Featured Image + Alt */}
         <div>
           <label className="block font-semibold mb-1">Featured Image</label>
           <div className="flex items-center gap-4">
             {previewSrc ? (
               <img
                 src={previewSrc}
-                alt="preview"
+                alt={featuredImageAlt || "Featured image preview"}
                 className="w-28 h-28 object-cover rounded-md border"
               />
             ) : (
@@ -287,6 +344,7 @@ function BlogAddPageContent() {
                 JPG/PNG
               </div>
             )}
+
             <label className="cursor-pointer bg-deepblue text-white px-4 py-2 rounded">
               Upload…
               <input
@@ -296,6 +354,18 @@ function BlogAddPageContent() {
                 className="hidden"
               />
             </label>
+          </div>
+
+          <div className="mt-3">
+            <label className="block text-sm font-medium mb-1">
+              Featured Image Alt Text (SEO)
+            </label>
+            <input
+              value={featuredImageAlt}
+              onChange={(e) => setFeaturedImageAlt(e.target.value)}
+              placeholder="Describe the image for SEO"
+              className="w-full border rounded-md px-3 py-2 text-sm"
+            />
           </div>
         </div>
 
@@ -360,12 +430,12 @@ function BlogAddPageContent() {
                 editor?.isActive("heading", { level: 1 })
                   ? "h1"
                   : editor?.isActive("heading", { level: 2 })
-                  ? "h2"
-                  : editor?.isActive("heading", { level: 3 })
-                  ? "h3"
-                  : editor?.isActive("heading", { level: 4 })
-                  ? "h4"
-                  : "p"
+                    ? "h2"
+                    : editor?.isActive("heading", { level: 3 })
+                      ? "h3"
+                      : editor?.isActive("heading", { level: 4 })
+                        ? "h4"
+                        : "p"
               }
               onChange={(e) => {
                 const v = e.target.value;
@@ -430,7 +500,7 @@ function BlogAddPageContent() {
             </button>
 
             {/* lists, quote, code */}
-            <button
+            {/* <button
               type="button"
               onClick={() => editor?.chain().focus().toggleBulletList().run()}
               className={`px-3 py-1 border rounded ${
@@ -439,7 +509,29 @@ function BlogAddPageContent() {
               title="Bullet list"
             >
               <FaListUl />
+            </button> */}
+            <button
+              type="button"
+              onClick={() =>
+                editor
+                  ?.chain()
+                  .focus()
+                  .setParagraph() // ✅ FORCE paragraph
+                  .toggleBulletList()
+                  .run()
+              }
+              className={`px-3 py-1 border rounded ${
+                editor?.isActive("bulletList") ? "bg-gray-200" : ""
+              }`}
+              title={
+                editor?.isActive("heading")
+                  ? "Convert to paragraph to use list"
+                  : "Bullet list"
+              }
+            >
+              <FaListUl />
             </button>
+
             <button
               type="button"
               onClick={() => editor?.chain().focus().toggleOrderedList().run()}
@@ -505,7 +597,6 @@ function BlogAddPageContent() {
                 className="hidden"
               />
             </label>
-
             {/* undo / redo */}
             <button
               type="button"
@@ -642,7 +733,9 @@ function BlogAddPageContent() {
           </div>
 
           {/* Editor surface */}
-          <div className="border rounded-lg min-h-[300px] p-4 bg-white">
+          <div 
+           onClick={() => editor?.commands.focus()}
+          className="border rounded-lg min-h-[300px] p-4 bg-white">
             {editor ? (
               <EditorContent editor={editor} />
             ) : (
