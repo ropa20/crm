@@ -2,6 +2,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
+import { ObjectId } from "mongodb";
+import { createReminders } from "@/app/lib/reminder"; 
 
 const getDb = async () => {
   const client = await clientPromise;
@@ -19,6 +21,39 @@ function normalizeCourse(course: string) {
     level: parts.length > 1 ? parts[1].toUpperCase() : null, // "A1"
     label: course                   // Original label
   };
+}
+
+// Reused from bookings API (move to shared utils if preferred)
+function buildClassDateTime(dateStr: string, slot: string): Date {
+  if (!dateStr || !slot) {
+    throw new Error("Slot date or time missing");
+  }
+
+  // Extract ONLY start time
+  const start = slot.split("to")[0].trim(); // "07:00 pm"
+
+  const match = start.match(/^(\d{1,2}):(\d{2})\s?(am|pm)$/i);
+  if (!match) {
+    throw new Error(`Invalid slot date/time: ${dateStr} ${slot}`);
+  }
+
+  let hour = parseInt(match[1], 10);
+  const minute = parseInt(match[2], 10);
+  const period = match[3].toLowerCase();
+
+  // Convert to 24-hour format
+  if (period === "pm" && hour !== 12) hour += 12;
+  if (period === "am" && hour === 12) hour = 0;
+
+  const [year, month, day] = dateStr.split("-").map(Number);
+
+  const date = new Date(year, month - 1, day, hour, minute, 0, 0);
+
+  if (isNaN(date.getTime())) {
+    throw new Error(`Invalid slot date/time: ${dateStr} ${slot}`);
+  }
+
+  return date;
 }
 
 export async function POST(req: NextRequest) {
@@ -96,13 +131,13 @@ export async function POST(req: NextRequest) {
     }
 
     // 6️⃣ Create booking (LEVEL AWARE)
-    await db.collection("bookings").insertOne({
+    const bookingInsert = await db.collection("bookings").insertOne({
       studentId: student._id,
       merchantOrderId,
       courseFamily: courseData.family,   // german / ielts
       courseLevel: courseData.level,     // A1 / A2 / B1 / null
       courseLabel: courseData.label,     // "German A1"
-      slotId,
+      slotId: slotId ? new ObjectId(slotId) : null,
       source: "phonepe",
       createdAt: new Date()
     });
@@ -110,6 +145,48 @@ export async function POST(req: NextRequest) {
     console.log(
       `✅ [CRM] Booking created → ${email} | ${courseData.family.toUpperCase()} ${courseData.level || ""}`
     );
+
+    // 7️⃣ NEW: Schedule reminders if slotId provided
+    if (slotId) {
+      // Fetch slot details
+      const slot = await db.collection("slots").findOne({
+        _id: new ObjectId(slotId),
+        isActive: true,
+      });
+
+      if (slot) {
+        // Build classDateTime
+        const classDateTime = buildClassDateTime(slot.date, slot.timeSlot);
+
+        // Update booking with slotInfo and classDateTime
+        await db.collection("bookings").updateOne(
+          { _id: bookingInsert.insertedId },
+          {
+            $set: {
+              slotInfo: {
+                date: slot.date,
+                timeSlot: slot.timeSlot,
+              },
+              classDateTime,
+              batch: slot.batch, // If batch is available in slot
+            }
+          }
+        );
+
+        // Schedule reminders
+        await createReminders({
+          db,
+          bookingId: bookingInsert.insertedId,
+          studentId: student._id,
+          email,
+          classDateTime,
+        });
+
+        console.log(`✅ [CRM] Reminders scheduled for booking: ${merchantOrderId}`);
+      } else {
+        console.warn(`[CRM] Slot not found for id: ${slotId} - Skipping reminders`);
+      }
+    }
 
     return NextResponse.json({ success: true });
   } catch (err) {
