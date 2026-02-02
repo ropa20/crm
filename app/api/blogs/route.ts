@@ -59,6 +59,7 @@ export async function POST(request: Request) {
 
     const {
       title,
+      browserTitle,
       metaDesc,
       category,
       desc,
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
       author,
       date,
       picture,
+      featuredImageAlt,
       publish,
       scheduledAt,
     } = data;
@@ -106,6 +108,7 @@ export async function POST(request: Request) {
 
     const newBlog = {
       title,
+      browserTitle: browserTitle || title, // Use browserTitle or fallback to title
       metaDesc,
       category,
       desc,
@@ -113,6 +116,7 @@ export async function POST(request: Request) {
       author,
       date,
       picture,
+      featuredImageAlt: featuredImageAlt || "",
       publish: publishFlag,
       scheduledAt: scheduledDate,
     };
@@ -147,6 +151,7 @@ export async function PUT(request: Request) {
     const data = await request.json();
     const {
       title,
+      browserTitle,
       metaDesc,
       category,
       desc,
@@ -154,14 +159,22 @@ export async function PUT(request: Request) {
       author,
       date,
       picture,
+      featuredImageAlt,
       publish,
       scheduledAt,
     } = data;
 
     const updatedBlog: { [key: string]: any } = {};
     if (title !== undefined) updatedBlog.title = title;
+    if (browserTitle !== undefined) updatedBlog.browserTitle = browserTitle || title;
     if (metaDesc !== undefined) updatedBlog.metaDesc = metaDesc;
     if (category !== undefined) updatedBlog.category = category;
+    if (desc !== undefined) updatedBlog.desc = desc;
+    if (content !== undefined) updatedBlog.content = content;
+    if (author !== undefined) updatedBlog.author = author;
+    if (date !== undefined) updatedBlog.date = date;
+    if (picture !== undefined) updatedBlog.picture = picture;
+    if (featuredImageAlt !== undefined) updatedBlog.featuredImageAlt = featuredImageAlt;
     if (desc !== undefined) updatedBlog.desc = desc;
     if (content !== undefined) updatedBlog.content = content;
     if (author !== undefined) updatedBlog.author = author;
