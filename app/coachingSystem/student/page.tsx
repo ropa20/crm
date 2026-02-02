@@ -12,18 +12,19 @@ import apiClient from "../../utils/apiClient";
 import { checkButtonVisibility } from "../../utils/helperFunc";
 import { usePermissions } from "../../contexts/permissionContext";
 
-interface EnhancedStudent { 
-  email: string; 
-  _id: string; 
-  name: string; 
-  phoneNumber: string; 
-  regDate: string; 
-  batches?: any[]; 
+interface EnhancedStudent {
+  email: string;
+  _id: string;
+  name: string;
+  phoneNumber: string;
+  regDate: string;
+  batches?: any[];
   source?: string;
   paymentStatus?: string;
   bookingCount: number;
   bookings: any[];
   sourceDisplay: string;
+  firstSlotDate?: string; // ← New field
 }
 
 interface Batch {
@@ -36,7 +37,7 @@ interface Batch {
 
 interface AvailableSlot {
   _id: string;
-  batch: string;  // batch._id
+  batch: string;
   batchInfo: Batch;
   date: string;
   timeSlot: string;
@@ -56,6 +57,7 @@ const columns = [
   { header: "Name", accessor: "name" },
   { header: "Mobile", accessor: "phoneNumber" },
   { header: "Reg Date", accessor: "regDate" },
+  { header: "Slot Date", accessor: "firstSlotDate" }, // ← NEW COLUMN
   { header: "Bookings", accessor: "bookingCount" },
   { header: "Source", accessor: "sourceDisplay" },
 ];
@@ -90,19 +92,71 @@ const StudentPageContent: React.FC = () => {
           try {
             const bookingsResp = await apiClient.get(`/api/bookings?studentId=${student._id}`);
             const bookings = bookingsResp.data?.bookings || bookingsResp.data || [];
+
+            // Find the earliest slot date (if any)
+            let firstSlotDate = "—";
+            if (bookings.length > 0) {
+              // Sort bookings by classDateTime or slotInfo.date
+              const sortedBookings = bookings
+                .filter((b: any) => b.classDateTime || b.slotInfo?.date)
+                .sort((a: any, b: any) => {
+                  const dateA = a.classDateTime
+                    ? new Date(a.classDateTime)
+                    : a.slotInfo?.date
+                    ? new Date(a.slotInfo.date)
+                    : new Date(0);
+                  const dateB = b.classDateTime
+                    ? new Date(b.classDateTime)
+                    : b.slotInfo?.date
+                    ? new Date(b.slotInfo.date)
+                    : new Date(0);
+                  return dateA.getTime() - dateB.getTime();
+                });
+
+              const earliest = sortedBookings[0];
+              if (earliest?.classDateTime) {
+                firstSlotDate = new Date(earliest.classDateTime).toISOString().split("T")[0];
+              } else if (earliest?.slotInfo?.date) {
+                firstSlotDate = earliest.slotInfo.date;
+              }
+            }
+
             return {
               ...student,
               bookingCount: bookings.length,
               bookings: bookings.slice(0, 3),
-              sourceDisplay: student.source === "phonepe_payment" ? "PhonePe Auto" :
-                            student.source === "application" ? "Application" : "Manual"
+              name: student.name || "Unknown",
+              phoneNumber: student.phone || student.phoneNumber || "—",
+              regDate:
+                student.regDate ||
+                (student.createdAt
+                  ? new Date(student.createdAt).toISOString().split("T")[0]
+                  : "—"),
+              sourceDisplay:
+                student.source === "yastudy.com"
+                  ? "Website (PhonePe)"
+                  : student.source === "phonepe_payment"
+                  ? "PhonePe Auto"
+                  : student.source === "application"
+                  ? "Application"
+                  : "Manual",
+              firstSlotDate, // ← New field
             };
-          } catch {
+          } catch (err) {
+            console.error("Failed to fetch bookings for student:", student.email, err);
             return {
               ...student,
               bookingCount: 0,
               bookings: [],
-              sourceDisplay: "Manual"
+              name: student.name || "Unknown",
+              phoneNumber: student.phone || student.phoneNumber || "—",
+              regDate:
+                student.regDate ||
+                (student.createdAt
+                  ? new Date(student.createdAt).toISOString().split("T")[0]
+                  : "—"),
+              sourceDisplay: "Manual",
+              firstSlotDate: "—",
             };
           }
         })
@@ -110,13 +164,13 @@ const StudentPageContent: React.FC = () => {
 
       setStudents(studentsWithBookings);
     } catch (err) {
-      setError("Failed to load students.");
+      console.error("Failed to load students:", err);
+      setError("Failed to load students. Please try again.");
     } finally {
       setLoading(false);
     }
   }, [refreshKey]);
 
-  // ✅ UPDATED: Fetch batches from scheduling API
   const fetchBatches = async () => {
     try {
       const resp = await apiClient.get("/api/scheduling?type=batches");
@@ -131,22 +185,24 @@ const StudentPageContent: React.FC = () => {
     if (assignOpen && selectedBatchIds.length > 0) {
       const fetchSlots = async () => {
         try {
-          const batchIds = selectedBatchIds.join(",");
           const resp = await apiClient.get(`/api/scheduling?type=slots`);
           const allSlots: AvailableSlot[] = resp.data?.slots || resp.data || [];
-          
+
           // Filter for selected batches + enhance
           const relevantSlots = allSlots
-            .filter(slot => selectedBatchIds.includes(slot.batch))
-            .map(slot => ({
+            .filter((slot) => selectedBatchIds.includes(slot.batch))
+            .map((slot) => ({
               ...slot,
               display: `${slot.date} • ${slot.timeSlot}`,
-              currentBookings: 0, // TODO: Add booking count aggregation in API if needed
+              currentBookings: 0,
               maxCapacity: slot.batchInfo?.capacity || 20,
-              isBooked: false, // TODO: Check against student bookings
+              isBooked: false,
             }))
-            .sort((a, b) => a.date.localeCompare(b.date) || a.timeSlot.localeCompare(b.timeSlot));
-          
+            .sort(
+              (a, b) =>
+                a.date.localeCompare(b.date) || a.timeSlot.localeCompare(b.timeSlot)
+            );
+
           setAvailableSlots(relevantSlots);
         } catch (err) {
           console.error("Failed to load slots:", err);
@@ -160,17 +216,17 @@ const StudentPageContent: React.FC = () => {
   }, [assignOpen, selectedBatchIds]);
 
   const toggleBatch = (id: string) => {
-    setSelectedBatchIds(prev =>
-      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    setSelectedBatchIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
-    setSelectedAssignments(prev => prev.filter(a => a.batchId !== id));
+    setSelectedAssignments((prev) => prev.filter((a) => a.batchId !== id));
   };
 
   const toggleSlot = (batchId: string, slot: AvailableSlot) => {
-    setSelectedAssignments(prev => {
-      const exists = prev.some(a => a.batchId === batchId && a.slotId === slot._id);
+    setSelectedAssignments((prev) => {
+      const exists = prev.some((a) => a.batchId === batchId && a.slotId === slot._id);
       if (exists) {
-        return prev.filter(a => !(a.batchId === batchId && a.slotId === slot._id));
+        return prev.filter((a) => !(a.batchId === batchId && a.slotId === slot._id));
       }
       return [
         ...prev,
@@ -179,9 +235,9 @@ const StudentPageContent: React.FC = () => {
           slotId: slot._id,
           slotInfo: {
             date: slot.date,
-            timeSlot: slot.timeSlot
-          }
-        }
+            timeSlot: slot.timeSlot,
+          },
+        },
       ];
     });
   };
@@ -197,7 +253,7 @@ const StudentPageContent: React.FC = () => {
       const bookingPromises = selectedAssignments.map(async (assignment) => {
         if (!assignment.slotId || !assignment.slotInfo) return;
 
-        const batch = batches.find(b => b._id === assignment.batchId);
+        const batch = batches.find((b) => b._id === assignment.batchId);
         if (!batch) return;
 
         const bookingPayload = {
@@ -222,12 +278,11 @@ const StudentPageContent: React.FC = () => {
       });
 
       await Promise.all(bookingPromises.filter(Boolean));
-      
+
       await fetchStudents();
       setAssignOpen(false);
       setSelectedAssignments([]);
       alert(`✅ Assigned ${selectedAssignments.length} slots successfully!`);
-      
     } catch (error: any) {
       console.error("Assignment failed:", error);
       alert(`Error: ${error.response?.data?.error || error.message || "Unknown error"}`);
@@ -241,7 +296,7 @@ const StudentPageContent: React.FC = () => {
     return () => clearInterval(interval);
   }, [fetchStudents]);
 
-  const handleRefresh = () => setRefreshKey(prev => prev + 1);
+  const handleRefresh = () => setRefreshKey((prev) => prev + 1);
 
   const openDelete = (s: EnhancedStudent) => {
     setToDelete(s);
@@ -258,7 +313,7 @@ const StudentPageContent: React.FC = () => {
   const handleDelete = async () => {
     if (!toDelete) return;
     await apiClient.delete(`/api/students?id=${toDelete._id}`);
-    setStudents(prev => prev.filter(s => s._id !== toDelete._id));
+    setStudents((prev) => prev.filter((s) => s._id !== toDelete._id));
     setShowDeleteModal(false);
   };
 
@@ -268,18 +323,20 @@ const StudentPageContent: React.FC = () => {
         {item.bookingCount > 0 ? (
           <span className="flex items-center gap-1 text-green-600 font-medium">
             <FontAwesomeIcon icon={faCalendarCheck} className="text-xs" />
-            {item.bookingCount} slot{item.bookingCount > 1 ? 's' : ''}
+            {item.bookingCount} slot{item.bookingCount > 1 ? "s" : ""}
           </span>
         ) : (
           <span className="text-gray-500">No bookings</span>
         )}
       </div>
 
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-        item.source === 'phonepe_payment' 
-          ? 'bg-green-100 text-green-800' 
-          : 'bg-blue-100 text-blue-800'
-      }`}>
+      <span
+        className={`px-2 py-1 rounded-full text-xs font-medium ${
+          item.sourceDisplay.includes("PhonePe") || item.sourceDisplay.includes("Website")
+            ? "bg-green-100 text-green-800"
+            : "bg-blue-100 text-blue-800"
+        }`}
+      >
         {item.sourceDisplay}
       </span>
 
@@ -314,10 +371,16 @@ const StudentPageContent: React.FC = () => {
           <div>
             <h1 className="text-2xl font-bold">Students ({students.length})</h1>
             <p className="text-sm text-gray-600 mt-1">
-              Auto-refresh every 30s -  <button onClick={handleRefresh} className="text-blue-600 underline hover:no-underline text-xs">Refresh now</button>
+              Auto-refresh every 30s -{" "}
+              <button
+                onClick={handleRefresh}
+                className="text-blue-600 underline hover:no-underline text-xs"
+              >
+                Refresh now
+              </button>
             </p>
           </div>
-          
+
           {checkButtonVisibility(permissions, "student", "add") && (
             <Link
               href="/coachingSystem/student/add"
@@ -327,15 +390,15 @@ const StudentPageContent: React.FC = () => {
             </Link>
           )}
         </div>
-        
+
         {error && <p className="text-red-600 mb-4 p-3 bg-red-50 rounded">{error}</p>}
 
         <Table
           data={students}
           columns={columns}
-          //@ts-ignore
+          // @ts-ignore
           actions={actions}
-          //@ts-ignore
+          // @ts-ignore
           handleView={(i: EnhancedStudent) => router.push(`/coachingSystem/student/${i._id}`)}
         />
 
@@ -358,10 +421,15 @@ const StudentPageContent: React.FC = () => {
 
               {/* Batch Selection */}
               <div className="p-6 border-b">
-                <h3 className="font-semibold mb-4">Filter by Batch ({selectedBatchIds.length} selected)</h3>
+                <h3 className="font-semibold mb-4">
+                  Filter by Batch ({selectedBatchIds.length} selected)
+                </h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-h-40 overflow-y-auto">
-                  {batches.map(batch => (
-                    <label key={batch._id} className="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
+                  {batches.map((batch) => (
+                    <label
+                      key={batch._id}
+                      className="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
+                    >
                       <input
                         type="checkbox"
                         className="mr-3 w-5 h-5"
@@ -370,7 +438,9 @@ const StudentPageContent: React.FC = () => {
                       />
                       <div>
                         <div className="font-medium text-sm">{batch.name}</div>
-                        <div className="text-xs text-gray-500">{batch.course} -  {batch.capacity} seats</div>
+                        <div className="text-xs text-gray-500">
+                          {batch.course} - {batch.capacity} seats
+                        </div>
                       </div>
                     </label>
                   ))}
@@ -388,19 +458,21 @@ const StudentPageContent: React.FC = () => {
                       {selectedAssignments.length} selected
                     </span>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto">
-                    {availableSlots.map(slot => {
+                    {availableSlots.map((slot) => {
                       const batch = slot.batchInfo;
-                      const isSelected = selectedAssignments.some(a => a.slotId === slot._id);
-                      
+                      const isSelected = selectedAssignments.some(
+                        (a) => a.slotId === slot._id
+                      );
+
                       return (
                         <label
                           key={slot._id}
                           className={`p-4 border-2 rounded-xl cursor-pointer transition-all hover:shadow-md ${
-                            isSelected 
-                              ? 'border-blue-500 bg-blue-50 shadow-md' 
-                              : 'border-gray-200 hover:border-blue-300'
+                            isSelected
+                              ? "border-blue-500 bg-blue-50 shadow-md"
+                              : "border-gray-200 hover:border-blue-300"
                           }`}
                         >
                           <div className="flex items-start justify-between">
@@ -414,7 +486,7 @@ const StudentPageContent: React.FC = () => {
                               <div className="font-bold text-lg mb-1">{slot.display}</div>
                               <div className="flex items-center gap-2 text-sm mb-2">
                                 <span className="px-2 py-1 bg-gray-100 rounded-full text-xs">
-                                  {batch?.name || 'Unknown Batch'}
+                                  {batch?.name || "Unknown Batch"}
                                 </span>
                                 <span className="px-2 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs">
                                   {batch?.course}
@@ -432,9 +504,16 @@ const StudentPageContent: React.FC = () => {
                 </div>
               ) : selectedBatchIds.length > 0 ? (
                 <div className="p-8 text-center py-12">
-                  <FontAwesomeIcon icon={faClock} className="text-4xl text-gray-300 mx-auto mb-4 block" />
-                  <p className="text-gray-500 text-lg font-medium mb-2">No available slots</p>
-                  <p className="text-sm text-gray-400">Try selecting different batches or create more slots</p>
+                  <FontAwesomeIcon
+                    icon={faClock}
+                    className="text-4xl text-gray-300 mx-auto mb-4 block"
+                  />
+                  <p className="text-gray-500 text-lg font-medium mb-2">
+                    No available slots
+                  </p>
+                  <p className="text-sm text-gray-400">
+                    Try selecting different batches or create more slots
+                  </p>
                 </div>
               ) : null}
 
@@ -451,7 +530,8 @@ const StudentPageContent: React.FC = () => {
                   className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-medium hover:from-blue-700 hover:to-blue-800 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   <FontAwesomeIcon icon={faCalendarCheck} />
-                  Assign {selectedAssignments.length} Slot{selectedAssignments.length !== 1 ? 's' : ''}
+                  Assign {selectedAssignments.length} Slot
+                  {selectedAssignments.length !== 1 ? "s" : ""}
                 </button>
               </div>
             </div>
