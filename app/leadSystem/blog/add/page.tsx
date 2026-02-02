@@ -48,6 +48,7 @@ function BlogAddPageContent() {
   const blogId = searchParams.get("id");
 
   const [title, setTitle] = useState("");
+  const [browserTitle, setBrowserTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [date, setDate] = useState("");
   const [pictureUrl, setPictureUrl] = useState("");
@@ -89,6 +90,7 @@ function BlogAddPageContent() {
       .then((res) => {
         const b = res.data;
         setTitle(b.title || "");
+        setBrowserTitle(b.browserTitle || "");
         setAuthor(b.author || "");
         setDate((b.date || "").slice(0, 10));
         setPictureUrl(b.picture || "");
@@ -248,6 +250,7 @@ function BlogAddPageContent() {
         : null;
       const payload = {
         title,
+        browserTitle,
         author,
         date,
         picture: pictureUrl,
@@ -302,6 +305,47 @@ function BlogAddPageContent() {
             className="w-full border px-4 py-2 rounded"
             placeholder="Enter title"
           />
+        </div>
+
+        {/* Browser Title (SEO Title) */}
+        <div>
+          <label className="block font-semibold mb-1">
+            Browser Title (SEO Title)
+            <span className="text-sm font-normal text-gray-600 ml-2">
+              - Appears in browser tab & search results
+            </span>
+          </label>
+          <input
+            value={browserTitle}
+            onChange={(e) => setBrowserTitle(e.target.value)}
+            className="w-full border px-4 py-2 rounded"
+            placeholder="Enter SEO-optimized title (50-60 characters recommended)"
+            maxLength={70}
+          />
+          <div className="flex justify-between items-center mt-1">
+            <p className="text-xs text-gray-500">
+              {browserTitle ? 
+                `${browserTitle.length}/70 characters` : 
+                'Leave empty to use main title'
+              }
+            </p>
+            {browserTitle && (
+              <div className={`text-xs ${
+                browserTitle.length >= 50 && browserTitle.length <= 60 
+                  ? 'text-green-600' 
+                  : browserTitle.length > 60 
+                    ? 'text-orange-600' 
+                    : 'text-gray-500'
+              }`}>
+                {browserTitle.length >= 50 && browserTitle.length <= 60 
+                  ? '✓ Optimal length' 
+                  : browserTitle.length > 60 
+                    ? '⚠ Too long' 
+                    : 'Consider longer title'
+                }
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Author & Date */}
