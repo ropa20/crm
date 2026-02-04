@@ -12,14 +12,12 @@ const getDb = async () => {
 
 function normalizeCourse(course: string) {
   const raw = course.toLowerCase().replace(/_/g, " ").trim();
-
   const parts = raw.split(" ");
-
   return {
-    raw,                            // "german a1"
-    family: parts[0],               // "german"
+    raw, // "german a1"
+    family: parts[0],  // "german"
     level: parts.length > 1 ? parts[1].toUpperCase() : null, // "A1"
-    label: course                   // Original label
+    label: course  // Original label
   };
 }
 
@@ -29,9 +27,8 @@ function buildClassDateTime(dateStr: string, slot: string): Date {
     throw new Error("Slot date or time missing");
   }
 
-  // Extract ONLY start time
+// Extract ONLY start time
   const start = slot.split("to")[0].trim(); // "07:00 pm"
-
   const match = start.match(/^(\d{1,2}):(\d{2})\s?(am|pm)$/i);
   if (!match) {
     throw new Error(`Invalid slot date/time: ${dateStr} ${slot}`);
@@ -46,7 +43,6 @@ function buildClassDateTime(dateStr: string, slot: string): Date {
   if (period === "am" && hour === 12) hour = 0;
 
   const [year, month, day] = dateStr.split("-").map(Number);
-
   const date = new Date(year, month - 1, day, hour, minute, 0, 0);
 
   if (isNaN(date.getTime())) {
@@ -62,10 +58,7 @@ export async function POST(req: NextRequest) {
     const source = req.headers.get("x-source");
     const secret = req.headers.get("x-webhook-secret");
 
-    if (
-      source !== "yastudy-website" ||
-      secret !== process.env.CRM_WEBHOOK_SECRET
-    ) {
+    if (source !== "yastudy-website" || secret !== process.env.CRM_WEBHOOK_SECRET) {
       console.warn("[CRM] Unauthorized webhook");
       return NextResponse.json({ success: true });
     }
@@ -82,6 +75,8 @@ export async function POST(req: NextRequest) {
       slotId
     } = body;
 
+    console.log("[CRM] Received webhook payload:", JSON.stringify(body, null, 2));
+
     if (paymentStatus !== "SUCCESS") {
       return NextResponse.json({ success: true });
     }
@@ -93,7 +88,6 @@ export async function POST(req: NextRequest) {
 
     // 3️⃣ Normalize & validate course
     const courseData = normalizeCourse(course);
-
     const allowedCourseFamilies = ["german", "ielts"];
 
     if (!allowedCourseFamilies.includes(courseData.family)) {
@@ -120,47 +114,59 @@ export async function POST(req: NextRequest) {
       console.log("👤 [CRM] Student created:", email);
     }
 
-    // 5️⃣ Prevent duplicate booking
-    const existingBooking = await db.collection("bookings").findOne({
-      merchantOrderId
-    });
+    // FIX: Use UPSERT instead of early return on duplicate
+    const bookingResult = await db.collection("bookings").updateOne(
+      { merchantOrderId },
+      {
+        $setOnInsert: {
+          studentId: student._id,
+          courseFamily: courseData.family,
+          courseLevel: courseData.level,
+          courseLabel: courseData.label,
+          slotId: slotId ? new ObjectId(slotId) : null,
+          source: "phonepe",
+          createdAt: new Date()
+        },
+        $set: {
+          updatedAt: new Date(),
+          // Optional: always update status on success
+          paymentStatus: "SUCCESS"
+        }
+      },
+      { upsert: true }
+    );
 
-    if (existingBooking) {
-      console.log("⚠️ [CRM] Booking already exists:", merchantOrderId);
+    if (bookingResult.matchedCount > 0) {
+      console.log("⚠️ [CRM] Booking already existed, updated:", merchantOrderId);
+    } else {
+      console.log("✅ [CRM] New booking created:", merchantOrderId);
+    }
+
+    // Get the booking document (new or existing)
+    const booking = await db.collection("bookings").findOne({ merchantOrderId });
+
+    if (!booking) {
+      console.error("[CRM] Failed to find/create booking");
       return NextResponse.json({ success: true });
     }
 
-    // 6️⃣ Create booking (LEVEL AWARE)
-    const bookingInsert = await db.collection("bookings").insertOne({
-      studentId: student._id,
-      merchantOrderId,
-      courseFamily: courseData.family,   // german / ielts
-      courseLevel: courseData.level,     // A1 / A2 / B1 / null
-      courseLabel: courseData.label,     // "German A1"
-      slotId: slotId ? new ObjectId(slotId) : null,
-      source: "phonepe",
-      createdAt: new Date()
-    });
-
-    console.log(
-      `✅ [CRM] Booking created → ${email} | ${courseData.family.toUpperCase()} ${courseData.level || ""}`
-    );
-
-    // 7️⃣ NEW: Schedule reminders if slotId provided
+    // Schedule reminders if slotId provided
     if (slotId) {
-      // Fetch slot details
+      console.log("[CRM] slotId provided:", slotId);
+
       const slot = await db.collection("slots").findOne({
         _id: new ObjectId(slotId),
-        isActive: true,
+         isActive: true,   // ← Comment out temporarily if needed for testing
       });
 
       if (slot) {
-        // Build classDateTime
-        const classDateTime = buildClassDateTime(slot.date, slot.timeSlot);
+        console.log("[CRM] Slot found:", JSON.stringify(slot, null, 2)); 
+
+        const classDateTime = buildClassDateTime(slot.date, slot.timeSlot); // Build classDateTime
 
         // Update booking with slotInfo and classDateTime
         await db.collection("bookings").updateOne(
-          { _id: bookingInsert.insertedId },
+          { _id: booking._id },
           {
             $set: {
               slotInfo: {
@@ -173,10 +179,13 @@ export async function POST(req: NextRequest) {
           }
         );
 
-        // Schedule reminders
+         // Schedule reminders
+
+        console.log("[CRM] Booking updated with slotInfo and classDateTime");
+
         await createReminders({
           db,
-          bookingId: bookingInsert.insertedId,
+          bookingId: booking._id,
           studentId: student._id,
           email,
           classDateTime,
@@ -185,7 +194,13 @@ export async function POST(req: NextRequest) {
         console.log(`✅ [CRM] Reminders scheduled for booking: ${merchantOrderId}`);
       } else {
         console.warn(`[CRM] Slot not found for id: ${slotId} - Skipping reminders`);
+
+        // Debug: show available slots to compare
+        const availableSlots = await db.collection("slots").find({}).limit(5).toArray();
+        console.log("[CRM] Available slots (first 5):", availableSlots.map(s => s._id.toString()));
       }
+    } else {
+      console.log("[CRM] No slotId provided - Skipping reminders");
     }
 
     return NextResponse.json({ success: true });
