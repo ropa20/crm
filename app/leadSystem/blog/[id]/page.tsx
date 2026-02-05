@@ -1,4 +1,5 @@
 "use client";
+
 import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -48,58 +49,76 @@ const BlogViewPage = () => {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <div className="flex justify-between">
+      <div className="flex justify-between items-center mb-6">
         <button
-          className="text-blue-500 underline hover:text-deepblue cursor-pointer mb-4"
+          className="text-blue-500 hover:text-blue-700 underline font-medium"
           onClick={() => router.back()}
         >
-          Back
+          ← Back
         </button>
+
         {checkButtonVisibility(permissions, "blog", "edit") && (
           <button
             onClick={handleEdit}
-            className="text-deepblue px-4 py-2 rounded hover:bg-blue-800 mt-4 underline"
+            className="flex items-center gap-2 text-deepblue hover:text-blue-700 font-medium underline"
           >
-            Edit <FontAwesomeIcon icon={faEdit}/>
+            Edit <FontAwesomeIcon icon={faEdit} />
           </button>
         )}
       </div>
+
       {selectedItem && (
-        <div className="bg-white rounded-md shadow-md p-4 space-y-4">
+        <div className="bg-white rounded-lg shadow-lg p-6 md:p-8 space-y-6">
+          {/* Title & Meta */}
           <div>
-            <h1 className="text-xl font-bold">{selectedItem.title}</h1>
-            <p className="text-sm text-gray-600">
+            <h1 className="text-3xl font-bold text-deepblue">{selectedItem.title}</h1>
+            <p className="text-sm text-gray-600 mt-2">
               {selectedItem.author} • {selectedItem.date}
             </p>
           </div>
 
+          {/* Featured Image */}
           {selectedItem.picture && (
-            <img
-              src={selectedItem.picture}
-              alt="Blog Banner"
-              className="w-full max-w-2xl rounded-md shadow-md"
-            />
+            <div className="rounded-lg overflow-hidden shadow-md">
+              <img
+                src={selectedItem.picture}
+                alt={selectedItem.title || "Blog image"}
+                className="w-full h-auto object-cover max-h-[500px]"
+              />
+            </div>
           )}
 
-          <div>
-            <p className="text-sm text-gray-700 font-semibold">Meta Description:</p>
-            <p className="text-sm">{selectedItem.metaDesc}</p>
-          </div>
+          {/* Meta Description */}
+          {selectedItem.metaDesc && (
+            <div>
+              <h3 className="text-lg font-semibold text-gray-800">Meta Description</h3>
+              <p className="text-gray-700 mt-1">{selectedItem.metaDesc}</p>
+            </div>
+          )}
 
-          <div>
-            <p className="text-sm text-gray-700 font-semibold">Category:</p>
-            <p className="text-sm">{selectedItem.category}</p>
-          </div>
+          {/* Category */}
+          {selectedItem.category && (
+            <div>
+              <h3 className="text-lg font-semibold text-gray-800">Category</h3>
+              <p className="text-gray-700 mt-1 inline-block px-3 py-1 bg-gray-100 rounded-full text-sm">
+                {selectedItem.category}
+              </p>
+            </div>
+          )}
 
-          <div>
-            <p className="text-sm text-gray-700 font-semibold">Description:</p>
-            <p className="text-sm">{selectedItem.desc}</p>
-          </div>
+          {/* Short Description */}
+          {selectedItem.desc && (
+            <div>
+              <h3 className="text-lg font-semibold text-gray-800">Short Description</h3>
+              <p className="text-gray-700 mt-1">{selectedItem.desc}</p>
+            </div>
+          )}
 
+          {/* Main Content */}
           <div>
-            <p className="text-sm text-gray-700 font-semibold">Content:</p>
+            <h3 className="text-xl font-bold text-deepblue mb-4">Content</h3>
             <div
-              className="prose prose-sm max-w-none"
+              className="prose prose-base max-w-none prose-headings:text-deepblue"
               dangerouslySetInnerHTML={{ __html: selectedItem.content }}
             />
           </div>

@@ -111,24 +111,33 @@ function BlogAddPageContent() {
       .finally(() => setFetching(false));
   }, [blogId]);
 
-  /* TipTap editor
-     NOTE: Do NOT extend TextStyle to include 'heading' — that causes schema conflicts
-     which prevent toggleHeading from working. Keep TextStyle as an inline mark only.
-  */
+  /* TipTap editor */
   const editor = useEditor({
     extensions: [
-      StarterKit, // includes headings & history
+      StarterKit.configure({
+        // Remove default paragraph margin inside tables
+        paragraph: {
+          HTMLAttributes: {
+            class: "mb-0 leading-relaxed",
+          },
+        },
+      }),
       Underline,
       TextStyle, // keep as-is (inline mark)
-      Color.configure({ types: ["textStyle"] }), // color applies to textStyle mark (inline)
+      Color.configure({ types: ["textStyle"] }),// color applies to textStyle mark
       Highlight,
       Link.configure({ openOnClick: false }),
-      CustomImage, // ✅ ALT-enabled image
-      TextAlign.configure({ types: ["heading", "paragraph"] }), // alignment allowed on headings
+      CustomImage,// ✅ ALT-enabled image
+      TextAlign.configure({ types: ["heading", "paragraph"] }),// alignment allowed on headings
+      Table.configure({ resizable: true }),
       Table.configure({ resizable: true }),
       TableRow,
       TableHeader,
-      TableCell,
+      TableCell.configure({
+  HTMLAttributes: {
+    class: "p-3 align-top leading-5 whitespace-normal break-words border border-gray-300",
+  },
+}),
       Placeholder.configure({ placeholder: "Start writing your post..." }),
     ],
     content: content || "<p></p>",
@@ -137,6 +146,7 @@ function BlogAddPageContent() {
       attributes: {
         class: "editor-content m-0 focus:outline-none",
       },
+      
     },
     immediatelyRender: false,
   });
@@ -560,7 +570,7 @@ function BlogAddPageContent() {
                 editor
                   ?.chain()
                   .focus()
-                  .setParagraph() // ✅ FORCE paragraph
+                  .setParagraph() // ✅ FORCE paragraph before list
                   .toggleBulletList()
                   .run()
               }
@@ -778,8 +788,9 @@ function BlogAddPageContent() {
 
           {/* Editor surface */}
           <div 
-           onClick={() => editor?.commands.focus()}
-          className="border rounded-lg min-h-[300px] p-4 bg-white">
+            onClick={() => editor?.commands.focus()}
+            className="border rounded-lg min-h-[300px] p-4 bg-white"
+          >
             {editor ? (
               <EditorContent editor={editor} />
             ) : (
