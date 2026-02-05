@@ -2,17 +2,78 @@ import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
 
-// Handle GET requests to fetch all blogs or a specific blog by ID
+// Generate slug from title
+const generateSlug = (title: string): string => {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .trim()
+    .replace(/^-+|-+$/g, '');
+};
+
+// Auto-generate slug if missing
+const ensureSlug = async (collection: any, blog: any) => {
+  if (!blog.slug && blog.title) {
+    let slug = generateSlug(blog.title);
+    let counter = 1;
+    
+    // Handle duplicates
+    while (await collection.findOne({ slug, _id: { $ne: blog._id } })) {
+      slug = `${generateSlug(blog.title)}-${counter}`;
+      counter++;
+    }
+    
+    // Update the blog with the slug
+    await collection.updateOne(
+      { _id: blog._id },
+      { $set: { slug } }
+    );
+    
+    blog.slug = slug;
+  }
+  return blog;
+};
+
+// Handle GET requests to fetch all blogs or a specific blog by ID/slug
 export async function GET(request: Request) {
   try {
+    // Check if MongoDB URI is configured
+    if (!process.env.MONGODB_URI && !process.env.MONGO_URI) {
+      console.error("MongoDB URI not configured");
+      return NextResponse.json(
+        { error: "Database configuration error" },
+        { status: 500 }
+      );
+    }
+
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("blogs");
 
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
+    const slug = url.searchParams.get("slug");
     const onlyPublished = url.searchParams.get("published"); // optional ?published=true
 
+    // GET BY SLUG (SEO-friendly URLs)
+    if (slug) {
+      let blog = await collection.findOne({ slug });
+
+      if (!blog) {
+        return NextResponse.json(
+          { error: "No document found with that slug" },
+          { status: 404 }
+        );
+      }
+
+      // Ensure slug exists (auto-generate if missing)
+      blog = await ensureSlug(collection, blog);
+      return NextResponse.json(blog);
+    }
+
+    // GET BY ID (backward compatibility)
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
@@ -21,7 +82,7 @@ export async function GET(request: Request) {
         );
       }
 
-      const blog = await collection.findOne({ _id: new ObjectId(id) });
+      let blog = await collection.findOne({ _id: new ObjectId(id) });
 
       if (!blog) {
         return NextResponse.json(
@@ -30,6 +91,8 @@ export async function GET(request: Request) {
         );
       }
 
+      // Ensure slug exists (auto-generate if missing)
+      blog = await ensureSlug(collection, blog);
       return NextResponse.json(blog);
     } else {
       const filter: Record<string, any> = {};
@@ -39,11 +102,20 @@ export async function GET(request: Request) {
       }
 
       const items = await collection.find(filter).toArray();
-      return NextResponse.json(items);
+      
+      // Ensure all blogs have slugs (auto-generate if missing)
+      const itemsWithSlugs = await Promise.all(
+        items.map(blog => ensureSlug(collection, blog))
+      );
+      
+      return NextResponse.json(itemsWithSlugs);
     }
   } catch (e) {
-    console.error(e);
-    return NextResponse.error();
+    console.error("Database error:", e);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
   }
 }
 
@@ -106,6 +178,16 @@ export async function POST(request: Request) {
       }
     }
 
+    // Generate slug from title
+    let slug = generateSlug(title);
+    let counter = 1;
+    
+    // Handle duplicates
+    while (await collection.findOne({ slug })) {
+      slug = `${generateSlug(title)}-${counter}`;
+      counter++;
+    }
+
     const newBlog = {
       title,
       browserTitle: browserTitle || title, // Use browserTitle or fallback to title
@@ -119,6 +201,7 @@ export async function POST(request: Request) {
       featuredImageAlt: featuredImageAlt || "",
       publish: publishFlag,
       scheduledAt: scheduledDate,
+      slug, // Add the generated slug
     };
 
     const result = await collection.insertOne(newBlog);
