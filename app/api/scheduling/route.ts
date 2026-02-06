@@ -1,3 +1,4 @@
+// app/api/scheduling/route.ts (unchanged, manual delete still handled here)
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
 import { ObjectId } from "mongodb";
@@ -148,49 +149,100 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET - Fetch batches or slots (unchanged)
+
 export async function GET(request: NextRequest) {
   try {
     const db = await getDb();
     const { searchParams } = new URL(request.url);
-    
-    const type = searchParams.get("type");
-    const id = searchParams.get("id");
-    const isPublic = searchParams.get("public") === "true";
 
+    const type    = searchParams.get("type");
+    const id      = searchParams.get("id");
+    const batchId = searchParams.get("batchId");
+    const isPublic = searchParams.get("public") === "true"; // kept but unused for now
+
+    // ────────────────────────────────────────────────
+    // 1. Fetch SINGLE item by ID (batch or slot)
+    // ────────────────────────────────────────────────
     if (id && ObjectId.isValid(id)) {
-      const collection = type === "batches" ? "batches" : "slots";
-      const item = await db.collection(collection).findOne({ _id: new ObjectId(id) });
-      return item ? NextResponse.json(item) : NextResponse.json({ error: "Not found" }, { status: 404 });
+      let collection: string;
+
+      if (type === "batches") {
+        collection = "batches";
+      } else if (type === "slots") {
+        collection = "slots";
+      } else {
+        return NextResponse.json(
+          { error: "Invalid type. Use 'batches' or 'slots'" },
+          { status: 400 }
+        );
+      }
+
+      const item = await db.collection(collection).findOne({
+        _id: new ObjectId(id),
+      });
+
+      if (!item) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+
+      return NextResponse.json(item);
     }
 
+    // ────────────────────────────────────────────────
+    // 2. Fetch ALL batches
+    // ────────────────────────────────────────────────
     if (type === "batches") {
-      const batches = await db.collection("batches").find().toArray();
+      const batches = await db.collection("batches")
+        .find()
+        .sort({ createdAt: -1 }) // newest first – optional
+        .toArray();
+
       return NextResponse.json(batches);
     }
 
-    // SLOTS with batch population
-    const filter: any = { isActive: true };
+    // ────────────────────────────────────────────────
+    // 3. Fetch slots (filtered or all)
+    // ────────────────────────────────────────────────
+    const slotFilter: any = { isActive: true };
+
+    // Filter by specific batch if batchId is provided
+    if (batchId && ObjectId.isValid(batchId)) {
+      slotFilter.batch = new ObjectId(batchId);
+    }
+
+    // Optional: you can add more filters later, e.g.
+    // if (searchParams.get("upcoming") === "true") {
+    //   slotFilter.date = { $gte: new Date().toISOString().split("T")[0] };
+    // }
+
     const slots = await db.collection("slots")
       .aggregate([
-        { $match: filter },
+        { $match: slotFilter },
         {
           $lookup: {
             from: "batches",
             localField: "batch",
             foreignField: "_id",
-            as: "batchInfo"
-          }
+            as: "batchInfo",
+          },
         },
         { $unwind: { path: "$batchInfo", preserveNullAndEmptyArrays: true } },
-        { $sort: { date: 1 } }
+        { $sort: { date: 1, timeSlot: 1 } }, // sort by date then time
       ])
       .toArray();
-      
-    return NextResponse.json({ success: true, slots });
+
+    return NextResponse.json({
+      success: true,
+      slots,
+      count: slots.length,
+      filteredByBatch: !!batchId,
+    });
   } catch (err) {
     console.error("GET /scheduling error:", err);
-    return NextResponse.json({ success: false }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 }
+    );
   }
 }
 

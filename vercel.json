@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/cleanupslot",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

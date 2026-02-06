@@ -62,67 +62,64 @@ export default function ViewBatchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!id) return;
+useEffect(() => {
+  if (!id) return;
 
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
 
-        // 1. Fetch batch details
-        const batchRes = await apiClient.get(`/api/scheduling?type=batch&id=${id}`);
+      // 1. Get single batch by ID
+      const batchRes = await apiClient.get(`/api/scheduling?type=batches&id=${id}`);
 
-        let batchData = batchRes.data;
+      const batchData = batchRes.data;
 
-        if (Array.isArray(batchData)) {
-          batchData = batchData.find((b: any) => b._id === id) || batchData[0];
-        }
-
-        if (!batchData || !batchData._id) {
-          throw new Error("Batch not found");
-        }
-
-        // Normalize batch
-        let faculty: FacultyInfo | null = null;
-        if (batchData.facultyId && batchData.faculty) {
-          faculty = {
-            _id: batchData.faculty._id || batchData.facultyId,
-            name: batchData.faculty.basicField?.name || batchData.faculty.name || "Unknown",
-            subject: batchData.faculty.basicField?.subject || undefined,
-            email: batchData.faculty.email,
-            phone: batchData.faculty.phone,
-          };
-        }
-
-        const normalizedBatch: Batch = {
-          ...batchData,
-          faculty,
-          facultyId: batchData.facultyId || undefined,
-          schedule: Array.isArray(batchData.schedule) ? batchData.schedule : [],
-        };
-
-        setBatch(normalizedBatch);
-
-        // 2. Fetch detailed slots for this batch
-        const slotsRes = await apiClient.get(`/api/scheduling?type=slots&id=${id}`);
-        let slotsData = slotsRes.data;
-
-        if (!Array.isArray(slotsData)) {
-          slotsData = slotsData.slots || slotsData.data || [];
-        }
-
-        setSlots(slotsData);
-      } catch (err: any) {
-        console.error("Error loading batch/slots:", err);
-        setError(err.response?.data?.message || "Failed to load batch or schedule details.");
-      } finally {
-        setLoading(false);
+      if (!batchData?._id) {
+        throw new Error("Batch not found");
       }
-    };
 
-    fetchData();
-  }, [id]);
+      // Faculty normalization (simplified – adjust as needed)
+      let faculty: FacultyInfo | null = null;
+      if (batchData.facultyId) {
+        faculty = {
+          _id: batchData.facultyId,
+          name: batchData.faculty?.name || "Not assigned",
+          subject: batchData.faculty?.subject,
+        };
+      }
+
+      setBatch({
+        ...batchData,
+        faculty,
+        facultyId: batchData.facultyId,
+      });
+
+      // 2. Get slots ONLY for this batch
+      const slotsRes = await apiClient.get(`/api/scheduling?batchId=${id}`);
+
+      let slotsData = slotsRes.data?.slots || slotsRes.data || [];
+
+      if (!Array.isArray(slotsData)) {
+        slotsData = [];
+      }
+
+      setSlots(slotsData);
+
+    } catch (err: any) {
+      console.error("Fetch error:", err);
+      setError(
+        err.response?.data?.error ||
+        err.message ||
+        "Failed to load batch or schedule details."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchData();
+}, [id]);
 
   if (loading) return <Loader />;
 
@@ -168,17 +165,10 @@ export default function ViewBatchPage() {
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Link
-            href={`/coachingSystem/batch/${id}/slots`}
-            className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors"
-          >
-            <FontAwesomeIcon icon={faClock} />
-            Manage Slots
-          </Link>
-
+         
           <button
             onClick={() => router.push(`/coachingSystem/batch/add?id=${id}`)}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-700 to-deepblue hover:from-blue-800 hover:to-blue-900 text-white rounded-lg text-sm font-medium transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-deepblue text-white rounded-lg text-sm font-medium transition-colors"
           >
             <FontAwesomeIcon icon={faEdit} />
             Edit Batch
@@ -190,7 +180,7 @@ export default function ViewBatchPage() {
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 mb-8">
         <div className="p-6 md:p-8 border-b">
           <h2 className="text-xl font-semibold text-deepblue mb-6 flex items-center gap-3">
-            <FontAwesomeIcon icon={faCalendarAlt} className="text-blue-600" />
+            <FontAwesomeIcon icon={faCalendarAlt} className="text-deepblue" />
             Batch Information
           </h2>
 
@@ -234,9 +224,7 @@ export default function ViewBatchPage() {
                 <thead>
                   <tr className="bg-gray-50 text-left text-sm font-medium text-gray-700">
                     <th className="px-6 py-4 border-b">Date</th>
-                    <th className="px-6 py-4 border-b">Day</th>
-                    <th className="px-6 py-4 border-b">Time</th>
-                    <th className="px-6 py-4 border-b">Duration</th>
+                    
                   </tr>
                 </thead>
                 <tbody className="text-gray-800 text-sm">
@@ -248,13 +236,6 @@ export default function ViewBatchPage() {
                       <td className="px-6 py-4">
                         {slot.date ? new Date(slot.date).toLocaleDateString() : "—"}
                       </td>
-                      <td className="px-6 py-4 font-medium">{slot.day || "—"}</td>
-                      <td className="px-6 py-4">
-                        {slot.startTime && slot.endTime
-                          ? `${slot.startTime} – ${slot.endTime}`
-                          : slot.time || "—"}
-                      </td>
-                      <td className="px-6 py-4 text-gray-600">{slot.duration || "—"}</td>
                     </tr>
                   ))}
                 </tbody>
