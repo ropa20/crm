@@ -384,7 +384,7 @@ const StudentPageContent: React.FC = () => {
           {checkButtonVisibility(permissions, "student", "add") && (
             <Link
               href="/coachingSystem/student/add"
-              className="bg-gradient-to-r from-blue-900 to-blue-700 hover:from-green-900 hover:to-green-700 text-white px-4 py-2 rounded-lg text-sm transition"
+              className="bg-deepblue text-white px-4 py-2 rounded-lg text-sm transition"
             >
               + Add Student
             </Link>
@@ -416,7 +416,7 @@ const StudentPageContent: React.FC = () => {
                 <h2 className="text-2xl font-bold mb-2">
                   Assign Slots - {studentForAssign.name}
                 </h2>
-                <p className="text-gray-600">Select available slots from batches</p>
+                <p className="text-deepblue">Select available slots from batches</p>
               </div>
 
               {/* Batch Selection */}
@@ -508,10 +508,10 @@ const StudentPageContent: React.FC = () => {
                     icon={faClock}
                     className="text-4xl text-gray-300 mx-auto mb-4 block"
                   />
-                  <p className="text-gray-500 text-lg font-medium mb-2">
+                  <p className="text-deepblue text-lg font-medium mb-2">
                     No available slots
                   </p>
-                  <p className="text-sm text-gray-400">
+                  <p className="text-sm text-deepblue">
                     Try selecting different batches or create more slots
                   </p>
                 </div>
