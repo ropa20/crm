@@ -129,8 +129,7 @@ function BlogAddPageContent() {
       Link.configure({ openOnClick: false }),
       CustomImage,// ✅ ALT-enabled image
       TextAlign.configure({ types: ["heading", "paragraph"] }),// alignment allowed on headings
-      Table.configure({ resizable: true }),
-      Table.configure({ resizable: true }),
+      Table.configure({ resizable: true }),  
       TableRow,
       TableHeader,
       TableCell.configure({
