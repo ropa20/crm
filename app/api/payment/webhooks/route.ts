@@ -1,9 +1,8 @@
 // CRM PhonePe Webhook – Course Family Aware (German A1/A2/B1 supported)
-
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { createReminders } from "@/app/lib/reminder"; 
+import { createReminders } from "@/app/lib/reminder";
 
 const getDb = async () => {
   const client = await clientPromise;
@@ -15,9 +14,9 @@ function normalizeCourse(course: string) {
   const parts = raw.split(" ");
   return {
     raw, // "german a1"
-    family: parts[0],  // "german"
+    family: parts[0], // "german"
     level: parts.length > 1 ? parts[1].toUpperCase() : null, // "A1"
-    label: course  // Original label
+    label: course // Original label
   };
 }
 
@@ -27,7 +26,7 @@ function buildClassDateTime(dateStr: string, slot: string): Date {
     throw new Error("Slot date or time missing");
   }
 
-// Extract ONLY start time
+  // Extract ONLY start time
   const start = slot.split("to")[0].trim(); // "07:00 pm"
   const match = start.match(/^(\d{1,2}):(\d{2})\s?(am|pm)$/i);
   if (!match) {
@@ -54,16 +53,15 @@ function buildClassDateTime(dateStr: string, slot: string): Date {
 
 export async function POST(req: NextRequest) {
   try {
-    // 1️⃣ Validate internal source
+    // 1. Validate internal source
     const source = req.headers.get("x-source");
     const secret = req.headers.get("x-webhook-secret");
-
     if (source !== "yastudy-website" || secret !== process.env.CRM_WEBHOOK_SECRET) {
       console.warn("[CRM] Unauthorized webhook");
       return NextResponse.json({ success: true });
     }
 
-    // 2️⃣ Read payload
+    // 2. Read payload
     const body = await req.json();
     const {
       merchantOrderId,
@@ -76,6 +74,7 @@ export async function POST(req: NextRequest) {
     } = body;
 
     console.log("[CRM] Received webhook payload:", JSON.stringify(body, null, 2));
+    console.log("[CRM] Received slotId:", slotId, "type:", typeof slotId);
 
     if (paymentStatus !== "SUCCESS") {
       return NextResponse.json({ success: true });
@@ -86,10 +85,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
-    // 3️⃣ Normalize & validate course
+    // 3. Normalize & validate course
     const courseData = normalizeCourse(course);
     const allowedCourseFamilies = ["german", "ielts"];
-
     if (!allowedCourseFamilies.includes(courseData.family)) {
       console.warn("[CRM] Course not allowed:", course);
       return NextResponse.json({ success: true });
@@ -97,9 +95,8 @@ export async function POST(req: NextRequest) {
 
     const db = await getDb();
 
-    // 4️⃣ Resolve / Create Student (email unique)
+    // 4. Resolve / Create Student (email unique)
     let student = await db.collection("students").findOne({ email });
-
     if (!student) {
       const insertRes = await db.collection("students").insertOne({
         name,
@@ -109,7 +106,6 @@ export async function POST(req: NextRequest) {
         source: "yastudy.com",
         createdAt: new Date()
       });
-
       student = { _id: insertRes.insertedId };
       console.log("👤 [CRM] Student created:", email);
     }
@@ -142,29 +138,46 @@ export async function POST(req: NextRequest) {
       console.log("✅ [CRM] New booking created:", merchantOrderId);
     }
 
-    // Get the booking document (new or existing)
+    // Get the booking document
     const booking = await db.collection("bookings").findOne({ merchantOrderId });
-
     if (!booking) {
       console.error("[CRM] Failed to find/create booking");
       return NextResponse.json({ success: true });
     }
 
-    // Schedule reminders if slotId provided
+    // 6. Handle slot & reminders
     if (slotId) {
       console.log("[CRM] slotId provided:", slotId);
 
+      let parsedObjectId;
+      try {
+        parsedObjectId = new ObjectId(slotId);
+        console.log("[CRM] Parsed slotId to ObjectId:", parsedObjectId.toString());
+      } catch (err) {
+        console.error("[CRM] Invalid slotId format (cannot create ObjectId):", slotId, err);
+        // You can decide: continue without reminders or fail the webhook
+        return NextResponse.json({ success: true });
+      }
+
+      // IMPORTANT: removed isActive: true filter (or keep it commented)
       const slot = await db.collection("slots").findOne({
-        _id: new ObjectId(slotId),
-         isActive: true,   // ← Comment out temporarily if needed for testing
+        _id: parsedObjectId,
+        // isActive: true,   // ← Comment this out if slots are not being found
       });
 
       if (slot) {
-        console.log("[CRM] Slot found:", JSON.stringify(slot, null, 2)); 
+        console.log("[CRM] Slot found:", {
+          id: slot._id.toString(),
+          date: slot.date,
+          timeSlot: slot.timeSlot,
+          batch: slot.batch,
+          batchLevel: slot.batchLevel,
+          isActive: slot.isActive ?? "not set"
+        });
 
         const classDateTime = buildClassDateTime(slot.date, slot.timeSlot); // Build classDateTime
 
-        // Update booking with slotInfo and classDateTime
+        // Update booking with slot details
         await db.collection("bookings").updateOne(
           { _id: booking._id },
           {
@@ -183,6 +196,7 @@ export async function POST(req: NextRequest) {
 
         console.log("[CRM] Booking updated with slotInfo and classDateTime");
 
+        // Schedule reminders
         await createReminders({
           db,
           bookingId: booking._id,
@@ -193,14 +207,26 @@ export async function POST(req: NextRequest) {
 
         console.log(`✅ [CRM] Reminders scheduled for booking: ${merchantOrderId}`);
       } else {
-        console.warn(`[CRM] Slot not found for id: ${slotId} - Skipping reminders`);
+        console.warn(`[CRM] Slot NOT FOUND for id: ${slotId}`);
 
-        // Debug: show available slots to compare
-        const availableSlots = await db.collection("slots").find({}).limit(5).toArray();
-        console.log("[CRM] Available slots (first 5):", availableSlots.map(s => s._id.toString()));
+        // Debug: show recent/active slots to compare
+        const recentSlots = await db.collection("slots")
+          .find({})
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .toArray();
+
+        console.log("[CRM DEBUG] Recent slots (last 10):", recentSlots.map(s => ({
+          id: s._id.toString(),
+          date: s.date,
+          timeSlot: s.timeSlot,
+          batchLevel: s.batchLevel,
+          isActive: s.isActive ?? "unknown",
+          createdAt: s.createdAt?.toISOString()
+        })));
       }
     } else {
-      console.log("[CRM] No slotId provided - Skipping reminders");
+      console.log("[CRM] No slotId provided in webhook → no reminders scheduled");
     }
 
     return NextResponse.json({ success: true });

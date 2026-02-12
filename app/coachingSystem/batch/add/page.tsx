@@ -1,235 +1,169 @@
-// app/coachingSystem/batch/[add|edit]/page.tsx
+// app/coachingSystem/batch/add/page.tsx
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faArrowLeft, faPlus } from "@fortawesome/free-solid-svg-icons";
 import apiClient from "@/app/utils/apiClient";
+import Loader from "@/app/components/loader";
+import RouteGuard from "@/app/components/routegaurd";
 
-type FacultyOption = { label: string; value: string };
-type ScheduleEntry = { day: string; time: string };
-
-interface BatchForm {
-  name: string;
-  faculty: { id: string; name: string } | null;
-  schedule: ScheduleEntry[];
-  classType: "online" | "offline" | "hybrid";
-  capacity: number;
-}
-
-const DAYS = [
-  "Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"
+const ALLOWED_BATCHES = [
+  { name: "German A1",   course: "German" },
+  { name: "German A2",   course: "German" },
+  { name: "German B1",   course: "German" },
+  { name: "German Demo", course: "German" },
+  { name: "IELTS",       course: "IELTS"  },
+  // { name: "IELTS Demo",  course: "IELTS"  }  ← add this if you want separate demo batch
 ];
 
-const defaultValues: BatchForm = {
-  name: "",
-  faculty: null,
-  schedule: [{ day: "", time: "" }],
-  classType: "online",
-  capacity: 0,
-};
-
-const BatchAddPage = () => {
+export default function AddBatchPage() {
   const router = useRouter();
-  const params = useSearchParams();
-  const id = params.get("id");
-  const isEdit = Boolean(id);
-
-  const { register, control, handleSubmit, reset, formState:{ errors, isSubmitting } } =
-    useForm<BatchForm>({ defaultValues });
-
-  const { fields, append, remove } = useFieldArray({ control, name: "schedule" });
-
-  const [faculties, setFaculties] = useState<FacultyOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [existingBatches, setExistingBatches] = useState<string[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
 
-  // fetch faculties
+  // Check which batches already exist
   useEffect(() => {
-    apiClient.get<{ _id:string; basicField?:{name:string} }[]>("/api/facultys")
-      .then(res => setFaculties(
-        res.data.map(f => ({ label: f.basicField?.name || "Unnamed", value: f._id }))
-      ))
-      .catch(console.error);
+    const fetchExisting = async () => {
+      try {
+        const res = await apiClient.get("/api/scheduling?type=batches");
+        const names = res.data.map((b: any) => b.name.trim());
+        setExistingBatches(names);
+      } catch (err) {
+        console.error("Failed to load existing batches", err);
+      }
+    };
+    fetchExisting();
   }, []);
 
-  // load existing
-  useEffect(() => {
-    if (!id) return;
-    setLoading(true);
-    apiClient.get(`/api/batch?id=${id}`)
-      .then(res => {
-        const b = Array.isArray(res.data) ? res.data[0] : res.data;
-        reset({
-          name: b.name,
-          faculty: b.faculty || null,
-          schedule: Array.isArray(b.schedule) && b.schedule.length
-            ? b.schedule.map((s:any)=>({ day:s.day, time:s.time }))
-            : defaultValues.schedule,
-          classType: b.classType,
-          capacity: b.capacity
-        });
-      })
-      .catch(console.error)
-      .finally(()=>setLoading(false));
-  }, [id, reset]);
+  const createBatch = async (batch: { name: string; course: string }) => {
+    if (existingBatches.includes(batch.name)) {
+      setMessage(`Batch "${batch.name}" already exists.`);
+      return;
+    }
 
-  const onSubmit = async (data: BatchForm) => {
+    setLoading(true);
+    setMessage(null);
+
     try {
-      const url = isEdit ? `/api/batch?id=${id}` : "/api/batch";
-      const method = isEdit ? "PUT" : "POST";
-      // @ts-ignore
-      if (isEdit) delete data._id;
-      await fetch(url, {
-        method, headers: { "Content-Type":"application/json" },
-        body: JSON.stringify(data),
+      await apiClient.post("/api/batch", {
+        name: batch.name,
+        course: batch.course,
+        classType: "Online",   // default – you can change later
+        capacity: 25,          // default
+        facultyId: null,
       });
-      router.push("/coachingSystem/batch");
-    } catch (err) {
+
+      setMessage(`Successfully created batch: ${batch.name}`);
+      // Refresh list
+      setExistingBatches([...existingBatches, batch.name]);
+    } catch (err: any) {
       console.error(err);
-      alert("Save failed");
+      setMessage(err.response?.data?.error || "Failed to create batch");
+    } finally {
+      setLoading(false);
     }
   };
 
-  if (loading) return <p className="text-center py-10">Loading…</p>;
+  const isAllCreated = ALLOWED_BATCHES.every((b) =>
+    existingBatches.includes(b.name)
+  );
 
   return (
-    <div className="container my-10 p-6 bg-white rounded-xl shadow-lg">
-      <button
-        onClick={()=>router.back()}
-        className="text-blue-600 hover:underline mb-4"
-      >← Back</button>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-
-        {/* Batch Details */}
-        <section className="bg-white p-5 rounded-lg space-y-4">
-          <div className="grid grid-cols-1 gap-6">
-            <div>
-              <label className="block mb-1 font-medium">Name of Batch</label>
-              <input
-                {...register("name",{ required:"Required" })}
-                className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 px-3 py-2"
-                placeholder="Enter batch name"
-              />
-              {errors.name && <p className="text-red-600 text-sm mt-1">{errors.name.message}</p>}
-            </div>
-            <div>
-              <label className="block mb-1 font-medium">Faculty</label>
-              <Controller
-                control={control}
-                name="faculty"
-                rules={{ required:"Required" }}
-                render={({ field })=>(
-                  <select
-                    value={field.value?.id||""}
-                    onChange={e=>{
-                      const sel = faculties.find(f=>f.value===e.target.value);
-                      field.onChange(sel ? { id:sel.value, name:sel.label } : null);
-                    }}
-                    className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 px-3 py-2"
-                  >
-                    <option value="">Select faculty</option>
-                    {faculties.map(f=>(
-                      <option key={f.value} value={f.value}>{f.label}</option>
-                    ))}
-                  </select>
-                )}
-              />
-              {errors.faculty && <p className="text-red-600 text-sm mt-1">{errors.faculty.message}</p>}
-            </div>
+    <RouteGuard requiredPermission="batch">
+      <div className="min-h-screen bg-gray-50 py-10 px-4">
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <div className="flex items-center gap-4 mb-8">
+            <button
+              onClick={() => router.back()}
+              className="p-3 bg-white rounded-full shadow hover:bg-gray-100 transition"
+            >
+              <FontAwesomeIcon icon={faArrowLeft} className="text-gray-700" />
+            </button>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Create Initial Batches
+            </h1>
           </div>
-        </section>
 
-        {/* Schedule */}
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Schedule</h2>
-          <div className="space-y-3">
-            {fields.map((f, idx)=>(
-              <div key={f.id} className="flex gap-2 items-end">
-                <div className="flex-1">
-                  <label className="block mb-1 text-sm">Day</label>
-                  <select
-                    {...register(`schedule.${idx}.day`, { required:true })}
-                    className="w-full border-gray-300 rounded-md shadow-sm px-3 py-2"
-                  >
-                    <option value="">Choose day</option>
-                    {DAYS.map(d=>(
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="w-32">
-                  <label className="block mb-1 text-sm">Time</label>
-                  <input
-                    type="time"
-                    {...register(`schedule.${idx}.time`, { required:true })}
-                    className="w-full border-gray-300 rounded-md shadow-sm px-3 py-2"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={()=>remove(idx)}
-                  className="text-red-500 hover:text-red-700"
-                >✕</button>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={()=>append({ day:"", time:"" })}
-            className="text-blue-600 hover:underline text-sm"
-          >+ Add another slot</button>
-        </section>
-
-        {/* Settings */}
-        <section className="bg-white p-5 rounded-lgspace-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block mb-1 font-medium">Class Type</label>
-              <select
-                {...register("classType",{ required:true })}
-                className="w-full border-gray-300 rounded-md shadow-sm px-3 py-2"
+          <div className="bg-white rounded-2xl shadow border p-8">
+            {message && (
+              <div
+                className={`p-4 rounded-xl mb-6 ${
+                  message.includes("Successfully")
+                    ? "bg-green-50 text-green-800 border border-green-200"
+                    : "bg-red-50 text-red-800 border border-red-200"
+                }`}
               >
-                <option value="online">Online</option>
-                <option value="offline">Offline</option>
-                <option value="hybrid">Hybrid</option>
-              </select>
-              {errors.classType && <p className="text-red-600 text-sm mt-1">Required</p>}
-            </div>
-            <div>
-              <label className="block mb-1 font-medium">Capacity</label>
-              <input
-                type="number"
-                {...register("capacity",{ required:true, min:{ value:1, message:"Min 1" } })}
-                className="w-full border-gray-300 rounded-md shadow-sm px-3 py-2"
-                placeholder="e.g. 30"
-              />
-              {errors.capacity && <p className="text-red-600 text-sm mt-1">{errors.capacity.message}</p>}
-            </div>
+                {message}
+              </div>
+            )}
+
+            {isAllCreated ? (
+              <div className="text-center py-12">
+                <div className="text-5xl mb-4">🎉</div>
+                <h2 className="text-2xl font-semibold text-gray-800 mb-3">
+                  All batches are already created!
+                </h2>
+                <p className="text-gray-600 mb-6">
+                  You can now add slots to these batches from the slot management page.
+                </p>
+                <button
+                  onClick={() => router.push("/coachingSystem/batch")}
+                  className="inline-flex items-center px-6 py-3 bg-deepblue text-white rounded-xl font-medium hover:bg-deepblue/90 transition"
+                >
+                  Go to Batch List
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <p className="text-gray-600">
+                  Click the buttons below to create the required batches. You can only create each batch once.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {ALLOWED_BATCHES.map((batch) => {
+                    const alreadyExists = existingBatches.includes(batch.name);
+                    return (
+                      <button
+                        key={batch.name}
+                        onClick={() => createBatch(batch)}
+                        disabled={alreadyExists || loading}
+                        className={`
+                          p-6 rounded-xl border-2 text-left transition-all
+                          ${
+                            alreadyExists
+                              ? "bg-green-50 border-green-200 cursor-default"
+                              : "border-gray-200 hover:border-deepblue hover:shadow-md active:scale-[0.98]"
+                          }
+                        `}
+                      >
+                        <div className="font-semibold text-lg mb-1">
+                          {batch.name}
+                        </div>
+                        <div className="text-sm text-gray-600">
+                          {alreadyExists ? "✓ Already created" : "Click to create"}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-4">
+                  {loading && (
+                    <div className="flex items-center justify-center gap-3 text-gray-600">
+                      <Loader  />
+                      <span>Creating batch...</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        </section>
-
-        {/* Submit */}
-        <div className="text-right">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-block bg-gradient-to-r from-blue-900 to-deepblue text-white font-medium px-6 py-2 rounded-lg shadow hover:opacity-90 transition disabled:opacity-50"
-          >
-            {isEdit ? "Update Batch" : "Create Batch"}
-          </button>
         </div>
-
-      </form>
-    </div>
+      </div>
+    </RouteGuard>
   );
 }
-const BatchPage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <BatchAddPage />
-    </Suspense>
-  );
-};
-
-export default BatchPage;
