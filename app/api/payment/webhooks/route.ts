@@ -121,6 +121,7 @@ export async function POST(req: NextRequest) {
           courseLabel: courseData.label,
           slotId: slotId ? new ObjectId(slotId) : null,
           source: "phonepe",
+          status: "CONFIRMED",
           createdAt: new Date()
         },
         $set: {

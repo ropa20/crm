@@ -18,12 +18,13 @@ async function deleteEventBridgeSchedule(scheduleName: string) {
         Name: scheduleName,
       })
     );
-    console.log(`Deleted EventBridge schedule: ${scheduleName}`);
+    console.log(`[DELETE] Removed EventBridge schedule: ${scheduleName}`);
   } catch (err: any) {
     if (err.name === "ResourceNotFoundException") {
-      console.log(`Schedule not found, skipping: ${scheduleName}`);
+      console.log(`[DELETE] Schedule not found, skipping: ${scheduleName}`);
     } else {
-      console.error(`Failed to delete schedule ${scheduleName}:`, err);
+      console.error(`[DELETE] Failed to delete schedule ${scheduleName}:`, err.message);
+      // Optional: throw to fail the whole deletion if critical
     }
   }
 }
@@ -236,8 +237,8 @@ export async function DELETE(request: Request) {
       .toArray();
 
     const scheduleNames = reminderSchedules.map((r) => {
-      // Assuming you named them like "booking-<bookingId>-<type>"
-      return `booking-${r.bookingId.toString()}-${r.reminderType}`;
+      // FIX: Use correct prefix from creation code ("rem-booking-")
+      return `rem-booking-${r.bookingId.toString()}-${r.reminderType}`;
     });
 
     // 4. Delete from AWS EventBridge (in parallel)
@@ -264,7 +265,7 @@ export async function DELETE(request: Request) {
       results[2].deletedCount;
 
     console.log(
-      `Student deleted: ${id} | Bookings: ${results[1].deletedCount} | Reminders: ${results[2].deletedCount}`
+      `[DELETE] Student deleted: ${id} | Bookings: ${results[1].deletedCount} | Reminders: ${results[2].deletedCount}`
     );
 
     return NextResponse.json({
@@ -277,7 +278,7 @@ export async function DELETE(request: Request) {
       },
     });
   } catch (error: any) {
-    console.error("Error deleting student:", error);
+    console.error("[DELETE STUDENT] Error:", error);
     return NextResponse.json(
       {
         error: "Failed to delete student and related records",
@@ -286,7 +287,7 @@ export async function DELETE(request: Request) {
       { status: 500 }
     );
   } finally {
-    // Optional: close client if not using connection pooling
+    // Optional: close client if not pooled
     // await client.close();
   }
 }
