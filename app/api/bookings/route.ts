@@ -36,20 +36,22 @@ function buildClassDateTime(dateStr: string, slot: string): Date {
 
   const [year, month, day] = dateStr.split("-").map(Number);
 
-  // Create date in local timezone (IST)
-  const localDate = new Date(year, month - 1, day, hour, minute, 0, 0);
+  // 1. Create the date/time assuming user meant IST (local time)
+  const localIST = new Date(year, month - 1, day, hour, minute, 0, 0);
 
-  // Optional: force IST offset (if server timezone is not IST)
-  // const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 min in ms
-  // localDate.setTime(localDate.getTime() + localDate.getTimezoneOffset() * 60 * 1000 + istOffset);
+  // 2. Convert IST → UTC by subtracting +5:30 hours
+  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // 19800000 ms
+  const utcTime = new Date(localIST.getTime() - IST_OFFSET_MS);
 
-  if (isNaN(localDate.getTime())) {
+  if (isNaN(utcTime.getTime())) {
     throw new Error(`Invalid slot date/time: ${dateStr} ${slot}`);
   }
 
-  return localDate;
-}
+  // Debug log (remove later if you want)
+  console.log(`[buildClassDateTime] Input: ${dateStr} ${slot} → UTC: ${utcTime.toISOString()}`);
 
+  return utcTime;
+}
 
 /* ========================= GET ========================= */
 
