@@ -55,26 +55,28 @@ export async function createReminders({
       await createOneTimeSchedule(scheduleName, reminderTime, payload);
 
       // Store in DB – use upsert to avoid duplicates if retried
-      await db.collection("reminder_schedules").updateOne(
-        { scheduleName },
-        {
-          $setOnInsert: {
-            bookingId,
-            studentId,
-            email,
-            reminderType: reminder.type,
-            reminderAt: reminderTime,
-            classDateTime,
-            status: "SCHEDULED",
-            createdAt: new Date(),
-          },
-          $set: {
-            updatedAt: new Date(),
-            lastAttempt: new Date(),
-          }
-        },
-        { upsert: true }
-      );
+    await db.collection("reminder_schedules").updateOne(
+  { scheduleName },
+  {
+    $setOnInsert: {
+      bookingId,
+      studentId,
+      email,
+      reminderType: reminder.type,
+      reminderAt: reminderTime,                    // Date object (local)
+      reminderAtLocal: reminderTime.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), // string for debug
+      classDateTime,
+      classDateTimeLocal: classDateTime.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+      status: "SCHEDULED",
+      createdAt: new Date(),
+    },
+    $set: {
+      updatedAt: new Date(),
+      lastAttempt: new Date(),
+    }
+  },
+  { upsert: true }
+);
 
       console.log(`[createReminders] SUCCESS → ${reminder.type} at ${reminderTime.toISOString()} • schedule: ${scheduleName}`);
       successCount++;

@@ -19,9 +19,8 @@ function buildClassDateTime(dateStr: string, slot: string): Date {
     throw new Error("Slot date or time missing");
   }
 
-  // Extract ONLY start time
-  const start = slot.split("to")[0].trim(); // "07:00 pm"
-
+   // Extract ONLY start time
+  const start = slot.split("to")[0].trim();
   const match = start.match(/^(\d{1,2}):(\d{2})\s?(am|pm)$/i);
   if (!match) {
     throw new Error(`Invalid slot date/time: ${dateStr} ${slot}`);
@@ -37,13 +36,18 @@ function buildClassDateTime(dateStr: string, slot: string): Date {
 
   const [year, month, day] = dateStr.split("-").map(Number);
 
-  const date = new Date(year, month - 1, day, hour, minute, 0, 0);
+  // Create date in local timezone (IST)
+  const localDate = new Date(year, month - 1, day, hour, minute, 0, 0);
 
-  if (isNaN(date.getTime())) {
+  // Optional: force IST offset (if server timezone is not IST)
+  // const istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 min in ms
+  // localDate.setTime(localDate.getTime() + localDate.getTimezoneOffset() * 60 * 1000 + istOffset);
+
+  if (isNaN(localDate.getTime())) {
     throw new Error(`Invalid slot date/time: ${dateStr} ${slot}`);
   }
 
-  return date;
+  return localDate;
 }
 
 
