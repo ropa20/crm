@@ -16,7 +16,7 @@ export async function createOneTimeSchedule(
   runAt: Date,
   payload: Record<string, any>
 ) {
-  const isoTime = runAt.toISOString().replace(/\.\d{3}Z$/, "Z");
+  const isoTime = runAt.toISOString().replace(/\.\d{3}Z$/, "");  // FIXED: no Z, no millis
 
   console.log(`[EventBridge] Creating schedule: ${scheduleName} @ ${isoTime}`);
 
@@ -40,7 +40,6 @@ export async function createOneTimeSchedule(
     if (error.name === "ConflictException") {
       console.warn(`[EventBridge] Conflict → recreating: ${scheduleName}`);
       await deleteSchedule(scheduleName);
-      // Recursive retry (max 1 retry to avoid loops)
       return createOneTimeSchedule(scheduleName, runAt, payload);
     }
 
