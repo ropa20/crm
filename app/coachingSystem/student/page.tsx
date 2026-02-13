@@ -260,7 +260,7 @@ const StudentPageContent: React.FC = () => {
           studentId: studentForAssign._id,
           batchId: assignment.batchId,
           course: batch.course,
-          slotId: assignment.slotId,
+          slotId: assignment.slotId?.toString(),
           slotInfo: assignment.slotInfo,
           name: studentForAssign.name,
           phoneNumber: studentForAssign.phoneNumber,

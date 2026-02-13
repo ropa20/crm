@@ -16,9 +16,24 @@ export async function createOneTimeSchedule(
   runAt: Date,
   payload: Record<string, any>
 ) {
-  const isoTime = runAt.toISOString().replace(/\.\d{3}Z$/, "");  // FIXED: no Z, no millis
+  // Use toLocaleString to get local time string in IST format
+  const localTime = runAt.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  });
 
-  console.log(`[EventBridge] Creating schedule: ${scheduleName} @ ${isoTime}`);
+  // Format to YYYY-MM-DDTHH:mm:ss
+  const [datePart, timePart] = localTime.split(', ');
+  const [day, month, year] = datePart.split('/');
+  const isoTime = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T${timePart}`;
+
+  console.log(`[EventBridge] Creating schedule: ${scheduleName} @ ${isoTime} (local IST)`);
 
   try {
     const command = new CreateScheduleCommand({
