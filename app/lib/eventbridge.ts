@@ -16,29 +16,15 @@ export async function createOneTimeSchedule(
   runAt: Date,
   payload: Record<string, any>
 ) {
-  // Use toLocaleString to get local time string in IST format
-  const localTime = runAt.toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  });
+  // IMPORTANT: Scheduler expects UTC, never convert to IST
+  const isoUtc = runAt.toISOString().split(".")[0]; // "2026-02-13T12:30:00"
 
-  // Format to YYYY-MM-DDTHH:mm:ss
-  const [datePart, timePart] = localTime.split(', ');
-  const [day, month, year] = datePart.split('/');
-  const isoTime = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T${timePart}`;
-
-  console.log(`[EventBridge] Creating schedule: ${scheduleName} @ ${isoTime} (local IST)`);
+  console.log(`[EventBridge] Creating schedule: ${scheduleName} @ ${isoUtc} (UTC)`);
 
   try {
     const command = new CreateScheduleCommand({
       Name: scheduleName,
-      ScheduleExpression: `at(${isoTime})`,
+      ScheduleExpression: `at(${isoUtc})`, // <-- FIXED
       FlexibleTimeWindow: { Mode: "OFF" },
       Target: {
         Arn: process.env.REMINDER_LAMBDA_ARN!,
@@ -66,6 +52,7 @@ export async function createOneTimeSchedule(
     throw error;
   }
 }
+
 
 /**
  * Delete schedule
