@@ -38,7 +38,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { faConnectdevelop } from "@fortawesome/free-brands-svg-icons";
 
-import NotificationPopup from "./NotificationPopup";
+/* import NotificationPopup from "./NotificationPopup"; */
 import { usePermissions } from "../contexts/permissionContext";
 import { useEmployeeContext } from "../contexts/employeeContext";
 import { usePersistentPage } from "../hooks/usePersistentPage";
@@ -455,14 +455,14 @@ const SidebarContent: React.FC = () => {
         </Link>
       </div>
       {/* Popups */}
-      <NotificationPopup
+      {/* <NotificationPopup
         pollData={notifications}
         isVisible={showNotifications}
         onClose={() => {
           setShowNotifications(false);
           setNotifications([]);
         }}
-      />
+      /> */}
       <audio ref={audioRef} src="/notify.mp3" preload="auto" />
     </>
   );

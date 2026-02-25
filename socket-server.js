@@ -6,6 +6,8 @@ import cron from "node-cron";
 import { getDueReminders } from "./app/lib/reminders.js";
 import { sendEmailOrPush } from "./app/lib/notifications.js";
 import { getEmployeeById } from "./app/lib/employee.js";
+import  clientPromise  from "./app/lib/mongodb.ts";
+
 
 const app = express();
 const server = http.createServer(app);
@@ -14,7 +16,7 @@ const io = new Server(server, {
     origin: [
       "http://localhost:3000",
       "https://europass-admin.vercel.app",
-      "https://admin.yastudy.com"
+      "https://admin.yastudy.com",
     ],
     methods: ["GET", "POST"],
     credentials: true,
@@ -24,56 +26,120 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json());
 
+// Connection & Room Joining
 io.on("connection", (socket) => {
   console.log(`✅ Connected: ${socket.id}`);
 
   socket.on("join", (roomId) => {
+    if (!roomId) return;
     console.log(`📦 ${socket.id} joined room ${roomId}`);
     socket.join(roomId);
   });
+
+  socket.on("disconnect", () => {
+    console.log(`❌ Disconnected: ${socket.id}`);
+  });
 });
 
+// Public endpoint to emit task events from backend (used in /api/tasks)
 app.post("/emit-task-event", (req, res) => {
   const { event, room, data } = req.body;
 
-  if (!room) return res.status(400).json({ error: "Room required" });
+  if (!event || !room || !data) {
+    return res.status(400).json({ error: "Missing event, room, or data" });
+  }
 
+  console.log(`📤 Emitting ${event} to room ${room}`);
   io.to(room).emit(event, data);
+
   return res.json({ success: true });
 });
 
-
+// ────────────────────────────────────────────────
+// CRON: Check reminders every minute
+// ────────────────────────────────────────────────
 cron.schedule("* * * * *", async () => {
-  console.log("🕒 Checking due reminders...");
+  console.log("🕒 Checking reminders & deadlines...");
+
   try {
     const reminders = await getDueReminders();
-    console.log(`🔔 ${reminders.length} due`);
+    console.log(`🔔 ${reminders.length} due reminders found`);
 
-    for (const reminder of reminders) {
-      // Emit via Socket.IO
-      io.to(reminder.employeeId).emit("reminderFired", reminder);
-      console.log("📤 Emitted to socket room:", reminder.employeeId);
+    // ... your existing reminder loop ...
 
-      // ✅ Fetch employee phone number
-      const employee = await getEmployeeById(reminder.employeeId);
-      const phoneNumber = employee?.basicField?.phoneNumber;
+    // Upcoming deadlines
+    const upcomingDeadlines = await getUpcomingDeadlines();
+    console.log(`⏰ ${upcomingDeadlines.length} upcoming deadlines found`);
 
-      if (phoneNumber) {
-        await sendEmailOrPush({
-          ...reminder,
-          phoneNumber, // override/add phoneNumber from DB
+    for (const task of upcomingDeadlines) {
+      const employeeId = task.employee?.id;
+      if (!employeeId) continue;
+
+      let timeLeftMessage = "";
+      if (task.hoursLeft <= 24 && task.hoursLeft > 1) {
+        timeLeftMessage = `Task "${task.name}" is due in less than 24 hours!`;
+      } else if (task.hoursLeft <= 1) {
+        timeLeftMessage = `URGENT: Task "${task.name}" is due in less than 1 hour!`;
+      }
+
+      if (timeLeftMessage) {
+        io.to(employeeId).emit("deadlineReminder", {
+          taskId: task._id.toString(),
+          name: task.name,
+          dueDate: task.dueDate,
+          hoursLeft: task.hoursLeft,
+          message: timeLeftMessage,
+          type: "deadline",
         });
-      } else {
-        console.warn(`⚠️ No phone number found for employee ${reminder.employeeId}`);
+
+        // Optional push/SMS
+        const employee = await getEmployeeById(employeeId);
+        const phone = employee?.basicField?.phoneNumber;
+        if (phone) {
+          await sendEmailOrPush({
+            phoneNumber: phone,
+            message: timeLeftMessage,
+            type: "deadline",
+            taskId: task._id.toString(),
+          });
+        }
       }
     }
 
-    console.log("✅ Done");
+    console.log("✅ Reminder & deadline check complete");
   } catch (err) {
     console.error("❌ Cron Error:", err);
   }
 });
 
+// You need to implement this function in your lib/tasks.js or similar
+// Inside socket-server.js
+
+async function getUpcomingDeadlines() {
+  try {
+    const client = await clientPromise;           // ← connect here
+    const db = client.db("mydatabase");           // ← get db instance
+    const collection = db.collection("tasks");
+
+    const now = new Date();
+    const in24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
+    const tasks = await collection
+      .find({
+        dueDate: { $gte: now, $lte: in24Hours },
+        status: { $nin: ["DONE", "OVERDUE"] },
+      })
+      .toArray();
+
+    return tasks.map((task) => ({
+      ...task,
+      hoursLeft: Math.round((new Date(task.dueDate) - now) / (1000 * 60 * 60)),
+    }));
+  } catch (err) {
+    console.error("Error in getUpcomingDeadlines:", err);
+    return [];
+  }
+}
 server.listen(5000, () => {
   console.log("🚀 Socket server running on port 5000");
 });

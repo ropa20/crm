@@ -1,11 +1,34 @@
-// components/TaskModal.tsx
 "use client";
 
 import React, { useEffect, useState } from "react";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
+import { motion, AnimatePresence } from "framer-motion";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faTimes,
+  faUpload,
+  faFilePdf,
+  faImage,
+  faCalendarAlt,
+  faExclamationTriangle,
+  faUserTie,
+} from "@fortawesome/free-solid-svg-icons";
+import SearchableSelect from "./searchableSelect";
+import apiClient from "../utils/apiClient";
 
-interface DatabaseModalProps {
+interface Subtask {
+  text: string;
+  completed: boolean;
+  priority: "HIGH" | "MEDIUM" | "LOW";
+}
+
+interface EmployeeOption {
+  label: string;
+  value: string;
+}
+
+interface TaskModalProps {
   show: boolean;
   onClose: () => void;
   onSave: (
@@ -14,16 +37,20 @@ interface DatabaseModalProps {
     priority?: string,
     imageUrl?: string,
     deadline?: string,
+    subtasks?: Subtask[],
+    assignedTo?: { id: string; name: string }
   ) => void;
   name: string;
   defaultValue?: string;
   defaultDesc?: string;
-  defaultPriority?: string;
+  defaultPriority?: "HIGH" | "MEDIUM" | "LOW";
   defaultImg?: string;
   defaultDeadline?: string;
+  defaultSubtasks?: Subtask[];
+  defaultAssignedTo?: { id: string; name: string };
 }
 
-const TaskModal: React.FC<DatabaseModalProps> = ({
+const TaskModal: React.FC<TaskModalProps> = ({
   show,
   onClose,
   onSave,
@@ -33,10 +60,38 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
   defaultPriority = "MEDIUM",
   defaultImg = "",
   defaultDeadline = "",
+  defaultSubtasks = [],
+  defaultAssignedTo,
 }) => {
-  const formikRef = React.useRef<any>(null);
   const [loadingUpload, setLoadingUpload] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string>(defaultImg || "");
+  const [dragActive, setDragActive] = useState(false);
+  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
+
+  const formikRef = React.useRef<any>(null);
+
+  useEffect(() => {
+    if (show) {
+      fetchEmployees();
+    }
+  }, [show]);
+
+  const fetchEmployees = async () => {
+    setLoadingEmployees(true);
+    try {
+      const resp = await apiClient.get<any[]>("/api/employees");
+      const list = (resp.data || []).map((e: any) => ({
+        label: e.basicField?.name || e.basicField?.email || "Unknown",
+        value: e._id,
+      }));
+      setEmployees(list.filter(Boolean));
+    } catch (err) {
+      console.error("Failed to load employees:", err);
+    } finally {
+      setLoadingEmployees(false);
+    }
+  };
 
   useEffect(() => {
     if (show) {
@@ -47,34 +102,25 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
           priority: defaultPriority,
           image: defaultImg || "",
           deadline: defaultDeadline || "",
+          subtasks: defaultSubtasks,
+          newSubtaskText: "",
+          assignedTo: defaultAssignedTo?.id || "",
         },
       });
       setPreviewUrl(defaultImg || "");
     }
-  }, [
-    show,
-    defaultValue,
-    defaultDesc,
-    defaultPriority,
-    defaultImg,
-    defaultDeadline,
-  ]);
+  }, [show, defaultValue, defaultDesc, defaultPriority, defaultImg, defaultDeadline, defaultSubtasks, defaultAssignedTo]);
 
   if (!show) return null;
 
-  const isImageUrl = (url: string) =>
-    /\.(jpe?g|png|gif|webp|bmp|svg)(\?.*)?$/i.test(url);
-  const isPdfUrl = (url: string) => /\.pdf(\?.*)?$/i.test(url);
+  const isImage = (url: string) => /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(url);
+  const isPdf = (url: string) => /\.pdf$/i.test(url);
 
-  const handleFileUpload = async (
-    file: File,
-    formFieldName: string,
-    setFieldValue: (f: string, v: any) => void,
-    folderNameFromConfig?: string,
-  ) => {
+  const handleFile = async (file: File, setFieldValue: any) => {
+    if (!file) return;
     setLoadingUpload(true);
-    const folder =
-      folderNameFromConfig || file.name.split(".").pop() || "files";
+
+    const folder = file.type.startsWith("image/") ? "images" : "files";
 
     try {
       const signRes = await fetch("/api/auth/sign_s3", {
@@ -91,216 +137,377 @@ const TaskModal: React.FC<DatabaseModalProps> = ({
 
       const { uploadURL, fileURL } = await signRes.json();
 
-      const uploadRes = await fetch(uploadURL, {
+      await fetch(uploadURL, {
         method: "PUT",
         body: file,
-        headers: {
-          "Content-Type": file.type,
-        },
+        headers: { "Content-Type": file.type },
       });
 
-      if (!uploadRes.ok) throw new Error("Upload failed");
-
-      setFieldValue(formFieldName, fileURL);
+      setFieldValue("image", fileURL);
       setPreviewUrl(fileURL);
-    } catch (error) {
-      console.error(error);
-      alert("Upload failed. Please try again.");
+    } catch (err) {
+      console.error(err);
+      alert("File upload failed.");
     } finally {
       setLoadingUpload(false);
     }
   };
 
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") setDragActive(true);
+    else if (e.type === "dragleave") setDragActive(false);
+  };
+
+  const handleDrop = (e: React.DragEvent, setFieldValue: any) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files?.[0]) {
+      handleFile(e.dataTransfer.files[0], setFieldValue);
+    }
+  };
+
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-        <h2 className="text-lg font-semibold text-center mb-4">
-          {defaultValue ? `Edit ${name}` : `Enter ${name}`}
-        </h2>
-
-        <Formik
-          innerRef={formikRef}
-          initialValues={{
-            name: defaultValue,
-            desc: defaultDesc,
-            priority: defaultPriority,
-            image: defaultImg || "",
-            deadline: defaultDeadline || "",
-          }}
-          validationSchema={Yup.object({
-            name: Yup.string().required(`${name} name is required`),
-            desc: Yup.string(),
-            priority: Yup.string().oneOf(["HIGH", "MEDIUM", "LOW"]),
-            deadline: Yup.string().nullable(),
-          })}
-          onSubmit={(values) => {
-            onSave(
-              values.name,
-              values.desc,
-              values.priority,
-              values.image,
-              values.deadline,
-            );
-            onClose();
-          }}
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={onClose}
         >
-          {({ setFieldValue }) => (
-            <Form>
-              {/* Name */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold text-deepblue">
-                  {name} Name
-                </label>
-                <Field
-                  name="name"
-                  placeholder={`Enter ${name} name`}
-                  className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                />
-                <ErrorMessage
-                  name="name"
-                  component="div"
-                  className="text-red-500 text-xs mt-1"
-                />
-              </div>
-
-              {/* Description */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold text-deepblue">
-                  Description
-                </label>
-                <Field
-                  as="textarea"
-                  name="desc"
-                  placeholder={`Enter ${name} description`}
-                  className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none resize-none h-24"
-                />
-                <ErrorMessage
-                  name="desc"
-                  component="div"
-                  className="text-red-500 text-xs mt-1"
-                />
-              </div>
-
-              {/* Deadline */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold text-deepblue">
-                  Deadline
-                </label>
-                <Field
-                  type="date"
-                  name="deadline"
-                  className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
-                />
-                <ErrorMessage
-                  name="deadline"
-                  component="div"
-                  className="text-red-500 text-xs mt-1"
-                />
-              </div>
-
-              {/* Priority */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold text-deepblue">
-                  Priority
-                </label>
-                <Field
-                  as="select"
-                  name="priority"
-                  className="border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:ring focus:ring-deepblue focus:outline-none"
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.95, opacity: 0 }}
+            transition={{ type: "spring", damping: 28, stiffness: 300 }}
+            className="bg-white rounded-2xl shadow-xl max-w-4xl w-full overflow-hidden" // ← wider: max-w-4xl
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-3.5 border-b border-deepblue bg-indigo-200">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-extrabold text-deepblue">
+                  {defaultValue ? `Edit ${name}` : `Create New ${name}`}
+                </h2>
+                <button
+                  onClick={onClose}
+                  className="text-gray-500 hover:text-gray-700 transition-colors"
                 >
-                  <option value="HIGH">HIGH</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="LOW">LOW</option>
-                </Field>
+                  <FontAwesomeIcon icon={faTimes} className="text-xl" />
+                </button>
               </div>
+            </div>
 
-              {/* File Upload */}
-              <div className="flex flex-col mb-4">
-                <label className="text-sm font-semibold text-deepblue mb-2">
-                  {previewUrl ? "File Preview" : "Upload File (Image or PDF)"}
-                </label>
+            <Formik
+              innerRef={formikRef}
+              initialValues={{
+                name: defaultValue,
+                desc: defaultDesc,
+                priority: defaultPriority,
+                image: defaultImg || "",
+                deadline: defaultDeadline || "",
+                subtasks: defaultSubtasks,
+                newSubtaskText: "",
+                assignedTo: defaultAssignedTo?.id || "",
+              }}
+              validationSchema={Yup.object({
+                name: Yup.string().required(`${name} title is required`),
+                desc: Yup.string().max(500),
+                priority: Yup.string().oneOf(["HIGH", "MEDIUM", "LOW"]),
+                deadline: Yup.date().nullable(),
+                assignedTo: Yup.string().nullable(),
+              })}
+              onSubmit={(values) => {
+                const selectedEmp = employees.find((emp) => emp.value === values.assignedTo);
 
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-20 h-20 bg-gray-50 border rounded flex items-center justify-center overflow-hidden">
-                    {previewUrl ? (
-                      isImageUrl(previewUrl) ? (
-                        <img
-                          src={previewUrl}
-                          alt="preview"
-                          className="object-cover w-full h-full"
-                        />
-                      ) : isPdfUrl(previewUrl) ? (
-                        <div className="flex flex-col items-center justify-center p-2">
-                          <img src="/dummy.png" />
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">File</span>
-                      )
-                    ) : (
-                      <span className="text-xs text-gray-400">No file</span>
-                    )}
-                  </div>
-
-                  <div className="flex-1">
-                    <input
-                      id="fileInput"
-                      type="file"
-                      accept="image/*,application/pdf"
-                      disabled={loadingUpload}
-                      onChange={(e) => {
-                        const file = e.currentTarget.files?.[0];
-                        if (!file) return;
-                        handleFileUpload(file, "image", setFieldValue);
-                      }}
-                      className="text-sm"
-                    />
-                    <div className="text-xs text-gray-500 mt-1">
-                      {loadingUpload ? "Uploading..." : "Accepted: images, PDF"}
+                onSave(
+                  values.name.trim(),
+                  values.desc?.trim() || undefined,
+                  values.priority,
+                  values.image || undefined,
+                  values.deadline || undefined,
+                  values.subtasks.length > 0 ? values.subtasks : undefined,
+                  selectedEmp ? { id: selectedEmp.value, name: selectedEmp.label } : undefined
+                );
+                onClose();
+              }}
+            >
+              {({ values, setFieldValue, isSubmitting }) => (
+                <Form className="p-5 space-y-5"> {/* ← reduced padding & spacing */}
+                  {/* Title + Description */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div>
+                      <label className="block text-sm font-bold text-black mb-1">
+                        {name} Title <span className="text-red-500">*</span>
+                      </label>
+                      <Field
+                        name="name"
+                        placeholder={`e.g., Design Q4 Landing Page`}
+                        className="w-full px-4 py-2.5 border border-deepblue rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 outline-none transition-all shadow-sm"
+                      />
+                      <ErrorMessage name="name" component="div" className="mt-1 text-sm text-red-600" />
                     </div>
 
-                    {previewUrl && isPdfUrl(previewUrl) && (
-                      <div className="mt-2">
-                        <a
-                          href={previewUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm text-blue-600 underline"
-                        >
-                          View PDF
-                        </a>
-                      </div>
-                    )}
-
-                    <Field type="hidden" name="image" />
+                    <div>
+                      <label className="block text-sm font-bold text-black mb-1">
+                        Description
+                      </label>
+                      <Field
+                        as="textarea"
+                        name="desc"
+                        rows={3} // ← reduced height
+                        placeholder="Add details, notes, or requirements..."
+                        className="w-full px-4 py-2.5 border border-deepblue rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 outline-none transition-all shadow-sm resize-none"
+                      />
+                      <ErrorMessage name="desc" component="div" className="mt-1 text-sm text-red-600" />
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Buttons */}
-              <div className="flex justify-between">
-                <button
-                  type="submit"
-                  disabled={loadingUpload}
-                  className={`${
-                    loadingUpload ? "opacity-60 cursor-not-allowed" : ""
-                  } bg-gradient-to-r from-blue-900 to-deepblue hover:from-green-900 hover:to-parrotgreen text-white py-2 px-4 rounded-lg`}
-                >
-                  {defaultValue ? "Update" : "Create"}
-                </button>
+                  {/* Assigned To + Priority */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {/* Assigned To */}
+                    <div>
+                      <label className="block text-sm font-bold text-black mb-1 flex items-center gap-2">
+                        <FontAwesomeIcon icon={faUserTie} className="text-blue-600" />
+                        Assigned To
+                      </label>
+                      {loadingEmployees ? (
+                        <div className="text-sm text-gray-500">Loading...</div>
+                      ) : (
+                        <SearchableSelect
+                          options={employees}
+                          value={values.assignedTo}
+                          onChange={(val: any) => setFieldValue("assignedTo", val)}
+                          placeholder="Select employee..."
+                          //@ts-ignore
+                          isClearable
+                        />
+                      )}
+                    </div>
 
-                <button
-                  type="button"
-                  className="bg-gray-200 text-gray-700 py-2 px-4 rounded-lg"
-                  onClick={onClose}
-                >
-                  Cancel
-                </button>
-              </div>
-            </Form>
-          )}
-        </Formik>
-      </div>
-    </div>
+                    {/* Priority */}
+                    <div>
+                      <label className="block text-sm font-bold text-black mb-1 flex items-center gap-2">
+                        <FontAwesomeIcon icon={faExclamationTriangle} className="text-amber-600" />
+                        Priority
+                      </label>
+                      <div className="flex flex-nowrap items-center gap-2">
+                        {[
+                          { value: "HIGH", label: "High", color: "bg-red-100 hover:bg-red-200 text-red-700 border-red-300" },
+                          { value: "MEDIUM", label: "Medium", color: "bg-amber-100 hover:bg-amber-200 text-amber-700 border-amber-300" },
+                          { value: "LOW", label: "Low", color: "bg-emerald-100 hover:bg-emerald-200 text-emerald-700 border-emerald-300" },
+                        ].map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setFieldValue("priority", opt.value)}
+                            className={`px-4 py-1.5 text-sm font-medium rounded-full border transition-all flex-shrink-0 ${
+                              values.priority === opt.value
+                                ? `${opt.color} ring-2 ring-offset-2 ring-offset-white ring-${opt.color.split("-")[0]}-400/50 shadow-sm`
+                                : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Due Date + Attachment */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {/* Due Date */}
+                    <div>
+                      <label className="block text-sm font-bold text-black mb-1 flex items-center gap-2">
+                        <FontAwesomeIcon icon={faCalendarAlt} className="text-indigo-600" />
+                        Due Date
+                      </label>
+                      <Field
+                        type="date"
+                        name="deadline"
+                        className="w-full px-4 py-2.5 border border-deepblue rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 shadow-sm"
+                      />
+                    </div>
+
+                    {/* Attachment – reduced height */}
+                    <div>
+                      <label className="block text-sm font-bold text-black mb-1">
+                        Attachment
+                      </label>
+                      <div
+                        className={`border-2 border-dashed rounded-xl p-3 text-center transition-all h-20 flex items-center justify-center cursor-pointer ${
+                          dragActive
+                            ? "border-indigo-500 bg-indigo-50/70"
+                            : "border-deepblue hover:border-indigo-400 bg-gray-50/70"
+                        }`}
+                        onDragEnter={handleDrag}
+                        onDragLeave={handleDrag}
+                        onDragOver={handleDrag}
+                        onDrop={(e) => handleDrop(e, setFieldValue)}
+                        onClick={() => document.getElementById("file-upload")?.click()}
+                      >
+                        <input
+                          id="file-upload"
+                          type="file"
+                          accept="image/*,application/pdf"
+                          className="hidden"
+                          onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0], setFieldValue)}
+                        />
+
+                        {previewUrl ? (
+                          <div className="flex flex-col items-center text-xs">
+                            {isImage(previewUrl) ? (
+                              <img src={previewUrl} alt="preview" className="h-12 object-contain rounded mb-1" />
+                            ) : isPdf(previewUrl) ? (
+                              <FontAwesomeIcon icon={faFilePdf} className="text-red-500 text-2xl mb-1" />
+                            ) : (
+                              <FontAwesomeIcon icon={faImage} className="text-gray-400 text-2xl mb-1" />
+                            )}
+                            <span className="text-gray-600">Attached</span>
+                          </div>
+                        ) : (
+                          <div className="text-gray-500 text-xs">
+                            <FontAwesomeIcon icon={faUpload} className="text-indigo-500 mr-1.5" />
+                            Drop or <span className="text-indigo-600 font-medium">browse</span>
+                          </div>
+                        )}
+                      </div>
+                      <Field type="hidden" name="image" />
+                    </div>
+                  </div>
+
+                  {/* Subtasks – more compact */}
+                  <div className="space-y-3">
+                    <label className="block text-sm font-bold text-black">Subtasks</label>
+
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {values.subtasks?.map((subtask, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-3 bg-gray-50 p-2.5 rounded-lg border border-gray-100 group hover:bg-gray-100 transition-colors"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={subtask.completed}
+                            onChange={() => {
+                              const newSubtasks = [...values.subtasks];
+                              newSubtasks[index] = { ...subtask, completed: !subtask.completed };
+                              setFieldValue("subtasks", newSubtasks);
+                            }}
+                            className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                          />
+
+                          <div className="flex-1 min-w-0 flex items-center justify-between gap-3">
+                            <span
+                              className={`text-sm flex-1 truncate ${
+                                subtask.completed ? "line-through text-gray-500" : "text-gray-900"
+                              }`}
+                            >
+                              {subtask.text}
+                            </span>
+
+                            <div className="flex flex-nowrap items-center gap-1 shrink-0">
+                              {[
+                                { value: "HIGH", label: "High", color: "bg-red-100 text-red-700 border-red-300" },
+                                { value: "MEDIUM", label: "Medium", color: "bg-amber-100 text-amber-700 border-amber-300" },
+                                { value: "LOW", label: "Low", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },
+                              ].map((opt) => (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => {
+                                    const newSubtasks = [...values.subtasks];
+                                    newSubtasks[index] = { ...subtask, priority: opt.value as "HIGH" | "MEDIUM" | "LOW" };
+                                    setFieldValue("subtasks", newSubtasks);
+                                  }}
+                                  className={`px-3 py-1 text-xs font-medium rounded-full border transition-all flex-shrink-0 ${
+                                    subtask.priority === opt.value
+                                      ? `${opt.color} ring-1 ring-offset-1 ring-offset-white ring-${opt.color.split("-")[0]}-300/60`
+                                      : "bg-white border-gray-200 text-gray-500 hover:bg-gray-50"
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newSubtasks = values.subtasks.filter((_, i) => i !== index);
+                              setFieldValue("subtasks", newSubtasks);
+                            }}
+                            className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <FontAwesomeIcon icon={faTimes} className="text-sm" />
+                          </button>
+                        </div>
+                      ))}
+
+                      {(!values.subtasks || values.subtasks.length === 0) && (
+                        <div className="text-center text-xs text-gray-500 py-4 bg-gray-50/50 rounded-lg border border-dashed border-gray-300">
+                          No subtasks yet
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex gap-3">
+                      <Field
+                        name="newSubtaskText"
+                        placeholder="Add a subtask..."
+                        className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 outline-none transition-all text-sm"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (values.newSubtaskText?.trim()) {
+                            const newSubtask: Subtask = {
+                              text: values.newSubtaskText.trim(),
+                              completed: false,
+                              priority: "MEDIUM",
+                            };
+                            setFieldValue("subtasks", [...(values.subtasks || []), newSubtask]);
+                            setFieldValue("newSubtaskText", "");
+                          }
+                        }}
+                        disabled={!values.newSubtaskText?.trim()}
+                        className="px-4 py-2 bg-deepblue text-white text-sm font-medium rounded-xl hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-5 py-2 text-gray-700 font-medium rounded-xl border border-gray-300 hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting || loadingUpload}
+                      className={`px-6 py-2 font-bold rounded-xl text-white min-w-[120px] transition-all shadow-sm ${
+                        isSubmitting || loadingUpload ? "bg-gray-400 cursor-not-allowed" : "bg-deepblue"
+                      }`}
+                    >
+                      {defaultValue ? "Update Task" : "Create Task"}
+                    </button>
+                  </div>
+                </Form>
+              )}
+            </Formik>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

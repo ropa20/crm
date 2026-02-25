@@ -1,3 +1,4 @@
+// app/api/email/route.ts
 import { NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
 import { sendEmail } from "@/app/lib/ses";
@@ -7,43 +8,51 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    // support multiple payload shapes
     const { userId, to, batchId, subject, html } = body;
 
     if (!subject || !html) {
-      return NextResponse.json(
-        { error: "subject and html are required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "subject and html are required" }, { status: 400 });
     }
 
     const client = await clientPromise;
     const db = client.db("mydatabase");
 
-    
+    // 1. Send to EMPLOYEE by userId (for task assignment)
     if (userId) {
       if (!ObjectId.isValid(userId)) {
-        return NextResponse.json(
-          { error: "Invalid userId" },
-          { status: 400 }
-        );
+        console.log("Invalid userId format:", userId);
+        return NextResponse.json({ error: "Invalid userId" }, { status: 400 });
       }
 
-      const user = await db
-        .collection("users")
+      console.log("Searching for employee ID:", userId);
+
+      const employee = await db
+        .collection("employees")
         .findOne({ _id: new ObjectId(userId) });
 
-      if (!user || !user.email) {
-        return NextResponse.json(
-          { error: "User not found or user email missing" },
-          { status: 404 }
-        );
+      console.log("Employee document found:", employee ? "YES" : "NO");
+
+      if (!employee) {
+        console.warn("No employee found for _id:", userId);
+        return NextResponse.json({ error: "Employee not found" }, { status: 404 });
       }
 
+      // FIXED: Access nested email field
+      const employeeEmail = employee.basicField?.email;
+
+      if (!employeeEmail) {
+        console.warn("Employee found but no email in basicField:", employee);
+        return NextResponse.json({ error: "Employee email missing" }, { status: 404 });
+      }
+
+      console.log(`Sending email to: ${employeeEmail}`);
+
       await sendEmail({
-        to: user.email,
+        to: employeeEmail,
+        from: process.env.TASK_SENDER_EMAIL || "noreply@yastudy.com",
         subject,
         html,
+
       });
 
       return NextResponse.json(
@@ -52,7 +61,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2️⃣ DIRECT SINGLE EMAIL: { to, subject, html }
+    // 2. Direct single email (unchanged)
     if (to) {
       await sendEmail({ to, subject, html });
       return NextResponse.json(
@@ -61,7 +70,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 3️⃣ BATCH MODE: { batchId, subject, html }  -> all students assigned to that batch
+    // 3. Batch mode for students (unchanged)
     if (batchId) {
       if (!ObjectId.isValid(batchId)) {
         return NextResponse.json(

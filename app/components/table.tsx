@@ -1,8 +1,9 @@
 "use client";
+
 import React, { useState, useEffect } from "react";
 import apiClient from "../utils/apiClient";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye } from "@fortawesome/free-solid-svg-icons";
+import { faEye, faCheckCircle, faCircle } from "@fortawesome/free-solid-svg-icons";
 
 interface Item {
   [key: string]: any;
@@ -25,7 +26,8 @@ interface Column {
     | "employee"
     | "employeeId"
     | "boolean"
-    | "file";
+    | "file"
+    | "subtasks";
   hideOnMobile?: boolean;
 }
 
@@ -36,6 +38,7 @@ interface TableProps {
   onStatusChangeClick?: (item: Item) => void;
   onCourseChangeClick?: (item: Item) => void;
   onRemarkChangeClick?: (item: Item) => void;
+  onSubtaskManageClick?: (item: Item) => void;
   handleView?: (item: Item) => void;
   onEmployeeSelect?: (item: Item) => void;
   handleRowSelect?: (checked: boolean, id: string) => void;
@@ -47,16 +50,35 @@ interface TableProps {
   selectedRows?: string[];
 }
 
-const getNestedValue = (item: any, accessor: string, type?: string): any => {
-  const regex = /([^[.\]]+)|\[(\d+)\]/g;
-  const tokens: string[] = [];
-  let match;
-  while ((match = regex.exec(accessor)) !== null) {
-    if (match[1]) tokens.push(match[1]);
-    if (match[2]) tokens.push(match[2]);
+const getNestedValue = (item: any, accessor: string): any => {
+  if (!accessor || !item) return null;
+
+  const parts = accessor.split(".");
+  let value = item;
+
+  for (const part of parts) {
+    if (value == null) return null;
+    value = value[part];
   }
-  return tokens.reduce((acc, key) => acc && acc[key], item) ?? "-";
+
+  return value;
 };
+
+export function formatDateIST(dateString?: string) {
+  if (!dateString) return "—";
+
+  const date = new Date(dateString);
+
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
 
 const getStatusClass = (status: string) => {
   const map: Record<string, string> = {
@@ -72,24 +94,9 @@ const getStatusClass = (status: string) => {
     "SWITCH OFF": "bg-blue-400 text-blue-900",
     "CALL DISCONNECTED": "bg-purple-400 text-purple-900",
     OTHERS: "bg-teal-400 text-teal-900",
+    OVERDUE: "bg-red-600 text-white font-bold",
   };
   return map[status] || "bg-gray-300 text-gray-700";
-};
-
-const getCourseClass = (course: string) => {
-  const map: Record<string, string> = {
-    BACHELORS: "bg-green-300 text-green-900",
-    MASTERS: "bg-yellow-300 text-yellow-900",
-    MBA: "bg-red-300 text-red-900",
-    MBBS: "bg-blue-300 text-blue-900",
-    MEDICAL: "bg-purple-300 text-purple-900",
-    "SPOKEN ENGLISH": "bg-indigo-300 text-indigo-900",
-    "IELTS COURSE": "bg-pink-300 text-pink-900",
-    "TESTAS COURSE": "bg-teal-300 text-teal-900",
-    "GERMAN LANGUAGE COURSE": "bg-orange-300 text-orange-900",
-    "WORKING VISA": "bg-red-200 text-red-800",
-  };
-  return map[course] || "bg-gray-300 text-gray-700";
 };
 
 const Table: React.FC<TableProps> = ({
@@ -99,6 +106,7 @@ const Table: React.FC<TableProps> = ({
   onStatusChangeClick,
   onCourseChangeClick,
   onRemarkChangeClick,
+  onSubtaskManageClick,
   handleView,
   onEmployeeSelect,
   handleRowSelect,
@@ -112,194 +120,151 @@ const Table: React.FC<TableProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [employeeMap, setEmployeeMap] = useState<Record<string, string>>({});
 
-  // Fetch all employees once and build map
   useEffect(() => {
     apiClient
-      .get<Array<{ _id: string | null; basicField: { name: string } }>>(
-        "/api/employees"
-      )
+      .get<Array<{ _id: string; basicField: { name: string } }>>("/api/employees")
       .then((res) => {
-        const list = Array.isArray(res.data)
-          ? res.data
-          : // @ts-ignore
-            res.data.employees ?? [];
 
+        //@ts-ignore
+        const list = Array.isArray(res.data) ? res.data : res.data.employees ?? [];
         const map: Record<string, string> = {};
         list
-          // filter out any with null or empty id
-          .filter(
-            (emp: any) => typeof emp._id === "string" && emp._id.length > 0
-          )
+          .filter((emp: any) => emp._id && typeof emp._id === "string")
           .forEach((emp: any) => {
-            map[emp._id!] = emp.basicField?.name ?? "";
+            map[emp._id] = emp.basicField?.name || "Unknown";
           });
-
         setEmployeeMap(map);
       })
       .catch((err) => console.error("Failed to load employees:", err));
   }, []);
 
-  const totalPages = Math.ceil(data?.length / itemsPerPage);
+  const totalPages = Math.ceil((data?.length || 0) / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const pageData = data?.slice(startIndex, startIndex + itemsPerPage);
+  const pageData = data?.slice(startIndex, startIndex + itemsPerPage) || [];
 
   const goPrev = () => setCurrentPage((p) => Math.max(1, p - 1));
   const goNext = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
 
-  const handleDownload = async (url: string, name: string) => {
-    try {
-      const resp = await fetch(
-        `/api/download?url=${encodeURIComponent(
-          url
-        )}&filename=${encodeURIComponent(name)}`
-      );
-      if (!resp.ok) throw new Error("Download failed");
-      const blob = await resp.blob();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = name;
-      link.click();
-      URL.revokeObjectURL(link.href);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const openPDF = (url: string) => {
-    const win = window.open(url, "_blank");
-    if (!win) console.error("Popup blocked");
-  };
-
   // Render cell helper
   const renderCell = (item: Item, col: Column) => {
-    const raw = getNestedValue(item, col.accessor, col.type);
-    const display =
-      col.type === "employeeId"
-        ? employeeMap[raw as string] ?? (raw as string)
-        : raw;
+    const rawValue = getNestedValue(item, col.accessor);
+
+    // Subtasks column - status + count + percentage (no Manage button)
+    if (col.type === "subtasks") {
+      const subtasks = Array.isArray(rawValue) ? rawValue : [];
+
+      if (subtasks.length === 0) {
+        return <span className="text-gray-400 text-sm">—</span>;
+      }
+
+      const now = new Date();
+
+      const total = subtasks.length;
+      const completed = subtasks.filter((st: any) => st?.completed === true).length;
+      const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+      // Check for any overdue subtask
+      const hasOverdue = subtasks.some((st: any) => {
+        if (!st?.dueDate || st.completed) return false;
+        return new Date(st.dueDate) < now;
+      });
+
+      let status = "PENDING";
+      let statusClass = "bg-gray-200 text-gray-800";
+
+      if (hasOverdue) {
+        status = "OVERDUE";
+        statusClass = "bg-red-600 text-white font-bold";
+      } else if (completed === total) {
+        status = "DONE";
+        statusClass = "bg-green-500 text-white";
+      } else if (completed > 0) {
+        status = "PROGRESS";
+        statusClass = "bg-orange-400 text-white";
+      }
+
+      return (
+        <div className="flex flex-col items-center gap-1 min-w-[90px]">
+          <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusClass}`}>
+            {status}
+          </span>
+          <span className="text-xs text-gray-600">
+            {completed}/{total} • {percentage}%
+          </span>
+        </div>
+      );
+    }
+
+    // employeeId column
+    if (col.accessor === "employeeId") {
+      const name = rawValue || "Unassigned";
+      if (onEmployeeSelect) {
+        return (
+          <button
+            className="px-3 py-1.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full text-xs font-medium hover:from-green-600 hover:to-green-700"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEmployeeSelect(item);
+            }}
+          >
+            {name}
+          </button>
+        );
+      }
+      return <span className="text-sm">{name}</span>;
+    }
+
+    if (col.accessor === "employee.assignedAt") {
+      const value = rawValue instanceof Date ? rawValue.toISOString() : rawValue;
+      return <span className="text-sm">{formatDateIST(value)}</span>;
+    }
+
+    if (col.accessor === "by.employeeName") {
+      return <span className="text-sm">{rawValue || "System"}</span>;
+    }
 
     switch (col.type) {
       case "status":
+        const statusText = rawValue || "UPDATE";
         return (
           <button
-            className={`${getStatusClass(raw)} px-2 py-1 rounded`}
+            className={`${getStatusClass(statusText)} px-3 py-1.5 rounded-full text-xs font-medium`}
             onClick={(e) => {
               e.stopPropagation();
               onStatusChangeClick?.(item);
             }}
           >
-            {display === "-" ? "UPDATE" : display}
+            {statusText}
           </button>
         );
-      case "transfer":
-        return (
-          <button
-            className="px-2 py-1 bg-red-200 text-red-800 rounded"
-            onClick={() => onEmployeeSelect?.(item)}
-          >
-            {display && display !== "-" ? display : "Transfer"}
-          </button>
-        );
-      case "course":
-        return (
-          <button
-            className={`${getCourseClass(raw)} px-2 py-1 rounded`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onCourseChangeClick?.(item);
-            }}
-          >
-            {display === "-" ? "UPDATE" : display}
-          </button>
-        );
-      case "employee":
+
+      case "employee": {
+        const empName = item?.employee?.name || rawValue || null;
         if (onEmployeeSelect) {
           return (
             <button
-              className="px-2 py-1 bg-gradient-to-r from-green-500 to-green-700 rounded-md text-white text-[12px]"
+              className={`px-3 py-1.5 rounded-full text-xs font-medium ${
+                empName
+                  ? "bg-blue-100 text-blue-800 hover:bg-blue-200"
+                  : "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700"
+              }`}
               onClick={(e) => {
                 e.stopPropagation();
                 onEmployeeSelect(item);
               }}
             >
-              {display && display !== "-" && display.length > 2
-                ? display
-                : "Assign"}
+              {empName || "Assign"}
             </button>
           );
         }
-        return <span>{display}</span>;
-      case "boolean":
-        return (
-          <span
-            className={`px-2 py-1 rounded ${
-              raw ? "bg-green-200 text-green-800" : "bg-red-200 text-red-800"
-            }`}
-          >
-            {raw ? "Yes" : "No"}
-          </span>
-        );
-      case "remark":
-      case "comment": {
-        const arr = Array.isArray(raw) ? raw.filter(Boolean) : [];
-        return arr?.length ? (
-          <>
-            <div>{arr[0]}</div>
-            <button
-              className="underline"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemarkChangeClick?.(item);
-              }}
-            >
-              {col.type === "remark" ? "Add/Edit Remark" : "Add/Edit Comment"}
-            </button>
-          </>
-        ) : (
-          <button
-            className="underline"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemarkChangeClick?.(item);
-            }}
-          >
-            {col.type === "remark" ? "ADD REMARK" : "ADD COMMENT"}
-          </button>
-        );
+        return <span className="text-sm">{empName || "Unassigned"}</span>;
       }
-      case "link":
-        return (
-          <a href={display as string} target="_blank" rel="noopener noreferrer">
-            {display}
-          </a>
-        );
-      case "dateTime": {
-        if (!display || typeof display !== "string") return <span>-</span>;
-        // Remove milliseconds if present
-        const cleaned = display.replace(/\.\d+Z$/, "Z");
-        const date = new Date(cleaned);
-        if (isNaN(date.getTime())) return <span>-</span>;
-        const formatted = date.toLocaleString("en-GB", {
-          timeZone: "UTC",
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        });
-        return <span>{formatted}</span>;
-      }
-      case "file":
-        return (
-          <FontAwesomeIcon
-            icon={faEye}
-            className="cursor-pointer"
-            onClick={() => openPDF(display as string)}
-          />
-        );
+
+      case "dateTime":
+        return <span className="text-sm">{formatDateIST(rawValue)}</span>;
+
       default:
-        return <span>{display}</span>;
+        return <span className="text-sm">{rawValue ?? "—"}</span>;
     }
   };
 
@@ -307,11 +272,7 @@ const Table: React.FC<TableProps> = ({
     <div className="mx-auto lg:p-2 overflow-x-auto">
       {data?.length === 0 ? (
         <div className="rounded-lg shadow-lg max-w-xl mx-auto">
-          <img
-            src="/nodata.jpg"
-            alt="No Data"
-            className="w-full h-92 object-contain"
-          />
+          <img src="/nodata.jpg" alt="No Data" className="w-full h-92 object-contain" />
         </div>
       ) : (
         <>
@@ -320,64 +281,54 @@ const Table: React.FC<TableProps> = ({
             <thead className="bg-gradient-to-r from-blue-900 to-deepblue text-white">
               <tr>
                 {checkboxEnabled && (
-                  <th className="p-2">
+                  <th className="p-3">
                     <input
                       type="checkbox"
                       onChange={(e) => handleSelectAll?.(e.target.checked)}
-                      checked={
-                        pageData?.length > 0 &&
-                        selectedRows?.length === pageData.length
-                      }
+                      checked={pageData.length > 0 && selectedRows.length === pageData.length}
                     />
                   </th>
                 )}
-                <th className="p-2 text-sm">#</th>
-                {columns?.map((col) => (
-                  <th key={col.accessor} className="p-2 text-sm text-left">
+                <th className="p-3 text-sm">#</th>
+                {columns.map((col) => (
+                  <th key={col.accessor} className="p-3 text-sm text-left">
                     {col.header}
                   </th>
                 ))}
-                {actions && <th className="z-10 relative p-2 text-sm"></th>}
+                {actions && <th className="p-3 text-sm"></th>}
               </tr>
             </thead>
             <tbody>
-              {pageData?.map((item, idx) => (
+              {pageData.map((item, idx) => (
                 <tr
                   key={item._id || idx}
                   className={`${
                     idx % 2 === 0 ? "bg-gray-50" : "bg-white"
-                  } border-b cursor-pointer hover:bg-green-100 relative z-5`}
+                  } border-b cursor-pointer hover:bg-indigo-50 transition-colors`}
                   onClick={() => handleView?.(item)}
                 >
                   {checkboxEnabled && (
-                    <td className="p-2">
+                    <td className="p-3">
                       <input
                         type="checkbox"
-                        onChange={(e) =>
-                          handleRowSelect?.(e.target.checked, item._id)
-                        }
+                        onChange={(e) => handleRowSelect?.(e.target.checked, item._id)}
                         checked={selectedRows.includes(item._id)}
                       />
                     </td>
                   )}
-                  <td className="p-2 text-sm">
+                  <td className="p-3 text-sm font-medium text-gray-600">
                     {db ? db * itemsPerPage + idx + 1 : startIndex + idx + 1}
                   </td>
-                  {columns?.map((col) => (
+                  {columns.map((col) => (
                     <td
                       key={col.accessor}
-                      className={`p-2 text-sm ${
-                        col.hideOnMobile ? "hidden sm:table-cell" : ""
-                      }`}
+                      className={`p-3 text-sm ${col.hideOnMobile ? "hidden sm:table-cell" : ""}`}
                     >
                       {renderCell(item, col)}
                     </td>
                   ))}
                   {actions && (
-                    <td
-                      className="z-10 relative p-2 flex gap-2"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <td className="p-3 flex gap-3" onClick={(e) => e.stopPropagation()}>
                       {actions(item)}
                     </td>
                   )}
@@ -387,46 +338,40 @@ const Table: React.FC<TableProps> = ({
           </table>
 
           {/* Mobile Cards */}
-          <div className="sm:hidden">
-            {pageData?.map((item, idx) => (
+          <div className="sm:hidden space-y-4">
+            {pageData.map((item, idx) => (
               <div
                 key={item._id || idx}
-                className="bg-white shadow-md rounded-lg p-4 mb-4 cursor-pointer"
+                className="bg-white shadow-md rounded-xl p-5 cursor-pointer hover:shadow-lg transition-shadow"
                 onClick={() => handleView?.(item)}
               >
                 {checkboxEnabled && (
-                  <div className="mb-2">
+                  <div className="flex items-center gap-3 mb-3">
                     <input
                       type="checkbox"
-                      onChange={(e) =>
-                        handleRowSelect?.(e.target.checked, item._id)
-                      }
+                      onChange={(e) => handleRowSelect?.(e.target.checked, item._id)}
                       checked={selectedRows.includes(item._id)}
                     />
-                    <span className="ml-2 font-semibold">
+                    <span className="font-semibold text-gray-700">
                       #{db ? db * itemsPerPage + idx + 1 : startIndex + idx + 1}
                     </span>
                   </div>
                 )}
-                {columns?.map((col) => {
-                  const raw = getNestedValue(item, col.accessor, col.type);
-                  const display =
-                    col.type === "employeeId"
-                      ? employeeMap[raw as string] ?? (raw as string)
-                      : raw;
+
+                {columns.map((col) => {
                   if (col.hideOnMobile) return null;
+                  const cellContent = renderCell(item, col);
+
                   return (
-                    <div key={col.accessor} className="mb-2">
-                      <span className="font-semibold">{col.header}:</span>{" "}
-                      {renderCell(item, col)}
+                    <div key={col.accessor} className="mb-3 flex justify-between items-start">
+                      <span className="font-medium text-gray-700">{col.header}:</span>
+                      <div className="text-right">{cellContent}</div>
                     </div>
                   );
                 })}
+
                 {actions && (
-                  <div
-                    className="z-10 relative mt-2 flex gap-2"
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                  <div className="mt-4 flex gap-3 justify-end" onClick={(e) => e.stopPropagation()}>
                     {actions(item)}
                   </div>
                 )}
@@ -436,21 +381,21 @@ const Table: React.FC<TableProps> = ({
 
           {/* Pagination */}
           {pagination !== "manual" && totalPages > 1 && (
-            <div className="flex justify-between p-4">
+            <div className="flex justify-between items-center p-4 bg-white mt-4 rounded-lg shadow-sm">
               <button
                 onClick={goPrev}
                 disabled={currentPage === 1}
-                className="px-3 py-1 bg-gray-200 rounded"
+                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg disabled:opacity-50 hover:bg-gray-200 transition"
               >
                 Previous
               </button>
-              <div>
+              <span className="text-sm font-medium">
                 Page {currentPage} of {totalPages}
-              </div>
+              </span>
               <button
                 onClick={goNext}
                 disabled={currentPage === totalPages}
-                className="px-3 py-1 bg-gray-200 rounded"
+                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg disabled:opacity-50 hover:bg-gray-200 transition"
               >
                 Next
               </button>
