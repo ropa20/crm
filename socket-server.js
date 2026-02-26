@@ -6,8 +6,7 @@ import cron from "node-cron";
 import { getDueReminders } from "./app/lib/reminders.js";
 import { sendEmailOrPush } from "./app/lib/notifications.js";
 import { getEmployeeById } from "./app/lib/employee.js";
-import  clientPromise  from "./app/lib/mongodb.ts";
-
+import clientPromise from "./app/lib/mongodb.ts";
 
 const app = express();
 const server = http.createServer(app);
@@ -26,7 +25,7 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json());
 
-// Connection & Room Joining
+// Socket connection logic
 io.on("connection", (socket) => {
   console.log(`✅ Connected: ${socket.id}`);
 
@@ -41,22 +40,49 @@ io.on("connection", (socket) => {
   });
 });
 
-// Public endpoint to emit task events from backend (used in /api/tasks)
+// Emit endpoint
 app.post("/emit-task-event", (req, res) => {
   const { event, room, data } = req.body;
-
   if (!event || !room || !data) {
     return res.status(400).json({ error: "Missing event, room, or data" });
   }
-
   console.log(`📤 Emitting ${event} to room ${room}`);
   io.to(room).emit(event, data);
-
   return res.json({ success: true });
 });
 
 // ────────────────────────────────────────────────
-// CRON: Check reminders every minute
+// Helper function – MUST be defined BEFORE the cron that uses it
+// ────────────────────────────────────────────────
+async function getUpcomingDeadlines() {
+  const client = await clientPromise;
+  const db = client.db("mydatabase");
+  const collection = db.collection("tasks");
+
+  const now = new Date();
+
+  // Start of today IST in UTC
+  const todayStartIST_UTC = new Date(now.toISOString().split('T')[0] + 'T00:00:00Z');
+  const todayStartUTC = new Date(todayStartIST_UTC.getTime() - 5.5 * 3600 * 1000);
+
+  const in24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
+  const tasks = await collection
+    .find({
+      dueDate: { $gte: todayStartUTC, $lte: in24Hours },
+      status: { $nin: ["DONE", "OVERDUE"] },
+      "employee.id": { $exists: true }
+    })
+    .toArray();
+
+  return tasks.map(task => ({
+    ...task,
+    hoursLeft: Math.round((new Date(task.dueDate) - now) / (3600 * 1000)),
+  }));
+}
+
+// ────────────────────────────────────────────────
+// CRON: Reminders & upcoming deadlines (every minute)
 // ────────────────────────────────────────────────
 cron.schedule("* * * * *", async () => {
   console.log("🕒 Checking reminders & deadlines...");
@@ -65,7 +91,7 @@ cron.schedule("* * * * *", async () => {
     const reminders = await getDueReminders();
     console.log(`🔔 ${reminders.length} due reminders found`);
 
-    // ... your existing reminder loop ...
+    // ... reminder handling code here (you had placeholder) ...
 
     // Upcoming deadlines
     const upcomingDeadlines = await getUpcomingDeadlines();
@@ -92,7 +118,6 @@ cron.schedule("* * * * *", async () => {
           type: "deadline",
         });
 
-        // Optional push/SMS
         const employee = await getEmployeeById(employeeId);
         const phone = employee?.basicField?.phoneNumber;
         if (phone) {

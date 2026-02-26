@@ -27,7 +27,11 @@ interface Column {
     | "employeeId"
     | "boolean"
     | "file"
-    | "subtasks";
+    | "subtasks"
+    | "change-reason"
+    | "custom";
+  
+  render?: (value: any, item: Item) => React.ReactNode;
   hideOnMobile?: boolean;
 }
 
@@ -149,6 +153,11 @@ const Table: React.FC<TableProps> = ({
   const renderCell = (item: Item, col: Column) => {
     const rawValue = getNestedValue(item, col.accessor);
 
+     // ✅ Custom renderer
+  if (col.type === "custom" && typeof col.render === "function") {
+    return col.render(rawValue, item);
+  }
+
     // Subtasks column - status + count + percentage (no Manage button)
     if (col.type === "subtasks") {
       const subtasks = Array.isArray(rawValue) ? rawValue : [];
@@ -259,6 +268,54 @@ const Table: React.FC<TableProps> = ({
         }
         return <span className="text-sm">{empName || "Unassigned"}</span>;
       }
+
+
+      // Inside renderCell function, add this case:
+case "change-reason": {
+  // Deadline Changes (array of objects)
+  if (col.accessor === "deadlineChanges") {
+    const changes = Array.isArray(rawValue) ? rawValue : [];
+
+    if (changes.length === 0) {
+      return <span className="text-gray-400 text-sm">—</span>;
+    }
+
+    // Get latest change safely
+    const latest = changes[changes.length - 1] || {};
+    const reason = typeof latest.reason === "string" ? latest.reason.trim() : "No reason provided";
+
+    return (
+      <div
+        className="max-w-[220px] truncate px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-800 border border-indigo-200 cursor-help"
+        title={
+          `Latest change:\n` +
+          `From: ${latest.oldDate || "—"} → ${latest.newDate || "—"}\n` +
+          `Reason: ${reason}\n` +
+          `By: ${latest.changedBy || "—"}\n` +
+          `On: ${latest.changedAt ? new Date(latest.changedAt).toLocaleString() : "—"}`
+        }
+      >
+        {reason}
+      </div>
+    );
+  }
+
+  // Reopen Reason (simple string)
+  const reason = typeof rawValue === "string" && rawValue.trim() ? rawValue.trim() : "";
+
+  if (!reason) {
+    return <span className="text-gray-400 text-sm">—</span>;
+  }
+
+  return (
+    <div
+      className="max-w-[220px] truncate px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 cursor-help"
+      title={reason}
+    >
+      {reason}
+    </div>
+  );
+}
 
       case "dateTime":
         return <span className="text-sm">{formatDateIST(rawValue)}</span>;

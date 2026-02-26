@@ -13,6 +13,7 @@ import {
   faTimes,
   faUserTie,
   faCalendarAlt,
+  faRotateLeft,
 } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import RouteGuard from "../../components/routegaurd";
@@ -31,6 +32,7 @@ import StatusModal from "@/app/components/statusModal";
 import { AnimatePresence, motion } from "framer-motion";
 import SearchableSelect from "../../components/searchableSelect";
 import { io } from "socket.io-client";
+import ReopenTaskModal from "@/app/components/ReopenTaskModal";
 
 const TaskManagePageContent = () => {
   const router = useRouter();
@@ -53,7 +55,7 @@ const TaskManagePageContent = () => {
   const [selectedStatus, setSelectedStatus] = usePersistentState("task-filter-status", "");
   const [selectedPriority, setSelectedPriority] = usePersistentState("task-filter-priority", "");
   const [selectedEmployeeFilter, setSelectedEmployeeFilter] = usePersistentState("task-filter-employee", "");
- const [selectedEmployee, setSelectedEmployee] = usePersistentState(
+  const [selectedEmployee, setSelectedEmployee] = usePersistentState(
     "task-filter-employee",
     "",
   );
@@ -66,7 +68,35 @@ const TaskManagePageContent = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalTasks, setTotalTasks] = useState(0);
+  const [showReopenModal, setShowReopenModal] = useState(false);
 
+
+  const handleReopenTask = async (reason: string) => {
+  if (!selectedItem) return;
+
+  try {
+    const payload = {
+      ...selectedItem,
+      status: "PENDING",                    // or "PROGRESS" — your choice
+      statusUpdatedAt: new Date().toISOString(),
+      reopenedAt: new Date().toISOString(),
+      reopenReason: reason.trim(),
+      // Optional: store history if you want
+      // reopenHistory: [...(selectedItem.reopenHistory || []), { reason, at: new Date().toISOString(), by: employeeName }]
+    };
+
+    await apiClient.put(`/api/tasks?id=${selectedItem._id}`, payload);
+    
+    // Refresh table
+    fetchTaskManage(currentPage);
+    setShowReopenModal(false);
+  } catch (err) {
+    console.error("Reopen failed:", err);
+    alert("Failed to reopen task. Please try again.");
+  }
+};
+
+  
   // Fetch employees for the filter dropdown
   useEffect(() => {
     const fetchEmployees = async () => {
@@ -104,6 +134,19 @@ const TaskManagePageContent = () => {
       accessor: "dueDate",
       type: "date",
     },
+
+  
+{
+  header: "Deadline Change Reason",
+  accessor: "deadlineChanges",
+  type: "change-reason",
+},
+{
+  header: "Reopen Reason",
+  accessor: "reopenReason",
+  type: "change-reason",
+},
+ 
     {
       header: "Progress",
       accessor: "status",
@@ -117,7 +160,7 @@ const TaskManagePageContent = () => {
             percentage = 0;
             barColor = "bg-gray-300";
             break;
-          case "IN_PROGRESS":
+          case "PROGRESS":
           case "REVIEW":
           case "BLOCKED":
             percentage = 50;
@@ -631,6 +674,22 @@ async function handleAddTaskManage(
                         <FontAwesomeIcon icon={faTrashCan} />
                       </motion.button>
                     )}
+
+                  {/* NEW: Reopen button — only visible for DONE tasks */}
+    {item.status === "DONE" && (
+      <motion.button
+        whileHover={{ scale: 1.1 }}
+        onClick={() => {
+          setSelectedItem(item);
+          setShowReopenModal(true);
+        }}
+        className="text-green-600 hover:text-green-800"
+        title="Reopen completed task"
+      >
+        <FontAwesomeIcon icon={faRotateLeft} /> {/* or faUndo, faRedo */}
+      </motion.button>
+    )}
+
                   </div>
                 )}
               />
@@ -704,6 +763,15 @@ async function handleAddTaskManage(
               : undefined
           }
         />
+
+
+
+        <ReopenTaskModal
+        isOpen={showReopenModal}
+        onClose={() => setShowReopenModal(false)}
+        taskName={selectedItem?.name || "this task"}
+        onConfirm={handleReopenTask}
+/>
       </div>
     </RouteGuard>
   );

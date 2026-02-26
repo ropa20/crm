@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
-    // Fetch by document ID
+    // ── SINGLE TASK BY ID ────────────────────────────────────────────────
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(formattedTask);
     }
 
+    // ── LIST WITH FILTERS ────────────────────────────────────────────────
     const query: any = {};
 
     if (employeeId) query["employee.id"] = employeeId;
@@ -75,79 +76,26 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    // Get total count based on the query (filtered by search or employeeId)
+    // Status counts
+    const statusCountsAgg = await collection.aggregate([
+      { $match: query },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]).toArray();
+
+    const statusCounts: Record<string, number> = {
+      PENDING: 0, PROGRESS: 0, REVIEW: 0, BLOCKED: 0, DONE: 0, OVERDUE: 0,
+    };
+    statusCountsAgg.forEach((item) => (statusCounts[item._id] = item.count));
+
+    const progressCount = (statusCounts.PROGRESS || 0) + (statusCounts.REVIEW || 0) + (statusCounts.BLOCKED || 0);
+
     const totalCount = await collection.countDocuments(query);
-
-    // Calculate total pages based on filtered totalCount
+ // Calculate total pages based on filtered totalCount
     const totalPages = Math.ceil(totalCount / limit);
-
-    // Pagination logic: calculate documents to skip
+// Pagination logic: calculate documents to skip
     const skip = (page - 1) * limit;
-    // Fetch paginated tasks based on query
-
-    let tasks = await collection
-      .find(query)
-      .sort({ _id: -1 })// Sort by _id in descending order
-      .skip(skip)
-      .limit(limit)
-      .toArray();
-
-    // ---------------------------------------------------
-    // 🔥 DEADLINE CHECK + AUTO UPDATE + AUTO NOTIFICATION
-    // ---------------------------------------------------
-    const now = new Date();
-/*     const istOffsetMs = 5.5 * 60 * 60 * 1000;
-    const nowIST = new Date(now.getTime() + istOffsetMs); */
-
-    for (const task of tasks) {
-      if (
-        task.dueDate &&
-        task.status !== "DONE" &&
-        task.status !== "OVERDUE"
-      ) {
-         // due date stored as YYYY-MM-DD → becomes UTC midnight
-    const dueDateUTC = new Date(task.dueDate);
-
-        // Calculate END of due date in IST (23:59:59.999 IST)
-        // This converts UTC dueDate to IST end-of-day
-       
-        const dueEndUTC = new Date(dueDateUTC);
-    dueEndUTC.setUTCHours(18, 29, 59, 999);// 23:59:59.999 IST = 18:29:59.999 UTC
-
-        // Only mark OVERDUE if current IST time is AFTER end of due date
-        if (now > dueEndUTC) {
-          await collection.updateOne(
-            { _id: task._id },
-            {
-              $set: {
-                status: "OVERDUE",
-                updatedAt: new Date(),
-                overdueMarkedAt: new Date(),
-              },
-            }
-          );
-
-          // Emit socket event
-          try {
-            await axios.post(`${SOCKET_URL}/emit-task-event`, {
-              event: "task-overdue",
-              room: task.employee?.id || null,
-              data: {
-                taskId: task._id.toString(),
-                name: task.name,
-                dueDate: task.dueDate,
-                message: "This task is now overdue!",
-              },
-            });
-          } catch (err) {
-            console.error("Socket emit failed:", err);
-          }
-        }
-      }
-    }
-
-    // Re-fetch tasks after possible updates
-    tasks = await collection
+ // Fetch paginated tasks based on query
+    const tasks = await collection
       .find(query)
       .sort({ _id: -1 })
       .skip(skip)
@@ -158,9 +106,7 @@ export async function GET(request: NextRequest) {
       ...task,
       dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : null,
       subtaskProgress: task.subtasks?.length
-        ? Math.round(
-            (task.subtasks.filter((s: any) => s.completed === true).length / task.subtasks.length) * 100
-          )
+        ? Math.round((task.subtasks.filter((s: any) => s.completed).length / task.subtasks.length) * 100)
         : 0,
       "employee.name": task.employee?.name || "Unassigned",
       "employee.assignedAt": task.employee?.assignedAt || null,
@@ -172,6 +118,13 @@ export async function GET(request: NextRequest) {
       totalCount,
       totalPages,
       currentPage: page,
+      stats: {
+        total: totalCount,
+        pending: statusCounts.PENDING,
+        progress: progressCount,
+        done: statusCounts.DONE,
+        overdue: statusCounts.OVERDUE,
+      },
     });
   } catch (error: any) {
     console.error("GET /tasks error:", error);
@@ -360,56 +313,118 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "No update data provided" }, { status: 400 });
     }
 
-    // Get current task for comparison
     const currentTask = await collection.findOne({ _id: new ObjectId(id) });
     if (!currentTask) {
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
 
-    const updateData: any = {};
+    const now = new Date();
 
-    if (body.name) updateData.name = body.name.trim();
-    if (body.desc) updateData.desc = body.desc.trim();
-    if (body.priority !== undefined) updateData.priority = body.priority;
+    // ── Prepare MongoDB update operators ──
+    const updateOps: any = {
+      $set: {
+        updatedAt: now,
+      },
+    };
+
+    // Standard fields
+    if (body.name?.trim()) updateOps.$set.name = body.name.trim();
+    if (body.desc?.trim()) updateOps.$set.desc = body.desc.trim();
+    if (body.priority !== undefined) updateOps.$set.priority = body.priority;
+
+    // ── STATUS CHANGE ───────────────────────────────────────────────────
     if (body.status !== undefined) {
-      updateData.status = body.status;
+      updateOps.$set.status = body.status;
+
       if (body.status === "DONE") {
-        updateData.actualHours = body.actualHours ? Number(body.actualHours) : null;
-        updateData.completedAt = new Date();
-        // Prevent sending any future reminders
-        updateData.preReminder_0900SentAt = currentTask.preReminder_0900SentAt || new Date();
-        updateData.preReminder_2100SentAt = currentTask.preReminder_2100SentAt || new Date();
+        updateOps.$set.actualHours = body.actualHours ? Number(body.actualHours) : null;
+        updateOps.$set.completedAt = now;
+        // Preserve or set reminder sent flags (if you want to keep history)
+        updateOps.$set.preReminder_0900SentAt = currentTask.preReminder_0900SentAt || now;
+        updateOps.$set.preReminder_2100SentAt = currentTask.preReminder_2100SentAt || now;
       }
-      if (body.status === "PENDING" && currentTask.status !== "PENDING") {
-        // Task reopened
-        // Prevent sending any future reminders
-        updateData.preReminder_0900SentAt = currentTask.preReminder_0900SentAt || new Date();
-        updateData.preReminder_2100SentAt = currentTask.preReminder_2100SentAt || new Date();
-        updateData.reopenedAt = new Date();
+
+      // ── REOPEN LOGIC (DONE → PENDING) ─────────────────────────────────
+      if (body.status === "PENDING" && currentTask.status === "DONE") {
+        updateOps.$set.reopenedAt = now;
+        updateOps.$set.reopenReason = body.reopenReason?.trim() || null;
+        updateOps.$set.statusUpdatedAt = now;
+
+        // Reset completion fields
+        updateOps.$set.completedAt = null;
+        updateOps.$set.actualHours = null;
+
+        // ── IMPORTANT: Prevent immediate re-overdue after reopen ────────
+        // This is the key line that stops the cron from marking it OVERDUE instantly
+        updateOps.$set.overdueMarkedAt = null;
+
+        // Optional: also reset reminders if reopen means new lifecycle
+        updateOps.$set.preReminder_0900SentAt = null;
+        updateOps.$set.preReminder_2100SentAt = null;
+
+        // Optional extra protection (uncomment if needed):
+        // updateOps.$set.graceOverdueUntil = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24h grace
       }
     }
-    if (body.startDate !== undefined) updateData.startDate = body.startDate ? new Date(body.startDate) : null;
-   if (body.dueDate !== undefined && body.dueDate) {
-      const newDueDate = new Date(body.dueDate);
-      if (!currentTask.dueDate || new Date(currentTask.dueDate).getTime() !== newDueDate.getTime()) {
-        // Due date changed → reset pre-reminders
-        updateData.dueDate = newDueDate;
-        updateData.preReminder_0900SentAt = null;
-        updateData.preReminder_2100SentAt = null;
+
+    // ── START DATE ──────────────────────────────────────────────────────
+    if (body.startDate !== undefined) {
+      updateOps.$set.startDate = body.startDate ? new Date(body.startDate) : null;
+    }
+
+    // ── DUE DATE CHANGE + HISTORY ───────────────────────────────────────
+    let deadlineChanged = false;
+    if (body.dueDate !== undefined) {
+      const newDueDate = body.dueDate ? new Date(body.dueDate) : null;
+      const oldDueDate = currentTask.dueDate ? new Date(currentTask.dueDate) : null;
+
+      const datesDiffer =
+        (!oldDueDate && newDueDate) ||
+        (oldDueDate && newDueDate && oldDueDate.getTime() !== newDueDate.getTime());
+
+      if (datesDiffer) {
+        updateOps.$set.dueDate = newDueDate;
+        updateOps.$set.preReminder_0900SentAt = null;
+        updateOps.$set.preReminder_2100SentAt = null;
+
+        // Reset overdue flag when due date changes (clean slate)
+        updateOps.$set.overdueMarkedAt = null;
+
+        deadlineChanged = true;
+
+        const changeEntry = {
+          oldDate: currentTask.dueDate ? currentTask.dueDate.toISOString().split("T")[0] : null,
+          newDate: newDueDate ? newDueDate.toISOString().split("T")[0] : null,
+          reason: body.deadlineChangeReason?.trim() || "No reason provided",
+          changedBy: body.changedBy || "System",
+          changedAt: now.toISOString(),
+          notifiedAssignor: !!body.notifyAssignor,
+        };
+
+        updateOps.$push = updateOps.$push || {};
+        updateOps.$push.deadlineChanges = changeEntry;
       }
     }
-    if (body.estimatedHours !== undefined) updateData.estimatedHours = body.estimatedHours ? Number(body.estimatedHours) : null;
-    if (body.actualHours !== undefined) updateData.actualHours = body.actualHours ? Number(body.actualHours) : null;
-    if (body.img !== undefined) updateData.img = body.img;
-    if (body.remark !== undefined) updateData.remark = body.remark;
-    if (body.remarkUpdatedAt !== undefined) updateData.remarkUpdatedAt = body.remarkUpdatedAt;
+
+    // ── OTHER FIELDS ────────────────────────────────────────────────────
+    if (body.estimatedHours !== undefined) {
+      updateOps.$set.estimatedHours = body.estimatedHours ? Number(body.estimatedHours) : null;
+    }
+    if (body.actualHours !== undefined) {
+      updateOps.$set.actualHours = body.actualHours ? Number(body.actualHours) : null;
+    }
+    if (body.img !== undefined) updateOps.$set.img = body.img;
+
+    if (body.remark !== undefined) {
+      updateOps.$set.remark = body.remark;
+    }
+    if (body.remarkUpdatedAt !== undefined) {
+      updateOps.$set.remarkUpdatedAt = body.remarkUpdatedAt;
+    }
 
     if (body.employee !== undefined) {
-      updateData.employee = body.employee
-        ? {
-            ...body.employee,
-            assignedAt: body.employee.assignedAt || new Date().toISOString(),
-          }
+      updateOps.$set.employee = body.employee
+        ? { ...body.employee, assignedAt: body.employee.assignedAt || now.toISOString() }
         : null;
     }
 
@@ -417,16 +432,18 @@ export async function PUT(request: NextRequest) {
       if (!Array.isArray(body.subtasks)) {
         return NextResponse.json({ error: "subtasks must be an array" }, { status: 400 });
       }
-      updateData.subtasks = body.subtasks;
+      updateOps.$set.subtasks = body.subtasks;
     }
 
-    if (Object.keys(updateData).length === 0) {
+    // ── SKIP UPDATE IF NOTHING CHANGED (except updatedAt) ──────────────
+    if (Object.keys(updateOps.$set).length === 1 && !updateOps.$push) {
       return NextResponse.json({ message: "No changes to apply" }, { status: 200 });
     }
 
+    // Execute update
     const result = await collection.updateOne(
       { _id: new ObjectId(id) },
-      { $set: { ...updateData, updatedAt: new Date() } }
+      updateOps
     );
 
     if (result.matchedCount === 0) {
@@ -435,82 +452,84 @@ export async function PUT(request: NextRequest) {
 
     const updatedTask = await collection.findOne({ _id: new ObjectId(id) });
 
-    // ────────────────────────────────────────────────
-    // NOTIFICATIONS – Emit only when relevant changes occur
-    // ────────────────────────────────────────────────
+    // ── NOTIFICATIONS ───────────────────────────────────────────────────
     const employeeId = updatedTask?.employee?.id;
-    if (!employeeId) {
-      // No assigned employee → no notification needed
-      return NextResponse.json({ message: "Task updated successfully", task: updatedTask });
-    }
+    if (employeeId) {
+      try {
+        // Priority changed
+        if (body.priority !== undefined && body.priority !== currentTask.priority) {
+          await axios.post(`${SOCKET_URL}/emit-task-event`, {
+            event: "priorityChanged",
+            room: employeeId,
+            data: {
+              taskId: id,
+              oldPriority: currentTask.priority,
+              newPriority: body.priority,
+              name: updatedTask.name,
+              message: `Priority changed to ${body.priority} for task: ${updatedTask.name}`,
+            },
+          });
+        }
 
-    try {
-      // 1. Priority changed
-      if (body.priority !== undefined && body.priority !== currentTask.priority) {
+        // New remark/comment
+        if (body.remark !== undefined && body.remark.length > (currentTask.remark?.length || 0)) {
+          const newComment = body.remark[body.remark.length - 1];
+          await axios.post(`${SOCKET_URL}/emit-task-event`, {
+            event: "newComment",
+            room: employeeId,
+            data: {
+              taskId: id,
+              comment: newComment,
+              name: updatedTask.name,
+              message: `New comment added to task: ${updatedTask.name}`,
+            },
+          });
+        }
+
+        // Task reopened
+        if (body.status === "PENDING" && currentTask.status === "DONE") {
+          await axios.post(`${SOCKET_URL}/emit-task-event`, {
+            event: "taskReopened",
+            room: employeeId,
+            data: {
+              taskId: id,
+              name: updatedTask.name,
+              reason: body.reopenReason || "No reason provided",
+              message: `Task reopened: ${updatedTask.name}`,
+            },
+          });
+        }
+
+        // Deadline changed
+        if (deadlineChanged) {
+          await axios.post(`${SOCKET_URL}/emit-task-event`, {
+            event: "deadlineChanged",
+            room: employeeId,
+            data: {
+              taskId: id,
+              taskName: updatedTask.name,
+              oldDate: currentTask.dueDate ? new Date(currentTask.dueDate).toISOString().split("T")[0] : null,
+              newDate: body.dueDate ? new Date(body.dueDate).toISOString().split("T")[0] : null,
+              reason: body.deadlineChangeReason || "No reason provided",
+              changedBy: body.changedBy || "Unknown",
+              message: `Deadline changed to ${body.dueDate ? new Date(body.dueDate).toISOString().split("T")[0] : "removed"} - Reason: ${body.deadlineChangeReason || "N/A"}`,
+            },
+          });
+
+          if (body.notifyAssignor && updatedTask.by?.employeeEmail) {
+            // await sendEmail(...)  // ← add if needed
+          }
+        }
+
+        // General update fallback
         await axios.post(`${SOCKET_URL}/emit-task-event`, {
-          event: "priorityChanged",
+          event: "task-updated",
           room: employeeId,
-          data: {
-            taskId: id,
-            oldPriority: currentTask.priority,
-            newPriority: body.priority,
-            name: updatedTask.name,
-            message: `Priority changed to ${body.priority} for task: ${updatedTask.name}`,
-          },
+          data: updatedTask,
         });
+      } catch (err) {
+        console.error("Notification emit failed:", err);
       }
-
-      // 2. New comment / remark added
-      if (body.remark !== undefined && body.remark.length > (currentTask.remark?.length || 0)) {
-        const newComment = body.remark[body.remark.length - 1];
-        await axios.post(`${SOCKET_URL}/emit-task-event`, {
-          event: "newComment",
-          room: employeeId,
-          data: {
-            taskId: id,
-            comment: newComment,
-            name: updatedTask.name,
-            message: `New comment added to task: ${updatedTask.name}`,
-          },
-        });
-      }
-
-      // 3. Task reopened (status changed back to PENDING from something else)
-      if (body.status === "PENDING" && currentTask.status !== "PENDING") {
-        await axios.post(`${SOCKET_URL}/emit-task-event`, {
-          event: "taskReopened",
-          room: employeeId,
-          data: {
-            taskId: id,
-            name: updatedTask.name,
-            message: `Task reopened: ${updatedTask.name}`,
-          },
-        });
-      }
-
-// If due date changed → reschedule reminder
-/* if (
-  body.dueDate !== undefined &&
-  updatedTask.dueDate &&
-  employeeId
-) {
-  await triggerReminderLambda({
-    type: "RESCHEDULE_REMINDER",
-    taskId: id,
-    employeeId,
-    dueDate: updatedTask.dueDate.toISOString(),
-    taskName: updatedTask.name,
-  });
-} */
-
-      // 4. General task updated (fallback for other changes)
-      await axios.post(`${SOCKET_URL}/emit-task-event`, {
-        event: "task-updated",
-        room: employeeId,
-        data: updatedTask,
-      });
-    } catch (err) {
-      console.error("Notification emit failed:", err);
     }
 
     return NextResponse.json({ message: "Task updated successfully", task: updatedTask });
