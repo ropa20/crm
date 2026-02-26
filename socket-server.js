@@ -137,34 +137,8 @@ cron.schedule("* * * * *", async () => {
   }
 });
 
-// You need to implement this function in your lib/tasks.js or similar
-// Inside socket-server.js
+// (your midnight overdue cron can go here if you added it)
 
-async function getUpcomingDeadlines() {
-  try {
-    const client = await clientPromise;           // ← connect here
-    const db = client.db("mydatabase");           // ← get db instance
-    const collection = db.collection("tasks");
-
-    const now = new Date();
-    const in24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-
-    const tasks = await collection
-      .find({
-        dueDate: { $gte: now, $lte: in24Hours },
-        status: { $nin: ["DONE", "OVERDUE"] },
-      })
-      .toArray();
-
-    return tasks.map((task) => ({
-      ...task,
-      hoursLeft: Math.round((new Date(task.dueDate) - now) / (1000 * 60 * 60)),
-    }));
-  } catch (err) {
-    console.error("Error in getUpcomingDeadlines:", err);
-    return [];
-  }
-}
 server.listen(5000, () => {
   console.log("🚀 Socket server running on port 5000");
 });
