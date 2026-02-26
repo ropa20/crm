@@ -24,6 +24,9 @@ import { usePersistentPage } from "../../hooks/usePersistentPage";
 import apiClient from "../../utils/apiClient";
 import { useEmployeeContext } from "../../contexts/employeeContext";
 import { io } from "socket.io-client";
+import DeadlineChangeModal from "../../components/deadlineChangeModal";
+
+
 
 const statuses = ["PENDING", "PROGRESS", "REVIEW", "BLOCKED", "DONE", "OVERDUE"];
 
@@ -46,6 +49,8 @@ const MyTaskPageContent = () => {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
 
+  const [showDeadlineModal, setShowDeadlineModal] = useState(false);
+
   const fetchTasks = async (page = currentPage) => {
     if (!employeeId) return;
 
@@ -60,6 +65,7 @@ const MyTaskPageContent = () => {
       const res = await apiClient.get(url);
       setTasks(res.data?.tasks || []);
       setTotalPages(res.data?.totalPages || 1);
+      setStats(res.data?.stats);
     } catch (err) {
       console.error("Failed to fetch my tasks:", err);
       setError("Failed to load your tasks. Please try again.");
@@ -113,15 +119,13 @@ const MyTaskPageContent = () => {
     return () => clearTimeout(timer);
   }, [currentPage, pageLimit, selectedStatus, searchQuery, employeeId]);
 
-  const stats = useMemo(() => {
-    return {
-      total: tasks.length,
-      pending: tasks.filter((t) => t.status === "PENDING").length,
-      inProgress: tasks.filter((t) => ["PROGRESS", "REVIEW", "BLOCKED"].includes(t.status)).length,
-      done: tasks.filter((t) => t.status === "DONE").length,
-      overdue: tasks.filter((t) => t.status === "OVERDUE").length,
-    };
-  }, [tasks]);
+const [stats, setStats] = useState({
+  total: 0,
+  pending: 0,
+  progress: 0,
+  done: 0,
+  overdue: 0,
+});
 
   const columns = [
     { header: "Task Name", accessor: "name", type: "text" },
@@ -224,6 +228,43 @@ const MyTaskPageContent = () => {
     },
   ];
 
+
+
+// Add this new handler
+const handleDeadlineChange = async (
+  newDate: string,
+  reason: string,
+  notifyAssignor: boolean
+) => {
+  if (!selectedItem) return;
+
+  try {
+    const payload = {
+      ...selectedItem,
+      dueDate: newDate,           // ISO date string e.g. "2025-02-20"
+      deadlineChangeReason: reason,
+      deadlineChangeRequestedAt: new Date().toISOString(),
+      // Optional: you can add history array later
+      // deadlineChanges: [...(selectedItem.deadlineChanges || []), { old: selectedItem.dueDate, new: newDate, reason, at: new Date().toISOString() }]
+    };
+
+    await apiClient.put(`/api/tasks?id=${selectedItem._id}`, payload);
+
+    // Optional: notify assignor via socket/email (if backend supports)
+    if (notifyAssignor) {
+      // You can emit a socket event here or let backend handle it
+      console.log("Notifying assignor about deadline change");
+    }
+
+    fetchTasks(currentPage);
+    setShowDeadlineModal(false);
+  } catch (err) {
+    console.error("Deadline update failed:", err);
+    alert("Failed to update deadline. Please try again.");
+  }
+};
+
+
   const handleView = (item: any) => {
     router.push(`/leadSystem/mytask/${item._id}`);
   };
@@ -289,7 +330,23 @@ const MyTaskPageContent = () => {
       >
         <FontAwesomeIcon icon={faEdit} />
       </button>
+
+
+      {/* New: Change Deadline Button – only show if task is active */}
+    {item.status !== "DONE" && item.status !== "OVERDUE" && (
+      <button
+        onClick={() => {
+          setSelectedItem(item);
+          setShowDeadlineModal(true);
+        }}
+        className="text-orange-600 hover:text-orange-800 transition"
+        title="Change Deadline"
+      >
+        <FontAwesomeIcon icon={faClock} />
+      </button>
+    )}
     </div>
+
   );
 
   const handlePageChange = (page: number) => {
@@ -326,7 +383,7 @@ const MyTaskPageContent = () => {
           </div>
           <div className="bg-white p-3 rounded border border-blue-200 text-center">
             <p className="text-[10px] text-blue-600">Progress</p>
-            <p className="text-lg font-bold text-blue-700">{stats.inProgress}</p>
+            <p className="text-lg font-bold text-blue-700">{stats.progress}</p>
           </div>
           <div className="bg-white p-3 rounded border border-green-200 text-center">
             <p className="text-[10px] text-green-600">Done</p>
@@ -460,6 +517,15 @@ const MyTaskPageContent = () => {
     initialDates={selectedItem?.remarkUpdatedAt}
     initialValues={selectedItem?.remark}
   />
+
+
+{/* Add the new modal at the bottom (after RemarkModal) */}
+<DeadlineChangeModal
+  isOpen={showDeadlineModal}
+  onClose={() => setShowDeadlineModal(false)}
+  task={selectedItem}
+  onConfirm={handleDeadlineChange}
+/>
 </div>
   );
 };
