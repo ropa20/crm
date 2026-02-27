@@ -25,6 +25,7 @@ import apiClient from "../../utils/apiClient";
 import { useEmployeeContext } from "../../contexts/employeeContext";
 import { io } from "socket.io-client";
 import DeadlineChangeModal from "../../components/deadlineChangeModal";
+import toast from "react-hot-toast";
 
 
 
@@ -50,6 +51,30 @@ const MyTaskPageContent = () => {
   const [totalPages, setTotalPages] = useState(1);
 
   const [showDeadlineModal, setShowDeadlineModal] = useState(false);
+ 
+  
+
+
+  const openStatusModal = (item: any) => {
+  if (item.status === "OVERDUE") {
+    toast.error("This task is Overdue. Status cannot be changed.", {
+      duration: 4000,
+      position: "top-center",
+    });
+    return;
+  }
+
+  if (item.status === "BLOCKED") {
+    toast.error("This task is Blocked. Status cannot be changed.", {
+      duration: 4000,
+      position: "top-center",
+    });
+    return;
+  }
+
+  setSelectedItem(item);
+  setShowStatusModal(true);
+};
 
   const fetchTasks = async (page = currentPage) => {
     if (!employeeId) return;
@@ -94,6 +119,9 @@ const MyTaskPageContent = () => {
       console.log("Socket event triggered refresh in MyTask");
       fetchTasks(currentPage);
     };
+
+
+    
 
     // Listen to all relevant events
     socket.on("taskAssigned", refreshTasks);
@@ -345,6 +373,12 @@ const handleDeadlineChange = async (
         <FontAwesomeIcon icon={faClock} />
       </button>
     )}
+
+
+
+
+
+    
     </div>
 
   );
@@ -473,10 +507,7 @@ const handleDeadlineChange = async (
               columns={columns}
               actions={renderActions}
               handleView={handleView}
-              onStatusChangeClick={item => {
-                setSelectedItem(item);
-                setShowStatusModal(true);
-              }}
+              onStatusChangeClick={openStatusModal}
               onRemarkChangeClick={item => {
                 setSelectedItem(item);
                 setShowRemarkModal(true);
@@ -504,11 +535,12 @@ const handleDeadlineChange = async (
     )}
   </div>
 
-  <StatusModal
-    show={showStatusModal}
-    onClose={() => setShowStatusModal(false)}
-    onStatusChange={handleStatusChange}
-  />
+<StatusModal
+  show={showStatusModal}
+  onClose={() => setShowStatusModal(false)}
+  onStatusChange={handleStatusChange}
+  isOverdue={selectedItem?.status === "OVERDUE"}
+/>
 
   <RemarkModal
     show={showRemarkModal}

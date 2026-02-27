@@ -14,9 +14,16 @@ interface StatusModalProps {
   show: boolean;
   onClose: () => void;
   onStatusChange: (status: string) => void;
+  onRequestBlock?: () => void;      // ← NEW: special handler for BLOCKED
+  isOverdue?: boolean;
 }
 
-const StatusModal: React.FC<StatusModalProps> = ({ show, onClose, onStatusChange }) => {
+const StatusModal: React.FC<StatusModalProps> = ({
+  show,
+  onClose,
+  onStatusChange,
+  onRequestBlock,
+}) => {
   if (!show) return null;
 
   const statuses = [
@@ -57,6 +64,17 @@ const StatusModal: React.FC<StatusModalProps> = ({ show, onClose, onStatusChange
     },
   ];
 
+  const handleStatusClick = (status: string) => {
+    if (status === "BLOCKED" && onRequestBlock) {
+      // Instead of changing status, trigger block modal flow
+      onRequestBlock();
+      onClose(); // close status modal
+    } else {
+      onStatusChange(status);
+      onClose();
+    }
+  };
+
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden transform transition-all">
@@ -75,7 +93,7 @@ const StatusModal: React.FC<StatusModalProps> = ({ show, onClose, onStatusChange
           {statuses.map((status) => (
             <button
               key={status.value}
-              onClick={() => onStatusChange(status.value)}
+              onClick={() => handleStatusClick(status.value)}
               className={`
                 w-full flex items-center justify-center gap-3 py-3.5 px-5 rounded-xl
                 font-medium text-base transition-all duration-200

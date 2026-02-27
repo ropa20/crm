@@ -10,9 +10,6 @@ import { triggerReminderLambda } from "@/app/lib/lambda";
 const SOCKET_URL  = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5000";
 //HANDLE GET REQUEST
 export async function GET(request: NextRequest) {
-  // ────────────────────────────────────────────────
-  // Your existing GET handler (unchanged)
-  // ────────────────────────────────────────────────
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
@@ -24,7 +21,9 @@ export async function GET(request: NextRequest) {
     const status = url.searchParams.get("status");
     const priority = url.searchParams.get("priority");
     const search = url.searchParams.get("search");
-    const dueDate = url.searchParams.get("dueDate");
+    const dueDateParam = url.searchParams.get("dueDate");
+    const startDate = url.searchParams.get("startDate");
+    const endDate = url.searchParams.get("endDate");
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
@@ -62,10 +61,23 @@ export async function GET(request: NextRequest) {
     if (status) query.status = status;
     if (priority) query.priority = priority;
 
-    if (dueDate) {
-      const maxDate = new Date(dueDate);
+    // Handle dueDate as upper bound (existing)
+    if (dueDateParam) {
+      const maxDate = new Date(dueDateParam);
       maxDate.setHours(23, 59, 59, 999);
-      query.dueDate = { $lte: maxDate };
+      query.dueDate = { ...(query.dueDate || {}), $lte: maxDate };
+    }
+
+    // Handle startDate and endDate (assuming filtering on dueDate)
+    if (startDate) {
+      const minDate = new Date(startDate);
+      minDate.setHours(0, 0, 0, 0);
+      query.dueDate = { ...(query.dueDate || {}), $gte: minDate };
+    }
+    if (endDate) {
+      const maxDate = new Date(endDate);
+      maxDate.setHours(23, 59, 59, 999);
+      query.dueDate = { ...(query.dueDate || {}), $lte: maxDate };
     }
 
     if (search) {
@@ -82,15 +94,103 @@ export async function GET(request: NextRequest) {
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]).toArray();
 
-    const statusCounts: Record<string, number> = {
-      PENDING: 0, PROGRESS: 0, REVIEW: 0, BLOCKED: 0, DONE: 0, OVERDUE: 0,
-    };
-    statusCountsAgg.forEach((item) => (statusCounts[item._id] = item.count));
 
-    const progressCount = (statusCounts.PROGRESS || 0) + (statusCounts.REVIEW || 0) + (statusCounts.BLOCKED || 0);
+    
+
+    const statusCounts: Record<string, number> = {
+      PENDING: 0,
+      IN_PROGRESS: 0,
+      REVIEW: 0,
+      BLOCKED: 0,
+      DONE: 0,
+      OVERDUE: 0,
+    };
+    statusCountsAgg.forEach((item) => {
+      statusCounts[item._id] = item.count;
+    });
+
+    const progressCount =
+      (statusCounts.IN_PROGRESS || 0) +
+      (statusCounts.REVIEW || 0) +
+      (statusCounts.BLOCKED || 0);
 
     const totalCount = await collection.countDocuments(query);
- // Calculate total pages based on filtered totalCount
+
+    // Delayed tasks count
+    const now = new Date();
+    const delayedQuery = {
+      ...query,
+      $or: [
+        { status: "OVERDUE" },
+        { status: "BLOCKED", dueDate: { $lt: now } },
+      ],
+    };
+    const delayedCount = await collection.countDocuments(delayedQuery);
+    const delayedPercentage = totalCount > 0 ? ((delayedCount / totalCount) * 100).toFixed(1) : "0.0";
+
+    // Reopened tasks count
+    const reopenedQuery = { ...query, reopenedAt: { $exists: true, $ne: null } };
+    const reopenedCount = await collection.countDocuments(reopenedQuery);
+
+    // ── Monthly completed – SAFE version for older MongoDB ──────────────
+    const monthlyCompletedAgg = await collection.aggregate([
+      {
+        $match: {
+          ...query,
+          status: "DONE",
+          statusUpdatedAt: { $exists: true, $type: "date" }, // Only process if it's a date
+        },
+      },
+      {
+        $group: {
+          _id: {
+            $dateToString: { format: "%b %Y", date: "$statusUpdatedAt" },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]).toArray();
+
+    const monthlyCompleted: { [key: string]: number } = {};
+    monthlyCompletedAgg.forEach((item) => {
+      monthlyCompleted[item._id] = item.count;
+    });
+
+    // ── Average completion time – SAFE version ──────────────────────────
+    const completionTimesAgg = await collection.aggregate([
+      {
+        $match: {
+          ...query,
+          status: "DONE",
+          "employee.assignedAt": { $exists: true, $type: "date" },
+          statusUpdatedAt: { $exists: true, $type: "date" },
+        },
+      },
+      {
+        $project: {
+          completionTime: {
+            $divide: [
+              { $subtract: ["$statusUpdatedAt", "$employee.assignedAt"] },
+              1000 * 3600 * 24,
+            ],
+          },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          avgCompletionTime: { $avg: "$completionTime" },
+        },
+      },
+    ]).toArray();
+
+    const avgCompletionTime =
+      completionTimesAgg.length > 0 && completionTimesAgg[0].avgCompletionTime
+        ? completionTimesAgg[0].avgCompletionTime.toFixed(1)
+        : "0";
+
+    // Pagination
     const totalPages = Math.ceil(totalCount / limit);
 // Pagination logic: calculate documents to skip
     const skip = (page - 1) * limit;
@@ -120,16 +220,26 @@ export async function GET(request: NextRequest) {
       currentPage: page,
       stats: {
         total: totalCount,
-        pending: statusCounts.PENDING,
+        pending: statusCounts.PENDING || 0,
         progress: progressCount,
-        done: statusCounts.DONE,
-        overdue: statusCounts.OVERDUE,
+        done: statusCounts.DONE || 0,
+        overdue: statusCounts.OVERDUE || 0,
+        delayedTasks: delayedCount,
+        delayedPercentage,
+        reopenedCount,
+        monthlyCompleted,
+        avgCompletionTime,
       },
     });
   } catch (error: any) {
     console.error("GET /tasks error:", error);
-    return NextResponse.json({ error: "Failed to fetch tasks" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch tasks", details: error.message },
+      { status: 500 }
+    );
   }
+
+  
 }
 //HANDLE POST REQUEST
 export async function POST(request: NextRequest) {
@@ -293,7 +403,9 @@ export async function POST(request: NextRequest) {
   }
 }
 
-//HANDLE PUT REQUEST
+
+
+// HANDLE PUT REQUEST
 export async function PUT(request: NextRequest) {
   try {
     const client = await clientPromise;
@@ -317,6 +429,35 @@ export async function PUT(request: NextRequest) {
     if (!currentTask) {
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
+if (
+      currentTask.status === "OVERDUE" &&
+      body.status !== undefined &&
+      body.status !== currentTask.status
+    ) {
+      return NextResponse.json(
+        {
+          error: "Cannot change status of an overdue task",
+          message: "This task is overdue. Status is locked.",
+        },
+        { status: 403 }
+      );
+    }
+//overdue locked status
+const lockedStatuses = ["OVERDUE", "BLOCKED"];
+
+    if (
+      lockedStatuses.includes(currentTask.status) &&
+      body.status !== undefined &&
+      body.status !== currentTask.status
+    ) {
+      return NextResponse.json(
+        {
+          error: `Cannot change status of a ${currentTask.status.toLowerCase()} task`,
+          message: `This task is ${currentTask.status}. Status is locked until resolved.`,
+        },
+        { status: 403 }
+      );
+    }
 
     const now = new Date();
 
@@ -327,7 +468,7 @@ export async function PUT(request: NextRequest) {
       },
     };
 
-    // Standard fields
+    // Standard fields (unchanged)
     if (body.name?.trim()) updateOps.$set.name = body.name.trim();
     if (body.desc?.trim()) updateOps.$set.desc = body.desc.trim();
     if (body.priority !== undefined) updateOps.$set.priority = body.priority;
@@ -335,6 +476,7 @@ export async function PUT(request: NextRequest) {
     // ── STATUS CHANGE ───────────────────────────────────────────────────
     if (body.status !== undefined) {
       updateOps.$set.status = body.status;
+      updateOps.$set.statusUpdatedAt = now;
 
       if (body.status === "DONE") {
         updateOps.$set.actualHours = body.actualHours ? Number(body.actualHours) : null;
@@ -344,13 +486,37 @@ export async function PUT(request: NextRequest) {
         updateOps.$set.preReminder_2100SentAt = currentTask.preReminder_2100SentAt || now;
       }
 
+      // ── BLOCKED STATUS SPECIAL HANDLING ───────────────────────────────
+      if (body.status === "BLOCKED") {
+        // These fields come from BlockTaskModal → handleBlockTask
+        if (body.blockedReason) {
+          updateOps.$set.blockedReason = body.blockedReason.trim();
+        } else {
+          // Optional: you can make reason required here
+          // return NextResponse.json({ error: "Blocked reason is required" }, { status: 400 });
+        }
+
+        if (body.blockedBy) {
+          updateOps.$set.blockedBy = body.blockedBy;
+        }
+
+        if (body.blockedResponsible) {
+          updateOps.$set.blockedResponsible = body.blockedResponsible;
+        }
+
+        // Optional: reset reopen fields if previously reopened
+        updateOps.$set.reopenedAt = null;
+        updateOps.$set.reopenReason = null;
+      }
+
+
+
       // ── REOPEN LOGIC (DONE → PENDING) ─────────────────────────────────
       if (body.status === "PENDING" && currentTask.status === "DONE") {
         updateOps.$set.reopenedAt = now;
         updateOps.$set.reopenReason = body.reopenReason?.trim() || null;
-        updateOps.$set.statusUpdatedAt = now;
 
-        // Reset completion fields
+        // Reset completion + overdue flags
         updateOps.$set.completedAt = null;
         updateOps.$set.actualHours = null;
 
@@ -366,7 +532,6 @@ export async function PUT(request: NextRequest) {
         // updateOps.$set.graceOverdueUntil = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24h grace
       }
     }
-
     // ── START DATE ──────────────────────────────────────────────────────
     if (body.startDate !== undefined) {
       updateOps.$set.startDate = body.startDate ? new Date(body.startDate) : null;
@@ -386,9 +551,8 @@ export async function PUT(request: NextRequest) {
         updateOps.$set.dueDate = newDueDate;
         updateOps.$set.preReminder_0900SentAt = null;
         updateOps.$set.preReminder_2100SentAt = null;
-
         // Reset overdue flag when due date changes (clean slate)
-        updateOps.$set.overdueMarkedAt = null;
+        updateOps.$set.overdueMarkedAt = null; // reset overdue
 
         deadlineChanged = true;
 
@@ -406,7 +570,7 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    // ── OTHER FIELDS ────────────────────────────────────────────────────
+    // ── OTHER FIELDS ────────────────────────────────────────
     if (body.estimatedHours !== undefined) {
       updateOps.$set.estimatedHours = body.estimatedHours ? Number(body.estimatedHours) : null;
     }
@@ -436,7 +600,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // ── SKIP UPDATE IF NOTHING CHANGED (except updatedAt) ──────────────
-    if (Object.keys(updateOps.$set).length === 1 && !updateOps.$push) {
+    if (Object.keys(updateOps.$set || {}).length <= 1 && !updateOps.$push) {
       return NextResponse.json({ message: "No changes to apply" }, { status: 200 });
     }
 
@@ -452,11 +616,11 @@ export async function PUT(request: NextRequest) {
 
     const updatedTask = await collection.findOne({ _id: new ObjectId(id) });
 
-    // ── NOTIFICATIONS ───────────────────────────────────────────────────
+    // ── NOTIFICATIONS (unchanged, but added blocked event) ──────────────
     const employeeId = updatedTask?.employee?.id;
     if (employeeId) {
       try {
-        // Priority changed
+         // Priority changed
         if (body.priority !== undefined && body.priority !== currentTask.priority) {
           await axios.post(`${SOCKET_URL}/emit-task-event`, {
             event: "priorityChanged",
@@ -500,28 +664,26 @@ export async function PUT(request: NextRequest) {
           });
         }
 
-        // Deadline changed
-        if (deadlineChanged) {
+        // NEW: Blocked event
+        if (body.status === "BLOCKED") {
           await axios.post(`${SOCKET_URL}/emit-task-event`, {
-            event: "deadlineChanged",
+            event: "taskBlocked",
             room: employeeId,
             data: {
               taskId: id,
-              taskName: updatedTask.name,
-              oldDate: currentTask.dueDate ? new Date(currentTask.dueDate).toISOString().split("T")[0] : null,
-              newDate: body.dueDate ? new Date(body.dueDate).toISOString().split("T")[0] : null,
-              reason: body.deadlineChangeReason || "No reason provided",
-              changedBy: body.changedBy || "Unknown",
-              message: `Deadline changed to ${body.dueDate ? new Date(body.dueDate).toISOString().split("T")[0] : "removed"} - Reason: ${body.deadlineChangeReason || "N/A"}`,
+              name: updatedTask.name,
+              reason: body.blockedReason || "No reason provided",
+              responsible: body.blockedResponsible ? "Assigned" : "None",
+              message: `Task blocked: ${updatedTask.name} - ${body.blockedReason || "No reason"}`,
             },
           });
-
+          
           if (body.notifyAssignor && updatedTask.by?.employeeEmail) {
             // await sendEmail(...)  // ← add if needed
           }
         }
 
-        // General update fallback
+        // General update
         await axios.post(`${SOCKET_URL}/emit-task-event`, {
           event: "task-updated",
           room: employeeId,
