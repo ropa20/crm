@@ -5,9 +5,9 @@ import cors from "cors";
 import cron from "node-cron";
 
 // FIXED: remove .js extensions (TS handles .ts automatically)
-import { getDueReminders } from "./app/lib/reminders";
-import { sendEmailOrPush } from "./app/lib/notifications";
-import { getEmployeeById } from "./app/lib/employee";
+import { getDueReminders } from "./app/lib/reminders.js";
+import { sendEmailOrPush } from "./app/lib/notifications.js";
+import { getEmployeeById } from "./app/lib/employee.js";
 import clientPromise from "./app/lib/mongodb.ts";
 
 const app = express();
