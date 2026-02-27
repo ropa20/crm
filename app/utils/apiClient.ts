@@ -16,6 +16,7 @@ import axios, {
     (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
       const token = localStorage.getItem('token');
       if (token) {
+        //@ts-ignore
         config.headers = config.headers || {};
         config.headers.Authorization = `Bearer ${token}`;
       }
