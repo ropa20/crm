@@ -14,7 +14,7 @@ const io = new Server(server, {
   cors: {
     origin: [
       "http://localhost:3000",
-      "https://europass-admin.vercel.app",
+      "https://yastudy-admin.vercel.app",
       "https://admin.yastudy.com",
     ],
     methods: ["GET", "POST"],
@@ -25,7 +25,9 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json());
 
-// Socket connection logic
+// ────────────────────────────────────────────────
+// Socket connection & emit endpoint (unchanged)
+// ────────────────────────────────────────────────
 io.on("connection", (socket) => {
   console.log(`✅ Connected: ${socket.id}`);
 
@@ -40,7 +42,6 @@ io.on("connection", (socket) => {
   });
 });
 
-// Emit endpoint
 app.post("/emit-task-event", (req, res) => {
   const { event, room, data } = req.body;
   if (!event || !room || !data) {
@@ -52,8 +53,58 @@ app.post("/emit-task-event", (req, res) => {
 });
 
 // ────────────────────────────────────────────────
-// Helper function – MUST be defined BEFORE the cron that uses it
+// Helper: Get tasks that should be marked OVERDUE
 // ────────────────────────────────────────────────
+async function markOverdueTasks() {
+  const client = await clientPromise;
+  const db = client.db("mydatabase");
+  const collection = db.collection("tasks");
+
+  const now = new Date();
+
+  const filter = {
+    status: { $nin: ["DONE", "OVERDUE"] },           // only active/in-progress tasks
+    dueDate: { $lt: now },                           // past due date
+    dueDate: { $exists: true, $ne: null },
+  };
+
+  const update = {
+    $set: {
+      status: "OVERDUE",
+      statusUpdatedAt: now,
+      overdueMarkedAt: now,           // useful for debugging / prevent re-marking
+    },
+  };
+
+  const result = await collection.updateMany(filter, update);
+
+  if (result.modifiedCount > 0) {
+    console.log(`[OVERDUE] Marked ${result.modifiedCount} tasks as OVERDUE`);
+
+    // Optional: notify assigned employees via socket
+    // (you can fetch the tasks again if you want to notify specific people)
+    const overdueTasks = await collection
+      .find({ ...filter, overdueMarkedAt: now })
+      .toArray();
+
+    for (const task of overdueTasks) {
+      const employeeId = task.employee?.id;
+      if (employeeId) {
+        io.to(employeeId).emit("task-overdue", {
+          taskId: task._id.toString(),
+          name: task.name,
+          dueDate: task.dueDate.toISOString(),
+          message: `Task "${task.name}" is now OVERDUE!`,
+        });
+      }
+    }
+  }
+
+  return result.modifiedCount;
+}
+
+
+
 async function getUpcomingDeadlines() {
   const client = await clientPromise;
   const db = client.db("mydatabase");
@@ -61,7 +112,7 @@ async function getUpcomingDeadlines() {
 
   const now = new Date();
 
-  // Start of today IST in UTC
+  // Start of today IST in UTC  (your original logic)
   const todayStartIST_UTC = new Date(now.toISOString().split('T')[0] + 'T00:00:00Z');
   const todayStartUTC = new Date(todayStartIST_UTC.getTime() - 5.5 * 3600 * 1000);
 
@@ -80,9 +131,8 @@ async function getUpcomingDeadlines() {
     hoursLeft: Math.round((new Date(task.dueDate) - now) / (3600 * 1000)),
   }));
 }
-
 // ────────────────────────────────────────────────
-// CRON: Reminders & upcoming deadlines (every minute)
+// Existing reminder cron (unchanged)
 // ────────────────────────────────────────────────
 cron.schedule("* * * * *", async () => {
   console.log("🕒 Checking reminders & deadlines...");
@@ -91,9 +141,8 @@ cron.schedule("* * * * *", async () => {
     const reminders = await getDueReminders();
     console.log(`🔔 ${reminders.length} due reminders found`);
 
-    // ... reminder handling code here (you had placeholder) ...
 
-    // Upcoming deadlines
+
     const upcomingDeadlines = await getUpcomingDeadlines();
     console.log(`⏰ ${upcomingDeadlines.length} upcoming deadlines found`);
 
@@ -137,7 +186,28 @@ cron.schedule("* * * * *", async () => {
   }
 });
 
-// (your midnight overdue cron can go here if you added it)
+// ────────────────────────────────────────────────
+// NEW: Overdue marking cron – every 15 minutes
+// ────────────────────────────────────────────────
+cron.schedule("*/15 * * * *", async () => {
+  console.log("[OVERDUE CHECK] Running...");
+  try {
+    const count = await markOverdueTasks();
+    if (count === 0) {
+      console.log("[OVERDUE CHECK] No new overdue tasks");
+    }
+  } catch (err) {
+    console.error("[OVERDUE CHECK] Failed:", err);
+  }
+}, {
+  timezone: "Asia/Kolkata"   // important if your server is not in IST
+});
+
+// Optional: also run once on server start (useful during dev/testing)
+(async () => {
+  console.log("[STARTUP] Checking for already overdue tasks...");
+  await markOverdueTasks();
+})();
 
 server.listen(5000, () => {
   console.log("🚀 Socket server running on port 5000");

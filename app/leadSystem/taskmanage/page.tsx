@@ -14,6 +14,7 @@ import {
   faUserTie,
   faCalendarAlt,
   faRotateLeft,
+  faBan,
 } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import RouteGuard from "../../components/routegaurd";
@@ -33,7 +34,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import SearchableSelect from "../../components/searchableSelect";
 import { io } from "socket.io-client";
 import ReopenTaskModal from "@/app/components/ReopenTaskModal";
-
+import BlockTaskModal from "@/app/components/BlockTaskModal";
 const TaskManagePageContent = () => {
   const router = useRouter();
   const { permissions } = usePermissions();
@@ -51,7 +52,7 @@ const TaskManagePageContent = () => {
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showSubtaskModal, setShowSubtaskModal] = useState(false);
-
+  const [showBlockModal, setShowBlockModal] = useState(false);
   const [selectedStatus, setSelectedStatus] = usePersistentState("task-filter-status", "");
   const [selectedPriority, setSelectedPriority] = usePersistentState("task-filter-priority", "");
   const [selectedEmployeeFilter, setSelectedEmployeeFilter] = usePersistentState("task-filter-employee", "");
@@ -94,6 +95,32 @@ const TaskManagePageContent = () => {
     console.error("Reopen failed:", err);
     alert("Failed to reopen task. Please try again.");
   }
+
+
+};
+
+const handleBlockTask = async (reason: string, responsibleId?: string) => {
+  if (!selectedItem) return;
+
+  try {
+    const payload = {
+      ...selectedItem,
+      status: "BLOCKED",
+      statusUpdatedAt: new Date().toISOString(),
+      blockedReason: reason.trim(),
+      blockedBy: { employeeName, employeeId, employeeEmail },
+      blockedResponsible: responsibleId ? { id: responsibleId } : undefined,
+    };
+
+    await apiClient.put(`/api/tasks?id=${selectedItem._id}`, payload);
+    
+    // Refresh
+    fetchTaskManage(currentPage);
+    setShowBlockModal(false);
+  } catch (err) {
+    console.error("Block failed:", err);
+    alert("Failed to block task. Please try again.");
+  }
 };
 
   
@@ -124,77 +151,97 @@ const TaskManagePageContent = () => {
     return { total: totalTasks, done, pending, progress, overdue };
   }, [taskManage, totalTasks]);
 
-  const columns = [
-    { header: "Task Name", accessor: "name", type: "text" },
-    { header: "Assignee", accessor: "employee.name", type: "text" },
-    { header: "Status", accessor: "status", type: "status" },
-    { header: "Priority", accessor: "priority", type: "priority" },
-    {
-      header: "Due Date",
-      accessor: "dueDate",
-      type: "date",
-    },
+const columns = [
+  { header: "Task Name", accessor: "name", type: "text" },
+  { header: "Assignee", accessor: "employee.name", type: "text" },
+  { header: "Status", accessor: "status", type: "status" },
+  { header: "Priority", accessor: "priority", type: "priority" },
+  {
+    header: "Due Date",
+    accessor: "dueDate",
+    type: "date",
+  },
+  {
+    header: "Deadline Change Reason",
+    accessor: "deadlineChanges",
+    type: "change-reason",
+  },
+  {
+    header: "Reopen Reason",
+    accessor: "reopenReason",
+    type: "change-reason",
+  },
+  {
+    header: "Progress",
+    accessor: "status",
+    type: "custom",
+    render: (status: string) => {
+      let percentage = 0;
+      let barColor = "bg-gray-300";
 
-  
-{
-  header: "Deadline Change Reason",
-  accessor: "deadlineChanges",
-  type: "change-reason",
-},
-{
-  header: "Reopen Reason",
-  accessor: "reopenReason",
-  type: "change-reason",
-},
- 
-    {
-      header: "Progress",
-      accessor: "status",
-      type: "custom",
-      render: (status: string) => {
-        let percentage = 0;
-        let barColor = "bg-gray-300";
+      switch (status?.toUpperCase()) {
+        case "PENDING":
+          percentage = 0;
+          barColor = "bg-gray-300";
+          break;
+        case "PROGRESS":
+        case "REVIEW":
+        case "BLOCKED":
+          percentage = 50;
+          barColor = "bg-blue-500";
+          break;
+        case "DONE":
+          percentage = 100;
+          barColor = "bg-green-500";
+          break;
+        default:
+          percentage = 0;
+          barColor = "bg-gray-300";
+      }
 
-        switch (status?.toUpperCase()) {
-          case "PENDING":
-            percentage = 0;
-            barColor = "bg-gray-300";
-            break;
-          case "PROGRESS":
-          case "REVIEW":
-          case "BLOCKED":
-            percentage = 50;
-            barColor = "bg-blue-500";
-            break;
-          case "DONE":
-            percentage = 100;
-            barColor = "bg-green-500";
-            break;
-          default:
-            percentage = 0;
-            barColor = "bg-gray-300";
-        }
-
-        return (
-          <div className="flex items-center gap-2">
-            <div className="w-20 h-2 bg-gray-200 rounded-full overflow-hidden">
-              <div
-                className={`h-full ${barColor} transition-all duration-500`}
-                style={{ width: `${percentage}%` }}
-              />
-            </div>
-            <span className="text-sm font-medium text-gray-700">{percentage}%</span>
+      return (
+        <div className="flex items-center gap-2">
+          <div className="w-20 h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div
+              className={`h-full ${barColor} transition-all duration-500`}
+              style={{ width: `${percentage}%` }}
+            />
           </div>
-        );
-      },
+          <span className="text-sm font-medium text-gray-700">{percentage}%</span>
+        </div>
+      );
     },
-    {
-      header: "Subtasks",
-      accessor: "subtasks",
-      type: "subtasks",
+  },
+  {
+    header: "Subtasks",
+    accessor: "subtasks",
+    type: "subtasks",
+  },
+  // ────────────────────────────────────────────────
+  // MOVED INSIDE THE ARRAY — this is the fix
+  {
+    header: "Blocked Reason",
+    accessor: "blockedReason",
+    type: "text",
+    render: (reason: string | undefined, row: any) => {
+      if (!reason) return <span className="text-gray-400">—</span>;
+      return (
+        <div
+          className="max-w-[180px] truncate text-sm text-rose-700 cursor-pointer hover:text-rose-900"
+          title={reason}
+          onClick={() => {
+            setSelectedItem(row);
+            alert(`Blocked Reason: ${reason}`);
+            // Optional: Later replace alert with a nice read-only modal
+          }}
+        >
+          {reason}
+        </div>
+      );
     },
-  ];
-
+  },
+  
+];
   // Socket.IO real-time refresh
 useEffect(() => {
   if (!employeeId) return;
@@ -695,18 +742,18 @@ async function handleAddTaskManage(
               />
             )}
 
-            <div className="p-4 border-t bg-gray-50 flex justify-center overflow-auto">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={handlePageChange}
-                onPageLimitChange={(limit) => {
-                  setPageLimit(limit);
-                  changePage(1);
-                }}
-                pageLimit={pageLimit}
-              />
-            </div>
+           <div className="p-4 border-t bg-gray-50 flex justify-center">
+                     <Pagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={(page) => changePage(page)}
+                      onPageLimitChange={(limit) => {
+                        setPageLimit(limit);
+                        changePage(1);
+  }}
+  pageLimit={pageLimit}
+/>
+                     </div>
           </div>
         </div>
 
@@ -738,12 +785,16 @@ async function handleAddTaskManage(
           initialDates={selectedItem?.remarkUpdatedAt}
           initialValues={selectedItem?.remark}
         />
-        <StatusModal
-          show={showStatusModal}
-          onClose={() => setShowStatusModal(false)}
-          //@ts-ignore
-          onStatusChange={handleStatus}
-        />
+       <StatusModal
+        show={showStatusModal}
+        onClose={() => setShowStatusModal(false)}
+        //@ts-ignore
+        onStatusChange={handleStatus}
+        onRequestBlock={() => {
+          setShowBlockModal(true);
+    
+  }}
+/>
 
         <TaskModal
           show={showTaskManageModal}
@@ -764,13 +815,19 @@ async function handleAddTaskManage(
           }
         />
 
-
-
         <ReopenTaskModal
         isOpen={showReopenModal}
         onClose={() => setShowReopenModal(false)}
         taskName={selectedItem?.name || "this task"}
         onConfirm={handleReopenTask}
+/>
+
+<BlockTaskModal
+  isOpen={showBlockModal}
+  onClose={() => setShowBlockModal(false)}
+  task={selectedItem}
+  employees={employees}           
+  onConfirm={handleBlockTask}
 />
       </div>
     </RouteGuard>
