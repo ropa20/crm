@@ -7,7 +7,25 @@ import { v4 as uuidv4 } from "uuid"; // Import UUID for generating unique IDs
 async function getCollegesCollection() {
   const client = await clientPromise;
   const db = client.db("mydatabase"); // Replace "mydatabase" with your database name
-  return db.collection("colleges");
+  /* return db.collection("colleges"); */
+   return db.collection<College>("colleges");
+}
+
+interface SubCourse {
+  subCourseId: string;
+  [key: string]: any;
+}
+
+interface Course {
+  courseId: string;
+  subcourses: SubCourse[];
+  [key: string]: any;
+}
+
+interface College {
+  _id: ObjectId;
+  courses: Course[];
+  [key: string]: any;
 }
 
 // POST API - Add a Sub-Course Inside a Specific Course
@@ -36,16 +54,14 @@ export async function POST(
     const collegesCollection = await getCollegesCollection();
 
     // Add the sub-course inside the specific course using $push and dynamic query
-    const result = await collegesCollection.updateOne(
-      { _id: new ObjectId(id), "courses.courseId": courseId },
-      {
-        //@ts-ignore
-        $push: {
-          "courses.$.subcourses": { subCourseId, ...subCourseData },
-        },
-      }
-    );
-
+const result = await collegesCollection.updateOne(
+  { _id: new ObjectId(id), "courses.courseId": courseId },
+  {
+    $push: {
+      ["courses.$.subcourses" as any]: { subCourseId, ...subCourseData },
+    },
+  } as any
+);
     // Check if the college or course was found
     if (result.matchedCount === 0) {
       return NextResponse.json(
@@ -88,12 +104,13 @@ export async function DELETE(
 
     // Remove the sub-course with the specified subCourseId
     const result = await collegesCollection.updateOne(
-      { _id: new ObjectId(id), "courses.courseId": courseId },
-      {
-        //@ts-ignore
-        $pull: { "courses.$.subcourses": { subCourseId: subCourseId } },
-      }
-    );
+  { _id: new ObjectId(id), "courses.courseId": courseId },
+  {
+    $pull: {
+      ["courses.$.subcourses" as any]: { subCourseId },
+    },
+  } as any
+);
 
     console.log("Matched Count:", result.matchedCount); // Debugging log
     console.log("Modified Count:", result.modifiedCount); // Debugging log
@@ -198,23 +215,27 @@ export async function PUT(
     const collegesCollection = await getCollegesCollection();
 
     // Update the specific sub-course with dynamic fields
-    const result = await collegesCollection.updateOne(
-      { _id: new ObjectId(id), "courses.courseId": courseId, "courses.subcourses.subCourseId": subCourseId },
-      {
-        $set: {
-          "courses.$[courseFilter].subcourses.$[subCourseFilter]": {
-            subCourseId,
-            ...updateData, // Allow all fields from the request
-          },
-        },
+   const result = await collegesCollection.updateOne(
+  {
+    _id: new ObjectId(id),
+    "courses.courseId": courseId,
+    "courses.subcourses.subCourseId": subCourseId,
+  },
+  {
+    $set: {
+      ["courses.$[courseFilter].subcourses.$[subCourseFilter]" as any]: {
+        subCourseId,
+        ...updateData,// Allow all fields from the request
       },
-      {
-        arrayFilters: [
-          { "courseFilter.courseId": courseId },
-          { "subCourseFilter.subCourseId": subCourseId },
-        ],
-      }
-    );
+    },
+  } as any,
+  {
+    arrayFilters: [
+      { "courseFilter.courseId": courseId },
+      { "subCourseFilter.subCourseId": subCourseId },
+    ],
+  }
+);
 
     if (result.matchedCount === 0) {
       return NextResponse.json(
