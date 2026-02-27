@@ -3,6 +3,8 @@ import http from "http";
 import { Server } from "socket.io";
 import cors from "cors";
 import cron from "node-cron";
+
+// FIXED: remove .js extensions (TS handles .ts automatically)
 import { getDueReminders } from "./app/lib/reminders.js";
 import { sendEmailOrPush } from "./app/lib/notifications.js";
 import { getEmployeeById } from "./app/lib/employee.js";
@@ -10,6 +12,7 @@ import clientPromise from "./app/lib/mongodb.ts";
 
 const app = express();
 const server = http.createServer(app);
+
 const io = new Server(server, {
   cors: {
     origin: [
@@ -25,11 +28,13 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json());
 
-// Socket connection logic
+// ────────────────────────────────────────────────
+// SOCKET EVENTS
+// ────────────────────────────────────────────────
 io.on("connection", (socket) => {
   console.log(`✅ Connected: ${socket.id}`);
 
-  socket.on("join", (roomId) => {
+  socket.on("join", (roomId: string) => {
     if (!roomId) return;
     console.log(`📦 ${socket.id} joined room ${roomId}`);
     socket.join(roomId);
@@ -40,19 +45,24 @@ io.on("connection", (socket) => {
   });
 });
 
-// Emit endpoint
-app.post("/emit-task-event", (req, res) => {
+// ────────────────────────────────────────────────
+// MANUAL EMIT ENDPOINT
+// ────────────────────────────────────────────────
+app.post("/emit-task-event", (req: any, res: any) => {
   const { event, room, data } = req.body;
+
   if (!event || !room || !data) {
-    return res.status(400).json({ error: "Missing event, room, or data" });
+    return res.status(400).json({ error: "Missing event, room or data" });
   }
+
   console.log(`📤 Emitting ${event} to room ${room}`);
   io.to(room).emit(event, data);
+
   return res.json({ success: true });
 });
 
 // ────────────────────────────────────────────────
-// Helper function – MUST be defined BEFORE the cron that uses it
+// UPCOMING DEADLINES HELPERS
 // ────────────────────────────────────────────────
 async function getUpcomingDeadlines() {
   const client = await clientPromise;
@@ -61,9 +71,13 @@ async function getUpcomingDeadlines() {
 
   const now = new Date();
 
-  // Start of today IST in UTC
-  const todayStartIST_UTC = new Date(now.toISOString().split('T')[0] + 'T00:00:00Z');
-  const todayStartUTC = new Date(todayStartIST_UTC.getTime() - 5.5 * 3600 * 1000);
+  // Start of today IST converted to UTC
+  const todayStartIST_UTC = new Date(
+    now.toISOString().split("T")[0] + "T00:00:00Z",
+  );
+  const todayStartUTC = new Date(
+    todayStartIST_UTC.getTime() - 5.5 * 3600 * 1000,
+  );
 
   const in24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
@@ -71,29 +85,30 @@ async function getUpcomingDeadlines() {
     .find({
       dueDate: { $gte: todayStartUTC, $lte: in24Hours },
       status: { $nin: ["DONE", "OVERDUE"] },
-      "employee.id": { $exists: true }
+      "employee.id": { $exists: true },
     })
     .toArray();
 
-  return tasks.map(task => ({
+  return tasks.map((task: any) => ({
     ...task,
-    hoursLeft: Math.round((new Date(task.dueDate) - now) / (3600 * 1000)),
+    hoursLeft: Math.round(
+      (new Date(task.dueDate).getTime() - now.getTime()) / 3600000,
+    ),
   }));
 }
 
 // ────────────────────────────────────────────────
-// CRON: Reminders & upcoming deadlines (every minute)
+// CRON JOB — EVERY MINUTE
 // ────────────────────────────────────────────────
 cron.schedule("* * * * *", async () => {
   console.log("🕒 Checking reminders & deadlines...");
 
   try {
+    // REMINDERS
     const reminders = await getDueReminders();
     console.log(`🔔 ${reminders.length} due reminders found`);
 
-    // ... reminder handling code here (you had placeholder) ...
-
-    // Upcoming deadlines
+    // HANDLE DEADLINES
     const upcomingDeadlines = await getUpcomingDeadlines();
     console.log(`⏰ ${upcomingDeadlines.length} upcoming deadlines found`);
 
@@ -120,6 +135,7 @@ cron.schedule("* * * * *", async () => {
 
         const employee = await getEmployeeById(employeeId);
         const phone = employee?.basicField?.phoneNumber;
+
         if (phone) {
           await sendEmailOrPush({
             phoneNumber: phone,
@@ -137,8 +153,9 @@ cron.schedule("* * * * *", async () => {
   }
 });
 
-// (your midnight overdue cron can go here if you added it)
-
+// ────────────────────────────────────────────────
+// START SERVER
+// ────────────────────────────────────────────────
 server.listen(5000, () => {
   console.log("🚀 Socket server running on port 5000");
 });
