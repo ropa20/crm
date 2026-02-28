@@ -32,7 +32,7 @@ export default function NotificationPopup({
 
   // Confetti + sound on first appearance
   useEffect(() => {
-    if (isVisible && pollData.length > 0) {
+    if (isVisible && pollData?.length > 0) {
       // Confetti
       confetti({
         particleCount: 80,
@@ -41,18 +41,17 @@ export default function NotificationPopup({
         colors: ["#6366f1", "#a78bfa", "#f472b6", "#60a5fa"],
       });
 
-      // Play notification sound
+      // Play notification sound (only if user has interacted with page)
       const audio = new Audio("/sound/notification.mp3");
-      audio.volume = 1.0;
+      audio.volume = 0.85;
       audio.currentTime = 0;
-
-      audio.play()
-        .then(() => console.log("Notification sound played"))
+      audio
+        .play()
         .catch((err) => {
-          console.warn("Sound blocked (needs user interaction):", err.message);
+          console.debug("Notification sound playback prevented:", err.message);
         });
     }
-  }, [isVisible, pollData.length]);
+  }, [isVisible, pollData?.length]);
 
   if (!isVisible || !pollData || pollData.length === 0) return null;
 
@@ -69,37 +68,42 @@ export default function NotificationPopup({
     }
   };
 
-  // ────────────────────────────────────────────────
-  // Improved getTimeAgo – correct "Due today" handling
-  // ────────────────────────────────────────────────
+  // ────────────────────────────────────────────────────────────────
+  // Fixed timezone-aware version – assumes server sends UTC dates
+  // ────────────────────────────────────────────────────────────────
   const getTimeAgo = (dueDate?: string): string => {
     if (!dueDate) return "";
 
-    const now = new Date();
-    const due = new Date(dueDate);
+    // Force treat incoming string as UTC (very common pattern)
+    // If your server already sends local time → remove + "Z"
+    const due = new Date(dueDate.endsWith("Z") ? dueDate : dueDate + "Z");
 
     if (isNaN(due.getTime())) return "Invalid date";
 
-    const diffMs = due.getTime() - now.getTime();
-    const diffMinutes = Math.floor(diffMs / (1000 * 60));
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const now = new Date(); // client local time (browser)
 
-    // Already past due date/time → Overdue
+    const diffMs = due.getTime() - now.getTime();
+    const absDiffMs = Math.abs(diffMs);
+
+    const diffMinutes = Math.floor(absDiffMs / (1000 * 60));
+    const diffHours = Math.floor(absDiffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(absDiffMs / (1000 * 60 * 60 * 24));
+
+    // Overdue
     if (diffMs < 0) {
-      if (Math.abs(diffDays) >= 2) {
-        return `Overdue ${Math.abs(diffDays)} days ago`;
+      if (diffDays >= 2) {
+        return `Overdue ${diffDays} days ago`;
       }
-      if (Math.abs(diffDays) === 1) {
+      if (diffDays === 1) {
         return "Overdue yesterday";
       }
-      if (Math.abs(diffHours) >= 1) {
-        return `Overdue ${Math.abs(diffHours)} hour${Math.abs(diffHours) > 1 ? "s" : ""} ago`;
+      if (diffHours >= 1) {
+        return `Overdue ${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
       }
       return "Overdue";
     }
 
-    // Future or today
+    // Upcoming
     if (diffDays > 1) {
       return `Due in ${diffDays} days`;
     }
@@ -125,35 +129,35 @@ export default function NotificationPopup({
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
-            animate={{ opacity: 0.7 }}
+            animate={{ opacity: 0.65 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50"
             onClick={onClose}
           />
 
-          {/* Modal */}
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Modal container */}
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
             <motion.div
-              initial={{ opacity: 0, scale: 0.8, y: 50 }}
+              initial={{ opacity: 0, scale: 0.85, y: 60 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.8, y: 50 }}
-              transition={{ type: "spring", damping: 20, stiffness: 300 }}
-              className="bg-gradient-to-br from-white/95 to-indigo-50/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-indigo-100/50 w-full max-w-2xl max-h-[90vh] overflow-hidden relative"
+              exit={{ opacity: 0, scale: 0.85, y: 60 }}
+              transition={{ type: "spring", damping: 22, stiffness: 280 }}
+              className="bg-gradient-to-br from-white/97 to-indigo-50/92 backdrop-blur-xl rounded-3xl shadow-2xl border border-indigo-100/60 w-full max-w-2xl max-h-[92vh] overflow-hidden relative"
             >
               {/* Header */}
-              <div className="relative bg-gradient-to-r from-indigo-600 to-purple-600 px-8 py-6 text-white">
+              <div className="relative bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-7 sm:px-8 sm:py-8 text-white">
                 <motion.div
-                  animate={{ rotate: [0, -15, 15, -10, 10, 0] }}
-                  transition={{ duration: 1.5, repeat: 1 }}
-                  className="absolute -top-6 left-1/2 -translate-x-1/2 w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg"
+                  animate={{ rotate: [0, -12, 12, -8, 8, 0] }}
+                  transition={{ duration: 1.4, repeat: 1 }}
+                  className="absolute -top-7 left-1/2 -translate-x-1/2 w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-xl"
                 >
                   <FontAwesomeIcon icon={faBell} className="text-indigo-600 text-3xl" />
                 </motion.div>
 
-                <h2 className="text-2xl font-bold text-center mt-4">
+                <h2 className="text-2xl sm:text-3xl font-bold text-center mt-5">
                   New Task{pollData.length > 1 ? "s" : ""} Assigned!
                 </h2>
-                <p className="text-indigo-100 text-center text-sm mt-1">
+                <p className="text-indigo-100/90 text-center text-sm sm:text-base mt-2">
                   {pollData.length} new notification{pollData.length !== 1 ? "s" : ""}
                 </p>
               </div>
@@ -161,59 +165,61 @@ export default function NotificationPopup({
               {/* Close button */}
               <button
                 onClick={onClose}
-                className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/30 hover:bg-black/50 rounded-full w-10 h-10 flex items-center justify-center transition-all z-10"
-                aria-label="Close"
+                className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/25 hover:bg-black/45 rounded-full w-10 h-10 flex items-center justify-center transition-all z-10"
+                aria-label="Close notifications"
               >
                 <FontAwesomeIcon icon={faTimes} className="text-lg" />
               </button>
 
-              {/* Notification items */}
-              <div className="p-6 space-y-5 overflow-y-auto max-h-[60vh]">
+              {/* Notification list */}
+              <div className="p-5 sm:p-6 space-y-5 overflow-y-auto max-h-[58vh] scrollbar-thin scrollbar-thumb-indigo-300/50 scrollbar-track-transparent">
                 {pollData.map((notification, index) => (
                   <motion.div
                     key={notification._id || index}
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className="bg-white/80 backdrop-blur-sm rounded-2xl border border-indigo-100 shadow-md hover:shadow-xl hover:border-indigo-300 transition-all group overflow-hidden"
+                    transition={{ delay: index * 0.08, duration: 0.4 }}
+                    className="bg-white/85 backdrop-blur-sm rounded-2xl border border-indigo-100/70 shadow-md hover:shadow-xl hover:border-indigo-300/80 transition-all group"
                   >
-                    <div className="p-5">
+                    <div className="p-5 sm:p-6">
                       <div className="flex items-start gap-4">
                         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center flex-shrink-0 shadow-md">
                           <FontAwesomeIcon icon={faBell} className="text-white text-2xl" />
                         </div>
 
-                        <div className="flex-1">
-                          <h3 className="font-bold text-gray-900 group-hover:text-indigo-700 transition text-lg">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold text-gray-900 group-hover:text-indigo-700 transition-colors text-lg leading-tight">
                             {notification.name || "New Task Assigned"}
                           </h3>
 
                           {notification.desc && (
-                            <p className="text-gray-600 mt-1.5 line-clamp-2 text-sm">
+                            <p className="text-gray-600 mt-2 line-clamp-2 text-sm">
                               {notification.desc}
                             </p>
                           )}
 
-                          <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-xs">
+                          <div className="flex flex-wrap gap-x-4 gap-y-2.5 mt-4 text-xs">
                             {notification.priority && (
                               <div
-                                className={`flex items-center gap-1.5 px-3 py-1 rounded-full border ${getPriorityColor(notification.priority)}`}
+                                className={`flex items-center gap-1.5 px-3 py-1 rounded-full border ${getPriorityColor(
+                                  notification.priority
+                                )}`}
                               >
-                                <FontAwesomeIcon icon={faExclamationTriangle} />
+                                <FontAwesomeIcon icon={faExclamationTriangle} className="text-xs" />
                                 <span className="font-medium">{notification.priority}</span>
                               </div>
                             )}
 
                             {notification.dueDate && (
-                              <div className="flex items-center gap-1.5 text-blue-700">
-                                <FontAwesomeIcon icon={faCalendarDays} />
+                              <div className="flex items-center gap-1.5 text-blue-700/90">
+                                <FontAwesomeIcon icon={faCalendarDays} className="text-sm" />
                                 <span className="font-medium">{getTimeAgo(notification.dueDate)}</span>
                               </div>
                             )}
 
                             {notification.by?.employeeName && (
-                              <div className="flex items-center gap-1.5 text-purple-700">
-                                <FontAwesomeIcon icon={faUser} />
+                              <div className="flex items-center gap-1.5 text-purple-700/90">
+                                <FontAwesomeIcon icon={faUser} className="text-sm" />
                                 <span>From: {notification.by.employeeName}</span>
                               </div>
                             )}
@@ -222,13 +228,13 @@ export default function NotificationPopup({
                       </div>
                     </div>
 
-                    <div className="flex border-t border-gray-100 bg-gray-50/80 px-5 py-3 gap-3">
+                    <div className="flex border-t border-gray-100/80 bg-gray-50/70 px-5 py-3.5 gap-3">
                       <button
                         onClick={() => {
                           router.push(`/leadSystem/taskmanage/${notification._id}`);
                           onClose();
                         }}
-                        className="flex-1 flex items-center justify-center gap-2 bg-indigo-600 text-white py-2.5 rounded-lg hover:bg-indigo-700 transition font-medium"
+                        className="flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl transition font-medium shadow-sm"
                       >
                         <FontAwesomeIcon icon={faEye} />
                         View Task
@@ -236,7 +242,7 @@ export default function NotificationPopup({
 
                       <button
                         onClick={onClose}
-                        className="flex items-center justify-center gap-2 bg-gray-200 text-gray-700 py-2.5 px-5 rounded-lg hover:bg-gray-300 transition"
+                        className="flex items-center justify-center gap-2 bg-gray-200 hover:bg-gray-300 text-gray-700 py-2.5 px-6 rounded-xl transition font-medium"
                       >
                         <FontAwesomeIcon icon={faTimes} />
                         Dismiss
