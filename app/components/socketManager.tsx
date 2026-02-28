@@ -1,9 +1,8 @@
-// components/SocketManager.tsx
 "use client";
 
 import { useEffect } from "react";
 import { useEmployeeContext } from "../contexts/employeeContext";
-import socket from "../lib/socket"; // your socket.io-client instance
+import socket from "../lib/socket";
 import toast, { Toaster } from "react-hot-toast";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -15,6 +14,36 @@ import {
   faCommentDots,
   faRedo,
 } from "@fortawesome/free-solid-svg-icons";
+
+// 🔹 Format due date in IST consistently
+const formatIST = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return date.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+// 🔹 Calculate remaining time safely
+const getTimeLeftText = (dueDate: string) => {
+  const due = new Date(dueDate); // DO NOT append Z
+  const now = new Date();
+
+  const diffMs = due.getTime() - now.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHr = Math.floor(diffMin / 60);
+
+  if (diffMs <= 0) return "Overdue";
+  if (diffHr >= 24) return `Due in ${Math.floor(diffHr / 24)} day(s)`;
+  if (diffHr >= 1) return `Due in ${diffHr} hour(s)`;
+  if (diffMin > 0) return `Due in ${diffMin} min`;
+  return "Due very soon";
+};
 
 const SocketManager = () => {
   const { employeeId, employeeName } = useEmployeeContext();
@@ -39,38 +68,53 @@ const SocketManager = () => {
           <div>
             <p className="font-medium">New Task Assigned</p>
             <p className="text-sm">{data.name}</p>
-            {data.message && <p className="text-xs text-gray-500 mt-1">{data.message}</p>}
+            {data.message && (
+              <p className="text-xs text-gray-500 mt-1">{data.message}</p>
+            )}
           </div>
         </div>,
-        { duration: 7000, position: "top-right" }
+        { duration: 7000 }
       );
     });
 
-    // 2. Deadline reminder (24h or 1h)
+    // 2. Deadline reminder (FIXED)
     socket.on("deadlineReminder", (data) => {
-      const isUrgent = data.hoursLeft <= 1;
+      const timeLeft = getTimeLeftText(data.dueDate);
+      const isUrgent = timeLeft.includes("min") || timeLeft === "Due very soon";
+
       toast.custom(
         (t) => (
           <div
             className={`${
               t.visible ? "animate-enter" : "animate-leave"
-            } max-w-md w-full bg-white shadow-xl rounded-xl pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden`}
+            } max-w-md w-full bg-white shadow-xl rounded-xl ring-1 ring-black ring-opacity-5 overflow-hidden`}
           >
             <div className="p-4">
               <div className="flex items-start">
                 <div className="flex-shrink-0 pt-0.5">
                   <FontAwesomeIcon
                     icon={faClock}
-                    className={`h-6 w-6 ${isUrgent ? "text-red-500" : "text-amber-500"}`}
+                    className={`h-6 w-6 ${
+                      isUrgent ? "text-red-500" : "text-amber-500"
+                    }`}
                   />
                 </div>
-                <div className="ml-3 w-0 flex-1">
-                  <p className="text-base font-medium text-gray-900">
+
+                <div className="ml-3 flex-1">
+                  <p className="text-base font-semibold text-gray-900">
                     {isUrgent ? "URGENT: " : "Reminder: "}Deadline Approaching
                   </p>
+
                   <p className="mt-1 text-sm text-gray-600">{data.message}</p>
+
+                  {/* ✅ Correct IST timeline */}
                   <p className="mt-2 text-xs text-gray-500">
-                    Due: {new Date(data.dueDate).toLocaleString()}
+                    Due: {formatIST(data.dueDate)}
+                  </p>
+
+                  {/* ✅ Accurate remaining time */}
+                  <p className="mt-1 text-xs font-medium text-indigo-600">
+                    {timeLeft}
                   </p>
                 </div>
               </div>
@@ -89,6 +133,9 @@ const SocketManager = () => {
           <div>
             <p className="font-medium">Task Overdue!</p>
             <p className="text-sm">{data.name}</p>
+            <p className="text-xs text-gray-500 mt-1">
+              Due: {formatIST(data.dueDate)}
+            </p>
           </div>
         </div>,
         { duration: 8000 }
@@ -107,11 +154,11 @@ const SocketManager = () => {
             </p>
           </div>
         </div>,
-        { duration: 6000, icon: "⚡" }
+        { duration: 6000 }
       );
     });
 
-    // 5. New comment / remark
+    // 5. New comment
     socket.on("newComment", (data) => {
       toast(
         <div className="flex items-center gap-3">
@@ -140,34 +187,12 @@ const SocketManager = () => {
       );
     });
 
-    // Optional: general task update
-    socket.on("task-updated", (data) => {
-      console.log("Task updated:", data);
-      // You can refresh tasks list here if needed
-    });
-
     return () => {
       socket.disconnect();
-      console.log("SocketManager: Disconnected");
     };
   }, [employeeId]);
 
-  return (
-    <>
-      {/* Toast container - place it here so it's global */}
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 5000,
-          style: {
-            borderRadius: "10px",
-            background: "#fff",
-            boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
-          },
-        }}
-      />
-    </>
-  );
+  return <Toaster position="top-right" />;
 };
 
 export default SocketManager;

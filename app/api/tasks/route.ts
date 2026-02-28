@@ -8,6 +8,19 @@ import { generateOverdueTaskEmail } from "@/app/email/overdue-task-notification"
 import { triggerReminderLambda } from "@/app/lib/lambda";
 
 const SOCKET_URL  = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5000";
+
+/**
+ * 🔥 CRITICAL: Always store dueDate in UTC midnight format
+ * so DB keeps: 2026-02-26T00:00:00.000+00:00
+ */
+function toUTC(dateStr: string | null) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0)
+  );
+}
+
 //HANDLE GET REQUEST
 export async function GET(request: NextRequest) {
   try {
@@ -327,7 +340,7 @@ export async function POST(request: NextRequest) {
       priority: body.priority || "MEDIUM",
       status: body.status || "PENDING",
       startDate: body.startDate ? new Date(body.startDate) : null,
-      dueDate: body.dueDate ? new Date(body.dueDate) : null,
+      dueDate: body.dueDate ? toUTC(body.dueDate) : null, 
       estimatedHours: body.estimatedHours ? Number(body.estimatedHours) : null,
       actualHours: null,
       subtasks: Array.isArray(body.subtasks) ? body.subtasks : [],
@@ -540,12 +553,12 @@ const lockedStatuses = ["OVERDUE", "BLOCKED"];
     // ── DUE DATE CHANGE + HISTORY ───────────────────────────────────────
     let deadlineChanged = false;
     if (body.dueDate !== undefined) {
-      const newDueDate = body.dueDate ? new Date(body.dueDate) : null;
+      const newDueDate = body.dueDate ? toUTC(body.dueDate) : null;
       const oldDueDate = currentTask.dueDate ? new Date(currentTask.dueDate) : null;
 
       const datesDiffer =
-        (!oldDueDate && newDueDate) ||
-        (oldDueDate && newDueDate && oldDueDate.getTime() !== newDueDate.getTime());
+      (!oldDueDate && newDueDate) ||
+      (oldDueDate && newDueDate && oldDueDate.getTime() !== newDueDate.getTime());
 
       if (datesDiffer) {
         updateOps.$set.dueDate = newDueDate;

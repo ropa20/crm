@@ -77,43 +77,36 @@ async function markOverdueTasks(): Promise<number> {
   const db: Db = client.db("mydatabase");
   const collection: Collection<Task> = db.collection("tasks");
 
-  const now = new Date();
+  const nowUTC = new Date();
 
-  const filter = {
-    status: { $nin: ["DONE", "OVERDUE"] },
-    dueDate: { $lt: now, $exists: true, $ne: null },
-  };
+  // Compute start of today UTC (safe for UTC-stored dates)
+  const todayUTC = new Date();
+  todayUTC.setUTCHours(0, 0, 0, 0);
 
-  const update = {
-    $set: {
-      status: "OVERDUE",
-      statusUpdatedAt: now,
-      overdueMarkedAt: now,
+  console.log("[OVERDUE CHECK FIXED]", {
+    nowUTC: nowUTC.toISOString(),
+    todayUTC: todayUTC.toISOString(),
+  });
+
+  const result = await collection.updateMany(
+    {
+      status: { $nin: ["DONE", "OVERDUE"] },
+      dueDate: {
+        $exists: true,
+        $ne: null,
+        $lt: todayUTC, // 🔥 Only if due date is before today
+      },
     },
-  };
-
-  const result = await collection.updateMany(filter, update);
-
-  if (result.modifiedCount > 0) {
-    console.log(`[OVERDUE] Marked ${result.modifiedCount} tasks as OVERDUE`);
-
-    const overdueTasks = await collection
-      .find({ ...filter, overdueMarkedAt: now })
-      .toArray();
-
-    for (const task of overdueTasks) {
-      const employeeId = task.employee?.id;
-      if (employeeId) {
-        io.to(employeeId).emit("task-overdue", {
-          taskId: task._id.toString(),
-          name: task.name,
-          dueDate: task.dueDate.toISOString(),
-          message: `Task "${task.name}" is now OVERDUE!`,
-        });
-      }
+    {
+      $set: {
+        status: "OVERDUE",
+        statusUpdatedAt: nowUTC,
+        overdueMarkedAt: nowUTC,
+      },
     }
-  }
+  );
 
+  console.log(`[OVERDUE] Marked ${result.modifiedCount} tasks`);
   return result.modifiedCount;
 }
 

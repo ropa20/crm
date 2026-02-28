@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -29,29 +29,46 @@ export default function NotificationPopup({
   onClose,
 }: NotificationPopupProps) {
   const router = useRouter();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+const audioUnlocked = useRef(false);
 
-  // Confetti + sound on first appearance
-  useEffect(() => {
-    if (isVisible && pollData?.length > 0) {
-      // Confetti
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ["#6366f1", "#a78bfa", "#f472b6", "#60a5fa"],
-      });
 
-      // Play notification sound (only if user has interacted with page)
-      const audio = new Audio("/sound/notification.mp3");
-      audio.volume = 0.85;
-      audio.currentTime = 0;
-      audio
-        .play()
-        .catch((err) => {
-          console.debug("Notification sound playback prevented:", err.message);
-        });
+useEffect(() => {
+  const unlockAudio = () => {
+    if (!audioUnlocked.current) {
+      audioRef.current = new Audio("/sound/notification.mp3");
+      audioRef.current.volume = 0.85;
+      audioUnlocked.current = true;
+      console.log("🔓 Audio unlocked by user interaction");
     }
-  }, [isVisible, pollData?.length]);
+  };
+
+  window.addEventListener("click", unlockAudio, { once: true });
+  window.addEventListener("keydown", unlockAudio, { once: true });
+
+  return () => {
+    window.removeEventListener("click", unlockAudio);
+    window.removeEventListener("keydown", unlockAudio);
+  };
+}, []);
+  // Confetti + sound on first appearance
+useEffect(() => {
+  if (isVisible && pollData?.length > 0 && audioUnlocked.current) {
+    confetti({
+      particleCount: 80,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ["#6366f1", "#a78bfa", "#f472b6", "#60a5fa"],
+    });
+
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch((err) => {
+        console.debug("Playback blocked:", err.message);
+      });
+    }
+  }
+}, [isVisible, pollData?.length]);
 
   if (!isVisible || !pollData || pollData.length === 0) return null;
 
@@ -71,56 +88,40 @@ export default function NotificationPopup({
   // ────────────────────────────────────────────────────────────────
   // Fixed timezone-aware version – assumes server sends UTC dates
   // ────────────────────────────────────────────────────────────────
-  const getTimeAgo = (dueDate?: string): string => {
-    if (!dueDate) return "";
+ const getTimeAgo = (dueDate?: string): string => {
+  if (!dueDate) return "";
 
-    // Force treat incoming string as UTC (very common pattern)
-    // If your server already sends local time → remove + "Z"
-    const due = new Date(dueDate.endsWith("Z") ? dueDate : dueDate + "Z");
+  // DO NOT append Z. Let browser parse ISO offset correctly.
+  const due = new Date(dueDate);
 
-    if (isNaN(due.getTime())) return "Invalid date";
+  if (isNaN(due.getTime())) return "Invalid date";
 
-    const now = new Date(); // client local time (browser)
+  const now = new Date();
 
-    const diffMs = due.getTime() - now.getTime();
-    const absDiffMs = Math.abs(diffMs);
+  const diffMs = due.getTime() - now.getTime();
+  const absDiffMs = Math.abs(diffMs);
 
-    const diffMinutes = Math.floor(absDiffMs / (1000 * 60));
-    const diffHours = Math.floor(absDiffMs / (1000 * 60 * 60));
-    const diffDays = Math.floor(absDiffMs / (1000 * 60 * 60 * 24));
+  const diffMinutes = Math.floor(absDiffMs / (1000 * 60));
+  const diffHours = Math.floor(absDiffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(absDiffMs / (1000 * 60 * 60 * 24));
 
-    // Overdue
-    if (diffMs < 0) {
-      if (diffDays >= 2) {
-        return `Overdue ${diffDays} days ago`;
-      }
-      if (diffDays === 1) {
-        return "Overdue yesterday";
-      }
-      if (diffHours >= 1) {
-        return `Overdue ${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
-      }
-      return "Overdue";
-    }
+  // Overdue
+  if (diffMs < 0) {
+    if (diffDays >= 2) return `Overdue ${diffDays} days ago`;
+    if (diffDays === 1) return "Overdue yesterday";
+    if (diffHours >= 1) return `Overdue ${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
+    return "Overdue";
+  }
 
-    // Upcoming
-    if (diffDays > 1) {
-      return `Due in ${diffDays} days`;
-    }
-    if (diffDays === 1) {
-      return "Due tomorrow";
-    }
+  // Upcoming
+  if (diffDays > 1) return `Due in ${diffDays} days`;
+  if (diffDays === 1) return "Due tomorrow";
 
-    // Same day
-    if (diffHours > 0) {
-      return `Due in ${diffHours} hour${diffHours > 1 ? "s" : ""}`;
-    }
-    if (diffMinutes > 0) {
-      return `Due in ${diffMinutes} minute${diffMinutes > 1 ? "s" : ""}`;
-    }
+  if (diffHours > 0) return `Due in ${diffHours} hour${diffHours > 1 ? "s" : ""}`;
+  if (diffMinutes > 0) return `Due in ${diffMinutes} minute${diffMinutes > 1 ? "s" : ""}`;
 
-    return "Due today";
-  };
+  return "Due today";
+};
 
   return (
     <AnimatePresence>
