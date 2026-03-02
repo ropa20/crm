@@ -101,7 +101,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
           desc: defaultDesc,
           priority: defaultPriority,
           image: defaultImg || "",
-          deadline: defaultDeadline || "",
+          deadline: defaultDeadline || "", // ← will be required
           subtasks: defaultSubtasks,
           newSubtaskText: "",
           assignedTo: defaultAssignedTo?.id || "",
@@ -184,7 +184,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             transition={{ type: "spring", damping: 28, stiffness: 300 }}
-            className="bg-white rounded-2xl shadow-xl max-w-4xl w-full overflow-hidden" // ← wider: max-w-4xl
+            className="bg-white rounded-2xl shadow-xl max-w-4xl w-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-3.5 border-b border-deepblue bg-indigo-200">
@@ -217,7 +217,12 @@ const TaskModal: React.FC<TaskModalProps> = ({
                 name: Yup.string().required(`${name} title is required`),
                 desc: Yup.string().max(500),
                 priority: Yup.string().oneOf(["HIGH", "MEDIUM", "LOW"]),
-                deadline: Yup.date().nullable(),
+                // ────────────────────────────────────────────────
+                // DUE DATE IS NOW REQUIRED
+                // ────────────────────────────────────────────────
+                deadline: Yup.date()
+                  .required("Due date is required")
+                  .nullable(),
                 assignedTo: Yup.string().nullable(),
               })}
               onSubmit={(values) => {
@@ -236,7 +241,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
               }}
             >
               {({ values, setFieldValue, isSubmitting }) => (
-                <Form className="p-5 space-y-5"> {/* ← reduced padding & spacing */}
+                <Form className="p-5 space-y-5">
                   {/* Title + Description */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <div>
@@ -258,7 +263,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
                       <Field
                         as="textarea"
                         name="desc"
-                        rows={3} // ← reduced height
+                        rows={3}
                         placeholder="Add details, notes, or requirements..."
                         className="w-full px-4 py-2.5 border border-deepblue rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 outline-none transition-all shadow-sm resize-none"
                       />
@@ -268,7 +273,6 @@ const TaskModal: React.FC<TaskModalProps> = ({
 
                   {/* Assigned To + Priority */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    {/* Assigned To */}
                     <div>
                       <label className="block text-sm font-bold text-black mb-1 flex items-center gap-2">
                         <FontAwesomeIcon icon={faUserTie} className="text-blue-600" />
@@ -288,7 +292,6 @@ const TaskModal: React.FC<TaskModalProps> = ({
                       )}
                     </div>
 
-                    {/* Priority */}
                     <div>
                       <label className="block text-sm font-bold text-black mb-1 flex items-center gap-2">
                         <FontAwesomeIcon icon={faExclamationTriangle} className="text-amber-600" />
@@ -319,20 +322,21 @@ const TaskModal: React.FC<TaskModalProps> = ({
 
                   {/* Due Date + Attachment */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    {/* Due Date */}
+                    {/* Due Date – NOW REQUIRED */}
                     <div>
                       <label className="block text-sm font-bold text-black mb-1 flex items-center gap-2">
                         <FontAwesomeIcon icon={faCalendarAlt} className="text-indigo-600" />
-                        Due Date
+                        Due Date <span className="text-red-500">*</span>
                       </label>
                       <Field
                         type="date"
                         name="deadline"
-                        className="w-full px-4 py-2.5 border border-deepblue rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 shadow-sm"
+                        className="w-full px-4 py-2.5 border border-deepblue rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 outline-none shadow-sm"
                       />
+                      <ErrorMessage name="deadline" component="div" className="mt-1 text-sm text-red-600" />
                     </div>
 
-                    {/* Attachment – reduced height */}
+                    {/* Attachment */}
                     <div>
                       <label className="block text-sm font-bold text-black mb-1">
                         Attachment
@@ -379,7 +383,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Subtasks – more compact */}
+                  {/* Subtasks */}
                   <div className="space-y-3">
                     <label className="block text-sm font-bold text-black">Subtasks</label>
 

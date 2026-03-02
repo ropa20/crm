@@ -3,15 +3,24 @@
 import { useParams } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faArrowLeft,
+  faFilePdf,
+  faImage,
+  faCheckCircle,
+  faTimesCircle,
+  faExclamationTriangle,
+} from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/app/components/loader";
 import { formatDateTime } from "@/app/utils/helperFunc";
 import apiClient from "@/app/utils/apiClient";
 
-const TaskViewPage = () => {
+const MyTaskViewPage = () => {
   const params = useParams();
   const { id } = params;
   const router = useRouter();
+
   const [task, setTask] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -32,194 +41,331 @@ const TaskViewPage = () => {
     }
   }, [id]);
 
-  if (loading) {
-    return <Loader />;
-  }
+  if (loading) return <Loader />;
 
   if (!task) {
     return (
-      <div className="container mx-auto mt-10">
+      <div className="container mx-auto mt-8 px-4 lg:px-8">
         <button
-          className="text-blue-500 underline hover:text-deepblue cursor-pointer mb-4"
+          className="flex items-center text-deepblue hover:text-indigo-700 mb-6 font-medium"
           onClick={() => router.back()}
         >
+          <FontAwesomeIcon icon={faArrowLeft} className="mr-2" />
           Back
         </button>
-        <p className="text-center text-gray-500">No task found</p>
+        <div className="text-center text-gray-500 py-12 text-lg">Task not found</div>
       </div>
     );
   }
+
   const fileUrl = task.img || task.image || task.file || "";
-  const isImageUrl = (url: string) =>
-    /\.(jpe?g|png|gif|webp|bmp|svg)(\?.*)?$/i.test(url);
-  const isPdfUrl = (url: string) => /\.pdf(\?.*)?$/i.test(url);
+  const isImage = (url: string) => /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(url);
+  const isPdf = (url: string) => /\.pdf$/i.test(url);
+
+  const subtaskProgress = task.subtasks?.length
+    ? Math.round(
+        (task.subtasks.filter((s: any) => s.completed).length / task.subtasks.length) * 100
+      )
+    : 0;
+
   return (
-    <div className="container mx-auto my-10 p-6">
-      <div className="mb-6">
+    <div className="min-h-screen bg-gray-50 py-10 px-4 sm:px-6 lg:px-12 xl:px-16 2xl:px-20">
+      <div className="max-w-screen-2xl mx-auto">
+
+        {/* Back Button */}
         <button
-          className="text-blue-500 underline hover:text-blue-700 mb-2"
+          className="flex items-center text-deepblue hover:text-indigo-700 mb-6 lg:mb-8 font-medium transition"
           onClick={() => router.back()}
         >
-          Back
+          <FontAwesomeIcon icon={faArrowLeft} className="mr-2" />
+          Back to My Tasks
         </button>
-      </div>
 
-      <div className="bg-white shadow-lg rounded-lg p-6 border border-gray-200">
-        {/* Task Header */}
-        <div className="border-b pb-6 mb-8 rounded-lg shadow-sm p-6 relative">
-          {/* Background image */}
-          <img
-            src="/pattern.jpg"
-            alt="Background Pattern"
-            className="absolute inset-0 w-full h-full object-cover opacity-50"
-          />
-
-          {/* Content */}
-          <div className="relative z-10">
-            <h2 className="text-xl font-semibold text-gray-800">Task Name</h2>
-            <p className="text-lg text-gray-600">{task.name || "N/A"}</p>
-
-            <h2 className="text-xl font-semibold text-gray-800 mt-4">
-              Description
-            </h2>
-            <p className="text-sm text-gray-600">
+        {/* Main Card */}
+        <div className="bg-white shadow-2xl rounded-2xl overflow-hidden border border-gray-200">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-indigo-50 to-blue-50 px-6 py-9 sm:px-10 lg:px-14 border-b">
+            <h1 className="text-3xl sm:text-4xl font-bold text-deepblue mb-3">
+              {task.name || "Untitled Task"}
+            </h1>
+            <p className="text-gray-600 text-base lg:text-lg">
               {task.desc || "No description provided."}
             </p>
           </div>
-        </div>
 
-        {/* Task Details */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Priority */}
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Priority</h3>
-            <p className="mt-1 text-sm font-semibold">
-              {task.priority === "HIGH" && (
-                <span className="text-red-500 px-2 py-1 rounded bg-red-100">
-                  High
-                </span>
-              )}
-              {task.priority === "MEDIUM" && (
-                <span className="text-yellow-500 px-2 py-1 rounded bg-yellow-100">
-                  Medium
-                </span>
-              )}
-              {task.priority === "LOW" && (
-                <span className="text-green-500 px-2 py-1 rounded bg-green-100">
-                  Low
-                </span>
-              )}
-            </p>
-          </div>
+          {/* Content */}
+          <div className="p-6 sm:p-8 lg:p-10 xl:p-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 xl:gap-10">
+              {/* Priority */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Priority</h3>
+                <div className="mt-2">
+                  {task.priority === "HIGH" && (
+                    <span className="inline-flex px-5 py-2 rounded-full bg-red-100 text-red-700 font-medium">
+                      High
+                    </span>
+                  )}
+                  {task.priority === "MEDIUM" && (
+                    <span className="inline-flex px-5 py-2 rounded-full bg-amber-100 text-amber-700 font-medium">
+                      Medium
+                    </span>
+                  )}
+                  {task.priority === "LOW" && (
+                    <span className="inline-flex px-5 py-2 rounded-full bg-emerald-100 text-emerald-700 font-medium">
+                      Low
+                    </span>
+                  )}
+                </div>
+              </div>
 
-          {/* Status */}
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Status</h3>
-            <p className="mt-1 text-sm font-semibold">{task.status || "N/A"}</p>
-          </div>
-          {/* Assigned by */}
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Assigned By</h3>
-            <p className="mt-1 text-sm font-semibold">
-              {task.by?.employeeName || "N/A"}
-            </p>
-          </div>
-          {/* Assigned To */}
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Assigned To</h3>
-            <p className="mt-1 text-sm font-semibold">
-              {task.employee?.name || "N/A"}
-            </p>
-          </div>
-          {/* Assigned At */}
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Assigned At</h3>
-            <p className="mt-1 text-sm">
-              {formatDateTime(task.employee?.assignedAt) || "N/A"}
-            </p>
-          </div>
-          {/* Status Updated At */}
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">
-              Status Updated At
-            </h3>
-            <p className="mt-1 text-sm">
-              {formatDateTime(task.statusUpdatedAt) || "N/A"}
-            </p>
-          </div>
+              {/* Status */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Status</h3>
+                <div className="mt-2">
+                  <span
+                    className={`inline-flex px-5 py-2 rounded-full font-medium ${
+                      task.status === "OVERDUE"
+                        ? "bg-red-100 text-red-800 animate-pulse font-semibold"
+                        : task.status === "BLOCKED"
+                        ? "bg-rose-100 text-rose-800 font-bold"
+                        : task.status === "DONE"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : task.status === "PENDING"
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-blue-100 text-blue-800"
+                    }`}
+                  >
+                    {task.status?.replace("_", " ") || "N/A"}
+                  </span>
+                </div>
+              </div>
 
-          {/* Remark */}
-          <div className="md:col-span-2">
-            <h3 className="text-sm font-medium text-gray-500">Remark</h3>
-            <p className="mt-1 text-sm whitespace-pre-wrap">
-              {task.remark || "No remarks available."}
-            </p>
-          </div>
-
-          {/* Comment */}
-          <div className="md:col-span-2">
-            <h3 className="text-sm font-medium text-gray-500">Comment</h3>
-            <p className="mt-1 text-sm whitespace-pre-wrap">
-              {task.comment || "No comments available."}
-            </p>
-          </div>
-          <div className="md:col-span-2">
-            <h3 className="text-sm font-medium text-gray-500">Document</h3>
-            {fileUrl ? (
-              isImageUrl(fileUrl) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-                  <img
-                    src={fileUrl}
-                    alt="task-file"
-                    className="object-cover w-full h-full"
-                  />
-                </a>
-              ) : isPdfUrl(fileUrl) ? (
-                <div className="flex flex-col p-4 gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex flex-col justify-center p-2">
-                      {/* thumbnail / icon */}
-                      <img
-                        className="w-20 h-20"
-                        src="/dummy.png"
-                        alt="pdf icon"
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-sm font-semibold text-gray-700">
-                        PDF File
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        Click below to view or download
-                      </div>
-                    </div>
+              {/* Progress */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Progress</h3>
+                <div className="mt-3 flex items-center gap-4">
+                  <div className="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-500 ${
+                        subtaskProgress === 100
+                          ? "bg-green-500"
+                          : subtaskProgress > 0
+                          ? "bg-blue-500"
+                          : "bg-gray-400"
+                      }`}
+                      style={{ width: `${subtaskProgress}%` }}
+                    />
                   </div>
+                  <span className="text-base font-semibold text-gray-700 whitespace-nowrap">
+                    {subtaskProgress}%
+                  </span>
+                </div>
+              </div>
 
-                  <div className="flex gap-3">
-                    <a
-                      href={fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block text-sm bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700"
-                    >
-                      View PDF
-                    </a>
-                    <a
-                      href={fileUrl}
-                      download
-                      className="inline-block text-sm bg-gray-200 text-gray-800 px-3 py-2 rounded hover:bg-gray-300"
-                    >
-                      Download
-                    </a>
+              {/* Assigned By */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Assigned By</h3>
+                <p className="mt-2 text-gray-800 font-medium text-base">
+                  {task.by?.employeeName || "System"}
+                </p>
+              </div>
+
+              {/* Assigned To */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Assigned To</h3>
+                <p className="mt-2 text-gray-800 font-medium text-base">
+                  {task.employee?.name || "Unassigned"}
+                </p>
+              </div>
+
+              {/* Assigned At */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Assigned At</h3>
+                <p className="mt-2 text-gray-700 text-base">
+                  {formatDateTime(task.employee?.assignedAt) || "N/A"}
+                </p>
+              </div>
+
+              {/* Due Date */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Due Date</h3>
+                <p className="mt-2 text-gray-700 text-base flex items-center gap-2">
+                  {task.dueDate ? new Date(task.dueDate).toLocaleDateString("en-IN") : "No due date"}
+                  {task.status === "OVERDUE" && (
+                    <FontAwesomeIcon icon={faExclamationTriangle} className="text-red-600 text-lg" />
+                  )}
+                </p>
+              </div>
+
+              {/* Status Updated At */}
+              <div>
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">
+                  Status Updated
+                </h3>
+                <p className="mt-2 text-gray-700 text-base">
+                  {formatDateTime(task.statusUpdatedAt) || "N/A"}
+                </p>
+              </div>
+
+              {/* Blocked Reason */}
+              {task.blockedReason && (
+                <div className="md:col-span-2 lg:col-span-3">
+                  <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">
+                    Blocked Reason
+                  </h3>
+                  <p className="mt-2.5 text-rose-700 bg-rose-50 p-4 rounded-xl border border-rose-200 text-base leading-relaxed">
+                    {task.blockedReason}
+                  </p>
+                </div>
+              )}
+
+              {/* Reopen Reason */}
+              {task.reopenReason && (
+                <div className="md:col-span-2 lg:col-span-3">
+                  <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">
+                    Reopen Reason
+                  </h3>
+                  <p className="mt-2.5 text-indigo-700 bg-indigo-50 p-4 rounded-xl border border-indigo-200 text-base leading-relaxed">
+                    {task.reopenReason}
+                  </p>
+                </div>
+              )}
+
+              {/* Deadline Change History */}
+              {task.deadlineChanges?.length > 0 && (
+                <div className="md:col-span-2 lg:col-span-3">
+                  <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
+                    Deadline Changes
+                  </h3>
+                  <div className="space-y-3">
+                    {task.deadlineChanges.map((change: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="bg-gray-50 p-4 rounded-xl border border-gray-200 text-base"
+                      >
+                        <div className="flex justify-between items-center mb-1.5">
+                          <span className="font-semibold text-gray-800">
+                            {change.oldDate} → {change.newDate}
+                          </span>
+                          <span className="text-sm text-gray-500">
+                            {formatDateTime(change.changedAt)}
+                          </span>
+                        </div>
+                        <p className="text-gray-700">Reason: {change.reason}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ) : (
-                <span className="text-xs text-gray-400">File</span>
-              )
-            ) : (
-              <span className="text-xs text-gray-400">No file</span>
-            )}
+              )}
+
+              {/* Subtasks */}
+              {task.subtasks?.length > 0 && (
+                <div className="md:col-span-2 lg:col-span-3">
+                  <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
+                    Subtasks ({task.subtasks.filter((s: any) => s.completed).length}/{task.subtasks.length})
+                  </h3>
+                  <div className="space-y-3">
+                    {task.subtasks.map((sub: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200 text-base"
+                      >
+                        <div className="flex items-center gap-3">
+                          {sub.completed ? (
+                            <FontAwesomeIcon icon={faCheckCircle} className="text-green-500 text-xl" />
+                          ) : (
+                            <FontAwesomeIcon icon={faTimesCircle} className="text-gray-400 text-xl" />
+                          )}
+                          <span className={sub.completed ? "line-through text-gray-600" : "text-gray-900"}>
+                            {sub.text}
+                          </span>
+                        </div>
+                        {sub.priority && (
+                          <span
+                            className={`text-sm px-3 py-1.5 rounded-full ${
+                              sub.priority === "HIGH"
+                                ? "bg-red-100 text-red-700"
+                                : sub.priority === "MEDIUM"
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-emerald-100 text-emerald-700"
+                            }`}
+                          >
+                            {sub.priority}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Remarks */}
+              {task.remark?.length > 0 && (
+                <div className="md:col-span-2 lg:col-span-3">
+                  <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
+                    Remarks
+                  </h3>
+                  <div className="space-y-4 bg-gray-50 p-5 rounded-xl border border-gray-200">
+                    {task.remark.map((r: string, idx: number) => (
+                      <div key={idx} className="border-l-4 border-indigo-500 pl-4 py-2">
+                        <p className="text-gray-800 leading-relaxed">{r}</p>
+                        {task.remarkUpdatedAt?.[idx] && (
+                          <p className="text-sm text-gray-500 mt-2">
+                            {formatDateTime(task.remarkUpdatedAt[idx])}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Attachment */}
+              <div className="md:col-span-2 lg:col-span-3">
+                <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
+                  Attachment
+                </h3>
+                {fileUrl ? (
+                  <div className="border border-gray-200 rounded-xl overflow-hidden bg-gray-50">
+                    {isImage(fileUrl) ? (
+                      <img
+                        src={fileUrl}
+                        alt="Task attachment"
+                        className="w-full h-auto max-h-[420px] object-contain"
+                      />
+                    ) : isPdf(fileUrl) ? (
+                      <div className="p-8 text-center">
+                        <FontAwesomeIcon icon={faFilePdf} className="text-red-500 text-6xl mb-4" />
+                        <p className="text-gray-700 font-medium text-lg mb-2">PDF Document</p>
+                        <div className="flex justify-center gap-4 mt-5">
+                          <a
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-base"
+                          >
+                            View PDF
+                          </a>
+                          <a
+                            href={fileUrl}
+                            download
+                            className="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition text-base"
+                          >
+                            Download
+                          </a>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-10 text-center text-gray-500 text-base">
+                        Unsupported file type
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 italic">No attachment uploaded</p>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -227,4 +373,4 @@ const TaskViewPage = () => {
   );
 };
 
-export default TaskViewPage;
+export default MyTaskViewPage;

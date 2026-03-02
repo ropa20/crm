@@ -17,8 +17,17 @@ import {
 
 // 🔹 Format due date in IST consistently
 const formatIST = (dateStr: string) => {
-  const date = new Date(dateStr);
-  return date.toLocaleString("en-IN", {
+  const raw = new Date(dateStr);
+
+  // Normalize to end-of-day IST
+  const istEndOfDay = new Date(
+    raw.getFullYear(),
+    raw.getMonth(),
+    raw.getDate(),
+    23, 59, 0
+  );
+
+  return istEndOfDay.toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     day: "2-digit",
     month: "short",
@@ -31,15 +40,31 @@ const formatIST = (dateStr: string) => {
 
 // 🔹 Calculate remaining time safely
 const getTimeLeftText = (dueDate: string) => {
-  const due = new Date(dueDate); // DO NOT append Z
+  if (!dueDate) return "";
+
+  // 1️⃣ Parse original date
+  const raw = new Date(dueDate);
+
+  if (isNaN(raw.getTime())) return "Invalid date";
+
+  // 2️⃣ Convert to IST end-of-day (23:59:59)
+  const istEndOfDay = new Date(
+    raw.getFullYear(),
+    raw.getMonth(),
+    raw.getDate(),
+    23, 59, 59, 999
+  );
+
   const now = new Date();
 
-  const diffMs = due.getTime() - now.getTime();
-  const diffMin = Math.floor(diffMs / 60000);
-  const diffHr = Math.floor(diffMin / 60);
+  const diffMs = istEndOfDay.getTime() - now.getTime();
 
   if (diffMs <= 0) return "Overdue";
-  if (diffHr >= 24) return `Due in ${Math.floor(diffHr / 24)} day(s)`;
+
+  const diffMin = Math.ceil(diffMs / 60000);
+  const diffHr = Math.ceil(diffMs / 3600000);
+
+  if (diffHr >= 24) return `Due in ${Math.ceil(diffHr / 24)} day(s)`;
   if (diffHr >= 1) return `Due in ${diffHr} hour(s)`;
   if (diffMin > 0) return `Due in ${diffMin} min`;
   return "Due very soon";

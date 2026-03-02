@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
 
     const statusCounts: Record<string, number> = {
       PENDING: 0,
-      IN_PROGRESS: 0,
+      PROGRESS: 0,
       REVIEW: 0,
       BLOCKED: 0,
       DONE: 0,
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
     });
 
     const progressCount =
-      (statusCounts.IN_PROGRESS || 0) +
+      (statusCounts.PROGRESS || 0) +
       (statusCounts.REVIEW || 0) +
       (statusCounts.BLOCKED || 0);
 
@@ -345,6 +345,7 @@ export async function POST(request: NextRequest) {
       actualHours: null,
       subtasks: Array.isArray(body.subtasks) ? body.subtasks : [],
       createdAt,
+      
       by: {
         employeeId: body.by?.employeeId || "system",
         employeeName: body.by?.employeeName || "System",
