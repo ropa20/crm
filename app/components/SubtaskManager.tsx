@@ -1,458 +1,172 @@
-// components/SubtaskManager.tsx
-"use client";
 
-import React, { useState } from "react";
-import { ErrorMessage, Field, Form, Formik } from "formik";
-import * as Yup from "yup";
 import { motion, AnimatePresence } from "framer-motion";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faTimes,
-  faUpload,
-  faFilePdf,
-  faImage,
-  faCalendarAlt,
-  faPlus,
-  faTrashCan,
-  faCheckCircle,
-  faCircle,
-  faListCheck,
-} from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faTimes, faCheckCircle } from "@fortawesome/free-solid-svg-icons";
 import apiClient from "../utils/apiClient"; // adjust path
+import toast from "react-hot-toast";
 
 interface Subtask {
-  _id?: string;
-  title: string;
-  description?: string;
-  deadline?: string | null;
-  attachment?: string | null;
-  isCompleted: boolean;
-  completedAt?: string | null;
-  order?: number;
+  _id?: string;        // backend ID if exists
+  text: string;
+  completed: boolean;
+  priority?: "HIGH" | "MEDIUM" | "LOW";
 }
 
-interface SubtaskManagerProps {
+interface SubtaskCompleteModalProps {
+  isOpen: boolean;
+  onClose: () => void;
   taskId: string;
   taskName: string;
   subtasks: Subtask[];
-  onUpdate: (updatedSubtasks: Subtask[]) => void;
-  onClose: () => void;
-  readOnly?: boolean;
+  onSubtaskUpdated: () => void;
 }
 
-const SubtaskManager: React.FC<SubtaskManagerProps> = ({
+export const SubtaskCompleteModal = ({
+  isOpen,
+  onClose,
   taskId,
   taskName,
   subtasks,
-  onUpdate,
-  onClose,
-  readOnly = false,
-}) => {
-  const [loading, setLoading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string>("");
-  const [dragActive, setDragActive] = useState(false);
+  onSubtaskUpdated,
+}: SubtaskCompleteModalProps) => {
+  // Filter only subtasks that are NOT yet completed
+  const pendingSubtasks = subtasks.filter(s => !s.completed);
 
-  const progress = subtasks.length
-    ? Math.round((subtasks.filter((s) => s.isCompleted).length / subtasks.length) * 100)
-    : 0;
+  if (!isOpen) return null;
 
-  const handleToggleComplete = async (index: number) => {
-    if (readOnly || loading) return;
-    setLoading(true);
-
-    const updated = [...subtasks];
-    updated[index] = {
-      ...updated[index],
-      isCompleted: !updated[index].isCompleted,
-      completedAt: !updated[index].isCompleted ? new Date().toISOString() : null,
-    };
-
-    try {
-      await apiClient.put(`/api/tasks?id=${taskId}`, { subtasks: updated });
-      onUpdate(updated);
-    } catch (err) {
-      console.error(err);
-      alert("Failed to update subtask.");
-    } finally {
-      setLoading(false);
+  const handleMarkComplete = async (subtask: Subtask) => {
+    if (!subtask._id) {
+      toast.error("Cannot update this subtask (missing ID)");
+      return;
     }
-  };
-
-  const handleDeleteSubtask = async (index: number) => {
-    if (readOnly || loading) return;
-    if (!window.confirm("Delete this subtask?")) return;
-
-    setLoading(true);
-    const updated = subtasks.filter((_, i) => i !== index);
 
     try {
-      await apiClient.put(`/api/tasks?id=${taskId}`, { subtasks: updated });
-      onUpdate(updated);
-    } catch (err) {
-      console.error(err);
-      alert("Failed to delete subtask.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleFile = async (file: File, setFieldValue: any) => {
-    if (!file) return;
-    setLoading(true);
-
-    const folder = file.type.startsWith("image/") ? "images" : "files";
-
-    try {
-      const signRes = await fetch("/api/auth/sign_s3", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: file.name,
-          fileType: file.type,
-          folderName: folder,
-        }),
+      // Call your backend to mark this specific subtask as done
+      await apiClient.patch(`/api/tasks/${taskId}/subtasks/${subtask._id}/complete`, {
+        completed: true,
       });
 
-      if (!signRes.ok) throw new Error("Failed to get signed URL");
-
-      const { uploadURL, fileURL } = await signRes.json();
-
-      await fetch(uploadURL, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
-      });
-
-      setFieldValue("attachment", fileURL);
-      setPreviewUrl(fileURL);
+      toast.success("Subtask marked as done!");
+      onSubtaskUpdated(); // refresh main task list
+      onClose();           // close modal after success (optional – you can keep open)
     } catch (err) {
       console.error(err);
-      alert("File upload failed.");
-    } finally {
-      setLoading(false);
+      toast.error("Failed to mark subtask as done");
     }
   };
 
-  const handleDrag = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") setDragActive(true);
-    else if (e.type === "dragleave") setDragActive(false);
-  };
+  const handleMarkAll = async () => {
+    try {
+      // Optional: mark all at once (if backend supports)
+      await apiClient.patch(`/api/tasks/${taskId}/subtasks/complete-all`, {
+        subtaskIds: pendingSubtasks.map(s => s._id),
+      });
 
-  const handleDrop = (e: React.DragEvent, setFieldValue: any) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    if (e.dataTransfer.files?.[0]) {
-      handleFile(e.dataTransfer.files[0], setFieldValue);
+      toast.success("All subtasks marked as done!");
+      onSubtaskUpdated();
+      onClose();
+    } catch (err) {
+      toast.error("Failed to mark all subtasks");
     }
   };
-
-  const isImage = (url: string) => /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(url);
-  const isPdf = (url: string) => /\.pdf$/i.test(url);
 
   return (
     <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-        onClick={onClose}
-      >
+      {isOpen && (
         <motion.div
-          initial={{ scale: 0.94, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.94, opacity: 0 }}
-          transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden" // same as Create Task modal
-          onClick={(e) => e.stopPropagation()}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={onClose}
         >
-          {/* Header - identical to Create Task modal */}
-          <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-indigo-50 to-blue-50">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-800">
-                Subtasks for: {taskName}
-              </h2>
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-6 py-4 border-b bg-gradient-to-r from-indigo-50 to-blue-50">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-indigo-900">
+                    Complete Subtasks
+                  </h3>
+                  <p className="text-sm text-indigo-700 mt-0.5 truncate max-w-[300px]">
+                    {taskName}
+                  </p>
+                </div>
+                <button
+                  onClick={onClose}
+                  className="text-gray-500 hover:text-gray-800 text-xl"
+                >
+                  <FontAwesomeIcon icon={faTimes} />
+                </button>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 max-h-[55vh] overflow-y-auto">
+              {pendingSubtasks.length === 0 ? (
+                <div className="text-center py-10 text-gray-500">
+                  <FontAwesomeIcon icon={faCheckCircle} className="text-green-500 text-4xl mb-3" />
+                  <p>All subtasks are already completed!</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {pendingSubtasks.map((sub) => (
+                    <div
+                      key={sub._id}
+                      onClick={() => handleMarkComplete(sub)}
+                      className="flex items-center justify-between p-4 rounded-xl border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer transition-all group"
+                    >
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className="w-6 h-6 rounded-full border-2 border-gray-300 group-hover:border-indigo-500 flex items-center justify-center transition-colors">
+                          <FontAwesomeIcon icon={faCheck} className="text-transparent group-hover:text-indigo-600 text-sm" />
+                        </div>
+                        <span className="text-gray-800 font-medium group-hover:text-indigo-700 transition-colors">
+                          {sub.text}
+                        </span>
+                      </div>
+
+                      {sub.priority && (
+                        <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+                          sub.priority === "HIGH" ? "bg-red-100 text-red-700" :
+                          sub.priority === "MEDIUM" ? "bg-amber-100 text-amber-700" :
+                          "bg-emerald-100 text-emerald-700"
+                        }`}>
+                          {sub.priority}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t bg-gray-50 flex justify-between items-center">
               <button
                 onClick={onClose}
-                className="text-gray-500 hover:text-gray-800 transition-colors"
+                className="px-5 py-2.5 text-gray-700 font-medium rounded-lg border border-gray-300 hover:bg-gray-100 transition"
               >
-                <FontAwesomeIcon icon={faTimes} className="text-xl" />
+                Close
               </button>
-            </div>
-          </div>
 
-          {/* Progress Bar - compact */}
-          <div className="px-6 pt-4 pb-2">
-            <div className="flex justify-between text-sm mb-1">
-              <span className="font-medium text-gray-700 flex items-center gap-2">
-                <FontAwesomeIcon icon={faListCheck} className="text-indigo-600" />
-                Progress
-              </span>
-              <span className="font-bold text-indigo-600">{progress}%</span>
-            </div>
-            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${progress}%` }}
-                transition={{ duration: 0.5 }}
-                className="h-full bg-gradient-to-r from-green-400 to-emerald-500"
-              />
-            </div>
-          </div>
-
-          {/* Existing Subtasks - scrollable if many */}
-          <div className="px-6 pb-4 max-h-[35vh] overflow-y-auto border-b border-gray-100">
-            <AnimatePresence>
-              {subtasks.length === 0 ? (
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="text-center py-6 text-gray-500 italic"
+              {pendingSubtasks.length > 1 && (
+                <button
+                  onClick={handleMarkAll}
+                  className="px-6 py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition shadow-sm"
                 >
-                  No subtasks yet. Create one below.
-                </motion.p>
-              ) : (
-                subtasks.map((subtask, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex items-start gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200 hover:border-indigo-300 transition-all group mb-3"
-                  >
-                    <button
-                      disabled={readOnly || loading}
-                      onClick={() => handleToggleComplete(index)}
-                      className="mt-1 text-2xl focus:outline-none transition-transform hover:scale-110"
-                    >
-                      <FontAwesomeIcon
-                        icon={subtask.isCompleted ? faCheckCircle : faCircle}
-                        className={
-                          subtask.isCompleted
-                            ? "text-green-500"
-                            : "text-gray-300 group-hover:text-indigo-400"
-                        }
-                      />
-                    </button>
-
-                    <div className="flex-1">
-                      <p className={`font-medium ${subtask.isCompleted ? "line-through text-gray-500" : "text-gray-800"}`}>
-                        {subtask.title}
-                      </p>
-                      {subtask.description && (
-                        <p className="text-sm text-gray-600 mt-1">{subtask.description}</p>
-                      )}
-                      {subtask.deadline && (
-                        <p className="text-xs text-gray-500 mt-1">
-                          Deadline: {new Date(subtask.deadline).toLocaleDateString()}
-                        </p>
-                      )}
-                      {subtask.attachment && (
-                        <a
-                          href={subtask.attachment}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-indigo-600 hover:underline mt-1 block"
-                        >
-                          View Attachment
-                        </a>
-                      )}
-                    </div>
-
-                    {!readOnly && (
-                      <button
-                        onClick={() => handleDeleteSubtask(index)}
-                        className="text-red-400 hover:text-red-600 opacity-70 hover:opacity-100 transition-opacity p-2"
-                        disabled={loading}
-                      >
-                        <FontAwesomeIcon icon={faTrashCan} />
-                      </button>
-                    )}
-                  </motion.div>
-                ))
+                  Mark All Done
+                </button>
               )}
-            </AnimatePresence>
-          </div>
-
-          {/* Add Subtask Form - matches Create Task modal layout exactly */}
-          <Formik
-            initialValues={{
-              title: "",
-              description: "",
-              deadline: "",
-              attachment: "",
-            }}
-            validationSchema={Yup.object({
-              title: Yup.string().required("Subtask title is required"),
-              description: Yup.string().max(500),
-              deadline: Yup.date().nullable(),
-            })}
-            onSubmit={async (values, { resetForm }) => {
-              setLoading(true);
-              const newSubtask: Subtask = {
-                title: values.title.trim(),
-                description: values.description?.trim(),
-                deadline: values.deadline ? values.deadline : null,
-                attachment: values.attachment || null,
-                isCompleted: false,
-                completedAt: null,
-                order: subtasks.length,
-              };
-
-              const updated = [...subtasks, newSubtask];
-
-              try {
-                await apiClient.put(`/api/tasks?id=${taskId}`, { subtasks: updated });
-                onUpdate(updated);
-                resetForm();
-                setPreviewUrl("");
-              } catch (err) {
-                console.error(err);
-                alert("Failed to add subtask.");
-              } finally {
-                setLoading(false);
-              }
-            }}
-          >
-            {({ setFieldValue, values, isSubmitting }) => (
-              <Form className="p-6 space-y-5">
-                {/* Title + Description side-by-side (like your first image) */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                      Subtask Title <span className="text-red-500">*</span>
-                    </label>
-                    <Field
-                      name="title"
-                      placeholder="e.g. Design homepage banner"
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all shadow-sm"
-                    />
-                    <ErrorMessage name="title" component="div" className="mt-1 text-sm text-red-600" />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                      Description
-                    </label>
-                    <Field
-                      as="textarea"
-                      name="description"
-                      rows={3}
-                      placeholder="Details or notes for this subtask..."
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all shadow-sm resize-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Deadline + Attachment */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-2">
-                      <FontAwesomeIcon icon={faCalendarAlt} className="text-indigo-600" />
-                      Deadline
-                    </label>
-                    <Field
-                      type="date"
-                      name="deadline"
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none shadow-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                      Attachment (optional)
-                    </label>
-                    <div
-                      className={`border-2 border-dashed rounded-xl p-5 text-center transition-all ${
-                        dragActive
-                          ? "border-indigo-500 bg-indigo-50/60"
-                          : "border-gray-200 hover:border-indigo-400 bg-gray-50"
-                      }`}
-                      onDragEnter={handleDrag}
-                      onDragLeave={handleDrag}
-                      onDragOver={handleDrag}
-                      onDrop={(e) => handleDrop(e, setFieldValue)}
-                    >
-                      <input
-                        id="subtask-file-upload"
-                        type="file"
-                        accept="image/*,application/pdf"
-                        className="hidden"
-                        onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0], setFieldValue)}
-                      />
-
-                      {previewUrl ? (
-                        <div className="flex flex-col items-center gap-2">
-                          {isImage(previewUrl) ? (
-                            <img src={previewUrl} alt="preview" className="max-h-20 rounded shadow-sm" />
-                          ) : isPdf(previewUrl) ? (
-                            <FontAwesomeIcon icon={faFilePdf} className="text-red-500 text-4xl" />
-                          ) : (
-                            <FontAwesomeIcon icon={faImage} className="text-gray-400 text-4xl" />
-                          )}
-                          <div className="flex gap-4 text-sm">
-                            <label
-                              htmlFor="subtask-file-upload"
-                              className="text-indigo-600 hover:text-indigo-800 cursor-pointer font-medium"
-                            >
-                              Change
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPreviewUrl("");
-                                setFieldValue("attachment", "");
-                              }}
-                              className="text-red-600 hover:text-red-800"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <>
-                          <FontAwesomeIcon icon={faUpload} className="text-indigo-500 text-3xl mb-2" />
-                          <p className="text-gray-600">
-                            <span className="font-medium text-indigo-600">Click to upload</span> or drag & drop
-                          </p>
-                          <p className="text-xs text-gray-500 mt-1">PNG, JPG, PDF</p>
-                        </>
-                      )}
-                    </div>
-                    <Field type="hidden" name="attachment" />
-                  </div>
-                </div>
-
-                {/* Buttons */}
-                <div className="flex justify-end gap-4 pt-5 border-t border-gray-100">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-6 py-2.5 text-gray-700 font-medium rounded-xl border border-gray-300 hover:bg-gray-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || loading}
-                    className={`px-6 py-2.5 font-medium rounded-xl text-white min-w-[140px] transition-all flex items-center justify-center gap-2 ${
-                      isSubmitting || loading
-                        ? "bg-gray-400 cursor-not-allowed"
-                        : "bg-gradient-to-r from-indigo-800 to-deepblue shadow-md"
-                    }`}
-                  >
-                    Add Subtask
-                  </button>
-                </div>
-              </Form>
-            )}
-          </Formik>
+            </div>
+          </motion.div>
         </motion.div>
-      </motion.div>
+      )}
     </AnimatePresence>
   );
 };
-
-export default SubtaskManager;
