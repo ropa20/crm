@@ -1,14 +1,24 @@
-import express from "express";
+import express, { Request, Response } from "express";
 import http from "http";
 import { Server } from "socket.io";
 import cors from "cors";
 import cron from "node-cron";
-
-// FIXED: remove .js extensions (TS handles .ts automatically)
 import { getDueReminders } from "./app/lib/reminders.js";
 import { sendEmailOrPush } from "./app/lib/notifications.js";
 import { getEmployeeById } from "./app/lib/employee.js";
-import clientPromise from "./app/lib/mongodb.ts";
+import clientPromise from "./app/lib/mongodb.js";
+import { MongoClient, Db, Collection, ObjectId } from "mongodb";
+
+interface Task {
+  _id: ObjectId;
+  name: string;
+  dueDate: Date;
+  status: string;
+  employee?: {
+    id?: string;
+  };
+  overdueMarkedAt?: Date;
+}
 
 const app = express();
 const server = http.createServer(app);
@@ -17,7 +27,7 @@ const io = new Server(server, {
   cors: {
     origin: [
       "http://localhost:3000",
-      "https://europass-admin.vercel.app",
+      "https://yastudy-admin.vercel.app",
       "https://admin.yastudy.com",
     ],
     methods: ["GET", "POST"],
@@ -29,7 +39,7 @@ app.use(cors());
 app.use(express.json());
 
 // ────────────────────────────────────────────────
-// SOCKET EVENTS
+// Socket Connection
 // ────────────────────────────────────────────────
 io.on("connection", (socket) => {
   console.log(`✅ Connected: ${socket.id}`);
@@ -50,24 +60,60 @@ io.on("connection", (socket) => {
 // ────────────────────────────────────────────────
 app.post("/emit-task-event", (req: any, res: any) => {
   const { event, room, data } = req.body;
-
   if (!event || !room || !data) {
-    return res.status(400).json({ error: "Missing event, room or data" });
+    return res.status(400).json({ error: "Missing event, room, or data" });
   }
 
   console.log(`📤 Emitting ${event} to room ${room}`);
   io.to(room).emit(event, data);
-
   return res.json({ success: true });
 });
 
 // ────────────────────────────────────────────────
-// UPCOMING DEADLINES HELPERS
+// Mark overdue tasks
 // ────────────────────────────────────────────────
-async function getUpcomingDeadlines() {
+async function markOverdueTasks(): Promise<number> {
   const client = await clientPromise;
-  const db = client.db("mydatabase");
-  const collection = db.collection("tasks");
+  const db: Db = client.db("mydatabase");
+  const collection: Collection<Task> = db.collection("tasks");
+
+  const nowUTC = new Date();
+
+  // Compute start of today UTC (safe for UTC-stored dates)
+  const todayUTC = new Date();
+  todayUTC.setUTCHours(0, 0, 0, 0);
+
+  console.log("[OVERDUE CHECK FIXED]", {
+    nowUTC: nowUTC.toISOString(),
+    todayUTC: todayUTC.toISOString(),
+  });
+
+  const result = await collection.updateMany(
+    {
+      status: { $nin: ["DONE", "OVERDUE"] },
+      dueDate: {
+        $exists: true,
+        $ne: null,
+        $lt: todayUTC, // 🔥 Only if due date is before today
+      },
+    },
+    {
+      $set: {
+        status: "OVERDUE",
+        statusUpdatedAt: nowUTC,
+        overdueMarkedAt: nowUTC,
+      },
+    }
+  );
+
+  console.log(`[OVERDUE] Marked ${result.modifiedCount} tasks`);
+  return result.modifiedCount;
+}
+
+async function getUpcomingDeadlines(): Promise<(Task & { hoursLeft: number })[]> {
+  const client = await clientPromise;
+  const db: Db = client.db("mydatabase");
+  const collection: Collection<Task> = db.collection("tasks");
 
   const now = new Date();
 
@@ -89,26 +135,22 @@ async function getUpcomingDeadlines() {
     })
     .toArray();
 
-  return tasks.map((task: any) => ({
+  return tasks.map((task) => ({
     ...task,
     hoursLeft: Math.round(
-      (new Date(task.dueDate).getTime() - now.getTime()) / 3600000,
+      (new Date(task.dueDate).getTime() - now.getTime()) / (3600 * 1000)
     ),
   }));
 }
 
-// ────────────────────────────────────────────────
-// CRON JOB — EVERY MINUTE
-// ────────────────────────────────────────────────
+// Reminder cron
 cron.schedule("* * * * *", async () => {
   console.log("🕒 Checking reminders & deadlines...");
 
   try {
-    // REMINDERS
     const reminders = await getDueReminders();
     console.log(`🔔 ${reminders.length} due reminders found`);
 
-    // HANDLE DEADLINES
     const upcomingDeadlines = await getUpcomingDeadlines();
     console.log(`⏰ ${upcomingDeadlines.length} upcoming deadlines found`);
 
@@ -116,20 +158,20 @@ cron.schedule("* * * * *", async () => {
       const employeeId = task.employee?.id;
       if (!employeeId) continue;
 
-      let timeLeftMessage = "";
+      let message = "";
       if (task.hoursLeft <= 24 && task.hoursLeft > 1) {
-        timeLeftMessage = `Task "${task.name}" is due in less than 24 hours!`;
+        message = `Task "${task.name}" is due in less than 24 hours!`;
       } else if (task.hoursLeft <= 1) {
-        timeLeftMessage = `URGENT: Task "${task.name}" is due in less than 1 hour!`;
+        message = `URGENT: Task "${task.name}" is due in less than 1 hour!`;
       }
 
-      if (timeLeftMessage) {
+      if (message) {
         io.to(employeeId).emit("deadlineReminder", {
           taskId: task._id.toString(),
           name: task.name,
           dueDate: task.dueDate,
           hoursLeft: task.hoursLeft,
-          message: timeLeftMessage,
+          message,
           type: "deadline",
         });
 
@@ -139,7 +181,7 @@ cron.schedule("* * * * *", async () => {
         if (phone) {
           await sendEmailOrPush({
             phoneNumber: phone,
-            message: timeLeftMessage,
+            message,
             type: "deadline",
             taskId: task._id.toString(),
           });
@@ -153,9 +195,27 @@ cron.schedule("* * * * *", async () => {
   }
 });
 
-// ────────────────────────────────────────────────
-// START SERVER
-// ────────────────────────────────────────────────
+// Overdue cron
+cron.schedule(
+  "*/15 * * * *",
+  async () => {
+    console.log("[OVERDUE CHECK] Running...");
+    try {
+      const count = await markOverdueTasks();
+      if (count === 0) console.log("[OVERDUE CHECK] No new overdue tasks");
+    } catch (err) {
+      console.error("[OVERDUE CHECK] Failed:", err);
+    }
+  },
+  { timezone: "Asia/Kolkata" }
+);
+
+// Startup run
+(async () => {
+  console.log("[STARTUP] Checking for already overdue tasks...");
+  await markOverdueTasks();
+})();
+
 server.listen(5000, () => {
   console.log("🚀 Socket server running on port 5000");
 });
