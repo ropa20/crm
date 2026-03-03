@@ -35,8 +35,8 @@ export async function GET(request: NextRequest) {
     const priority = url.searchParams.get("priority");
     const search = url.searchParams.get("search");
     const dueDateParam = url.searchParams.get("dueDate");
-    const startDate = url.searchParams.get("startDate");
-    const endDate = url.searchParams.get("endDate");
+    const startDate = url.searchParams.get("startDate"); // e.g. "2026-02-01"
+    const endDate = url.searchParams.get("endDate");     // e.g. "2026-02-28"
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
@@ -77,20 +77,42 @@ export async function GET(request: NextRequest) {
     // Handle dueDate as upper bound (existing)
     if (dueDateParam) {
       const maxDate = new Date(dueDateParam);
-      maxDate.setHours(23, 59, 59, 999);
+      maxDate.setUTCHours(23, 59, 59, 999);
       query.dueDate = { ...(query.dueDate || {}), $lte: maxDate };
     }
 
-    // Handle startDate and endDate (assuming filtering on dueDate)
-    if (startDate) {
-      const minDate = new Date(startDate);
-      minDate.setHours(0, 0, 0, 0);
-      query.dueDate = { ...(query.dueDate || {}), $gte: minDate };
-    }
-    if (endDate) {
-      const maxDate = new Date(endDate);
-      maxDate.setHours(23, 59, 59, 999);
-      query.dueDate = { ...(query.dueDate || {}), $lte: maxDate };
+    // ── DATE RANGE FILTER ON assignedAt (handles string format) ────────
+    if (startDate || endDate) {
+      const andConditions: any[] = [];
+
+      if (startDate) {
+        const startISO = `${startDate}T00:00:00.000Z`;
+        andConditions.push({
+          $or: [
+            { "employee.assignedAt": { $gte: new Date(startISO) } },
+            { "employee.assignedAt": { $gte: startISO } }
+          ]
+        });
+      }
+
+      if (endDate) {
+        const nextDay = new Date(endDate);
+        nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+        const nextDayISO = nextDay.toISOString().slice(0, 10) + "T00:00:00.000Z";
+
+        const endISO = `${endDate}T23:59:59.999Z`;
+
+        andConditions.push({
+          $or: [
+            { "employee.assignedAt": { $lte: new Date(endISO) } },
+            { "employee.assignedAt": { $lt: nextDayISO } }
+          ]
+        });
+      }
+
+      if (andConditions.length > 0) {
+        query.$and = andConditions;
+      }
     }
 
     if (search) {
@@ -101,14 +123,11 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    // Status counts
+    // ── STATUS COUNTS ──────────────────────────────────────────────────
     const statusCountsAgg = await collection.aggregate([
       { $match: query },
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]).toArray();
-
-
-    
 
     const statusCounts: Record<string, number> = {
       PENDING: 0,
@@ -129,7 +148,7 @@ export async function GET(request: NextRequest) {
 
     const totalCount = await collection.countDocuments(query);
 
-    // Delayed tasks count
+    // ── DELAYED TASKS ──────────────────────────────────────────────────
     const now = new Date();
     const delayedQuery = {
       ...query,
@@ -141,61 +160,70 @@ export async function GET(request: NextRequest) {
     const delayedCount = await collection.countDocuments(delayedQuery);
     const delayedPercentage = totalCount > 0 ? ((delayedCount / totalCount) * 100).toFixed(1) : "0.0";
 
-    // Reopened tasks count
+    // ── REOPENED COUNT ─────────────────────────────────────────────────
     const reopenedQuery = { ...query, reopenedAt: { $exists: true, $ne: null } };
     const reopenedCount = await collection.countDocuments(reopenedQuery);
 
-    // ── Monthly completed – SAFE version for older MongoDB ──────────────
+    // ── MONTHLY COMPLETED TASKS – NOW RESPECTS DATE RANGE FILTER ───────
     const monthlyCompletedAgg = await collection.aggregate([
       {
         $match: {
-          ...query,
+          ...query,                           // ← includes employee + assignedAt range
           status: "DONE",
-          statusUpdatedAt: { $exists: true, $type: "date" }, // Only process if it's a date
-        },
+          statusUpdatedAt: {
+            $exists: true,
+            $type: "date"
+          }
+          // Removed restrictive 24-month limit – let the assignedAt range control it
+        }
       },
       {
         $group: {
           _id: {
-            $dateToString: { format: "%b %Y", date: "$statusUpdatedAt" },
+            $dateToString: { format: "%Y-%m", date: "$statusUpdatedAt" }
           },
-          count: { $sum: 1 },
-        },
+          count: { $sum: 1 }
+        }
       },
-      { $sort: { _id: 1 } },
+      { $sort: { _id: 1 } }
     ]).toArray();
 
-    const monthlyCompleted: { [key: string]: number } = {};
+    const monthlyCompleted: Record<string, number> = {};
     monthlyCompletedAgg.forEach((item) => {
       monthlyCompleted[item._id] = item.count;
     });
 
-    // ── Average completion time – SAFE version ──────────────────────────
+    // ── AVERAGE COMPLETION TIME (also handles string assignedAt) ────────
     const completionTimesAgg = await collection.aggregate([
       {
         $match: {
           ...query,
           status: "DONE",
-          "employee.assignedAt": { $exists: true, $type: "date" },
-          statusUpdatedAt: { $exists: true, $type: "date" },
-        },
+          "employee.assignedAt": { $exists: true },
+          statusUpdatedAt: { $exists: true, $type: "date" }
+        }
       },
       {
         $project: {
           completionTime: {
             $divide: [
-              { $subtract: ["$statusUpdatedAt", "$employee.assignedAt"] },
-              1000 * 3600 * 24,
-            ],
-          },
-        },
+              {
+                $subtract: [
+                  "$statusUpdatedAt",
+                  { $dateFromString: { dateString: "$employee.assignedAt" } }
+                ]
+              },
+              1000 * 3600 * 24
+            ]
+          }
+        }
       },
       {
         $group: {
           _id: null,
-          avgCompletionTime: { $avg: "$completionTime" },
-        },
-      },
+          avgCompletionTime: { $avg: "$completionTime" }
+        }
+      }
     ]).toArray();
 
     const avgCompletionTime =
@@ -203,7 +231,7 @@ export async function GET(request: NextRequest) {
         ? completionTimesAgg[0].avgCompletionTime.toFixed(1)
         : "0";
 
-    // Pagination
+    // ── PAGINATED TASKS ────────────────────────────────────────────────
     const totalPages = Math.ceil(totalCount / limit);
 // Pagination logic: calculate documents to skip
     const skip = (page - 1) * limit;
@@ -251,8 +279,6 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-
-  
 }
 //HANDLE POST REQUEST
 export async function POST(request: NextRequest) {

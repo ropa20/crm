@@ -1,4 +1,5 @@
 "use client";
+
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -23,13 +24,12 @@ import apiClient from "../../utils/apiClient";
 import { useEmployeeContext } from "../../contexts/employeeContext";
 import { io } from "socket.io-client";
 import DeadlineChangeModal from "../../components/deadlineChangeModal";
+import BlockTaskModal from "../../components/BlockTaskModal";
 import toast from "react-hot-toast";
 
 const statuses = ["PENDING", "PROGRESS", "REVIEW", "BLOCKED", "DONE", "OVERDUE"];
 
-// ────────────────────────────────────────────────
-// Simple modal: click subtask → mark it done (sends full array)
-// ────────────────────────────────────────────────
+// Subtask Completion Modal (unchanged)
 const SubtaskCompleteModal = ({
   isOpen,
   onClose,
@@ -51,21 +51,19 @@ const SubtaskCompleteModal = ({
 
   const markAsDone = async (clickedSubtask: any) => {
     try {
-      // Create updated subtasks array — only change the clicked one
       const updatedSubtasks = subtasks.map((sub) =>
         sub.text === clickedSubtask.text && !sub.completed
           ? { ...sub, completed: true }
           : sub
       );
 
-      // Send full update to your existing PUT endpoint
       await apiClient.put(`/api/tasks?id=${taskId}`, {
         subtasks: updatedSubtasks,
       });
 
       toast.success("Subtask marked as done");
       onUpdated();
-      onClose(); // close after success (remove if you want multi-complete)
+      onClose();
     } catch (err) {
       console.error(err);
       toast.error("Failed to mark subtask as done");
@@ -111,7 +109,7 @@ const SubtaskCompleteModal = ({
                 <div className="space-y-3">
                   {pending.map((sub, idx) => (
                     <div
-                      key={idx} // using index as fallback key
+                      key={idx}
                       onClick={() => markAsDone(sub)}
                       className="flex items-center justify-between p-4 rounded-xl border border-gray-200 hover:border-indigo-400 hover:bg-indigo-50/30 cursor-pointer transition group"
                     >
@@ -162,20 +160,24 @@ const SubtaskCompleteModal = ({
 
 const MyTaskPageContent = () => {
   const router = useRouter();
-  const { employeeId } = useEmployeeContext();
+  const { employeeId, employeeName, employeeEmail } = useEmployeeContext();
 
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<any>(null);
+
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [showDeadlineModal, setShowDeadlineModal] = useState(false);
   const [showSubtaskModal, setShowSubtaskModal] = useState(false);
+  const [showBlockModal, setShowBlockModal] = useState(false);
+
   const [selectedTaskForSubtasks, setSelectedTaskForSubtasks] = useState<any>(null);
 
   const [selectedStatus, setSelectedStatus] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
@@ -187,6 +189,70 @@ const MyTaskPageContent = () => {
     done: 0,
     overdue: 0,
   });
+
+  // Intercept status change — show Block modal when BLOCKED is selected
+  const handleStatusChange = async (newStatus: string) => {
+    if (!selectedItem) return;
+
+    if (newStatus === "BLOCKED") {
+      setShowBlockModal(true);
+      // We keep status modal open or close it — here we close it for cleaner UX
+      setShowStatusModal(false);
+      return;
+    }
+
+    // Normal status change
+    if (selectedItem.status === "OVERDUE" || selectedItem.status === "BLOCKED") {
+      toast.error(`Cannot change status for ${selectedItem.status.toLowerCase()} tasks.`);
+      return;
+    }
+
+    const now = new Date();
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    const updatedAt = new Date(now.getTime() + istOffset).toISOString();
+
+    try {
+      await apiClient.put(`/api/tasks?id=${selectedItem._id}`, {
+        ...selectedItem,
+        status: newStatus,
+        statusUpdatedAt: updatedAt,
+      });
+      toast.success(`Status updated to ${newStatus}`);
+      fetchTasks(currentPage);
+      setShowStatusModal(false);
+    } catch (err) {
+      console.error("Status update failed:", err);
+      toast.error("Failed to update status");
+    }
+  };
+
+  // Handle actual blocking (called from BlockTaskModal)
+  const handleBlockTask = async (reason: string, responsibleId?: string) => {
+    if (!selectedItem) return;
+
+    try {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000;
+      const updatedAt = new Date(now.getTime() + istOffset).toISOString();
+
+      const payload = {
+        ...selectedItem,
+        status: "BLOCKED",
+        statusUpdatedAt: updatedAt,
+        blockedReason: reason.trim(),
+        blockedBy: { employeeName, employeeId, employeeEmail },
+        blockedResponsible: responsibleId ? { id: responsibleId } : undefined,
+      };
+
+      await apiClient.put(`/api/tasks?id=${selectedItem._id}`, payload);
+      toast.success("Task blocked successfully");
+      fetchTasks(currentPage);
+      setShowBlockModal(false);
+    } catch (err) {
+      console.error("Block failed:", err);
+      toast.error("Failed to block task. Please try again.");
+    }
+  };
 
   const openStatusModal = (item: any) => {
     if (item.status === "OVERDUE" || item.status === "BLOCKED") {
@@ -279,25 +345,6 @@ const MyTaskPageContent = () => {
   }, [currentPage, pageLimit, selectedStatus, searchQuery, employeeId]);
 
   const handleView = (item: any) => router.push(`/leadSystem/mytask/${item._id}`);
-
-  const handleStatusChange = async (status: string) => {
-    if (!selectedItem) return;
-    const now = new Date();
-    const istOffset = 5.5 * 60 * 60 * 1000;
-    const updatedAt = new Date(now.getTime() + istOffset).toISOString();
-
-    try {
-      await apiClient.put(`/api/tasks?id=${selectedItem._id}`, {
-        ...selectedItem,
-        status,
-        statusUpdatedAt: updatedAt,
-      });
-      fetchTasks(currentPage);
-      setShowStatusModal(false);
-    } catch (err) {
-      console.error(err);
-    }
-  };
 
   const handleRemarkSave = async (remark: string[], remarkUpdatedAt?: string[]) => {
     if (!selectedItem) return;
@@ -450,7 +497,7 @@ const MyTaskPageContent = () => {
       <button onClick={() => handleView(item)} title="View" className="text-indigo-600 hover:text-indigo-800">
         <FontAwesomeIcon icon={faEye} />
       </button>
-      {/* Edit Remark Button */}
+
       <button
         onClick={() => {
           setSelectedItem(item);
@@ -462,8 +509,6 @@ const MyTaskPageContent = () => {
         <FontAwesomeIcon icon={faEdit} />
       </button>
 
-
-      {/* New: Change Deadline Button – only show if task is active */}
       {item.status !== "DONE" && item.status !== "OVERDUE" && (
         <button
           onClick={() => {
@@ -488,34 +533,34 @@ const MyTaskPageContent = () => {
   if (loading && !tasks.length) return <Loader />;
 
   return (
-<div className="min-h-screen bg-gray-50">
-  {/* Compact stats header */}
-  <header className="bg-white border-b border-gray-200 mt-14 shadow-sm sticky top-0 z-10">
-    <div className="px-5 sm:px-7 lg:px-10 py-3.5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h1 className="text-xl font-bold text-gray-900">My Tasks</h1>
+    <div className="min-h-screen bg-gray-50">
+      {/* Stats header */}
+      <header className="bg-white border-b border-gray-200 mt-14 shadow-sm sticky top-0 z-10">
+        <div className="px-5 sm:px-7 lg:px-10 py-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <h1 className="text-xl font-bold text-gray-900">My Tasks</h1>
 
-        <div className="grid grid-cols-5 gap-2.5">
-          <div className="bg-white p-3 rounded border border-gray-200 text-center">
-            <p className="text-[10px] text-gray-500">Total</p>
-            <p className="text-lg font-bold">{stats.total}</p>
-            </div>
-          <div className="bg-white p-3 rounded border border-amber-200 text-center">
-            <p className="text-[10px] text-amber-600">Pending</p>
-            <p className="text-lg font-bold text-amber-700">{stats.pending}</p>
-                </div>
-          <div className="bg-white p-3 rounded border border-blue-200 text-center">
-            <p className="text-[10px] text-blue-600">Progress</p>
-            <p className="text-lg font-bold text-blue-700">{stats.progress}</p>
-          </div>
-          <div className="bg-white p-3 rounded border border-green-200 text-center">
-            <p className="text-[10px] text-green-600">Done</p>
-            <p className="text-lg font-bold text-green-700">{stats.done}</p>
-          </div>
-          <div className="bg-white p-3 rounded border border-red-200 text-center">
-            <p className="text-[10px] text-red-600">Overdue</p>
-            <p className="text-lg font-bold text-red-700">{stats.overdue}</p>
-          </div>
+            <div className="grid grid-cols-5 gap-2.5">
+              <div className="bg-white p-3 rounded border border-gray-200 text-center">
+                <p className="text-[10px] text-gray-500">Total</p>
+                <p className="text-lg font-bold">{stats.total}</p>
+              </div>
+              <div className="bg-white p-3 rounded border border-amber-200 text-center">
+                <p className="text-[10px] text-amber-600">Pending</p>
+                <p className="text-lg font-bold text-amber-700">{stats.pending}</p>
+              </div>
+              <div className="bg-white p-3 rounded border border-blue-200 text-center">
+                <p className="text-[10px] text-blue-600">Progress</p>
+                <p className="text-lg font-bold text-blue-700">{stats.progress}</p>
+              </div>
+              <div className="bg-white p-3 rounded border border-green-200 text-center">
+                <p className="text-[10px] text-green-600">Done</p>
+                <p className="text-lg font-bold text-green-700">{stats.done}</p>
+              </div>
+              <div className="bg-white p-3 rounded border border-red-200 text-center">
+                <p className="text-[10px] text-red-600">Overdue</p>
+                <p className="text-lg font-bold text-red-700">{stats.overdue}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -576,59 +621,59 @@ const MyTaskPageContent = () => {
         </div>
       </div>
 
-  {/* Table – scrollable only here */}
-  <div className="px-5 sm:px-7 lg:px-10 pb-10">
-          {loading ? (
-      <div className="flex justify-center py-20">
-        <Loader />
-      </div>
-    ) : error ? (
-      <div className="bg-red-50 border border-red-200 rounded p-6 text-center text-red-700 text-sm">
-        {error}
-      </div>
-          ) : tasks.length === 0 ? (
-      <div className="bg-white rounded border border-gray-200 p-10 text-center text-gray-600 text-sm">
-        No tasks found
-      </div>
-          ) : (
-      <div className="bg-white rounded border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <div className="min-w-[1100px]">    {/* ← increased from 1000px */}
-            <Table
-              data={tasks}
-              //@ts-ignore
-              columns={columns}
-              actions={renderActions}
-              handleView={handleView}
-              onStatusChangeClick={openStatusModal}
-              onRemarkChangeClick={(item) => {
-                setSelectedItem(item);
-                setShowRemarkModal(true);
-              }}
-              pagination="manual"
-              itemsPerPage={pageLimit}
-              db={currentPage - 1}
-            />
+      {/* Table */}
+      <div className="px-5 sm:px-7 lg:px-10 pb-10">
+        {loading ? (
+          <div className="flex justify-center py-20">
+            <Loader />
           </div>
-        </div>
+        ) : error ? (
+          <div className="bg-red-50 border border-red-200 rounded p-6 text-center text-red-700 text-sm">
+            {error}
+          </div>
+        ) : tasks.length === 0 ? (
+          <div className="bg-white rounded border border-gray-200 p-10 text-center text-gray-600 text-sm">
+            No tasks found
+          </div>
+        ) : (
+          <div className="bg-white rounded border border-gray-200 overflow-hidden">
+            <div className="overflow-x-auto">
+              <div className="min-w-[1100px]">
+                <Table
+                  data={tasks}
+                  //@ts-ignore
+                  columns={columns}
+                  actions={renderActions}
+                  handleView={handleView}
+                  onStatusChangeClick={openStatusModal}
+                  onRemarkChangeClick={(item) => {
+                    setSelectedItem(item);
+                    setShowRemarkModal(true);
+                  }}
+                  pagination="manual"
+                  itemsPerPage={pageLimit}
+                  db={currentPage - 1}
+                />
+              </div>
+            </div>
 
-          <div className="p-4 border-t bg-gray-50 flex justify-center">
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={(p) => {
-                changePage(p);
-                fetchTasks(p);
-              }}
-              onPageLimitChange={(limit) => {
-                setPageLimit(limit);
-                changePage(1);
-              }}
-              pageLimit={pageLimit}
-            />
+            <div className="p-4 border-t bg-gray-50 flex justify-center">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={(p) => {
+                  changePage(p);
+                  fetchTasks(p);
+                }}
+                onPageLimitChange={(limit) => {
+                  setPageLimit(limit);
+                  changePage(1);
+                }}
+                pageLimit={pageLimit}
+              />
+            </div>
           </div>
-        </div>
-    )}
+        )}
       </div>
 
       {/* Modals */}
@@ -647,8 +692,6 @@ const MyTaskPageContent = () => {
         initialValues={selectedItem?.remark}
       />
 
-
-{/* DeadlineChangeModel*/}
       <DeadlineChangeModal
         isOpen={showDeadlineModal}
         onClose={() => setShowDeadlineModal(false)}
@@ -656,7 +699,6 @@ const MyTaskPageContent = () => {
         onConfirm={handleDeadlineChange}
       />
 
-      {/* Subtask Completion Modal – now uses full array update */}
       <SubtaskCompleteModal
         isOpen={showSubtaskModal}
         onClose={() => setShowSubtaskModal(false)}
@@ -665,6 +707,13 @@ const MyTaskPageContent = () => {
         subtasks={selectedTaskForSubtasks?.subtasks || []}
         onUpdated={() => fetchTasks(currentPage)}
       />
+
+      <BlockTaskModal
+        isOpen={showBlockModal}
+        onClose={() => setShowBlockModal(false)}
+        task={selectedItem}
+        // employees={employees}   ← Uncomment + fetch employees if you want responsible person dropdown
+        onConfirm={handleBlockTask} employees={[]}      />
     </div>
   );
 };

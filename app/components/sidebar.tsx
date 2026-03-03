@@ -236,13 +236,6 @@ const SidebarContent: React.FC = () => {
           showFor: "ALL",
         },
         {
-        icon: faChartBar,           
-        label: "Employee Progress",
-        link: "/employee-progress",
-        permission: "employeeProgress",   
-        showFor: "ALL",                  
-      },
-        {
           icon: faFile,
           label: "Document Format",
           link: "/format",

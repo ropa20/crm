@@ -177,10 +177,10 @@ const isOverdue = (task: any) => {
   const columns = [
     { header: "Task Name", accessor: "name", type: "text" },
     { header: "Assignee", accessor: "employee.name", type: "text" },
-  { header: "Status", accessor: "status", type: "status" },
+    { header: "Status", accessor: "status", type: "status" },
     { header: "Priority", accessor: "priority", type: "priority" },
     { header: "Due Date", accessor: "dueDate", type: "date" },
-    { header: "Deadline Change Reason", accessor: "deadlineChanges", type: "change-reason" },
+    { header: "D R", accessor: "deadlineChanges", type: "change-reason" },
     { header: "Reopen Reason", accessor: "reopenReason", type: "change-reason" },
     {
       header: "Progress",
