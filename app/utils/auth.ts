@@ -4,6 +4,11 @@ import apiClient from './apiClient';
 
 export type Role = 'ADMIN' | 'EMPLOYEE';
 
+export interface BaseLoginResponse {
+  token: string;
+  role: Role;
+}
+
 export interface AdminLoginPayload {
   email: string;
   password: string;

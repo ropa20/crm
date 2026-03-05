@@ -1,14 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse} from "next/server";
 import clientPromise from "../../lib/mongodb";
 import { ObjectId } from "mongodb";
 import axios from "axios";
 import { sendEmail } from "@/app/lib/ses";
 import { generateNewTaskEmail } from "@/app/email/new-task-notification";
-import { generateOverdueTaskEmail } from "@/app/email/overdue-task-notification";
-import { triggerReminderLambda } from "@/app/lib/lambda";
+import jwt from "jsonwebtoken";
 
 const SOCKET_URL  = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5000";
-
+const JWT_SECRET = process.env.JWT_SECRET;
 /**
  * 🔥 CRITICAL: Always store dueDate in UTC midnight format
  * so DB keeps: 2026-02-26T00:00:00.000+00:00
@@ -24,53 +23,92 @@ function toUTC(dateStr: string | null) {
 //HANDLE GET REQUEST
 export async function GET(request: NextRequest) {
   try {
+    // ── Authentication ──────────────────────────────────────────────────
+    const authHeader = request.headers.get("authorization");
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : null;
+
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized - No token provided" }, { status: 401 });
+    }
+
+    let payload: any;
+    try {
+      payload = jwt.verify(token, JWT_SECRET);
+    } catch (err) {
+      return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
+    }
+
+    const userId = payload.id;
+    if (!userId || !ObjectId.isValid(userId)) {
+      return NextResponse.json({ error: "Invalid user ID in token" }, { status: 401 });
+    }
+
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("tasks");
+
+    // Check if user is admin
+    const admin = await db.collection("admins").findOne({ _id: new ObjectId(userId) });
+    const isAdmin = !!admin;
 
     const url = new URL(request.url);
+    let employeeId = url.searchParams.get("employeeId");
+
+    // ── Non-admins can only see their own data ─────────────────────────
+    if (!isAdmin) {
+      if (employeeId && employeeId !== userId) {
+        return NextResponse.json(
+          { error: "Forbidden: You can only view your own tasks" },
+          { status: 403 }
+        );
+      }
+      employeeId = userId; // force filter to current user
+    }
+
     const id = url.searchParams.get("id");
-    const employeeId = url.searchParams.get("employeeId");
     const status = url.searchParams.get("status");
     const priority = url.searchParams.get("priority");
     const search = url.searchParams.get("search");
     const dueDateParam = url.searchParams.get("dueDate");
-    const startDate = url.searchParams.get("startDate"); // e.g. "2026-02-01"
-    const endDate = url.searchParams.get("endDate");     // e.g. "2026-02-28"
+    const startDate = url.searchParams.get("startDate");
+    const endDate = url.searchParams.get("endDate");
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const limit = parseInt(url.searchParams.get("limit") || "10", 10);
 
-    // ── SINGLE TASK BY ID ────────────────────────────────────────────────
+    // ── SINGLE TASK ─────────────────────────────────────────────────────
     if (id) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
       }
 
-      const task = await collection.findOne({ _id: new ObjectId(id) });
+      const task = await db.collection("tasks").findOne({ _id: new ObjectId(id) });
       if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
 
+      // Extra protection for single task
+      if (!isAdmin && task.employee?.id !== userId) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+
       const progress = task.subtasks?.length
-        ? Math.round(
-            (task.subtasks.filter((s: any) => s.completed === true).length / task.subtasks.length) * 100
-          )
+        ? Math.round((task.subtasks.filter((s: any) => s.completed === true).length / task.subtasks.length) * 100)
         : 0;
 
-      const formattedTask = {
+      return NextResponse.json({
         ...task,
         dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : null,
         subtaskProgress: progress,
         "employee.name": task.employee?.name || "Unassigned",
         "employee.assignedAt": task.employee?.assignedAt || null,
         "by.employeeName": task.by?.employeeName || "System",
-      };
-
-      return NextResponse.json(formattedTask);
+      });
     }
 
-    // ── LIST WITH FILTERS ────────────────────────────────────────────────
+    // ── LIST ────────────────────────────────────────────────────────────
     const query: any = {};
 
-    if (employeeId) query["employee.id"] = employeeId;
+    if (employeeId) {
+      query["employee.id"] = employeeId;
+    }
+
     if (status) query.status = status;
     if (priority) query.priority = priority;
 
@@ -90,8 +128,8 @@ export async function GET(request: NextRequest) {
         andConditions.push({
           $or: [
             { "employee.assignedAt": { $gte: new Date(startISO) } },
-            { "employee.assignedAt": { $gte: startISO } }
-          ]
+            { "employee.assignedAt": { $gte: startISO } },
+          ],
         });
       }
 
@@ -101,12 +139,11 @@ export async function GET(request: NextRequest) {
         const nextDayISO = nextDay.toISOString().slice(0, 10) + "T00:00:00.000Z";
 
         const endISO = `${endDate}T23:59:59.999Z`;
-
         andConditions.push({
           $or: [
             { "employee.assignedAt": { $lte: new Date(endISO) } },
             { "employee.assignedAt": { $lt: nextDayISO } }
-          ]
+          ],
         });
       }
 
@@ -123,30 +160,22 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    // ── STATUS COUNTS ──────────────────────────────────────────────────
-    const statusCountsAgg = await collection.aggregate([
+    // ── Aggregations ───────────────────────────────────────────────────
+    const statusCountsAgg = await db.collection("tasks").aggregate([
       { $match: query },
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]).toArray();
 
     const statusCounts: Record<string, number> = {
-      PENDING: 0,
-      PROGRESS: 0,
-      REVIEW: 0,
-      BLOCKED: 0,
-      DONE: 0,
-      OVERDUE: 0,
+      PENDING: 0, PROGRESS: 0, REVIEW: 0, BLOCKED: 0, DONE: 0, OVERDUE: 0,
     };
     statusCountsAgg.forEach((item) => {
       statusCounts[item._id] = item.count;
     });
 
-    const progressCount =
-      (statusCounts.PROGRESS || 0) +
-      (statusCounts.REVIEW || 0) +
-      (statusCounts.BLOCKED || 0);
+    const progressCount = (statusCounts.PROGRESS || 0) + (statusCounts.REVIEW || 0);
 
-    const totalCount = await collection.countDocuments(query);
+    const totalCount = await db.collection("tasks").countDocuments(query);
 
     // ── DELAYED TASKS ──────────────────────────────────────────────────
     const now = new Date();
@@ -157,35 +186,29 @@ export async function GET(request: NextRequest) {
         { status: "BLOCKED", dueDate: { $lt: now } },
       ],
     };
-    const delayedCount = await collection.countDocuments(delayedQuery);
+    const delayedCount = await db.collection("tasks").countDocuments(delayedQuery);
     const delayedPercentage = totalCount > 0 ? ((delayedCount / totalCount) * 100).toFixed(1) : "0.0";
 
     // ── REOPENED COUNT ─────────────────────────────────────────────────
     const reopenedQuery = { ...query, reopenedAt: { $exists: true, $ne: null } };
-    const reopenedCount = await collection.countDocuments(reopenedQuery);
+    const reopenedCount = await db.collection("tasks").countDocuments(reopenedQuery);
 
-    // ── MONTHLY COMPLETED TASKS – NOW RESPECTS DATE RANGE FILTER ───────
-    const monthlyCompletedAgg = await collection.aggregate([
+// ── MONTHLY COMPLETED TASKS – NOW RESPECTS DATE RANGE FILTER ───────
+    const monthlyCompletedAgg = await db.collection("tasks").aggregate([
       {
         $match: {
-          ...query,                           // ← includes employee + assignedAt range
+          ...query,
           status: "DONE",
-          statusUpdatedAt: {
-            $exists: true,
-            $type: "date"
-          }
-          // Removed restrictive 24-month limit – let the assignedAt range control it
-        }
+          statusUpdatedAt: { $exists: true, $type: "date" },
+        },
       },
       {
         $group: {
-          _id: {
-            $dateToString: { format: "%Y-%m", date: "$statusUpdatedAt" }
-          },
-          count: { $sum: 1 }
-        }
+          _id: { $dateToString: { format: "%Y-%m", date: "$statusUpdatedAt" } },
+          count: { $sum: 1 },
+        },
       },
-      { $sort: { _id: 1 } }
+      { $sort: { _id: 1 } },
     ]).toArray();
 
     const monthlyCompleted: Record<string, number> = {};
@@ -194,36 +217,31 @@ export async function GET(request: NextRequest) {
     });
 
     // ── AVERAGE COMPLETION TIME (also handles string assignedAt) ────────
-    const completionTimesAgg = await collection.aggregate([
+    const completionTimesAgg = await db.collection("tasks").aggregate([
       {
         $match: {
           ...query,
           status: "DONE",
           "employee.assignedAt": { $exists: true },
-          statusUpdatedAt: { $exists: true, $type: "date" }
-        }
+          statusUpdatedAt: { $exists: true, $type: "date" },
+        },
       },
       {
         $project: {
           completionTime: {
             $divide: [
-              {
-                $subtract: [
-                  "$statusUpdatedAt",
-                  { $dateFromString: { dateString: "$employee.assignedAt" } }
-                ]
-              },
-              1000 * 3600 * 24
-            ]
-          }
-        }
+              { $subtract: ["$statusUpdatedAt", { $dateFromString: { dateString: "$employee.assignedAt" } }] },
+              1000 * 3600 * 24,
+            ],
+          },
+        },
       },
       {
         $group: {
           _id: null,
-          avgCompletionTime: { $avg: "$completionTime" }
-        }
-      }
+          avgCompletionTime: { $avg: "$completionTime" },
+        },
+      },
     ]).toArray();
 
     const avgCompletionTime =
@@ -231,12 +249,9 @@ export async function GET(request: NextRequest) {
         ? completionTimesAgg[0].avgCompletionTime.toFixed(1)
         : "0";
 
-    // ── PAGINATED TASKS ────────────────────────────────────────────────
-    const totalPages = Math.ceil(totalCount / limit);
-// Pagination logic: calculate documents to skip
+    // ── Paginated tasks ─────────────────────────────────────────────────
     const skip = (page - 1) * limit;
- // Fetch paginated tasks based on query
-    const tasks = await collection
+    const tasks = await db.collection("tasks")
       .find(query)
       .sort({ _id: -1 })
       .skip(skip)
@@ -257,7 +272,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       tasks: tasksWithProgress,
       totalCount,
-      totalPages,
+      totalPages: Math.ceil(totalCount / limit),
       currentPage: page,
       stats: {
         total: totalCount,
@@ -273,7 +288,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error: any) {
-    console.error("GET /tasks error:", error);
+    console.error("GET /api/tasks error:", error);
     return NextResponse.json(
       { error: "Failed to fetch tasks", details: error.message },
       { status: 500 }
