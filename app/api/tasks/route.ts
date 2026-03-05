@@ -173,7 +173,7 @@ export async function GET(request: NextRequest) {
       statusCounts[item._id] = item.count;
     });
 
-    const progressCount = (statusCounts.PROGRESS || 0) + (statusCounts.REVIEW || 0);
+  /*   const progressCount = (statusCounts.PROGRESS || 0) + (statusCounts.REVIEW || 0); */
 
     const totalCount = await db.collection("tasks").countDocuments(query);
 
@@ -277,7 +277,8 @@ export async function GET(request: NextRequest) {
       stats: {
         total: totalCount,
         pending: statusCounts.PENDING || 0,
-        progress: progressCount,
+        progress: statusCounts.PROGRESS || 0,
+        review:  statusCounts.REVIEW || 0,
         done: statusCounts.DONE || 0,
         overdue: statusCounts.OVERDUE || 0,
         delayedTasks: delayedCount,
