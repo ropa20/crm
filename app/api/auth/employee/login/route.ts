@@ -50,7 +50,7 @@ export async function POST(req: Request) {
 
     // Return the token to the client
     return NextResponse.json(
-      { token, employeeEmail: employee.basicField.email },
+      { token, employeeEmail: employee.basicField.email, role: "EMPLOYEE" },
       { status: 200 }
     );
   } catch (error) {

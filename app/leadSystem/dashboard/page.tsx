@@ -1,16 +1,15 @@
 "use client";
-
 import React, { useEffect, useMemo, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import apiClient from "@/app/utils/apiClient"; // assuming this is your axios wrapper
-import RouteGuard from "@/app/components/routegaurd"; // adjust path if needed
+import apiClient from "@/app/utils/apiClient";
+import RouteGuard from "@/app/components/routegaurd";
 import PaidAmountChart from "@/app/components/paidAmountChart";
 import Table from "@/app/components/table";
 import Pagination from "@/app/components/pagination";
 import Loader from "@/app/components/loader";
 import SearchableSelect from "@/app/components/searchableSelect";
-import { usePermissions } from "@/app/contexts/permissionContext"; // adjust path
+import { usePermissions } from "@/app/contexts/permissionContext";
 import { useEmployeeContext } from "@/app/contexts/employeeContext";
 import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 import usePersistentState from "@/app/hooks/usePersistentState";
@@ -43,15 +42,7 @@ import {
   faTasks,
 } from "@fortawesome/free-solid-svg-icons";
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-  ArcElement
-);
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement);
 
 type Tab = "revenue" | "employee-progress";
 
@@ -60,34 +51,27 @@ const Dashboard = () => {
   const { permissions } = usePermissions();
   const { employeeId } = useEmployeeContext();
 
+  // Determine if current user is admin based on stored role
   const isAdmin = useMemo(() => {
-    if (permissions === "all") return true;
-    if (Array.isArray(permissions)) return permissions.includes("admin");
-    if (typeof permissions === "object" && permissions !== null) {
-      return (
-        (permissions as any).isAdmin === true ||
-        (permissions as any).admin === true ||
-        (permissions as any).role === "admin"
-      );
-    }
-    return false;
-  }, [permissions]);
+    if (typeof window === "undefined") return false;
+    const role = localStorage.getItem("role");
+    return role === "ADMIN";
+  }, []);
 
   // ────────────────────────────────────────────────
-  //  Shared / Global states
+  // Shared / Global states
   // ────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<Tab>("revenue");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // ────────────────────────────────────────────────
-  //  REVENUE SECTION (Invoices + PaidAmountChart)
+  // REVENUE SECTION
   // ────────────────────────────────────────────────
   const [invoices, setInvoices] = useState<any[]>([]);
 
   useEffect(() => {
     if (activeTab !== "revenue") return;
-
     const fetchInvoices = async () => {
       setLoading(true);
       setError(null);
@@ -101,12 +85,11 @@ const Dashboard = () => {
         setLoading(false);
       }
     };
-
     fetchInvoices();
   }, [activeTab]);
 
   // ────────────────────────────────────────────────
-  //  EMPLOYEE PROGRESS SECTION
+  // EMPLOYEE PROGRESS SECTION
   // ────────────────────────────────────────────────
   const [isMounted, setIsMounted] = useState(false);
   const [employees, setEmployees] = useState<{ label: string; value: string }[]>([]);
@@ -116,7 +99,6 @@ const Dashboard = () => {
   const [searchQuery, setSearchQuery] = usePersistentState("progress-filter-search", "");
   const [startDate, setStartDate] = usePersistentState("progress-filter-start-date", "");
   const [endDate, setEndDate] = usePersistentState("progress-filter-end-date", "");
-
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
@@ -126,7 +108,7 @@ const Dashboard = () => {
     setIsMounted(true);
   }, []);
 
-  // Force regular users to see only themselves
+  // Non-admins can only see themselves
   useEffect(() => {
     if (!isMounted || isAdmin || !employeeId) return;
     if (selectedEmployee !== employeeId) {
@@ -135,7 +117,7 @@ const Dashboard = () => {
     }
   }, [isMounted, isAdmin, employeeId, selectedEmployee, setSelectedEmployee, changePage]);
 
-  // Load employee dropdown (admins only)
+  // Load employee list (admins only)
   useEffect(() => {
     if (!isAdmin) return;
 
@@ -155,7 +137,7 @@ const Dashboard = () => {
     fetchEmployees();
   }, [isAdmin]);
 
-  // Fetch tasks when filters / page / tab change
+  // Fetch tasks when filters change
   useEffect(() => {
     if (!isMounted || activeTab !== "employee-progress") return;
 
@@ -245,13 +227,11 @@ const Dashboard = () => {
   const barChartData = useMemo(() => {
     const entries = Object.entries(stats.monthlyCompleted || {});
     entries.sort((a, b) => a[0].localeCompare(b[0]));
-
     const labels = entries.map(([key]) => {
       const [year, month] = key.split("-");
       const date = new Date(Number(year), Number(month) - 1, 1);
       return date.toLocaleString("default", { month: "short", year: "numeric" });
     });
-
     const data = entries.map(([, value]) => value);
 
     return {
@@ -290,7 +270,6 @@ const Dashboard = () => {
 
   const exportToExcel = () => {
     if (!selectedEmployee) return;
-
     const ws = XLSX.utils.json_to_sheet(tasks);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Tasks");
@@ -306,8 +285,8 @@ const Dashboard = () => {
       ["Reopened Tasks", stats.reopenedCount],
       ["Avg Completion Time (days)", stats.avgCompletionTime],
     ]);
-    XLSX.utils.book_append_sheet(wb, statsSheet, "Summary");
 
+    XLSX.utils.book_append_sheet(wb, statsSheet, "Summary");
     XLSX.writeFile(
       wb,
       `Employee_Progress_${selectedEmployee}_${new Date().toISOString().split("T")[0]}.xlsx`
@@ -323,7 +302,7 @@ const Dashboard = () => {
   };
 
   // ────────────────────────────────────────────────
-  //  RENDER
+  // RENDER
   // ────────────────────────────────────────────────
   if (!isMounted) return <Loader />;
 
@@ -333,31 +312,24 @@ const Dashboard = () => {
   return (
     <RouteGuard requiredPermission="dashboard">
       <div className="min-h-screen bg-gray-50 pb-12">
-        {/* HEADER */}
         <header className="bg-white mt-16 border-b shadow-sm sticky top-0 z-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
               <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setActiveTab("revenue")}
                   className={`px-4 py-2 rounded-lg font-medium transition ${
-                    activeTab === "revenue"
-                      ? "bg-deepblue text-white shadow"
-                      : "text-gray-700 hover:bg-gray-100"
+                    activeTab === "revenue" ? "bg-deepblue text-white shadow" : "text-gray-700 hover:bg-gray-100"
                   }`}
                 >
                   <FontAwesomeIcon icon={faMoneyBillWave} className="mr-2" />
                   Revenue
                 </button>
-
                 <button
                   onClick={() => setActiveTab("employee-progress")}
                   className={`px-4 py-2 rounded-lg font-medium transition ${
-                    activeTab === "employee-progress"
-                      ? "bg-deepblue text-white shadow"
-                      : "text-gray-700 hover:bg-gray-100"
+                    activeTab === "employee-progress" ? "bg-deepblue text-white shadow" : "text-gray-700 hover:bg-gray-100"
                   }`}
                 >
                   <FontAwesomeIcon icon={faTasks} className="mr-2" />
@@ -375,7 +347,6 @@ const Dashboard = () => {
             </div>
           )}
 
-          {/* ───── REVENUE TAB ───── */}
           {activeTab === "revenue" && (
             <div className="space-y-8">
               <div className="bg-white p-8 rounded-xl shadow border">
@@ -383,15 +354,12 @@ const Dashboard = () => {
                   <FontAwesomeIcon icon={faMoneyBillWave} className="text-green-600" />
                   Revenue Overview
                 </h2>
-
                 {loading ? (
                   <div className="h-64 flex items-center justify-center">
                     <Loader />
                   </div>
                 ) : invoices.length === 0 ? (
-                  <div className="text-center py-12 text-gray-500">
-                    No invoices found
-                  </div>
+                  <div className="text-center py-12 text-gray-500">No invoices found</div>
                 ) : (
                   <PaidAmountChart invoices={invoices} />
                 )}
@@ -399,10 +367,8 @@ const Dashboard = () => {
             </div>
           )}
 
-          {/* ───── EMPLOYEE PROGRESS TAB ───── */}
           {activeTab === "employee-progress" && (
             <div className="space-y-8">
-              {/* Filters */}
               <div className="bg-white p-6 rounded-xl shadow border">
                 <div className="flex flex-wrap items-end gap-4">
                   <div className="relative flex-1 min-w-[240px]">
@@ -444,7 +410,7 @@ const Dashboard = () => {
                             changePage(1);
                           }}
                           placeholder="Select Employee"
-                          //@ts-ignore
+                          //@ts-ignores
                           isClearable
                         />
                       ) : (
@@ -513,7 +479,6 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              {/* Stats + Charts */}
               {showProgressContent ? (
                 <>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -557,7 +522,6 @@ const Dashboard = () => {
                     </ChartCard>
                   </div>
 
-                  {/* Task Table */}
                   <div className="bg-white rounded-xl shadow border overflow-hidden">
                     <div className="p-5 border-b flex items-center gap-3">
                       <FontAwesomeIcon icon={faTasks} className="text-indigo-600 text-xl" />
@@ -580,7 +544,6 @@ const Dashboard = () => {
                           pagination="manual"
                           db={currentPage - 1}
                         />
-
                         <div className="p-4 border-t bg-gray-50 flex justify-center">
                           <Pagination
                             currentPage={currentPage}
@@ -614,9 +577,6 @@ const Dashboard = () => {
   );
 };
 
-// ────────────────────────────────────────────────
-//  Reusable small components
-// ────────────────────────────────────────────────
 function StatCard({
   title,
   value,

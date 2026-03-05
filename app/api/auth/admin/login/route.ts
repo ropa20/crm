@@ -90,7 +90,7 @@ export async function POST(request: Request) {
 
     // Successful login
     return NextResponse.json(
-      { message: "Login successful", email: admin.email, token },
+      { message: "Login successful", email: admin.email, token, role: "ADMIN" },
       { status: 200 }
     );
   } catch (error) {
