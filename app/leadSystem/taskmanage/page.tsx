@@ -482,57 +482,73 @@ const isOverdue = (task: any) => {
     }
   }
 
-  async function handleAddTaskManage(
-    title: string,
-    description: string | undefined,
-    priority: string | undefined,
-    attachment: string | undefined,
-    deadline: string | undefined,
-    subtasks: any[] | undefined,
-    assignedTo?: { id: string; name: string }
-  ) {
-    try {
-      setLoading(true);
-      const now = new Date();
-      const istOffset = 5.5 * 60 * 60 * 1000;
-      const assignedAt = new Date(now.getTime() + istOffset).toISOString();
+async function handleAddTaskManage(
+  title: string,
+  description?: string,
+  priority?: string,
+  attachment?: string,
+  deadline?: string,
+  subtasks?: any[],
+  assignedTo?: { id: string; name: string },
+  attachmentsFromModal?: string[]          // renamed for clarity
+) {
+  try {
+    setLoading(true);
+    const now = new Date();
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    const assignedAt = new Date(now.getTime() + istOffset).toISOString();
 
-      const payload: any = {
-        name: title.trim(),
-        desc: description?.trim() || "",
-        priority: priority || "MEDIUM",
-        img: attachment || null,
-        dueDate: deadline || null,
-        subtasks: subtasks || [],
-        status: "PENDING",
-        by: { employeeName, employeeId, employeeEmail },
-      };
+    let finalAttachments = attachmentsFromModal || [];
 
-      if (assignedTo?.id && assignedTo?.name) {
-        payload.employee = {
-          id: assignedTo.id,
-          name: assignedTo.name,
-          assignedAt,
-        };
-      }
-
-      let response;
-      if (taskManageName?._id) {
-        response = await apiClient.put(`/api/tasks?id=${taskManageName._id}`, payload);
-      } else {
-        response = await apiClient.post("/api/tasks", payload);
-      }
-
-    // Force refresh after success
-    await fetchTaskManage(currentPage); // ← re-fetch current page with current filters
-      setShowTaskManageModal(false);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to save task.");
-    } finally {
-      setLoading(false);
+    if (taskManageName?._id) {
+      // Edit mode: preserve old + add new
+      const existing = taskManageName.attachments || [];
+      finalAttachments = [...existing, ...finalAttachments];
+      // Remove duplicates (optional but recommended)
+      finalAttachments = [...new Set(finalAttachments)];
     }
+
+    const payload: any = {
+      name: title.trim(),
+      desc: description?.trim() || "",
+      priority: priority || "MEDIUM",
+      dueDate: deadline || null,
+      subtasks: subtasks || [],
+      status: taskManageName ? taskManageName.status : "PENDING", // preserve status on edit
+      by: { employeeName, employeeId, employeeEmail },
+      attachments: finalAttachments,
+      img: attachment || finalAttachments[0] || null, // optional legacy
+    };
+
+    if (assignedTo?.id && assignedTo?.name) {
+      payload.employee = {
+        id: assignedTo.id,
+        name: assignedTo.name,
+        assignedAt,
+      };
+    }
+
+    console.log("Saving payload:", payload);
+
+    let response;
+    if (taskManageName?._id) {
+      response = await apiClient.put(`/api/tasks?id=${taskManageName._id}`, payload);
+    } else {
+      response = await apiClient.post("/api/tasks", payload);
+    }
+
+    if (response.status === 200 || response.status === 201) {
+      await fetchTaskManage(currentPage);
+      setShowTaskManageModal(false);
+      toast.success(taskManageName ? "Task updated!" : "Task created!");
+    }
+  } catch (err) {
+    console.error("Save failed:", err);
+    toast.error("Failed to save task.");
+  } finally {
+    setLoading(false);
   }
+}
 
   // Handlers & utils
   const handleView = (item: any) => {
@@ -839,6 +855,7 @@ const isOverdue = (task: any) => {
           defaultImg={taskManageName?.img}
           defaultDeadline={taskManageName?.dueDate}
           defaultSubtasks={taskManageName?.subtasks || []}
+          defaultAttachments={taskManageName?.attachments || []}
           defaultAssignedTo={
             taskManageName?.employee
               ? { id: taskManageName.employee.id, name: taskManageName.employee.name }

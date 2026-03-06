@@ -35,16 +35,18 @@ interface TaskModalProps {
     name: string,
     desc?: string,
     priority?: string,
-    imageUrl?: string,
+    imageUrl?: string,           // kept for backward compatibility (first attachment)
     deadline?: string,
     subtasks?: Subtask[],
-    assignedTo?: { id: string; name: string }
+    assignedTo?: { id: string; name: string },
+    attachments?: string[]       // ← new: all attachments
   ) => void;
   name: string;
   defaultValue?: string;
   defaultDesc?: string;
   defaultPriority?: "HIGH" | "MEDIUM" | "LOW";
   defaultImg?: string;
+  defaultAttachments?: string[];
   defaultDeadline?: string;
   defaultSubtasks?: Subtask[];
   defaultAssignedTo?: { id: string; name: string };
@@ -59,12 +61,15 @@ const TaskModal: React.FC<TaskModalProps> = ({
   defaultDesc = "",
   defaultPriority = "MEDIUM",
   defaultImg = "",
+  defaultAttachments = [],
   defaultDeadline = "",
   defaultSubtasks = [],
   defaultAssignedTo,
 }) => {
   const [loadingUpload, setLoadingUpload] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string>(defaultImg || "");
+  const [previewUrls, setPreviewUrls] = useState<string[]>(
+    defaultImg ? [defaultImg] : []
+  );
   const [dragActive, setDragActive] = useState(false);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
@@ -100,54 +105,62 @@ const TaskModal: React.FC<TaskModalProps> = ({
           name: defaultValue,
           desc: defaultDesc,
           priority: defaultPriority,
-          image: defaultImg || "",
-          deadline: defaultDeadline || "", // ← will be required
+          attachments: defaultImg ? [defaultImg] : [],
+          deadline: defaultDeadline || "",
           subtasks: defaultSubtasks,
           newSubtaskText: "",
           assignedTo: defaultAssignedTo?.id || "",
         },
       });
-      setPreviewUrl(defaultImg || "");
+      setPreviewUrls(defaultImg ? [defaultImg] : []);
     }
-  }, [show, defaultValue, defaultDesc, defaultPriority, defaultImg, defaultDeadline, defaultSubtasks, defaultAssignedTo]);
+  }, [show, defaultValue, defaultDesc, defaultPriority, defaultImg, defaultAttachments, defaultDeadline, defaultSubtasks, defaultAssignedTo, ]);
 
   if (!show) return null;
 
   const isImage = (url: string) => /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(url);
   const isPdf = (url: string) => /\.pdf$/i.test(url);
 
-  const handleFile = async (file: File, setFieldValue: any) => {
-    if (!file) return;
+  const handleFiles = async (files: FileList, setFieldValue: any, currentAttachments: string[] = []) => {
+    if (!files.length) return;
+
     setLoadingUpload(true);
 
-    const folder = file.type.startsWith("image/") ? "images" : "files";
+    const uploadedUrls: string[] = [];
 
     try {
-      const signRes = await fetch("/api/auth/sign_s3", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: file.name,
-          fileType: file.type,
-          folderName: folder,
-        }),
-      });
+      for (const file of Array.from(files)) {
+        const folder = file.type.startsWith("image/") ? "images" : "files";
 
-      if (!signRes.ok) throw new Error("Failed to get signed URL");
+        const signRes = await fetch("/api/auth/sign_s3", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileName: file.name,
+            fileType: file.type,
+            folderName: folder,
+          }),
+        });
 
-      const { uploadURL, fileURL } = await signRes.json();
+        if (!signRes.ok) throw new Error(`Failed to get signed URL for ${file.name}`);
 
-      await fetch(uploadURL, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
-      });
+        const { uploadURL, fileURL } = await signRes.json();
 
-      setFieldValue("image", fileURL);
-      setPreviewUrl(fileURL);
+        await fetch(uploadURL, {
+          method: "PUT",
+          body: file,
+          headers: { "Content-Type": file.type },
+        });
+
+        uploadedUrls.push(fileURL);
+      }
+
+      const newAttachments = [...currentAttachments, ...uploadedUrls];
+      setFieldValue("attachments", newAttachments);
+      setPreviewUrls(newAttachments);
     } catch (err) {
-      console.error(err);
-      alert("File upload failed.");
+      console.error("Upload error:", err);
+      alert("One or more files failed to upload.");
     } finally {
       setLoadingUpload(false);
     }
@@ -160,12 +173,12 @@ const TaskModal: React.FC<TaskModalProps> = ({
     else if (e.type === "dragleave") setDragActive(false);
   };
 
-  const handleDrop = (e: React.DragEvent, setFieldValue: any) => {
+  const handleDrop = (e: React.DragEvent, setFieldValue: any, values: any) => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer.files?.[0]) {
-      handleFile(e.dataTransfer.files[0], setFieldValue);
+    if (e.dataTransfer.files?.length) {
+      handleFiles(e.dataTransfer.files, setFieldValue, values.attachments);
     }
   };
 
@@ -207,7 +220,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
                 name: defaultValue,
                 desc: defaultDesc,
                 priority: defaultPriority,
-                image: defaultImg || "",
+                attachments: defaultImg ? [defaultImg] : [],
                 deadline: defaultDeadline || "",
                 subtasks: defaultSubtasks,
                 newSubtaskText: "",
@@ -217,12 +230,8 @@ const TaskModal: React.FC<TaskModalProps> = ({
                 name: Yup.string().required(`${name} title is required`),
                 desc: Yup.string().max(500),
                 priority: Yup.string().oneOf(["HIGH", "MEDIUM", "LOW"]),
-                // ────────────────────────────────────────────────
-                // DUE DATE IS NOW REQUIRED
-                // ────────────────────────────────────────────────
-                deadline: Yup.date()
-                  .required("Due date is required")
-                  .nullable(),
+                deadline: Yup.date().required("Due date is required").nullable(),
+                attachments: Yup.array().of(Yup.string().url()),
                 assignedTo: Yup.string().nullable(),
               })}
               onSubmit={(values) => {
@@ -232,10 +241,11 @@ const TaskModal: React.FC<TaskModalProps> = ({
                   values.name.trim(),
                   values.desc?.trim() || undefined,
                   values.priority,
-                  values.image || undefined,
+                  values.attachments?.[0],           // ← for backward compatibility
                   values.deadline || undefined,
                   values.subtasks.length > 0 ? values.subtasks : undefined,
-                  selectedEmp ? { id: selectedEmp.value, name: selectedEmp.label } : undefined
+                  selectedEmp ? { id: selectedEmp.value, name: selectedEmp.label } : undefined,
+                  values.attachments?.length ? values.attachments : undefined   // ← main new field
                 );
                 onClose();
               }}
@@ -320,7 +330,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Due Date + Attachment */}
+                  {/* Due Date + Attachments */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {/* Due Date – NOW REQUIRED */}
                     <div>
@@ -339,10 +349,10 @@ const TaskModal: React.FC<TaskModalProps> = ({
                     {/* Attachment */}
                     <div>
                       <label className="block text-sm font-bold text-black mb-1">
-                        Attachment
+                        Attachments
                       </label>
                       <div
-                        className={`border-2 border-dashed rounded-xl p-3 text-center transition-all h-20 flex items-center justify-center cursor-pointer ${
+                        className={`border-2 border-dashed rounded-xl p-3 text-center transition-all min-h-[80px] flex flex-col items-center justify-center cursor-pointer ${
                           dragActive
                             ? "border-indigo-500 bg-indigo-50/70"
                             : "border-deepblue hover:border-indigo-400 bg-gray-50/70"
@@ -350,40 +360,69 @@ const TaskModal: React.FC<TaskModalProps> = ({
                         onDragEnter={handleDrag}
                         onDragLeave={handleDrag}
                         onDragOver={handleDrag}
-                        onDrop={(e) => handleDrop(e, setFieldValue)}
+                        onDrop={(e) => handleDrop(e, setFieldValue, values)}
                         onClick={() => document.getElementById("file-upload")?.click()}
                       >
                         <input
                           id="file-upload"
                           type="file"
+                          multiple
                           accept="image/*,application/pdf"
                           className="hidden"
-                          onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0], setFieldValue)}
+                          onChange={(e) => e.target.files && handleFiles(e.target.files, setFieldValue, values.attachments)}
                         />
 
-                        {previewUrl ? (
-                          <div className="flex flex-col items-center text-xs">
-                            {isImage(previewUrl) ? (
-                              <img src={previewUrl} alt="preview" className="h-12 object-contain rounded mb-1" />
-                            ) : isPdf(previewUrl) ? (
-                              <FontAwesomeIcon icon={faFilePdf} className="text-red-500 text-2xl mb-1" />
-                            ) : (
-                              <FontAwesomeIcon icon={faImage} className="text-gray-400 text-2xl mb-1" />
-                            )}
-                            <span className="text-gray-600">Attached</span>
+                        {previewUrls.length > 0 ? (
+                          <div className="flex flex-wrap gap-2 justify-center w-full">
+                            {previewUrls.map((url, i) => (
+                              <div key={i} className="relative group">
+                                {isImage(url) ? (
+                                  <img
+                                    src={url}
+                                    alt="preview"
+                                    className="h-14 w-14 object-cover rounded border shadow-sm"
+                                  />
+                                ) : isPdf(url) ? (
+                                  <div className="h-14 w-14 flex items-center justify-center border rounded bg-red-50 shadow-sm">
+                                    <FontAwesomeIcon icon={faFilePdf} className="text-red-500 text-xl" />
+                                  </div>
+                                ) : (
+                                  <div className="h-14 w-14 flex items-center justify-center border rounded bg-gray-50 shadow-sm">
+                                    <FontAwesomeIcon icon={faImage} className="text-gray-400 text-xl" />
+                                  </div>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const updated = previewUrls.filter((_, idx) => idx !== i);
+                                    setPreviewUrls(updated);
+                                    setFieldValue("attachments", updated);
+                                  }}
+                                  className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity shadow"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
                           </div>
                         ) : (
                           <div className="text-gray-500 text-xs">
                             <FontAwesomeIcon icon={faUpload} className="text-indigo-500 mr-1.5" />
-                            Drop or <span className="text-indigo-600 font-medium">browse</span>
+                            Drop files or <span className="text-indigo-600 font-medium">browse</span>
+                          </div>
+                        )}
+
+                        {loadingUpload && (
+                          <div className="text-indigo-600 text-xs mt-2 animate-pulse">
+                            Uploading...
                           </div>
                         )}
                       </div>
-                      <Field type="hidden" name="image" />
+                      <Field type="hidden" name="attachments" />
                     </div>
                   </div>
 
-                  {/* Subtasks */}
+                  {/* Subtasks – remains unchanged */}
                   <div className="space-y-3">
                     <label className="block text-sm font-bold text-black">Subtasks</label>
 
@@ -499,7 +538,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
                       type="submit"
                       disabled={isSubmitting || loadingUpload}
                       className={`px-6 py-2 font-bold rounded-xl text-white min-w-[120px] transition-all shadow-sm ${
-                        isSubmitting || loadingUpload ? "bg-gray-400 cursor-not-allowed" : "bg-deepblue"
+                        isSubmitting || loadingUpload ? "bg-gray-400 cursor-not-allowed" : "bg-deepblue hover:bg-indigo-700"
                       }`}
                     >
                       {defaultValue ? "Update Task" : "Create Task"}

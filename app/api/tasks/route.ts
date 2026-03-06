@@ -397,6 +397,7 @@ export async function POST(request: NextRequest) {
       preReminder_0900SentAt: null,
       preReminder_2100SentAt: null,
       img: body.img || null,
+      attachments: Array.isArray(body.attachments) ? body.attachments : [],
       remark: body.remark || [],
       remarkUpdatedAt: body.remarkUpdatedAt || [],
     };
@@ -641,6 +642,17 @@ const lockedStatuses = ["OVERDUE", "BLOCKED"];
     if (body.remarkUpdatedAt !== undefined) {
       updateOps.$set.remarkUpdatedAt = body.remarkUpdatedAt;
     }
+
+    // ── ATTACHMENTS (multiple files) ────────────────────────────────
+if (body.attachments !== undefined) {
+  if (!Array.isArray(body.attachments)) {
+    return NextResponse.json(
+      { error: "attachments must be an array of strings" },
+      { status: 400 }
+    );
+  }
+  updateOps.$set.attachments = body.attachments;
+}
 
     if (body.employee !== undefined) {
       updateOps.$set.employee = body.employee

@@ -7,10 +7,13 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowLeft,
   faFilePdf,
+  faFile,
   faImage,
   faCheckCircle,
   faTimesCircle,
   faExclamationTriangle,
+  faDownload,
+  faEye,
 } from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/app/components/loader";
 import { formatDateTime } from "@/app/utils/helperFunc";
@@ -58,7 +61,16 @@ const TaskViewPage = () => {
     );
   }
 
-  const fileUrl = task.img || task.image || task.file || "";
+  // ────────────────────────────────────────────────
+  // Support both old single file & new multiple attachments
+  // ────────────────────────────────────────────────
+  const attachments: string[] =
+    task.attachments && Array.isArray(task.attachments) && task.attachments.length > 0
+      ? task.attachments
+      : task.img || task.image || task.file
+      ? [task.img || task.image || task.file]
+      : [];
+
   const isImage = (url: string) => /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(url);
   const isPdf = (url: string) => /\.pdf$/i.test(url);
 
@@ -70,10 +82,7 @@ const TaskViewPage = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 py-10 px-4 sm:px-6 lg:px-12 xl:px-16 2xl:px-20">
-      {/* ↑ Increased padding on lg+ screens: lg:px-12 xl:px-16 2xl:px-20 */}
-
-      <div className="max-w-screen-2xl mx-auto"> {/* ← Much wider: max-w-screen-2xl */}
-
+      <div className="max-w-screen-2xl mx-auto">
         {/* Back Button */}
         <button
           className="flex items-center text-deepblue hover:text-indigo-700 mb-6 lg:mb-8 font-medium transition"
@@ -95,7 +104,7 @@ const TaskViewPage = () => {
             </p>
           </div>
 
-          {/* Content - more breathing room on large screens */}
+          {/* Content */}
           <div className="p-6 sm:p-8 lg:p-10 xl:p-12">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 xl:gap-10">
               {/* Priority */}
@@ -322,49 +331,77 @@ const TaskViewPage = () => {
                 </div>
               )}
 
-              {/* Attachment */}
+              {/* Attachments – Multiple Files Support */}
               <div className="md:col-span-2 lg:col-span-3">
                 <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
-                  Attachment
+                  Attachments {attachments.length > 0 && `(${attachments.length})`}
                 </h3>
-                {fileUrl ? (
-                  <div className="border border-gray-200 rounded-xl overflow-hidden bg-gray-50">
-                    {isImage(fileUrl) ? (
-                      <img
-                        src={fileUrl}
-                        alt="Task attachment"
-                        className="w-full h-auto max-h-[420px] object-contain" // still reasonable height
-                      />
-                    ) : isPdf(fileUrl) ? (
-                      <div className="p-8 text-center">
-                        <FontAwesomeIcon icon={faFilePdf} className="text-red-500 text-6xl mb-4" />
-                        <p className="text-gray-700 font-medium text-lg mb-2">PDF Document</p>
-                        <div className="flex justify-center gap-4 mt-5">
-                          <a
-                            href={fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-base"
-                          >
-                            View PDF
-                          </a>
-                          <a
-                            href={fileUrl}
-                            download
-                            className="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition text-base"
-                          >
-                            Download
-                          </a>
-                        </div>
+
+                {attachments.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {attachments.map((url: string, index: number) => (
+                      <div
+                        key={index}
+                        className="border border-gray-200 rounded-xl overflow-hidden bg-gray-50 shadow-sm hover:shadow transition-shadow group"
+                      >
+                        {isImage(url) ? (
+                          <div className="relative">
+                            <a href={url} target="_blank" rel="noopener noreferrer">
+                              <img
+                                src={url}
+                                alt={`Attachment ${index + 1}`}
+                                className="w-full h-48 object-cover group-hover:opacity-90 transition-opacity"
+                              />
+                              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+                                <FontAwesomeIcon icon={faEye} className="text-white text-3xl" />
+                              </div>
+                            </a>
+                          </div>
+                        ) : isPdf(url) ? (
+                          <div className="p-6 text-center">
+                            <FontAwesomeIcon icon={faFilePdf} className="text-red-500 text-5xl mb-4" />
+                            <p className="text-gray-700 font-medium mb-4">PDF Document</p>
+                            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                              <a
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium inline-flex items-center gap-2"
+                              >
+                                <FontAwesomeIcon icon={faEye} />
+                                View
+                              </a>
+                              <a
+                                href={url}
+                                download
+                                className="px-5 py-2.5 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition text-sm font-medium inline-flex items-center gap-2"
+                              >
+                                <FontAwesomeIcon icon={faDownload} />
+                                Download
+                              </a>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="p-6 text-center">
+                            <FontAwesomeIcon icon={faFile} className="text-gray-500 text-5xl mb-4" />
+                            <p className="text-gray-700 font-medium mb-2">File</p>
+                            <a
+                              href={url}
+                              download
+                              className="px-5 py-2.5 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition text-sm font-medium inline-flex items-center gap-2"
+                            >
+                              <FontAwesomeIcon icon={faDownload} />
+                              Download
+                            </a>
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <div className="p-10 text-center text-gray-500 text-base">
-                        Unsupported file type
-                      </div>
-                    )}
+                    ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 italic">No attachment uploaded</p>
+                  <p className="text-gray-500 italic bg-gray-50 p-6 rounded-xl border border-dashed border-gray-300 text-center">
+                    No attachments uploaded
+                  </p>
                 )}
               </div>
             </div>
