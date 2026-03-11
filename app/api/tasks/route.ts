@@ -46,24 +46,11 @@ export async function GET(request: NextRequest) {
     const client = await clientPromise;
     const db = client.db("mydatabase");
 
-    // Check if user is admin
     const admin = await db.collection("admins").findOne({ _id: new ObjectId(userId) });
     const isAdmin = !!admin;
 
     const url = new URL(request.url);
-    let employeeId = url.searchParams.get("employeeId");
-
-    // ── Non-admins can only see their own data ─────────────────────────
-    if (!isAdmin) {
-      if (employeeId && employeeId !== userId) {
-        return NextResponse.json(
-          { error: "Forbidden: You can only view your own tasks" },
-          { status: 403 }
-        );
-      }
-      employeeId = userId; // force filter to current user
-    }
-
+    const employeeIdParam = url.searchParams.get("employeeId");
     const id = url.searchParams.get("id");
     const status = url.searchParams.get("status");
     const priority = url.searchParams.get("priority");
@@ -76,16 +63,14 @@ export async function GET(request: NextRequest) {
 
     // ── SINGLE TASK ─────────────────────────────────────────────────────
     if (id) {
-      if (!ObjectId.isValid(id)) {
-        return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
-      }
+      if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
 
       const task = await db.collection("tasks").findOne({ _id: new ObjectId(id) });
       if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
 
-      // Extra protection for single task
-      if (!isAdmin && task.employee?.id !== userId) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      if (!isAdmin && task.employee?.id !== userId && task.by?.employeeId !== userId) {
+        const hasSubtask = task.subtasks?.some((st: any) => st?.assignedTo?.id === userId);
+        if (!hasSubtask) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }
 
       const progress = task.subtasks?.length
@@ -102,11 +87,21 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // ── LIST ────────────────────────────────────────────────────────────
+    // LIST – Permission + filters
     const query: any = {};
 
-    if (employeeId) {
-      query["employee.id"] = employeeId;
+    if (!isAdmin) {
+      if (employeeIdParam && employeeIdParam !== userId) {
+        return NextResponse.json({ error: "Forbidden: You can only view your own tasks" }, { status: 403 });
+      }
+
+      query.$or = [
+        { "employee.id": userId },
+        { "by.employeeId": userId },
+        { "subtasks.assignedTo.id": userId }
+      ];
+    } else {
+      if (employeeIdParam) query["employee.id"] = employeeIdParam;
     }
 
     if (status) query.status = status;
@@ -122,70 +117,40 @@ export async function GET(request: NextRequest) {
     // ── DATE RANGE FILTER ON assignedAt (handles string format) ────────
     if (startDate || endDate) {
       const andConditions: any[] = [];
-
       if (startDate) {
         const startISO = `${startDate}T00:00:00.000Z`;
-        andConditions.push({
-          $or: [
-            { "employee.assignedAt": { $gte: new Date(startISO) } },
-            { "employee.assignedAt": { $gte: startISO } },
-          ],
-        });
+        andConditions.push({ "employee.assignedAt": { $gte: new Date(startISO) } });
       }
-
       if (endDate) {
-        const nextDay = new Date(endDate);
-        nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-        const nextDayISO = nextDay.toISOString().slice(0, 10) + "T00:00:00.000Z";
-
         const endISO = `${endDate}T23:59:59.999Z`;
-        andConditions.push({
-          $or: [
-            { "employee.assignedAt": { $lte: new Date(endISO) } },
-            { "employee.assignedAt": { $lt: nextDayISO } }
-          ],
-        });
+        andConditions.push({ "employee.assignedAt": { $lte: new Date(endISO) } });
       }
-
-      if (andConditions.length > 0) {
-        query.$and = andConditions;
-      }
+      if (andConditions.length > 0) query.$and = andConditions;
     }
 
     if (search) {
-      query.$or = [
+      query.$or = query.$or || [];
+      query.$or.push(
         { name: { $regex: search, $options: "i" } },
         { "employee.name": { $regex: search, $options: "i" } },
-        { "by.employeeName": { $regex: search, $options: "i" } },
-      ];
+        { "by.employeeName": { $regex: search, $options: "i" } }
+      );
     }
 
     // ── Aggregations ───────────────────────────────────────────────────
     const statusCountsAgg = await db.collection("tasks").aggregate([
       { $match: query },
-      { $group: { _id: "$status", count: { $sum: 1 } } },
+      { $group: { _id: "$status", count: { $sum: 1 } } }
     ]).toArray();
 
-    const statusCounts: Record<string, number> = {
-      PENDING: 0, PROGRESS: 0, REVIEW: 0, BLOCKED: 0, DONE: 0, OVERDUE: 0,
-    };
-    statusCountsAgg.forEach((item) => {
-      statusCounts[item._id] = item.count;
-    });
-
-  /*   const progressCount = (statusCounts.PROGRESS || 0) + (statusCounts.REVIEW || 0); */
+    const statusCounts: Record<string, number> = { PENDING: 0, PROGRESS: 0, REVIEW: 0, BLOCKED: 0, DONE: 0, OVERDUE: 0 };
+    statusCountsAgg.forEach(item => { statusCounts[item._id] = item.count; });
 
     const totalCount = await db.collection("tasks").countDocuments(query);
 
     // ── DELAYED TASKS ──────────────────────────────────────────────────
     const now = new Date();
-    const delayedQuery = {
-      ...query,
-      $or: [
-        { status: "OVERDUE" },
-        { status: "BLOCKED", dueDate: { $lt: now } },
-      ],
-    };
+    const delayedQuery = { ...query, $or: [{ status: "OVERDUE" }, { status: "BLOCKED", dueDate: { $lt: now } }] };
     const delayedCount = await db.collection("tasks").countDocuments(delayedQuery);
     const delayedPercentage = totalCount > 0 ? ((delayedCount / totalCount) * 100).toFixed(1) : "0.0";
 
@@ -195,70 +160,63 @@ export async function GET(request: NextRequest) {
 
 // ── MONTHLY COMPLETED TASKS – NOW RESPECTS DATE RANGE FILTER ───────
     const monthlyCompletedAgg = await db.collection("tasks").aggregate([
-      {
-        $match: {
-          ...query,
-          status: "DONE",
-          statusUpdatedAt: { $exists: true, $type: "date" },
-        },
-      },
-      {
-        $group: {
-          _id: { $dateToString: { format: "%Y-%m", date: "$statusUpdatedAt" } },
-          count: { $sum: 1 },
-        },
-      },
-      { $sort: { _id: 1 } },
+      { $match: { ...query, status: "DONE", statusUpdatedAt: { $exists: true, $type: "date" } } },
+      { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$statusUpdatedAt" } }, count: { $sum: 1 } } },
+      { $sort: { _id: 1 } }
     ]).toArray();
 
     const monthlyCompleted: Record<string, number> = {};
-    monthlyCompletedAgg.forEach((item) => {
-      monthlyCompleted[item._id] = item.count;
-    });
+    monthlyCompletedAgg.forEach(item => { monthlyCompleted[item._id] = item.count; });
 
     // ── AVERAGE COMPLETION TIME (also handles string assignedAt) ────────
     const completionTimesAgg = await db.collection("tasks").aggregate([
-      {
-        $match: {
-          ...query,
-          status: "DONE",
-          "employee.assignedAt": { $exists: true },
-          statusUpdatedAt: { $exists: true, $type: "date" },
-        },
-      },
-      {
-        $project: {
-          completionTime: {
-            $divide: [
-              { $subtract: ["$statusUpdatedAt", { $dateFromString: { dateString: "$employee.assignedAt" } }] },
-              1000 * 3600 * 24,
-            ],
-          },
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          avgCompletionTime: { $avg: "$completionTime" },
-        },
-      },
+      { $match: { ...query, status: "DONE", "employee.assignedAt": { $exists: true }, statusUpdatedAt: { $exists: true, $type: "date" } } },
+      { $project: { completionTime: { $divide: [{ $subtract: ["$statusUpdatedAt", { $dateFromString: { dateString: "$employee.assignedAt" } }] }, 1000 * 3600 * 24] } } },
+      { $group: { _id: null, avgCompletionTime: { $avg: "$completionTime" } } }
     ]).toArray();
 
-    const avgCompletionTime =
-      completionTimesAgg.length > 0 && completionTimesAgg[0].avgCompletionTime
-        ? completionTimesAgg[0].avgCompletionTime.toFixed(1)
-        : "0";
+    const avgCompletionTime = completionTimesAgg.length > 0 && completionTimesAgg[0].avgCompletionTime
+      ? completionTimesAgg[0].avgCompletionTime.toFixed(1)
+      : "0";
 
-    // ── Paginated tasks ─────────────────────────────────────────────────
+    // FIXED LIST FETCH – aggregation with explicit subtasks projection
     const skip = (page - 1) * limit;
-    const tasks = await db.collection("tasks")
-      .find(query)
-      .sort({ _id: -1 })
-      .skip(skip)
-      .limit(limit)
-      .toArray();
 
-    const tasksWithProgress = tasks.map((task) => ({
+    const tasks = await db.collection("tasks").aggregate([
+      { $match: query },
+      {
+        $project: {
+          name: 1,
+          desc: 1,
+          priority: 1,
+          status: 1,
+          startDate: 1,
+          dueDate: 1,
+          estimatedHours: 1,
+          actualHours: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          employee: 1,
+          by: 1,
+          remark: 1,
+          remarkUpdatedAt: 1,
+          attachments: 1,
+          img: 1,
+          subtasks: 1,                   
+          statusUpdatedAt: 1,
+          reopenedAt: 1,
+          blockedReason: 1,
+          blockedBy: 1,
+          blockedResponsible: 1
+        }
+      },
+      { $sort: { _id: -1 } },
+      { $skip: skip },
+      { $limit: limit }
+    ]).toArray();
+    
+
+    const tasksWithProgress = tasks.map(task => ({
       ...task,
       dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : null,
       subtaskProgress: task.subtasks?.length
@@ -266,7 +224,7 @@ export async function GET(request: NextRequest) {
         : 0,
       "employee.name": task.employee?.name || "Unassigned",
       "employee.assignedAt": task.employee?.assignedAt || null,
-      "by.employeeName": task.by?.employeeName || "System",
+      "by.employeeName": task.by?.employeeName || "System"
     }));
 
     return NextResponse.json({
@@ -278,22 +236,19 @@ export async function GET(request: NextRequest) {
         total: totalCount,
         pending: statusCounts.PENDING || 0,
         progress: statusCounts.PROGRESS || 0,
-        review:  statusCounts.REVIEW || 0,
+        review: statusCounts.REVIEW || 0,
         done: statusCounts.DONE || 0,
         overdue: statusCounts.OVERDUE || 0,
         delayedTasks: delayedCount,
         delayedPercentage,
         reopenedCount,
         monthlyCompleted,
-        avgCompletionTime,
-      },
+        avgCompletionTime
+      }
     });
   } catch (error: any) {
     console.error("GET /api/tasks error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch tasks", details: error.message },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to fetch tasks", details: error.message }, { status: 500 });
   }
 }
 //HANDLE POST REQUEST
@@ -429,6 +384,18 @@ export async function POST(request: NextRequest) {
         console.error("Failed to send assignment email:", err);
       }
     }
+
+    if (body.subtasks) {
+  newTask.subtasks = body.subtasks.map((st: any) => ({
+  ...st,
+  _id: new ObjectId().toString(),
+  dueDate: st.dueDate ? new Date(st.dueDate) : null,
+  assignedTo: st.assignedTo || null,
+  status: st.status || "PENDING",
+  completed: st.completed ?? false,
+}));
+  
+}
 
     // Socket notification to ASSIGNED-TO employee
     if (assignedToData?.id) {
@@ -661,11 +628,22 @@ if (body.attachments !== undefined) {
     }
 
     if (body.subtasks !== undefined) {
-      if (!Array.isArray(body.subtasks)) {
-        return NextResponse.json({ error: "subtasks must be an array" }, { status: 400 });
-      }
-      updateOps.$set.subtasks = body.subtasks;
-    }
+  if (!Array.isArray(body.subtasks)) {
+    return NextResponse.json(
+      { error: "subtasks must be an array" },
+      { status: 400 }
+    );
+  }
+
+  updateOps.$set.subtasks = body.subtasks.map((st: any) => ({
+    ...st,
+    dueDate: st.dueDate ? new Date(st.dueDate) : null,
+    assignedTo: st.assignedTo || null,
+    status: st.status || "PENDING",
+    completed: st.completed ?? false,
+    _id: st._id || new ObjectId().toString(),
+  }));
+}
 
     // ── SKIP UPDATE IF NOTHING CHANGED (except updatedAt) ──────────────
     if (Object.keys(updateOps.$set || {}).length <= 1 && !updateOps.$push) {
@@ -761,7 +739,6 @@ if (body.attachments !== undefined) {
         console.error("Notification emit failed:", err);
       }
     }
-
     return NextResponse.json({ message: "Task updated successfully", task: updatedTask });
   } catch (error: any) {
     console.error("PUT /tasks error:", error);
@@ -797,14 +774,6 @@ export async function DELETE(request: Request) {
         { status: 404 },
       );
     }
-
-/*     if (taskToDelete?.employee?.id && taskToDelete?.dueDate) {
-  await triggerReminderLambda({
-    type: "CANCEL_REMINDER",
-    taskId: id,
-    employeeId: taskToDelete.employee.id,
-  });
-} */
 
     // Emit Socket.IO event after successfully deleting the task
     const io = global._io; // Access the Socket.IO instance
