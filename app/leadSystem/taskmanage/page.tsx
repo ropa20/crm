@@ -982,8 +982,8 @@ const UnifiedTaskPageContent = ({ mode }: { mode: PageMode }) => {
         {/* ── Filter Bar ── */}
         <AnimatePresence>
           {showFilters && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="bg-white border-b border-gray-100 overflow-hidden z-30 relative">
-              <div className="w-full px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3">
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="bg-white border-b border-gray-100 overflow-visible z-30 relative">
+              <div className="w-full px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 ">
                 <div className="sm:hidden relative flex-1 min-w-[200px]">
                   <FontAwesomeIcon icon={faSearch} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
                   <input type="text" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); changePage(1); }} placeholder="Search…" className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-gray-50 focus:bg-white" />
@@ -1035,6 +1035,7 @@ const UnifiedTaskPageContent = ({ mode }: { mode: PageMode }) => {
                     <span>Drag cards between columns to update status</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3" style={{ minWidth: 700 }}>
+
                     {KANBAN_COLUMNS.map((col) => (
                       <KanbanColumn
                         key={col.key}
@@ -1132,16 +1133,17 @@ const UnifiedTaskPageContent = ({ mode }: { mode: PageMode }) => {
 };
 
 // ─── Exported page wrappers ───────────────────────────────────────────────────
-export const TaskManagePage = () => (
-  <Suspense fallback={<div className="flex justify-center items-center h-screen"><Loader /></div>}>
-    <UnifiedTaskPageContent mode="manage" />
-  </Suspense>
-);
-
-export const MyTaskPage = () => (
+export default function TaskManagePage() {
+  return (
+    <Suspense fallback={<div className="flex justify-center items-center h-screen"><Loader /></div>}>
+      <UnifiedTaskPageContent mode="manage" />
+    </Suspense>
+  );
+}
+/* export const MyTaskPage = () => (
   <Suspense fallback={<div className="flex justify-center items-center h-screen"><Loader /></div>}>
     <UnifiedTaskPageContent mode="mytask" />
   </Suspense>
-);
+); */
 
-export default TaskManagePage;
+/* export default TaskManagePage; */
