@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb"; // Adjust the path if necessary
 import { ObjectId } from "mongodb";
-
 export async function GET(request: Request) {
     try {
       const client = await clientPromise;
@@ -178,4 +177,5 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
 
