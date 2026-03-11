@@ -1,17 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import apiClient from "../utils/apiClient";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faCheckCircle, faCircle } from "@fortawesome/free-solid-svg-icons";
+import {
+  faEye,
+  faCheckCircle,
+  faCircle,
+  faTasks,
+  faChevronLeft,
+  faChevronRight,
+  faInbox,
+} from "@fortawesome/free-solid-svg-icons";
 
+/* ─────────────────────────────────────────────── types ── */
 interface Item {
   [key: string]: any;
 }
 
 interface Column {
   header: string;
-  accessor: string;
+  accessor?: string;
   type?:
     | "text"
     | "date"
@@ -30,8 +39,7 @@ interface Column {
     | "subtasks"
     | "change-reason"
     | "custom";
-  
-  render?: (value: any, item: Item) => React.ReactNode;
+  render?: (value: any, item: Item, column?: Column) => React.ReactNode;
   hideOnMobile?: boolean;
 }
 
@@ -54,25 +62,15 @@ interface TableProps {
   selectedRows?: string[];
 }
 
-const getNestedValue = (item: any, accessor: string): any => {
-  if (!accessor || !item) return null;
-
-  const parts = accessor.split(".");
-  let value = item;
-
-  for (const part of parts) {
-    if (value == null) return null;
-    value = value[part];
-  }
-
-  return value;
+/* ─────────────────────────────────────────── helpers ── */
+const getNestedValue = (item: any, accessor?: string): any => {
+  if (!accessor || !item) return item;
+  return accessor.split(".").reduce((v, k) => (v == null ? null : v[k]), item);
 };
 
 export function formatDateIST(dateString?: string) {
   if (!dateString) return "—";
-
   const date = new Date(dateString);
-
   return new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
     day: "2-digit",
@@ -84,25 +82,82 @@ export function formatDateIST(dateString?: string) {
   }).format(date);
 }
 
-const getStatusClass = (status: string) => {
-  const map: Record<string, string> = {
-    PENDING: "bg-red-500 text-white",
-    CONVERTED: "bg-green-500 text-white",
-    "PAYMENT MODE": "bg-green-800 text-white",
-    DONE: "bg-green-500 text-white",
-    PROGRESS: "bg-orange-400 text-white",
-    INTERESTED: "bg-green-500 text-green-900",
-    "NOT INTERESTED": "bg-red-500 text-red-900",
-    DNP: "bg-orange-400 text-orange-900",
-    "FOLLOW UP": "bg-red-200 text-red-800",
-    "SWITCH OFF": "bg-blue-400 text-blue-900",
-    "CALL DISCONNECTED": "bg-purple-400 text-purple-900",
-    OTHERS: "bg-teal-400 text-teal-900",
-    OVERDUE: "bg-red-600 text-white font-bold",
-  };
-  return map[status] || "bg-gray-300 text-gray-700";
+/* ── status pill config ── */
+const STATUS_STYLES: Record<string, string> = {
+  PENDING:            "bg-slate-100 text-slate-600 border-slate-200",
+  CONVERTED:          "bg-emerald-50 text-emerald-700 border-emerald-200",
+  "PAYMENT MODE":     "bg-emerald-100 text-emerald-800 border-emerald-300",
+  DONE:               "bg-emerald-50 text-emerald-700 border-emerald-200",
+  PROGRESS:           "bg-amber-50 text-amber-700 border-amber-200",
+  IN_PROGRESS:        "bg-blue-50 text-blue-700 border-blue-200",
+  REVIEW:             "bg-violet-50 text-violet-700 border-violet-200",
+  INTERESTED:         "bg-emerald-50 text-emerald-700 border-emerald-200",
+  "NOT INTERESTED":   "bg-rose-50 text-rose-600 border-rose-200",
+  DNP:                "bg-orange-50 text-orange-700 border-orange-200",
+  "FOLLOW UP":        "bg-red-50 text-red-600 border-red-200",
+  "SWITCH OFF":       "bg-sky-50 text-sky-700 border-sky-200",
+  "CALL DISCONNECTED":"bg-purple-50 text-purple-700 border-purple-200",
+  OTHERS:             "bg-teal-50 text-teal-700 border-teal-200",
+  OVERDUE:            "bg-red-50 text-red-700 border-red-300",
+  BLOCKED:            "bg-rose-50 text-rose-700 border-rose-200",
 };
 
+const STATUS_DOT: Record<string, string> = {
+  PENDING:            "bg-slate-400",
+  CONVERTED:          "bg-emerald-500",
+  "PAYMENT MODE":     "bg-emerald-600",
+  DONE:               "bg-emerald-500",
+  PROGRESS:           "bg-amber-400",
+  IN_PROGRESS:        "bg-blue-500",
+  REVIEW:             "bg-violet-500",
+  INTERESTED:         "bg-emerald-500",
+  "NOT INTERESTED":   "bg-rose-500",
+  DNP:                "bg-orange-500",
+  "FOLLOW UP":        "bg-red-400",
+  "SWITCH OFF":       "bg-sky-500",
+  "CALL DISCONNECTED":"bg-purple-500",
+  OTHERS:             "bg-teal-500",
+  OVERDUE:            "bg-red-600",
+  BLOCKED:            "bg-rose-600",
+};
+
+const getStatusStyle = (status: string) =>
+  STATUS_STYLES[status] ?? "bg-gray-50 text-gray-600 border-gray-200";
+
+const getStatusDot = (status: string) =>
+  STATUS_DOT[status] ?? "bg-gray-400";
+
+/* ── priority badge ── */
+const PRIORITY_STYLES: Record<string, string> = {
+  HIGH:   "bg-rose-50 text-rose-600 border-rose-200",
+  MEDIUM: "bg-amber-50 text-amber-600 border-amber-200",
+  LOW:    "bg-emerald-50 text-emerald-600 border-emerald-200",
+};
+
+/* ── Avatar ── */
+const Avatar = ({ name }: { name: string }) => {
+  const initials = (name || "?").split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
+  const palette = ["from-cyan-400 to-blue-500","from-violet-400 to-purple-500","from-emerald-400 to-teal-500","from-amber-400 to-orange-500","from-rose-400 to-pink-500"];
+  const grad = palette[(initials.charCodeAt(0) || 0) % palette.length];
+  return (
+    <div className={`w-7 h-7 rounded-lg bg-gradient-to-br ${grad} flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 shadow-sm`}>
+      {initials}
+    </div>
+  );
+};
+
+/* ── Empty state ── */
+const EmptyState = () => (
+  <div className="flex flex-col items-center justify-center py-20 text-center">
+    <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
+      <FontAwesomeIcon icon={faInbox} className="text-slate-400 text-2xl" />
+    </div>
+    <p className="text-slate-600 font-semibold text-base">No records found</p>
+    <p className="text-slate-400 text-sm mt-1">Try adjusting your filters or add new data</p>
+  </div>
+);
+
+/* ══════════════════════════════════════════════ Table ══ */
 const Table: React.FC<TableProps> = ({
   data,
   columns,
@@ -128,334 +183,361 @@ const Table: React.FC<TableProps> = ({
     apiClient
       .get<Array<{ _id: string; basicField: { name: string } }>>("/api/employees")
       .then((res) => {
-
-        //@ts-ignore
-        const list = Array.isArray(res.data) ? res.data : res.data.employees ?? [];
+        const list = Array.isArray(res.data) ? res.data : (res.data as any)?.employees ?? [];
         const map: Record<string, string> = {};
-        list
-          .filter((emp: any) => emp._id && typeof emp._id === "string")
-          .forEach((emp: any) => {
-            map[emp._id] = emp.basicField?.name || "Unknown";
-          });
+        list.filter((emp: any) => emp._id).forEach((emp: any) => {
+          map[emp._id] = emp.basicField?.name || "Unknown";
+        });
         setEmployeeMap(map);
       })
-      .catch((err) => console.error("Failed to load employees:", err));
+      .catch(() => {});
   }, []);
 
   const totalPages = Math.ceil((data?.length || 0) / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const pageData = data?.slice(startIndex, startIndex + itemsPerPage) || [];
+  const pageData = pagination === "manual" ? data : (data?.slice(startIndex, startIndex + itemsPerPage) || []);
 
-  const goPrev = () => setCurrentPage((p) => Math.max(1, p - 1));
-  const goNext = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
-
-  // Render cell helper
+  /* ── cell renderer ── */
   const renderCell = (item: Item, col: Column) => {
     const rawValue = getNestedValue(item, col.accessor);
 
-     // ✅ Custom renderer
-  if (col.type === "custom" && typeof col.render === "function") {
-    return col.render(rawValue, item);
-  }
+    /* custom render */
+    if (col.type === "custom" && typeof col.render === "function") {
+      return col.render(rawValue, item, col);
+    }
 
-    // Subtasks column - status + count + percentage (no Manage button)
+    /* subtasks */
     if (col.type === "subtasks") {
       const subtasks = Array.isArray(rawValue) ? rawValue : [];
+      if (!subtasks.length) return <span className="text-slate-300 text-sm">—</span>;
 
-      if (subtasks.length === 0) {
-        return <span className="text-gray-400 text-sm">—</span>;
-      }
-
-      const now = new Date();
-
+      const completed = subtasks.filter((st: any) => !!st?.completed).length;
       const total = subtasks.length;
-      const completed = subtasks.filter((st: any) => st?.completed === true).length;
-      const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const hasOverdue = subtasks.some((st: any) => !st.completed && st.dueDate && new Date(st.dueDate) < new Date());
 
-      // Check for any overdue subtask
-      const hasOverdue = subtasks.some((st: any) => {
-        if (!st?.dueDate || st.completed) return false;
-        return new Date(st.dueDate) < now;
-      });
-
-      let status = "PENDING";
-      let statusClass = "bg-gray-200 text-gray-800";
-
-      if (hasOverdue) {
-        status = "OVERDUE";
-        statusClass = "bg-red-600 text-white font-bold";
-      } else if (completed === total) {
-        status = "DONE";
-        statusClass = "bg-green-500 text-white";
-      } else if (completed > 0) {
-        status = "PROGRESS";
-        statusClass = "bg-orange-400 text-white";
-      }
+      const barColor = hasOverdue ? "bg-red-500" : pct === 100 ? "bg-emerald-500" : pct >= 50 ? "bg-blue-500" : pct > 0 ? "bg-amber-400" : "bg-slate-200";
 
       return (
-        <div className="flex flex-col items-center gap-1 min-w-[90px]">
-          <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusClass}`}>
-            {status}
-          </span>
-          <span className="text-xs text-gray-600">
-            {completed}/{total} • {percentage}%
-          </span>
+        <div className="flex items-center gap-2" title={`${completed}/${total} • ${pct}%`}>
+          <span className="text-xs font-semibold text-slate-500">{completed}/{total}</span>
+          <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className={`h-full ${barColor} transition-all duration-500`} style={{ width: `${pct}%` }} />
+          </div>
+          <span className="text-xs text-slate-400">{pct}%</span>
         </div>
       );
     }
 
-    // employeeId column
+    /* employee id */
     if (col.accessor === "employeeId") {
       const name = rawValue || "Unassigned";
       if (onEmployeeSelect) {
         return (
           <button
-            className="px-3 py-1.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full text-xs font-medium hover:from-green-600 hover:to-green-700"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEmployeeSelect(item);
-            }}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium hover:bg-blue-100 transition"
+            onClick={(e) => { e.stopPropagation(); onEmployeeSelect(item); }}
           >
+            <Avatar name={name} />
             {name}
           </button>
         );
       }
-      return <span className="text-sm">{name}</span>;
+      return <span className="text-sm text-slate-600">{name}</span>;
     }
 
     if (col.accessor === "employee.assignedAt") {
       const value = rawValue instanceof Date ? rawValue.toISOString() : rawValue;
-      return <span className="text-sm">{formatDateIST(value)}</span>;
+      return <span className="text-xs text-slate-500">{formatDateIST(value)}</span>;
     }
 
     if (col.accessor === "by.employeeName") {
-      return <span className="text-sm">{rawValue || "System"}</span>;
+      return <span className="text-sm text-slate-600">{rawValue || "System"}</span>;
     }
 
     switch (col.type) {
-      case "status":
+      case "status": {
         const statusText = rawValue || "UPDATE";
         return (
           <button
-            className={`${getStatusClass(statusText)} px-3 py-1.5 rounded-full text-xs font-medium`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onStatusChangeClick?.(item);
-            }}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition hover:opacity-80 ${getStatusStyle(statusText)}`}
+            onClick={(e) => { e.stopPropagation(); onStatusChangeClick?.(item); }}
           >
+            <span className={`w-1.5 h-1.5 rounded-full ${getStatusDot(statusText)}`} />
             {statusText}
           </button>
         );
+      }
+
+      case "priority": {
+        const p = (rawValue || "MEDIUM").toUpperCase();
+        const style = PRIORITY_STYLES[p] ?? PRIORITY_STYLES.MEDIUM;
+        return (
+          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${style}`}>
+            {p === "HIGH" ? "↑" : p === "LOW" ? "↓" : "→"} {p.charAt(0) + p.slice(1).toLowerCase()}
+          </span>
+        );
+      }
 
       case "employee": {
         const empName = item?.employee?.name || rawValue || null;
         if (onEmployeeSelect) {
           return (
             <button
-              className={`px-3 py-1.5 rounded-full text-xs font-medium ${
-                empName
-                  ? "bg-blue-100 text-blue-800 hover:bg-blue-200"
-                  : "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition hover:opacity-80 ${
+                empName ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100" : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
               }`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onEmployeeSelect(item);
-              }}
+              onClick={(e) => { e.stopPropagation(); onEmployeeSelect(item); }}
             >
+              {empName ? <Avatar name={empName} /> : null}
               {empName || "Assign"}
             </button>
           );
         }
-        return <span className="text-sm">{empName || "Unassigned"}</span>;
+        if (empName) {
+          return (
+            <div className="flex items-center gap-2">
+              <Avatar name={empName} />
+              <span className="text-sm text-slate-700 font-medium">{empName}</span>
+            </div>
+          );
+        }
+        return <span className="text-slate-400 text-sm">Unassigned</span>;
       }
 
-
-      // Inside renderCell function, add this case:
-case "change-reason": {
-  // Deadline Changes (array of objects)
-  if (col.accessor === "deadlineChanges") {
-    const changes = Array.isArray(rawValue) ? rawValue : [];
-
-    if (changes.length === 0) {
-      return <span className="text-gray-400 text-sm">—</span>;
-    }
-
-    // Get latest change safely
-    const latest = changes[changes.length - 1] || {};
-    const reason = typeof latest.reason === "string" ? latest.reason.trim() : "No reason provided";
-
-    return (
-      <div
-        className="max-w-[220px] truncate px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-800 border border-indigo-200 cursor-help"
-        title={
-          `Latest change:\n` +
-          `From: ${latest.oldDate || "—"} → ${latest.newDate || "—"}\n` +
-          `Reason: ${reason}\n` +
-          `By: ${latest.changedBy || "—"}\n` +
-          `On: ${latest.changedAt ? new Date(latest.changedAt).toLocaleString() : "—"}`
+      case "change-reason": {
+        if (col.accessor === "deadlineChanges") {
+          const changes = Array.isArray(rawValue) ? rawValue : [];
+          if (!changes.length) return <span className="text-slate-300 text-sm">—</span>;
+          const latest = changes[changes.length - 1] || {};
+          const reason = typeof latest.reason === "string" ? latest.reason.trim() : "No reason";
+          return (
+            <div
+              className="max-w-[200px] truncate px-2 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 cursor-help"
+              title={`From: ${latest.oldDate || "—"} → ${latest.newDate || "—"}\nReason: ${reason}`}
+            >
+              {reason}
+            </div>
+          );
         }
-      >
-        {reason}
-      </div>
-    );
-  }
+        const reason = typeof rawValue === "string" ? rawValue.trim() : "";
+        if (!reason) return <span className="text-slate-300 text-sm">—</span>;
+        return (
+          <div
+            className="max-w-[200px] truncate px-2 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-700 border border-amber-100 cursor-help"
+            title={reason}
+          >
+            {reason}
+          </div>
+        );
+      }
 
-  // Reopen Reason (simple string)
-  const reason = typeof rawValue === "string" && rawValue.trim() ? rawValue.trim() : "";
-
-  if (!reason) {
-    return <span className="text-gray-400 text-sm">—</span>;
-  }
-
-  return (
-    <div
-      className="max-w-[220px] truncate px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 cursor-help"
-      title={reason}
-    >
-      {reason}
-    </div>
-  );
-}
+      case "date":
+        return rawValue ? (
+          <span className="text-xs text-slate-500 font-medium">
+            {new Date(rawValue).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+          </span>
+        ) : <span className="text-slate-300 text-sm">—</span>;
 
       case "dateTime":
-        return <span className="text-sm">{formatDateIST(rawValue)}</span>;
+        return <span className="text-xs text-slate-500">{formatDateIST(rawValue)}</span>;
+
+      case "boolean":
+        return (
+          <span className={`inline-flex items-center gap-1 text-xs font-medium ${rawValue ? "text-emerald-600" : "text-slate-400"}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${rawValue ? "bg-emerald-500" : "bg-slate-300"}`} />
+            {rawValue ? "Yes" : "No"}
+          </span>
+        );
 
       default:
-        return <span className="text-sm">{rawValue ?? "—"}</span>;
+        if (rawValue == null || rawValue === "") return <span className="text-slate-300">—</span>;
+        return <span className="text-sm text-slate-700">{String(rawValue)}</span>;
     }
   };
 
+  /* ── pagination ── */
+  const showPagination = pagination !== "manual" && totalPages > 1;
+  const pageNumbers = Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+    if (totalPages <= 7) return i + 1;
+    if (currentPage <= 4) return i + 1;
+    if (currentPage >= totalPages - 3) return totalPages - 6 + i;
+    return currentPage - 3 + i;
+  });
+
   return (
-    <div className="mx-auto lg:p-2 overflow-x-auto">
-      {data?.length === 0 ? (
-        <div className="rounded-lg shadow-lg max-w-xl mx-auto">
-          <img src="/nodata.jpg" alt="No Data" className="w-full h-92 object-contain" />
-        </div>
+    <div className="w-full">
+      {!data || data.length === 0 ? (
+        <EmptyState />
       ) : (
         <>
-          {/* Desktop Table */}
-          <table className="min-w-full bg-white border-collapse hidden sm:table">
-            <thead className="bg-gradient-to-r from-blue-900 to-deepblue text-white">
-              <tr>
-                {checkboxEnabled && (
-                  <th className="p-3">
-                    <input
-                      type="checkbox"
-                      onChange={(e) => handleSelectAll?.(e.target.checked)}
-                      checked={pageData.length > 0 && selectedRows.length === pageData.length}
-                    />
-                  </th>
-                )}
-                <th className="p-3 text-sm">#</th>
-                {columns.map((col) => (
-                  <th key={col.accessor} className="p-3 text-sm text-left">
-                    {col.header}
-                  </th>
-                ))}
-                {actions && <th className="p-3 text-sm"></th>}
-              </tr>
-            </thead>
-            <tbody>
-              {pageData.map((item, idx) => (
-                <tr
-                  key={item._id || idx}
-                  className={`${
-                    idx % 2 === 0 ? "bg-gray-50" : "bg-white"
-                  } border-b cursor-pointer hover:bg-indigo-50 transition-colors`}
-                  onClick={() => handleView?.(item)}
-                >
+          {/* ── Desktop Table ── */}
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-100">
                   {checkboxEnabled && (
-                    <td className="p-3">
+                    <th className="px-4 py-3 w-10">
                       <input
                         type="checkbox"
-                        onChange={(e) => handleRowSelect?.(e.target.checked, item._id)}
-                        checked={selectedRows.includes(item._id)}
+                        className="w-4 h-4 rounded border-slate-300 text-blue-600 accent-blue-600 cursor-pointer"
+                        onChange={(e) => handleSelectAll?.(e.target.checked)}
+                        checked={pageData.length > 0 && selectedRows.length === pageData.length}
                       />
-                    </td>
+                    </th>
                   )}
-                  <td className="p-3 text-sm font-medium text-gray-600">
-                    {db ? db * itemsPerPage + idx + 1 : startIndex + idx + 1}
-                  </td>
+                  <th className="px-4 py-3 text-left">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">#</span>
+                  </th>
                   {columns.map((col) => (
-                    <td
-                      key={col.accessor}
-                      className={`p-3 text-sm ${col.hideOnMobile ? "hidden sm:table-cell" : ""}`}
-                    >
-                      {renderCell(item, col)}
-                    </td>
+                    <th key={col.header} className={`px-4 py-3 text-left ${col.hideOnMobile ? "hidden sm:table-cell" : ""}`}>
+                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                        {col.header}
+                      </span>
+                    </th>
                   ))}
-                  {actions && (
-                    <td className="p-3 flex gap-3" onClick={(e) => e.stopPropagation()}>
-                      {actions(item)}
-                    </td>
-                  )}
+                  {actions && <th className="px-4 py-3 w-24" />}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {/* Mobile Cards */}
-          <div className="sm:hidden space-y-4">
-            {pageData.map((item, idx) => (
-              <div
-                key={item._id || idx}
-                className="bg-white shadow-md rounded-xl p-5 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => handleView?.(item)}
-              >
-                {checkboxEnabled && (
-                  <div className="flex items-center gap-3 mb-3">
-                    <input
-                      type="checkbox"
-                      onChange={(e) => handleRowSelect?.(e.target.checked, item._id)}
-                      checked={selectedRows.includes(item._id)}
-                    />
-                    <span className="font-semibold text-gray-700">
-                      #{db ? db * itemsPerPage + idx + 1 : startIndex + idx + 1}
-                    </span>
-                  </div>
-                )}
-
-                {columns.map((col) => {
-                  if (col.hideOnMobile) return null;
-                  const cellContent = renderCell(item, col);
-
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {pageData.map((item, idx) => {
+                  const rowNum = db != null ? db * itemsPerPage + idx + 1 : startIndex + idx + 1;
+                  const isSelected = selectedRows.includes(item._id);
                   return (
-                    <div key={col.accessor} className="mb-3 flex justify-between items-start">
-                      <span className="font-medium text-gray-700">{col.header}:</span>
-                      <div className="text-right">{cellContent}</div>
-                    </div>
+                    <tr
+                      key={item._id || idx}
+                      onClick={() => handleView?.(item)}
+                      className={`
+                        group transition-all duration-150 cursor-pointer
+                        ${isSelected ? "bg-blue-50/60" : "bg-white hover:bg-slate-50/80"}
+                        border-b border-slate-50
+                      `}
+                    >
+                      {checkboxEnabled && (
+                        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded border-slate-300 text-blue-600 accent-blue-600 cursor-pointer"
+                            onChange={(e) => handleRowSelect?.(e.target.checked, item._id)}
+                            checked={isSelected}
+                          />
+                        </td>
+                      )}
+                      {/* Row number */}
+                      <td className="px-4 py-3">
+                        <span className="text-xs font-semibold text-slate-400 tabular-nums">{rowNum}</span>
+                      </td>
+                      {/* Data cells */}
+                      {columns.map((col) => (
+                        <td
+                          key={col.header}
+                          className={`px-4 py-3 ${col.hideOnMobile ? "hidden sm:table-cell" : ""}`}
+                        >
+                          {renderCell(item, col)}
+                        </td>
+                      ))}
+                      {/* Actions */}
+                      {actions && (
+                        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                            {actions(item)}
+                          </div>
+                        </td>
+                      )}
+                    </tr>
                   );
                 })}
-
-                {actions && (
-                  <div className="mt-4 flex gap-3 justify-end" onClick={(e) => e.stopPropagation()}>
-                    {actions(item)}
-                  </div>
-                )}
-              </div>
-            ))}
+              </tbody>
+            </table>
           </div>
 
-          {/* Pagination */}
-          {pagination !== "manual" && totalPages > 1 && (
-            <div className="flex justify-between items-center p-4 bg-white mt-4 rounded-lg shadow-sm">
-              <button
-                onClick={goPrev}
-                disabled={currentPage === 1}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg disabled:opacity-50 hover:bg-gray-200 transition"
-              >
-                Previous
-              </button>
-              <span className="text-sm font-medium">
-                Page {currentPage} of {totalPages}
+          {/* ── Mobile Cards ── */}
+          <div className="sm:hidden space-y-3 p-3">
+            {pageData.map((item, idx) => {
+              const rowNum = db != null ? db * itemsPerPage + idx + 1 : startIndex + idx + 1;
+              return (
+                <div
+                  key={item._id || idx}
+                  onClick={() => handleView?.(item)}
+                  className="bg-white rounded-xl border border-slate-100 shadow-sm p-4 cursor-pointer hover:shadow-md hover:border-blue-100 transition-all duration-200"
+                >
+                  {/* Card header */}
+                  <div className="flex items-center justify-between mb-3">
+                    {checkboxEnabled && (
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 rounded border-slate-300 text-blue-600 accent-blue-600 cursor-pointer"
+                        onChange={(e) => { e.stopPropagation(); handleRowSelect?.(e.target.checked, item._id); }}
+                        checked={selectedRows.includes(item._id)}
+                      />
+                    )}
+                    <span className="text-xs font-bold text-slate-400">#{rowNum}</span>
+                    {actions && (
+                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        {actions(item)}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Card fields */}
+                  <div className="space-y-2.5">
+                    {columns.map((col) => {
+                      if (col.hideOnMobile) return null;
+                      return (
+                        <div key={col.header} className="flex items-start justify-between gap-3">
+                          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide flex-shrink-0 pt-0.5">
+                            {col.header}
+                          </span>
+                          <div className="text-right flex-1 min-w-0">
+                            {renderCell(item, col)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* ── Pagination ── */}
+          {showPagination && (
+            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-slate-50/50">
+              <span className="text-xs text-slate-400 font-medium">
+                Showing {startIndex + 1}–{Math.min(startIndex + itemsPerPage, data.length)} of {data.length}
               </span>
-              <button
-                onClick={goNext}
-                disabled={currentPage === totalPages}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg disabled:opacity-50 hover:bg-gray-200 transition"
-              >
-                Next
-              </button>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-white hover:text-blue-600 hover:shadow-sm disabled:opacity-30 disabled:cursor-not-allowed transition-all border border-transparent hover:border-slate-200"
+                >
+                  <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
+                </button>
+
+                {pageNumbers.map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => setCurrentPage(n)}
+                    className={`w-8 h-8 rounded-lg text-xs font-semibold transition-all ${
+                      currentPage === n
+                        ? "bg-blue-600 text-white shadow-sm shadow-blue-200"
+                        : "text-slate-500 hover:bg-white hover:text-blue-600 hover:shadow-sm border border-transparent hover:border-slate-200"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+
+                <button
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-white hover:text-blue-600 hover:shadow-sm disabled:opacity-30 disabled:cursor-not-allowed transition-all border border-transparent hover:border-slate-200"
+                >
+                  <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                </button>
+              </div>
             </div>
           )}
         </>

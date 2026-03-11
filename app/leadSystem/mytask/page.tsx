@@ -12,6 +12,7 @@ import {
   faTasks,
   faCheck,
   faCheckCircle,
+  faSpinner,
 } from "@fortawesome/free-solid-svg-icons";
 import { motion, AnimatePresence } from "framer-motion";
 import Table from "../../components/table";
@@ -29,8 +30,8 @@ import toast from "react-hot-toast";
 
 const statuses = ["PENDING", "PROGRESS", "REVIEW", "BLOCKED", "DONE", "OVERDUE"];
 
-// Subtask Completion Modal (unchanged)
-const SubtaskCompleteModal = ({
+// Subtask Completion Modal (kept for checkbox-style "mark done")
+/* const SubtaskCompleteModal = ({
   isOpen,
   onClose,
   taskId,
@@ -45,28 +46,39 @@ const SubtaskCompleteModal = ({
   subtasks: any[];
   onUpdated: () => void;
 }) => {
-  const pending = subtasks.filter((s) => !s.completed);
+  const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
 
   if (!isOpen) return null;
 
-  const markAsDone = async (clickedSubtask: any) => {
+  console.log("[COMPLETE MODAL] Opened. Task:", taskId, "Subtasks:", subtasks);
+
+  const pending = subtasks.filter((s) => !s.completed);
+
+  const markAsDone = async (index: number) => {
+    console.log("[COMPLETE CLICK] Index:", index, "Text:", subtasks[index]?.text);
+
+    if (loadingIndex !== null) return;
+
+    if (index < 0 || index >= subtasks.length) {
+      toast.error("Invalid subtask");
+      return;
+    }
+
+    setLoadingIndex(index);
+
     try {
-      const updatedSubtasks = subtasks.map((sub) =>
-        sub.text === clickedSubtask.text && !sub.completed
-          ? { ...sub, completed: true }
-          : sub
-      );
+      const updated = subtasks.map((s, i) => i === index ? { ...s, completed: true } : s);
 
-      await apiClient.put(`/api/tasks?id=${taskId}`, {
-        subtasks: updatedSubtasks,
-      });
+      await apiClient.put(`/api/tasks?id=${taskId}`, { subtasks: updated });
 
-      toast.success("Subtask marked as done");
+      toast.success("Subtask marked as done!");
       onUpdated();
       onClose();
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to mark subtask as done");
+    } catch (err: any) {
+      console.error("[COMPLETE ERROR]", err);
+      toast.error("Failed to mark done");
+    } finally {
+      setLoadingIndex(null);
     }
   };
 
@@ -81,9 +93,9 @@ const SubtaskCompleteModal = ({
           onClick={onClose}
         >
           <motion.div
-            initial={{ scale: 0.92, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.92, opacity: 0 }}
+            initial={{ scale: 0.92 }}
+            animate={{ scale: 1 }}
+            exit={{ scale: 0.92 }}
             className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
@@ -107,38 +119,42 @@ const SubtaskCompleteModal = ({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {pending.map((sub, idx) => (
-                    <div
-                      key={idx}
-                      onClick={() => markAsDone(sub)}
-                      className="flex items-center justify-between p-4 rounded-xl border border-gray-200 hover:border-indigo-400 hover:bg-indigo-50/30 cursor-pointer transition group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-6 h-6 rounded-full border-2 border-gray-300 group-hover:border-indigo-500 flex items-center justify-center">
-                          <FontAwesomeIcon
-                            icon={faCheck}
-                            className="text-transparent group-hover:text-indigo-600 text-sm"
-                          />
+                  {pending.map((sub, pendingIdx) => {
+                    const realIndex = subtasks.findIndex(s => s.text === sub.text && !s.completed);
+
+                    return (
+                      <div
+                        key={pendingIdx}
+                        onClick={() => realIndex !== -1 && markAsDone(realIndex)}
+                        className={`flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer group ${
+                          loadingIndex === realIndex ? "opacity-60 cursor-wait bg-gray-50" : "hover:bg-indigo-50/30 hover:border-indigo-400"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 flex-1">
+                          <div className="w-6 h-6 rounded-full border-2 border-gray-300 group-hover:border-indigo-500 flex items-center justify-center flex-shrink-0">
+                            {loadingIndex === realIndex ? (
+                              <FontAwesomeIcon icon={faSpinner} className="text-indigo-600 animate-spin text-sm" />
+                            ) : (
+                              <FontAwesomeIcon icon={faCheck} className="text-transparent group-hover:text-indigo-600 text-sm" />
+                            )}
+                          </div>
+                          <span className="text-gray-800 font-medium group-hover:text-indigo-700 break-words">
+                            {sub.text || "Unnamed subtask"}
+                          </span>
                         </div>
-                        <span className="text-gray-800 font-medium group-hover:text-indigo-700">
-                          {sub.text}
-                        </span>
+
+                        {sub.priority && (
+                          <span className={`text-xs px-3 py-1 rounded-full font-medium flex-shrink-0 ${
+                            sub.priority === "HIGH" ? "bg-red-100 text-red-700" :
+                            sub.priority === "MEDIUM" ? "bg-amber-100 text-amber-700" :
+                            "bg-emerald-100 text-emerald-700"
+                          }`}>
+                            {sub.priority}
+                          </span>
+                        )}
                       </div>
-                      {sub.priority && (
-                        <span
-                          className={`text-xs px-3 py-1 rounded-full font-medium ${
-                            sub.priority === "HIGH"
-                              ? "bg-red-100 text-red-700"
-                              : sub.priority === "MEDIUM"
-                              ? "bg-amber-100 text-amber-700"
-                              : "bg-emerald-100 text-emerald-700"
-                          }`}
-                        >
-                          {sub.priority}
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -146,9 +162,123 @@ const SubtaskCompleteModal = ({
             <div className="px-6 py-4 border-t bg-gray-50 flex justify-end">
               <button
                 onClick={onClose}
-                className="px-6 py-2.5 bg-gray-200 text-gray-800 font-medium rounded-lg hover:bg-gray-300 transition"
+                disabled={loadingIndex !== null}
+                className="px-6 py-2.5 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition disabled:opacity-50"
               >
                 Close
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}; */
+
+// New Subtask Status Modal (for status change on click)
+const SubtaskStatusModal = ({
+  isOpen,
+  onClose,
+  taskId,
+  subtask,
+  onUpdated,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  taskId: string;
+  subtask: any;
+  onUpdated: () => void;
+}) => {
+
+  if (!isOpen || !subtask) return null;
+
+const handleStatusChange = async (newStatus: string) => {
+  try {
+
+    const updatedSubtasks = subtask.parentSubtasks.map((s: any, i: number) => {
+      if (i === subtask.index) {
+        return {
+          ...s,
+          status: newStatus,
+          completed: newStatus === "DONE",
+        };
+      }
+      return s;
+    });
+
+    await apiClient.put(`/api/tasks?id=${taskId}`, {
+      subtasks: updatedSubtasks,
+    });
+
+    toast.success(`Subtask status → ${newStatus}`);
+
+    onUpdated();
+    onClose();
+
+  } catch (err) {
+    console.error("Subtask update failed:", err);
+    toast.error("Failed to update subtask status");
+  }
+};
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ scale: 0.9 }}
+            animate={{ scale: 1 }}
+            exit={{ scale: 0.9 }}
+            className="bg-white rounded-xl shadow-2xl max-w-md w-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 border-b">
+              <div className="flex justify-between items-center">
+                <h3 className="text-xl font-bold">Update Subtask Status</h3>
+                <button onClick={onClose}>
+                  <FontAwesomeIcon icon={faTimes} />
+                </button>
+              </div>
+
+              <p className="text-sm text-gray-600 mt-2">{subtask.text}</p>
+            </div>
+
+            <div className="p-6 space-y-3">
+              {statuses.map((status) => (
+                <button
+                  key={status}
+                  onClick={() => handleStatusChange(status)}
+                  className={`w-full py-3 rounded-lg text-white font-medium ${
+                    status === "PENDING"
+                      ? "bg-orange-500"
+                      : status === "PROGRESS"
+                      ? "bg-blue-500"
+                      : status === "REVIEW"
+                      ? "bg-purple-500"
+                      : status === "BLOCKED"
+                      ? "bg-red-500"
+                      : status === "DONE"
+                      ? "bg-green-500"
+                      : "bg-gray-500"
+                  }`}
+                >
+                  {status}
+                </button>
+              ))}
+            </div>
+
+            <div className="p-4 border-t flex justify-end">
+              <button
+                onClick={onClose}
+                className="px-5 py-2 bg-gray-200 rounded-lg"
+              >
+                Cancel
               </button>
             </div>
           </motion.div>
@@ -172,8 +302,9 @@ const MyTaskPageContent = () => {
   const [showDeadlineModal, setShowDeadlineModal] = useState(false);
   const [showSubtaskModal, setShowSubtaskModal] = useState(false);
   const [showBlockModal, setShowBlockModal] = useState(false);
-
+  const [showSubtaskStatusModal, setShowSubtaskStatusModal] = useState(false);
   const [selectedTaskForSubtasks, setSelectedTaskForSubtasks] = useState<any>(null);
+  const [selectedSubtask, setSelectedSubtask] = useState<any>(null);
 
   const [selectedStatus, setSelectedStatus] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -190,8 +321,8 @@ const MyTaskPageContent = () => {
     overdue: 0,
   });
 
-  // Intercept status change — show Block modal when BLOCKED is selected
-  const handleStatusChange = async (newStatus: string) => {
+  // ... handleStatusChange, handleBlockTask, openStatusModal, openSubtaskCompleteModal unchanged ...
+const handleStatusChange = async (newStatus: string) => {
     if (!selectedItem) return;
 
     if (newStatus === "BLOCKED") {
@@ -276,26 +407,7 @@ const MyTaskPageContent = () => {
     setShowSubtaskModal(true);
   };
 
-  const fetchTasks = async (page = currentPage) => {
-    if (!employeeId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      let url = `/api/tasks?employeeId=${employeeId}&page=${page}&limit=${pageLimit}`;
-      if (searchQuery) url += `&search=${encodeURIComponent(searchQuery)}`;
-      if (selectedStatus) url += `&status=${selectedStatus}`;
-      const res = await apiClient.get(url);
-      setTasks(res.data?.tasks || []);
-      setTotalPages(res.data?.totalPages || 1);
-      setStats(res.data?.stats || stats);
-    } catch (err) {
-      console.error("Failed to fetch tasks:", err);
-      setError("Failed to load tasks.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
+ 
   // Socket.IO real-time refresh (same as TaskManagePage)
   useEffect(() => {
     if (!employeeId) return;
@@ -376,121 +488,261 @@ const MyTaskPageContent = () => {
       toast.error("Failed to request deadline change");
     }
   };
+const openSubtaskStatusModal = (task: any, subtask: any, index: number) => {
+  setSelectedTaskForSubtasks(task);
 
-  const columns = [
-    { header: "Task Name", accessor: "name", type: "text" },
-    {
-      header: "Status",
-      accessor: "status",
-      type: "status",
-      render: (status: string) => {
-        const colors = {
-          PENDING: "bg-amber-100 text-amber-800 border-amber-300",
-          PROGRESS: "bg-blue-100 text-blue-800 border-blue-300",
-          REVIEW: "bg-purple-100 text-purple-800 border-purple-300",
-          BLOCKED: "bg-rose-100 text-rose-800 border-rose-300",
-          DONE: "bg-emerald-100 text-emerald-800 border-emerald-300",
-          OVERDUE: "bg-red-100 text-red-800 border-red-300 font-semibold",
+  setSelectedSubtask({
+    ...subtask,
+    index,
+    parentSubtasks: task.subtasks,
+  });
+
+  setShowSubtaskStatusModal(true);
+};
+
+const fetchTasks = async (page = currentPage) => {
+  if (!employeeId) return;
+
+  setLoading(true);
+  setError(null);
+
+  try {
+    // Add timestamp to prevent any caching
+    let url = `/api/tasks?employeeId=${employeeId}&page=${page}&limit=${pageLimit}&ts=${Date.now()}`;
+    if (searchQuery) url += `&search=${encodeURIComponent(searchQuery)}`;
+    if (selectedStatus) url += `&status=${selectedStatus}`;
+
+    const res = await apiClient.get(url, {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0',
+      },
+    });
+    setTasks(res.data?.tasks || []);
+    setTotalPages(res.data?.totalPages || 1);
+    setStats(res.data?.stats || stats);
+  } catch (err) {
+    console.error("Failed to fetch tasks:", err);
+    setError("Failed to load tasks.");
+  } finally {
+    setLoading(false);
+  }
+};
+
+  // Socket.IO, useEffect, handleView, handleRemarkSave, handleDeadlineChange unchanged ...
+
+const columns = [
+  { header: "Task Name", accessor: "name", type: "text" },
+
+  {
+    header: "Status",
+    accessor: "status",
+    type: "status",
+    render: (status: string) => {
+      const colors = {
+        PENDING: "bg-amber-100 text-amber-800 border-amber-300",
+        PROGRESS: "bg-blue-100 text-blue-800 border-blue-300",
+        REVIEW: "bg-purple-100 text-purple-800 border-purple-300",
+        BLOCKED: "bg-rose-100 text-rose-800 border-rose-300",
+        DONE: "bg-emerald-100 text-emerald-800 border-emerald-300",
+        OVERDUE: "bg-red-100 text-red-800 border-red-300 font-semibold",
+      };
+      return (
+        <span
+          className={`inline-flex px-3 py-1 text-xs font-medium rounded-full border ${
+            colors[status] || "bg-gray-100 text-gray-800"
+          }`}
+        >
+          {status.replace("_", " ")}
+        </span>
+      );
+    },
+  },
+
+  { header: "Due Date", accessor: "dueDate", type: "date" },
+
+  // ────────────────────────────────────────────────────────────────
+  // Subtask Due – now correctly receives subtasks array
+  // ────────────────────────────────────────────────────────────────
+ {
+  header: "Subtask Due",
+  accessor: "subtasks",
+  type: "custom",
+  render: (subtasksValue: any[] | null, row: any) => {
+    const subtasks = Array.isArray(subtasksValue) ? subtasksValue : [];
+
+    if (!subtasks.length) {
+      return <span className="text-gray-400 text-sm">No subtasks</span>;
+    }
+
+    const dueItems = subtasks
+      .filter((sub: any) => sub?.dueDate) // accept ANY date format
+      .map((sub: any) => {
+        const dateObj = new Date(sub.dueDate);
+
+        if (isNaN(dateObj.getTime())) return null;
+
+        return {
+          date: dateObj.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }),
+          text: sub.text || "Unnamed",
+          assignedId: sub?.assignedTo?.id || "—",
         };
-        return (
-          <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full border ${colors[status] || "bg-gray-100 text-gray-800"}`}>
-            {status.replace("_", " ")}
-          </span>
-        );
-      },
-    },
-    { header: "Due Date", accessor: "dueDate", type: "date" },
-    {
-      header: "Subtasks",
-      accessor: "subtasks",
-      type: "custom",
-      render: (subtasks: any[] | undefined, row: any) => {
-        if (!subtasks?.length) return <span className="text-gray-400 text-sm">—</span>;
+      })
+      .filter(Boolean);
 
-        const done = subtasks.filter((s) => s.completed).length;
-        const total = subtasks.length;
-        const percent = Math.round((done / total) * 100);
+    if (!dueItems.length) {
+      return <span className="text-gray-400 text-sm">No due dates</span>;
+    }
 
-        return (
+    return (
+      <div className="text-xs space-y-1">
+        {dueItems.map((item: any, i: number) => (
           <div
-            className="flex items-center gap-2 cursor-pointer group"
-            onClick={() => openSubtaskCompleteModal(row)}
-            title="Click to mark subtasks as done"
+            key={i}
+            className="text-amber-700 cursor-pointer hover:underline"
+            title={`Assigned ID: ${item.assignedId}`}
           >
-            <div className="w-20 h-2 bg-gray-200 rounded-full overflow-hidden">
-              <div
-                className={`h-full transition-all duration-500 ${
-                  percent === 100 ? "bg-green-500" : percent > 0 ? "bg-blue-500" : "bg-gray-400"
-                }`}
-                style={{ width: `${percent}%` }}
-              />
-            </div>
-            <span
-              className={`text-sm font-medium ${
-                percent === 100 ? "text-green-700" : "text-gray-700"
-              } group-hover:text-indigo-600 transition`}
-            >
-              {done}/{total}
+            {item.date}
+            <span className="text-gray-500 text-[10px] ml-1">
+              ({item.text.slice(0, 12)}
+              {item.text.length > 12 ? "..." : ""})
             </span>
-            <FontAwesomeIcon
-              icon={faTasks}
-              className="text-gray-400 group-hover:text-indigo-500 text-sm"
-            />
           </div>
-        );
-      },
+        ))}
+      </div>
+    );
+  },
+},
+
+  // ────────────────────────────────────────────────────────────────
+  // Subtask Status – also needs accessor
+  // ────────────────────────────────────────────────────────────────
+  {
+    header: "Subtask Status",
+    accessor: "subtasks",
+    type: "custom",
+    minWidth: "140px",
+    render: (subtasksValue: any[] | null, row: any) => {
+      const subtasks = Array.isArray(subtasksValue) ? subtasksValue : [];
+      const mySubtasks = subtasks.filter((s: any) => s?.assignedTo?.id === employeeId);
+       
+      if (mySubtasks.length === 0) {
+        return <span className="text-gray-400 text-sm">—</span>;
+      }
+
+    const now = new Date();
+
+const statuses = mySubtasks.map((s: any) => s.status || "PENDING");
+
+let subStatus = "PENDING";
+
+      let colorClass =
+        "bg-amber-100 text-amber-800 border-amber-300 cursor-pointer hover:opacity-80 transition";
+
+     if (statuses.includes("OVERDUE")) {
+  subStatus = "OVERDUE";
+} else if (statuses.every((s) => s === "DONE")) {
+  subStatus = "DONE";
+} else if (statuses.includes("BLOCKED")) {
+  subStatus = "BLOCKED";
+} else if (statuses.includes("REVIEW")) {
+  subStatus = "REVIEW";
+} else if (statuses.includes("PROGRESS")) {
+  subStatus = "PROGRESS";
+}
+
+      return (
+        <span
+          className={`inline-flex px-3 py-1 text-xs font-medium rounded-full border ${colorClass}`}
+onClick={(e) => {
+  e.stopPropagation();
+
+  const pendingSub = mySubtasks.find(
+    (s) => s.status !== "DONE" && !s.completed
+  );
+
+  if (pendingSub) {
+    const index = row.subtasks.findIndex(
+      (s: any) => s._id === pendingSub._id
+    );
+
+    if (index !== -1) {
+      openSubtaskStatusModal(row, pendingSub, index);
+    }
+  } else {
+    toast("All subtasks completed");
+  }
+}}
+        >
+          {subStatus}
+        </span>
+      );
     },
-    {
-      header: "Progress",
-      accessor: "status",
-      type: "custom",
-      render: (status: string) => {
-        let percent = status === "PENDING" ? 0 : ["PROGRESS", "REVIEW", "BLOCKED"].includes(status) ? 50 : 100;
-        let color = percent === 0 ? "bg-gray-300" : percent === 50 ? "bg-blue-500" : "bg-green-500";
-        return (
-          <div className="flex items-center gap-2">
-            <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
-              <div className={`h-full ${color}`} style={{ width: `${percent}%` }} />
-            </div>
-            <span className="text-sm font-medium">{percent}%</span>
+  },
+
+  {
+    header: "Progress",
+    accessor: "status",
+    type: "custom",
+    render: (status: string) => {
+      let percent = status === "PENDING" ? 0 : ["PROGRESS", "REVIEW", "BLOCKED"].includes(status) ? 50 : 100;
+      let color = percent === 0 ? "bg-gray-300" : percent === 50 ? "bg-blue-500" : "bg-green-500";
+      return (
+        <div className="flex items-center gap-2">
+          <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div className={`h-full ${color}`} style={{ width: `${percent}%` }} />
           </div>
-        );
-      },
+          <span className="text-sm font-medium">{percent}%</span>
+        </div>
+      );
     },
-    {
-      header: "Remark",
-      accessor: "remark",
-      type: "custom",
-      render: (remarks: string[] | undefined, row: any) => {
-        if (!remarks?.length) {
-          return (
-            <span
-              className="text-gray-400 cursor-pointer hover:text-indigo-600"
-              onClick={() => {
-                setSelectedItem(row);
-                setShowRemarkModal(true);
-              }}
-            >
-              —
-            </span>
-          );
-        }
-        const latest = remarks[remarks.length - 1];
+  },
+
+  {
+    header: "Subtasks",
+    accessor: "subtasks",
+    type: "subtasks",
+  },
+
+  {
+    header: "Remark",
+    accessor: "remark",
+    type: "custom",
+    render: (remarks: string[] | undefined, row: any) => {
+      if (!remarks?.length) {
         return (
-          <div
-            className="max-w-[220px] truncate text-sm cursor-pointer hover:text-indigo-600"
-            title={latest}
+          <span
+            className="text-gray-400 cursor-pointer hover:text-indigo-600"
             onClick={() => {
               setSelectedItem(row);
               setShowRemarkModal(true);
             }}
           >
-            {latest}
-          </div>
+            —
+          </span>
         );
-      },
+      }
+      const latest = remarks[remarks.length - 1];
+      return (
+        <div
+          className="max-w-[220px] truncate text-sm cursor-pointer hover:text-indigo-600"
+          title={latest}
+          onClick={() => {
+            setSelectedItem(row);
+            setShowRemarkModal(true);
+          }}
+        >
+          {latest}
+        </div>
+      );
     },
-  ];
+  },
+];
 
   const renderActions = (item: any) => (
     <div className="flex items-center gap-4">
@@ -650,6 +902,7 @@ const MyTaskPageContent = () => {
                     setSelectedItem(item);
                     setShowRemarkModal(true);
                   }}
+                  onSubtaskManageClick={openSubtaskCompleteModal}
                   pagination="manual"
                   itemsPerPage={pageLimit}
                   db={currentPage - 1}
@@ -698,7 +951,7 @@ const MyTaskPageContent = () => {
         task={selectedItem}
         onConfirm={handleDeadlineChange}
       />
-
+{/* 
       <SubtaskCompleteModal
         isOpen={showSubtaskModal}
         onClose={() => setShowSubtaskModal(false)}
@@ -706,14 +959,23 @@ const MyTaskPageContent = () => {
         taskName={selectedTaskForSubtasks?.name || "Task"}
         subtasks={selectedTaskForSubtasks?.subtasks || []}
         onUpdated={() => fetchTasks(currentPage)}
-      />
+      /> */}
 
       <BlockTaskModal
         isOpen={showBlockModal}
         onClose={() => setShowBlockModal(false)}
         task={selectedItem}
-        // employees={employees}   ← Uncomment + fetch employees if you want responsible person dropdown
-        onConfirm={handleBlockTask} employees={[]}      />
+        onConfirm={handleBlockTask}
+        employees={[]}
+      />
+
+      <SubtaskStatusModal
+        isOpen={showSubtaskStatusModal}
+        onClose={() => setShowSubtaskStatusModal(false)}
+        taskId={selectedTaskForSubtasks?._id || ""}
+        subtask={selectedSubtask}
+        onUpdated={() => fetchTasks(currentPage)}
+      />
     </div>
   );
 };
