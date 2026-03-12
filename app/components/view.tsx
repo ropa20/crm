@@ -13,10 +13,25 @@ interface Field {
   label: string;
   value: string;
   // added "fileArray" to your union
-  type?: "text" | "number" | "file" | "select" | "boolean" 
-      | "array" | "link" | "semester" | "invoice" | "lor" 
-      | "lom" | "sop" | "fileArray" | "textarea" 
-      | "dateTime" | "dateArray" | "objArray";
+  type?:
+    | "text"
+    | "number"
+    | "file"
+    | "select"
+    | "boolean"
+    | "array"
+    | "link"
+    | "semester"
+    | "invoice"
+    | "lor"
+    | "lom"
+    | "sop"
+    | "fileArray"
+    | "textarea"
+    | "dateTime"
+    | "phoneArray"
+    | "dateArray"
+    | "objArray";
 }
 
 interface ViewProps {
@@ -33,7 +48,7 @@ const getNestedObjectValue = (obj: any, path: string) => {
     .split(".")
     .reduce(
       (acc, part) => (acc && acc[part] !== undefined ? acc[part] : undefined),
-      obj
+      obj,
     );
 };
 
@@ -41,7 +56,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
   const handleDownload = async (fileUrl: string, filename: string) => {
     try {
       const proxyUrl = `/api/download?url=${encodeURIComponent(
-        fileUrl
+        fileUrl,
       )}&filename=${encodeURIComponent(filename)}`;
       const response = await fetch(proxyUrl);
       if (!response.ok) throw new Error("Failed to download");
@@ -103,7 +118,7 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
               f.type !== "lom" &&
               f.type !== "sop" &&
               f.type !== "lor" &&
-              f.type !== "invoice"
+              f.type !== "invoice",
           )
           .map((field, idx) => {
             const val = getNestedObjectValue(item, field.value);
@@ -127,11 +142,38 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                       />
                     )}
                   </p>
+                ) : field.type === "phoneArray" ? (
+                  <div className="text-deepblue md:font-medium space-y-1">
+                    {Array.isArray(val) && val.length > 0 ? (
+                      val.map((p: any, i: number) => {
+                        const number = typeof p === "string" ? p : p?.number;
+                        const label = p?.label ? `${p.label}: ` : "";
+
+                        return (
+                          <div key={i} className="flex items-center gap-2">
+                            <div className="font-medium">
+                              📞 {label}
+                              {number}
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : item?.phoneNumber ? (
+                      <a
+                        href={`tel:${item.phoneNumber}`}
+                        className="text-blue-600 hover:text-blue-800 font-medium"
+                      >
+                        📞 {item.phoneNumber}
+                      </a>
+                    ) : (
+                      <span className="text-gray-500">N/A</span>
+                    )}
+                  </div>
                 ) : field.type === "array" ? (
                   <p className="text-deepblue md:font-medium font-xs">
                     {Array.isArray(val) ? val.join(", ") : "N/A"}
                   </p>
-                 ) : field.type === "objArray" ? (
+                ) : field.type === "objArray" ? (
                   <div className="text-deepblue md:font-medium space-y-2">
                     {Array.isArray(val) && val.length > 0 ? (
                       val.map((reminder, idx) => (
@@ -139,15 +181,21 @@ const View: React.FC<ViewProps> = ({ item, fields, handleEdit }) => {
                           key={idx}
                           className="p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50"
                         >
-                          <p className="font-semibold">🔔 Reminders {idx + 1}</p>
+                          <p className="font-semibold">
+                            🔔 Reminders {idx + 1}
+                          </p>
                           <p>
                             <span className="font-semibold">Message:</span>{" "}
                             {reminder.message || reminder.remark || "N/A"}
                           </p>
-                          {reminder.time && <p>
-                            <span className="font-semibold">Time:</span>{" "}
-                            🕒 {reminder.time ? reminder.time.replace("T", ", ") : "N/A"}
-                          </p>}
+                          {reminder.time && (
+                            <p>
+                              <span className="font-semibold">Time:</span> 🕒{" "}
+                              {reminder.time
+                                ? reminder.time.replace("T", ", ")
+                                : "N/A"}
+                            </p>
+                          )}
                           {reminder?.reminder?.length > 0 && (
                             <p>
                               <span className="font-semibold">Reminders:</span>{" "}

@@ -1,23 +1,6 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb";
 
-const REQUIRED_HEADERS = [
-  "name",
-  "email",
-  "phoneNumber",
-  "address",
-  "counsellorName",
-  "country",
-  "date",
-  "gender",
-  "pgPercent",
-  "profilePic",
-  "tenthPercent",
-  "twelfthPercent",
-  "ugPercent",
-];
-
-
 async function ensureUniqueIndex() {
   const client = await clientPromise;
   const db = client.db("mydatabase");
@@ -25,10 +8,10 @@ async function ensureUniqueIndex() {
   await collection.createIndex({ phoneNumber: 1 }, { unique: true });
 }
 
-
 export async function POST(request: Request) {
   try {
     await ensureUniqueIndex();
+
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("student-leads");
@@ -38,68 +21,107 @@ export async function POST(request: Request) {
     if (!Array.isArray(students) || students.length === 0) {
       return NextResponse.json(
         { error: "Invalid data format. Expected an array of student records." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     let insertedCount = 0;
     let skippedDuplicates = 0;
+
     let duplicateEntries: { phoneNumber: string; name: string }[] = [];
+
     const batchSize = 500;
 
-    // **1. Fetch all existing phone numbers in one query**
     const existingNumbersSet = new Set(
-      (await collection.find({}, { projection: { phoneNumber: 1 } }).toArray()).map(
-        (doc) => doc.phoneNumber
-      )
+      (
+        await collection.find({}, { projection: { phoneNumber: 1 } }).toArray()
+      ).map((doc) => doc.phoneNumber),
     );
 
     for (let i = 0; i < students.length; i += batchSize) {
       const batch = students.slice(i, i + batchSize);
-      const validBatch = [];
-      const duplicateBatch = new Set(); // To track duplicates within the same batch
 
-      // **2. Check duplicates in memory before inserting**
+      const validBatch: any[] = [];
+      const duplicateBatch = new Set();
+
       for (const student of batch) {
-        if (!student.phoneNumber) continue; // Skip invalid data
+        const numbers = [
+          student.phoneNumber,
+          student.phoneNumber1,
+          student.phoneNumber2,
+          student.phoneNumber3,
+        ]
+          .filter(Boolean)
+          .map((n) => String(n).trim());
 
-        if (existingNumbersSet.has(student.phoneNumber) || duplicateBatch.has(student.phoneNumber)) {
-          duplicateEntries.push({ phoneNumber: student.phoneNumber, name: student.name || "Unknown" });
+        if (numbers.length === 0) continue;
+
+        const primaryPhone = numbers[0];
+
+        if (
+          existingNumbersSet.has(primaryPhone) ||
+          duplicateBatch.has(primaryPhone)
+        ) {
+          duplicateEntries.push({
+            phoneNumber: primaryPhone,
+            name: student.name || "Unknown",
+          });
+
           skippedDuplicates++;
-        } else {
-          validBatch.push(student);
-          duplicateBatch.add(student.phoneNumber); // Track this batch to prevent intra-batch duplicates
+          continue;
         }
+
+        const phoneNumbers = [];
+
+        if (numbers[0])
+          phoneNumbers.push({ number: numbers[0], label: "primary" });
+
+        if (numbers[1])
+          phoneNumbers.push({ number: numbers[1], label: "secondary" });
+
+        if (numbers[2])
+          phoneNumbers.push({ number: numbers[2], label: "alternate" });
+
+        validBatch.push({
+          ...student,
+
+          phoneNumber: primaryPhone, // keep existing structure
+
+          phoneNumbers, // new structured phone array
+        });
+
+        duplicateBatch.add(primaryPhone);
       }
 
       if (validBatch.length > 0) {
         try {
-          const result = await collection.insertMany(validBatch, { ordered: false });
+          const result = await collection.insertMany(validBatch, {
+            ordered: false,
+          });
+
           insertedCount += result.insertedCount;
 
-          // **3. Update the existing numbers set**
-          validBatch.forEach((student) => existingNumbersSet.add(student.phoneNumber));
-        } catch (error: any) {
+          validBatch.forEach((student) =>
+            existingNumbersSet.add(student.phoneNumber),
+          );
+        } catch (error) {
           console.error("Insertion error:", error);
         }
       }
-
-      const progress = Math.round(((insertedCount + skippedDuplicates) / students.length) * 100);
     }
-
-    console.log("🚨 Duplicate Entries:", duplicateEntries);
 
     return NextResponse.json({
       message: "Data import completed",
       insertedCount,
       skippedDuplicates,
-      duplicateEntries, // Return duplicate records with phoneNumber & name
+      duplicateEntries,
     });
-  } catch (e: any) {
+  } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 },
+    );
   }
 }
-
-
-

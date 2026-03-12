@@ -56,12 +56,6 @@ const ContactAddPageContent = () => {
       placeholder: "Email",
     },
     {
-      label: "Mobile",
-      name: "phoneNumber",
-      type: "text",
-      placeholder: "Mobile",
-    },
-    {
       label: "State",
       name: "state",
       type: "text",
@@ -124,7 +118,9 @@ const ContactAddPageContent = () => {
       if (id) {
         setLoading(true); // Set loading true when fetching contact data
         try {
-          const response = await apiClient.get(`/api/database/student-database?id=${id}`);
+          const response = await apiClient.get(
+            `/api/database/student-database?id=${id}`,
+          );
           setInitialData(response.data);
           reset(response.data); // Reset form with initial data
         } catch (error) {
@@ -137,8 +133,8 @@ const ContactAddPageContent = () => {
     fetchContactData();
   }, [id, reset]);
 
-  if(loading){
-    return<Loader/>
+  if (loading) {
+    return <Loader />;
   }
   // Form submit handler
   const handleFormSubmit = async (data: { [key: string]: any }) => {
@@ -146,18 +142,23 @@ const ContactAddPageContent = () => {
       if (id) {
         delete data._id;
       }
-  
+
       // Check if transferTo.id exists in the data
       if (data.transferTo?.id) {
         try {
           // Fetch employee details using transferTo.id
-          const employeeResponse = await fetch(`/api/employees?status=ACTIVE&id=${data.transferTo.id}`);
+          const employeeResponse = await fetch(
+            `/api/employees?status=ACTIVE&id=${data.transferTo.id}`,
+          );
           if (employeeResponse.ok) {
             const employeeData = await employeeResponse.json();
             // Update transferTo.name with the employee's name
             data.transferTo.name = employeeData?.basicField?.name;
           } else {
-            console.error("Error fetching employee details:", await employeeResponse.json());
+            console.error(
+              "Error fetching employee details:",
+              await employeeResponse.json(),
+            );
             return; // Stop submission if fetching employee fails
           }
         } catch (error) {
@@ -168,7 +169,7 @@ const ContactAddPageContent = () => {
       const now = new Date();
       const istOffset = 5.5 * 60 * 60 * 1000; // IST offset in milliseconds (5 hours 30 minutes)
       const createdAt = new Date(now.getTime() + istOffset);
-      data.transferAt= createdAt
+      data.transferAt = createdAt;
       const payload = data;
       const method = "PUT";
       const url = `/api/database/student-database?id=${id}`;
@@ -179,7 +180,7 @@ const ContactAddPageContent = () => {
         },
         body: JSON.stringify(payload),
       });
-  
+
       if (response.ok) {
         const result = await response.json();
         console.log("Form Data Submitted Successfully:", result);
@@ -192,7 +193,6 @@ const ContactAddPageContent = () => {
       console.error("Error submitting form:", error);
     }
   };
-  
 
   return (
     <div className="container">

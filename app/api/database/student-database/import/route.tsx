@@ -1,56 +1,78 @@
 import { NextResponse } from "next/server";
-import clientPromise from "../../../../lib/mongodb"; // Adjust the path if necessary
+import clientPromise from "../../../../lib/mongodb";
 
-// Define the required headers for the student data
-const REQUIRED_HEADERS = ["name", "email", "phoneNumber", "state", "to"]; // Update these as needed
+// Required headers for excel
+const REQUIRED_HEADERS = ["name", "email", "state", "to"];
 
-// Handle POST requests to import data into the student-database collection
 export async function POST(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("student-database-backup");
 
-    // Extract the contact ID from the request URL if provided
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
 
     if (!id) {
       return NextResponse.json(
         { error: "Missing 'id' parameter." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const students = await request.json();
 
-    // Basic validation to check if students data is an array
     if (!Array.isArray(students) || students.length === 0) {
       return NextResponse.json(
         { error: "Invalid data format. Expected an array of student records." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    // Check if all required headers are present in the first student object
+    // Check required headers
     const missingHeaders = REQUIRED_HEADERS.filter(
-      (header) => !(header in students[0])
+      (header) => !(header in students[0]),
     );
 
     if (missingHeaders.length > 0) {
       return NextResponse.json(
         { error: `Missing required headers: ${missingHeaders.join(", ")}` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    // Iterate through the students array and add the databaseId field to each student
-    const updatedStudents = students.map((student) => ({
-      ...student,
-      databaseId: id, // Add the 'databaseId' field with the value of the id from the URL params
-    }));
+    const updatedStudents = students.map((student) => {
+      const numbers = [
+        student.phoneNumber1,
+        student.phoneNumber2,
+        student.phoneNumber3,
+        student.phoneNumber, // backward compatibility
+      ]
+        .filter(Boolean)
+        .map((n: any) => n.toString().trim());
 
-    // Insert multiple documents in bulk
+      // remove duplicates
+      const uniqueNumbers = [...new Set(numbers)];
+
+      const phoneNumbers = uniqueNumbers.map((num, index) => ({
+        number: num,
+        label:
+          index === 0 ? "primary" : index === 1 ? "secondary" : "alternate",
+      }));
+
+      return {
+        ...student,
+
+        // new structure
+        phoneNumbers,
+
+        // optional: keep primary number for compatibility
+        phoneNumber: phoneNumbers[0]?.number || null,
+
+        databaseId: id,
+      };
+    });
+
     const result = await collection.insertMany(updatedStudents);
 
     return NextResponse.json({
@@ -61,7 +83,7 @@ export async function POST(request: Request) {
     console.error(e);
     return NextResponse.json(
       { error: "Internal Server Error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
