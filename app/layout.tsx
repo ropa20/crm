@@ -23,33 +23,36 @@ export default function RootLayout({
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotification, setShowNotification] = useState(false);
 
-useEffect(() => {
-  const unlockAudio = () => {
-    // Correct path: starts with /
-    const audio = new Audio("/sound/notification.mp3");
-    audio.volume = 0; // silent unlock
-    audio.play()
-      .then(() => console.log("Audio unlocked successfully"))
-      .catch((err) => console.log("Unlock failed (normal on first load):", err));
-    audio.pause();
+  useEffect(() => {
+    const unlockAudio = () => {
+      // Correct path: starts with /
+      const audio = new Audio("/sound/notification.mp3");
+      audio.volume = 0; // silent unlock
+      audio
+        .play()
+        .then(() => console.log("Audio unlocked successfully"))
+        .catch((err) =>
+          console.log("Unlock failed (normal on first load):", err),
+        );
+      audio.pause();
 
-    // Remove listeners after first real interaction
-    document.removeEventListener("click", unlockAudio);
-    document.removeEventListener("touchstart", unlockAudio);
-    document.removeEventListener("keydown", unlockAudio);
-  };
+      // Remove listeners after first real interaction
+      document.removeEventListener("click", unlockAudio);
+      document.removeEventListener("touchstart", unlockAudio);
+      document.removeEventListener("keydown", unlockAudio);
+    };
 
-  // Listen for user interaction
-  document.addEventListener("click", unlockAudio);
-  document.addEventListener("touchstart", unlockAudio); // mobile
-  document.addEventListener("keydown", unlockAudio);
+    // Listen for user interaction
+    document.addEventListener("click", unlockAudio);
+    document.addEventListener("touchstart", unlockAudio); // mobile
+    document.addEventListener("keydown", unlockAudio);
 
-  return () => {
-    document.removeEventListener("click", unlockAudio);
-    document.removeEventListener("touchstart", unlockAudio);
-    document.removeEventListener("keydown", unlockAudio);
-  };
-}, []);
+    return () => {
+      document.removeEventListener("click", unlockAudio);
+      document.removeEventListener("touchstart", unlockAudio);
+      document.removeEventListener("keydown", unlockAudio);
+    };
+  }, []);
 
   // Global socket listener for notifications
   useEffect(() => {
@@ -83,7 +86,7 @@ useEffect(() => {
             <Toaster position="top-right" />
             <SocketManager />
 
-{/* Global Notification Popup */}
+            {/* Global Notification Popup */}
             <NotificationPopup
               pollData={notifications}
               isVisible={showNotification}

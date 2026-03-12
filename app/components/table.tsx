@@ -672,7 +672,7 @@ const Table: React.FC<TableProps> = ({
           </div>
 
           {/* ── Mobile Cards ── */}
-          <div className="sm:hidden space-y-3 p-3">
+          <div className="sm:hidden space-y-3 p-1">
             {pageData.map((item, idx) => {
               const rowNum =
                 db != null ? db * itemsPerPage + idx + 1 : startIndex + idx + 1;

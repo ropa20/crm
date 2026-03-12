@@ -35,10 +35,11 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
       const cleanInitialValues = Array.isArray(initialValues)
         ? initialValues.filter(Boolean)
         : [];
-      
-      let updatedDates = initialDates && initialDates.length
-        ? [...initialDates]
-        : new Array(cleanInitialValues.length).fill("");
+
+      let updatedDates =
+        initialDates && initialDates.length
+          ? [...initialDates]
+          : new Array(cleanInitialValues.length).fill("");
 
       while (updatedDates.length < cleanInitialValues.length) {
         updatedDates.push("");
@@ -100,7 +101,7 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
+    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg p-6 w-96 h-80 overflow-y-auto mx-2">
         <h2 className="text-lg font-semibold text-center mb-4 text-gray-800">
           Remark
@@ -124,7 +125,10 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
               {remarks.length > 0 ? (
                 <ul className="mb-4 overflow-y-auto">
                   {remarks.map((rem, index) => (
-                    <li key={index} className="flex items-center justify-between border-b py-2">
+                    <li
+                      key={index}
+                      className="flex items-center justify-between border-b py-2"
+                    >
                       <div className="flex flex-col flex-grow">
                         <textarea
                           rows={4}
@@ -133,7 +137,9 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
                           className="border border-gray-300 rounded-lg px-2 py-1 focus:ring focus:ring-deepblue focus:outline-none"
                         />
                         <span className="text-xs text-gray-500 ml-2">
-                          {remarkUpdatedAt[index] ? formatDateTime(remarkUpdatedAt[index]) : ""}
+                          {remarkUpdatedAt[index]
+                            ? formatDateTime(remarkUpdatedAt[index])
+                            : ""}
                         </span>
                       </div>
                       <button
@@ -148,7 +154,9 @@ const RemarkModal: React.FC<RemarkModalProps> = ({
                 </ul>
               ) : (
                 <div className="flex flex-col mb-4">
-                  <label className="text-sm font-semibold text-deepblue">Remark</label>
+                  <label className="text-sm font-semibold text-deepblue">
+                    Remark
+                  </label>
                   <textarea
                     rows={4}
                     value={remark}
