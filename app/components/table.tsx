@@ -132,6 +132,7 @@ const STATUS_DOT: Record<string, string> = {
   OTHERS: "bg-teal-500",
   OVERDUE: "bg-red-600",
   BLOCKED: "bg-rose-600",
+  "NEXT YEAR": "bg-blue-200",
 };
 
 const getStatusStyle = (status: string) =>
