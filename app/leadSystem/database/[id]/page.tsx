@@ -37,6 +37,8 @@ const columns = [
   { header: "Looking for", accessor: "course", type: "course" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
+const called = ["CALLED", "NOT-CALLED"];
+
 const statusOptions = [
   "ALL",
   "CONVERTED",
@@ -75,6 +77,7 @@ const DatabasePageContent = () => {
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [selectedCalled, setSelectedCalled] = useState("");
 
   const fetchStudentDatabasebyDatabaseId = async (
     page = currentPage,
@@ -85,7 +88,7 @@ const DatabasePageContent = () => {
     setError(null);
     try {
       const response = await apiClient.get(
-        `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`,
+        `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}&called=${selectedCalled}`,
       );
       setTotalStatus(response?.data?.totalStatusCount);
       setTotalAllCount(response?.data?.totalCount);
@@ -126,7 +129,7 @@ const DatabasePageContent = () => {
       fetchStudentDatabasebyDatabaseId();
     }, 500);
     return () => clearTimeout(timer);
-  }, [pageLimit, currentPage]);
+  }, [pageLimit, currentPage, selectedCalled]);
   // useEffect(() => {
   //   fetchStudentDatabasebyDatabaseId(1,"TOTAL CALLS");
   // }, []);
@@ -316,63 +319,78 @@ const DatabasePageContent = () => {
   );
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      // Check if the file is a CSV or Excel file
-      if (file.name.endsWith(".csv")) {
-        Papa.parse(file, {
-          header: true,
-          complete: (results: any) => {
-            const importedData = results.data.map((row: any) => {
-              // Get the headers from the CSV file (from the first row)
-              const headers = results.meta.fields;
-              const rowWithEmptyValues: any = {};
+    if (!file) return;
 
-              // For each header, ensure the value is set, even if missing
+    // ---------------- CSV ----------------
+    if (file.name.endsWith(".csv")) {
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true, // ✅ prevents empty row issues
+        complete: (results: any) => {
+          const headers = results.meta.fields || [];
+
+          const importedData = results.data
+            .filter((row: any) =>
+              Object.values(row).some((val) => val !== null && val !== ""),
+            ) // ✅ remove empty rows
+            .map((row: any) => {
+              const cleanRow: any = {};
+
               headers.forEach((header: string) => {
-                rowWithEmptyValues[header] = row[header] || ""; // Replace missing data with ""
+                cleanRow[header] = row[header] ?? "";
               });
 
-              return rowWithEmptyValues;
+              return cleanRow; // ✅ order preserved
             });
 
-            importContacts(importedData);
-          },
-          error: (error: any) => {
-            console.error("Error parsing CSV file:", error);
-          },
+          importContacts(importedData);
+        },
+        error: (error: any) => {
+          console.error("Error parsing CSV file:", error);
+        },
+      });
+    }
+
+    // ---------------- EXCEL ----------------
+    else if (file.name.endsWith(".xlsx")) {
+      const reader = new FileReader();
+
+      reader.onload = (event: any) => {
+        const data = event.target.result;
+        const workbook = XLSX.read(data, { type: "binary" });
+
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+        const sheetData: any[][] = XLSX.utils.sheet_to_json(sheet, {
+          header: 1,
+          blankrows: false, // ✅ removes blank rows
         });
-      } else if (file.name.endsWith(".xlsx")) {
-        const reader = new FileReader();
-        reader.onload = (event: any) => {
-          const data = event.target.result;
-          const workbook = XLSX.read(data, { type: "binary" });
 
-          // Assuming you want to parse the first sheet
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 }); // Load as array of arrays
+        const headers: any[] = sheetData[0] || [];
 
-          // Get headers (first row of the Excel sheet)
-          const headers: any = sheetData[0];
-          //@ts-ignore
-          const processedData = sheetData.slice(1).map((row: any[]) => {
-            const rowWithEmptyValues: any = {};
+        const processedData = sheetData
+          .slice(1)
+          .filter((row: any[]) =>
+            row.some((cell) => cell !== undefined && cell !== ""),
+          ) // ✅ remove empty rows
+          .map((row: any[]) => {
+            const rowData: any = {};
 
-            headers.forEach((header: any, index: any) => {
-              // Map the value from the row to the header, if the value is missing, set it to ""
-              rowWithEmptyValues[header] =
-                row[index] !== undefined ? row[index] : "";
+            headers.forEach((header: any, index: number) => {
+              rowData[header] = row[index] !== undefined ? row[index] : "";
             });
 
-            return rowWithEmptyValues;
+            return rowData; // ✅ order preserved
           });
 
-          importContacts(processedData);
-        };
-        reader.readAsBinaryString(file);
-      }
+        importContacts(processedData);
+      };
+
+      reader.readAsBinaryString(file);
     }
   };
   const importContacts = async (data: any[]) => {
+    setLoading(true);
     const updatedData = data.map((contact) => ({
       ...contact,
       to: database?.employee?.id || null,
@@ -392,6 +410,7 @@ const DatabasePageContent = () => {
         throw err;
       }
     }
+    setLoading(false);
 
     fetchStudentDatabasebyDatabaseId(currentPage);
   };
@@ -483,9 +502,31 @@ const DatabasePageContent = () => {
           type="text"
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Search by name"
+          placeholder="Search by name or mobile"
           className="border p-2 w-full lg:w-1/3 rounded-lg"
         />
+        <div className="relative w-full md:w-1/3">
+          <select
+            className="border border-gray-300 rounded-lg p-1 w-full focus:ring focus:ring-deepblue focus:outline-none"
+            value={selectedCalled || ""}
+            onChange={(e) => setSelectedCalled(e.target.value)}
+          >
+            <option value="">CALLED/NOT-CALLED</option>
+            {called.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          {selectedCalled && (
+            <button
+              className="absolute right-5 top-1 text-gray-500 hover:text-red-500"
+              onClick={() => setSelectedCalled("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
       {/* Status Filter */}
       <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
