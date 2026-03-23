@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../lib/mongodb"; // Adjust the path if necessary
 import { ObjectId } from "mongodb";
-
 export async function GET(request: Request) {
     try {
       const client = await clientPromise;
@@ -61,7 +60,6 @@ export async function GET(request: Request) {
           $lt: new Date(parsedDate.setUTCHours(23, 59, 59, 999)),
         };
       }
-  
       // Handle pagination for contacts query
       const totalDocuments = await collection.countDocuments(query);
       const totalPages = Math.ceil(totalDocuments / limit);
@@ -179,7 +177,5 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
-
-
 
 

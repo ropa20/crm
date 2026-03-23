@@ -47,6 +47,7 @@ body {
   .container {
     padding: 0;
     width: 88%;
+    margin-left: 15%;
   }
 }
 .sticky-div {
@@ -167,4 +168,3 @@ body {
 .editor-content li {
   margin-bottom: 0.25rem;
 }
-
