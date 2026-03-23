@@ -186,7 +186,7 @@ const SidebarContent: React.FC = () => {
       prefix: "/leadSystem",
       items: [
         { icon: faTv,          label: "Dashboard",                  link: "/dashboard",       permission: "dashboard",       showFor: "ALL" },
-        { icon: faTableList,   label: "Tasks Management",           link: "/taskmanage",      permission: "taskmanage",      showFor: "ALL", alwaysVisible: true },
+        { icon: faTableList,   label: "Tasks Management",           link: "/taskmanage",      permission: "taskmanage",      showFor: "EMPLOYEE", alwaysVisible: true,},
         { icon: faBook,        label: "Ground Leads Management",    link: "/leadmanage",      permission: "leadmanage",      showFor: "ALL" },
         { icon: faDatabase,    label: "Database",                   link: "/database",        permission: "database",        showFor: "ALL" },
         { icon: faDatabase,    label: "My Database",                link: "/mydatabaseleads", permission: "mydatabaseleads", showFor: "ALL" },
@@ -229,13 +229,26 @@ const SidebarContent: React.FC = () => {
     },
   ];
 
-  const filterNav = (nav: any) => {
-    if (nav.permission === "profile") return true;
-    if (nav.alwaysVisible) return true;
-    if (["mydatabase", "transfer", "mytask"].includes(nav.permission)) return role === "EMPLOYEE";
-    if (nav.showFor && nav.showFor !== "ALL" && nav.showFor !== role) return false;
-    return permissions === "all" || permissions?.[nav.permission]?.includes("view");
-  };
+const filterNav = (nav: any) => {
+  // Always show these — no permission check needed
+  if (nav.alwaysVisible) return true;
+
+  // Profile is always visible (already had special case)
+  if (nav.permission === "profile") return true;
+
+  // Special employee-only items
+  if (["mydatabase", "transfer", "mytask"].includes(nav.permission)) {
+    return role === "EMPLOYEE";
+  }
+
+  // Normal permission check
+  if (nav.showFor && nav.showFor !== "ALL" && nav.showFor !== role) {
+    return false;
+  }
+
+  // All permissions or has view right
+  return permissions === "all" || permissions?.[nav.permission]?.includes("view");
+};
 
   const sectionOpenMap: Record<string, boolean> = {
     "Lead Management": leadOpen,
