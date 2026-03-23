@@ -107,18 +107,31 @@ export async function GET(request: Request) {
     }
     if (searchTerm) {
       const searchString = searchTerm.toString();
+
       query.$or = [
         { name: { $regex: searchString, $options: "i" } },
         { email: { $regex: searchString, $options: "i" } },
-        {
-          $expr: {
-            $regexMatch: {
-              input: { $toString: "$phoneNumber" },
-              regex: searchString,
-              options: "i",
+
+        // 1. Plain String/Number fields (using $expr for $toString conversion)
+        ...["phoneNumber", "phoneNumber1", "phoneNumber2", "phoneNumber3"].map(
+          (field) => ({
+            $expr: {
+              $regexMatch: {
+                input: { $toString: `$${field}` }, // Converts number to string before matching
+                regex: searchString,
+                options: "i",
+              },
             },
-          },
-        },
+          }),
+        ),
+
+        // 2. Array of objects: phoneNumbers: [{ number: "..." }, ...]
+        { "phoneNumbers.number": { $regex: searchString, $options: "i" } },
+
+        // 3. Top-level numbered keys/objects: "0": { number: "..." }
+        // If these are literal keys in the document (like a map), we target the property directly
+        { "0.number": { $regex: searchString, $options: "i" } },
+        { "1.number": { $regex: searchString, $options: "i" } },
       ];
     }
 

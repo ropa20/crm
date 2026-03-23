@@ -23,7 +23,7 @@ import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 import apiClient from "@/app/utils/apiClient";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
-  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  { header: "Mobile", accessor: "phoneNumbers", type: "phone" },
   // { header: "Email", accessor: "email", type: "text" },
   {
     header: "Called at",
