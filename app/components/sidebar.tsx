@@ -334,8 +334,8 @@ const SidebarContent: React.FC = () => {
         },
         {
           icon: faUserFriends,
-          label: "Users & Admission",
-          link: "/userAdmission",
+          label: "Users",
+          link: "/user",
           permission: "userAdmission",
           showFor: "ALL",
         },
@@ -379,13 +379,6 @@ const SidebarContent: React.FC = () => {
           label: "Offers",
           link: "/offer",
           permission: "offer",
-          showFor: "ALL",
-        },
-        {
-          icon: faPen,
-          label: "Applications",
-          link: "/application",
-          permission: "application",
           showFor: "ALL",
         },
         {
