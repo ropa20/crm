@@ -242,7 +242,7 @@ export const employeeAddFields = {
       ],
       dependsOn: { field: "permissions", valueIsNot: "all" },
     },
-    {
+    /* {
       label: "Task Management",
       name: "permissions.taskmanage",
       type: "multiselect",
@@ -254,7 +254,7 @@ export const employeeAddFields = {
         { value: "delete", label: "delete" },
       ],
       dependsOn: { field: "permissions", valueIsNot: "all" },
-    },
+    }, */
     {
       label: "Users & Admission Enquiries",
       name: "permissions.userAdmission",
