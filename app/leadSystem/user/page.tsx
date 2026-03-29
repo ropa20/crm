@@ -161,9 +161,6 @@ export default function UsersPage() {
                   <th className="px-6 py-4 text-[11px] font-black text-slate-400 uppercase tracking-wider text-center">
                     Activity Status
                   </th>
-                  <th className="px-6 py-4 text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                    Metric Summary
-                  </th>
                   <th className="px-6 py-4 text-[11px] font-black text-slate-400 uppercase tracking-wider text-right">
                     Actions
                   </th>

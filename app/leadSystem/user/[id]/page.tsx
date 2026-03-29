@@ -225,13 +225,9 @@ export default function UserDetailPage() {
             >
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
                 <Mini
-                  label="Amount Paid"
+                  label="Pending Amount"
                   value={`₹${order.totalAmount}`}
                   bold
-                />
-                <Mini
-                  label="Transaction ID"
-                  value={order.payment?.merchantOrderId}
                 />
                 <Mini label="Date" value={formatDate(order.createdAt)} />
               </div>
@@ -258,48 +254,51 @@ export default function UserDetailPage() {
               </div>
             </ExpandableCard>
           ))}
-        {tab === "cart" &&
-          carts.map((order: any) => (
-            <ExpandableCard
-              key={order._id}
-              title={`Order #${order._id.slice(-6)}`}
-              badge={order.status}
-            >
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
-                <Mini
-                  label="Amount Paid"
-                  value={`₹${order.totalAmount}`}
-                  bold
-                />
-                <Mini
-                  label="Transaction ID"
-                  value={order.payment?.merchantOrderId}
-                />
-                <Mini label="Date" value={formatDate(order.createdAt)} />
-              </div>
-              <div className="border-t pt-4">
-                <p className="text-xs font-bold text-slate-400 uppercase mb-3">
-                  Line Items
-                </p>
-                {order.items.map((item: any, i: number) => (
-                  <div
-                    key={i}
-                    className="flex justify-between items-center py-2 text-sm border-b border-slate-50 last:border-0"
-                  >
-                    <span className="font-medium text-slate-700">
-                      {item.title}{" "}
-                      <span className="text-slate-400 ml-2">
-                        x{item.quantity}
+        {tab === "carts" &&
+          carts.map((order: any) => {
+            const totalAmount = order.items.reduce(
+              (sum: number, item: any) =>
+                sum + item.price * (item.quantity || 1),
+              0,
+            );
+
+            return (
+              <ExpandableCard
+                key={order._id}
+                title={`Order #${order._id.slice(-6)}`}
+                badge={order.status}
+              >
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
+                  <Mini label="Total amount" value={`₹${totalAmount}`} bold />
+                  <Mini label="Date" value={formatDate(order.createdAt)} />
+                </div>
+
+                <div className="border-t pt-4">
+                  <p className="text-xs font-bold text-slate-400 uppercase mb-3">
+                    Line Items
+                  </p>
+
+                  {order.items.map((item: any, i: number) => (
+                    <div
+                      key={i}
+                      className="flex justify-between items-center py-2 text-sm border-b border-slate-50 last:border-0"
+                    >
+                      <span className="font-medium text-slate-700">
+                        {item.title}
+                        <span className="text-slate-400 ml-2">
+                          x{item.quantity}
+                        </span>
                       </span>
-                    </span>
-                    <span className="font-mono text-slate-600">
-                      ₹{item.price}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </ExpandableCard>
-          ))}{" "}
+
+                      <span className="font-mono text-slate-600">
+                        ₹{item.price}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </ExpandableCard>
+            );
+          })}
       </div>
     </div>
   );
