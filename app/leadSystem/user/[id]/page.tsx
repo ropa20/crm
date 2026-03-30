@@ -152,11 +152,16 @@ export default function UserDetailPage() {
           applications.map((app: any) => (
             <ExpandableCard
               key={app._id}
-              title={`App: ${app.productId || "Service"}`}
+              title={`App: ${app.productId || "Service"} `}
               badge={app.status}
             >
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-2">
-                <Mini label="Current Step" value={app.currentStep} />
+                {app?.metadata && app?.metadata?.slotDisplay && (
+                  <Mini
+                    label="Selected Slot"
+                    value={app.metadata.slotDisplay}
+                  />
+                )}
                 <Mini label="Instance" value={`#${app.instance}`} />
                 <Mini label="Opened" value={app.isOpened ? "Yes" : "No"} />
                 <Mini label="Last Updated" value={formatDate(app.updatedAt)} />

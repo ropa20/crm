@@ -114,18 +114,6 @@ export default function UserEditPage() {
     }
   };
 
-  // ---------------- DELETE ----------------
-  const deleteApplication = async (appId: string) => {
-    if (!confirm("Delete this application?")) return;
-
-    try {
-      await apiClient.delete(`/api/application?id=${appId}`);
-      setApplications((prev) => prev.filter((a) => a._id !== appId));
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   // ---------------- FILTER ONLY PAID APPLICATIONS ----------------
   //   const paidApplications = useMemo(() => {
   //     return applications.filter((app) =>
@@ -171,13 +159,6 @@ export default function UserEditPage() {
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">{app.status}</p>
               </div>
-
-              <button
-                onClick={() => deleteApplication(app._id)}
-                className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
-              >
-                <Trash2 size={18} />
-              </button>
             </div>
 
             {/* FORM DATA PREVIEW */}
