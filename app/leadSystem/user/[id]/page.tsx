@@ -17,7 +17,7 @@ import {
   FileText,
   Clock,
   ArrowLeft,
-  ExternalLink,
+  Edit,
 } from "lucide-react";
 
 export default function UserDetailPage() {
@@ -65,6 +65,16 @@ export default function UserDetailPage() {
           className="flex items-center text-slate-500 hover:text-slate-800 transition-colors text-sm font-medium"
         >
           <ArrowLeft size={16} className="mr-2 my-5" /> Back to Users
+        </button>
+        <button
+          title="Edit"
+          onClick={(e) => {
+            e.stopPropagation();
+            router.push(`/leadSystem/user/${user._id}/edit`);
+          }}
+          className=""
+        >
+          <Edit size={18} />
         </button>
       </div>
 
@@ -203,11 +213,12 @@ export default function UserDetailPage() {
                     className="flex justify-between items-center py-2 text-sm border-b border-slate-50 last:border-0"
                   >
                     <span className="font-medium text-slate-700">
-                      {item.title}{" "}
+                      {item.title}
                       <span className="text-slate-400 ml-2">
                         x{item.quantity}
                       </span>
                     </span>
+                    {item?.metadata?.slotDisplay}
                     <span className="font-mono text-slate-600">
                       ₹{item.price}
                     </span>

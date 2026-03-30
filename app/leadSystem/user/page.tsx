@@ -9,9 +9,7 @@ import {
   Filter,
   User,
   Mail,
-  Phone,
   ExternalLink,
-  Calendar,
   CreditCard,
   FileText,
   ShoppingCart,
@@ -32,6 +30,7 @@ export default function UsersPage() {
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [totalUsers, setTotalUsers] = useState(0);
 
   // ---------------- FETCH ----------------
   const fetchUsers = useCallback(
@@ -43,6 +42,7 @@ export default function UsersPage() {
         );
         setUsers(res.data?.users || []);
         setTotalPages(res.data?.totalPages || 1);
+        setTotalUsers(res.data?.totalCount || 0);
       } catch (err) {
         console.error(err);
       } finally {
@@ -101,8 +101,7 @@ export default function UsersPage() {
         </div>
         <div className="flex items-center gap-3">
           <div className="bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-sm text-sm font-bold text-slate-700">
-            Total Users :{" "}
-            <span className="text-blue-600">{users.length * totalPages}</span>
+            Total Users : <span className="text-blue-600">{totalUsers}</span>
           </div>
         </div>
       </div>
@@ -133,10 +132,8 @@ export default function UsersPage() {
             onChange={(e) => setFilter(e.target.value)}
           >
             <option value="">All Users</option>
-            <option value="applications">Active Applications</option>
+            <option value="new">New Users</option>
             <option value="paid">Paid Customers</option>
-            <option value="pending">Pending Payments</option>
-            <option value="carts">Abandoned Carts</option>
           </select>
         </div>
       </div>

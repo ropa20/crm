@@ -9,6 +9,7 @@ import { emailUpdatedTemplate } from "@/app/email/emailUpdatedTemplate";
 
 // ← Import your welcome email HTML template
 // Handle GET requests to fetch all user or a specific user by ID
+
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -24,6 +25,7 @@ export async function GET(request: Request) {
     const search = url.searchParams.get("search");
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const limit = parseInt(url.searchParams.get("limit") || "10", 10);
+    const filter = url.searchParams.get("filter");
 
     // ---------------- SINGLE USER ----------------
     if (id) {
@@ -48,7 +50,7 @@ export async function GET(request: Request) {
       return NextResponse.json(user, { status: 200 });
     }
 
-    // ---------------- LIST USERS ----------------
+    // ---------------- BASE QUERY ----------------
     const query: any = {};
 
     if (search) {
@@ -58,33 +60,21 @@ export async function GET(request: Request) {
       ];
     }
 
-    const totalCount = await usersCollection.countDocuments(query);
-    const totalPages = Math.ceil(totalCount / limit);
-    const skip = (page - 1) * limit;
+    // 🔥 NEW FILTER (last 24 hrs)
+    if (filter === "new") {
+      const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      query.createdAt = { $gte: last24h };
+    }
 
-    const users = await usersCollection
-      .find(query)
-      .sort({ _id: -1 })
-      .skip(skip)
-      .limit(limit)
-      .toArray();
+    // ---------------- FETCH USERS FIRST (WITHOUT PAGINATION) ----------------
+    let users = await usersCollection.find(query).sort({ _id: -1 }).toArray();
 
     const userIds = users.map((u) => u._id.toString());
 
     // ---------------- AGGREGATIONS ----------------
-
     const mapCounts = (arr: any[]) =>
       Object.fromEntries(arr.map((i) => [i._id, i.count]));
 
-    // Applications count
-    const appCounts = await applicationsCollection
-      .aggregate([
-        { $match: { userId: { $in: userIds } } },
-        { $group: { _id: "$userId", count: { $sum: 1 } } },
-      ])
-      .toArray();
-
-    // Paid orders
     const paidCounts = await ordersCollection
       .aggregate([
         {
@@ -97,12 +87,35 @@ export async function GET(request: Request) {
       ])
       .toArray();
 
-    // Pending orders
+    const paidMap = mapCounts(paidCounts);
+
+    // ---------------- FILTER: PAID ----------------
+    if (filter === "paid") {
+      users = users.filter((u) => (paidMap[u._id.toString()] || 0) > 0);
+    }
+
+    // ✅ CORRECT COUNTS (after filtering)
+    const totalCount = users.length;
+    const totalPages = Math.ceil(totalCount / limit);
+
+    // ---------------- PAGINATION ----------------
+    const paginatedUsers = users.slice((page - 1) * limit, page * limit);
+
+    const paginatedIds = paginatedUsers.map((u) => u._id.toString());
+
+    // ---------------- REMAINING AGGREGATIONS ----------------
+    const appCounts = await applicationsCollection
+      .aggregate([
+        { $match: { userId: { $in: paginatedIds } } },
+        { $group: { _id: "$userId", count: { $sum: 1 } } },
+      ])
+      .toArray();
+
     const pendingCounts = await ordersCollection
       .aggregate([
         {
           $match: {
-            userId: { $in: userIds },
+            userId: { $in: paginatedIds },
             "payment.status": { $ne: "PAID" },
           },
         },
@@ -110,18 +123,16 @@ export async function GET(request: Request) {
       ])
       .toArray();
 
-    // Carts
     const cartCounts = await cartsCollection
       .aggregate([
-        { $match: { userId: { $in: userIds } } },
+        { $match: { userId: { $in: paginatedIds } } },
         { $group: { _id: "$userId", count: { $sum: 1 } } },
       ])
       .toArray();
 
-    // Last activity (from applications)
     const lastActivity = await applicationsCollection
       .aggregate([
-        { $match: { userId: { $in: userIds } } },
+        { $match: { userId: { $in: paginatedIds } } },
         {
           $group: {
             _id: "$userId",
@@ -132,7 +143,6 @@ export async function GET(request: Request) {
       .toArray();
 
     const appsMap = mapCounts(appCounts);
-    const paidMap = mapCounts(paidCounts);
     const pendingMap = mapCounts(pendingCounts);
     const cartMap = mapCounts(cartCounts);
 
@@ -140,8 +150,8 @@ export async function GET(request: Request) {
       lastActivity.map((i) => [i._id, i.lastActivityAt]),
     );
 
-    // ---------------- MERGE ----------------
-    const enrichedUsers = users.map((u) => {
+    // ---------------- FINAL MERGE ----------------
+    const enrichedUsers = paginatedUsers.map((u) => {
       const uid = u._id.toString();
 
       return {
@@ -254,13 +264,9 @@ export async function PUT(request: Request) {
   }
 }
 
-// Handle DELETE requests to delete a user record by ID
 export async function DELETE(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
-  const client = await clientPromise;
-  const db = client.db("mydatabase");
-  const collection = db.collection("users");
 
   if (!id || !ObjectId.isValid(id)) {
     return NextResponse.json(
@@ -269,21 +275,73 @@ export async function DELETE(request: Request) {
     );
   }
 
+  const userId = new ObjectId(id);
+
+  const client = await clientPromise;
+  const db = client.db("mydatabase");
+
+  const users = db.collection("users");
+  const applications = db.collection("applications");
+  const orders = db.collection("orders");
+  const carts = db.collection("carts");
+
   try {
-    const result = await collection.deleteOne({
-      _id: new ObjectId(id),
+    const session = client.startSession();
+
+    let userDeleteResult: any;
+    let appsDeletedCount = 0;
+    let ordersDeletedCount = 0;
+    let cartsDeletedCount = 0;
+
+    await session.withTransaction(async () => {
+      // 1. Delete user
+      userDeleteResult = await users.deleteOne({ _id: userId }, { session });
+
+      if (userDeleteResult.deletedCount === 0) {
+        throw new Error("USER_NOT_FOUND");
+      }
+
+      // 2. Delete applications
+      const appsDeleted = await applications.deleteMany(
+        { userId: id },
+        { session },
+      );
+      appsDeletedCount = appsDeleted.deletedCount;
+
+      // 3. Delete orders
+      const ordersDeleted = await orders.deleteMany(
+        { userId: id },
+        { session },
+      );
+      ordersDeletedCount = ordersDeleted.deletedCount;
+
+      // 4. Delete carts
+      const cartsDeleted = await carts.deleteMany({ userId: id }, { session });
+      cartsDeletedCount = cartsDeleted.deletedCount;
     });
 
-    if (result.deletedCount === 0) {
+    session.endSession();
+
+    return NextResponse.json({
+      success: true,
+      message: "User and all related data deleted successfully",
+      meta: {
+        userDeleted: userDeleteResult.deletedCount,
+        applicationsDeleted: appsDeletedCount,
+        ordersDeleted: ordersDeletedCount,
+        cartsDeleted: cartsDeletedCount,
+      },
+    });
+  } catch (error: any) {
+    console.error("Failed to delete user:", error);
+
+    if (error.message === "USER_NOT_FOUND") {
       return NextResponse.json(
         { error: "No user found with that ID" },
         { status: 404 },
       );
     }
 
-    return NextResponse.json({ message: "User deleted successfully" });
-  } catch (error) {
-    console.error("Failed to delete user:", error);
     return NextResponse.json(
       { error: "Failed to delete user" },
       { status: 500 },
