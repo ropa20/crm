@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import apiClient from "@/app/utils/apiClient";
 import {
-  Trash2,
   Upload,
   Loader2,
   FileText,
@@ -22,7 +21,6 @@ export default function UserEditPage() {
   const [applications, setApplications] = useState<any[]>([]);
   const [paidOrders, setPaidOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [appAttachment, setAppAttachment] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
@@ -31,9 +29,23 @@ export default function UserEditPage() {
     (async () => {
       try {
         const res = await apiClient.get(`/api/users/${id}/summary`);
+
         setUser(res.data.user);
-        setApplications(res.data.applications || []);
         setPaidOrders(res.data.pendindOrders || []);
+
+        // 🔥 NORMALIZE STATUS
+        const normalizedApps = (res.data.applications || []).map((app: any) => {
+          if (!app.status) {
+            if (!app.data || Object.keys(app.data).length === 0) {
+              app.status = "draft";
+            } else {
+              app.status = "in_progress";
+            }
+          }
+          return app;
+        });
+
+        setApplications(normalizedApps);
       } catch (err) {
         console.error(err);
       } finally {
@@ -49,6 +61,19 @@ export default function UserEditPage() {
     return item?.title || app.productId;
   };
 
+  // ---------------- UPDATE STATUS ----------------
+  const updateStatus = async (appId: string, status: string) => {
+    try {
+      await apiClient.put(`/api/application/${appId}`, { status });
+
+      setApplications((prev) =>
+        prev.map((app) => (app._id === appId ? { ...app, status } : app)),
+      );
+    } catch (err) {
+      console.error("Status update failed", err);
+    }
+  };
+
   // ---------------- ADD REMARK ----------------
   const addRemark = async (appId: string, remark: string) => {
     if (!remark.trim()) return;
@@ -56,6 +81,7 @@ export default function UserEditPage() {
     try {
       await apiClient.put(`/api/application/${appId}`, {
         remark,
+        status: "in_progress",
       });
 
       setApplications((prev) =>
@@ -63,6 +89,7 @@ export default function UserEditPage() {
           app._id === appId
             ? {
                 ...app,
+                status: "in_progress",
                 remarks: [
                   ...(app.remarks || []),
                   {
@@ -78,12 +105,15 @@ export default function UserEditPage() {
       console.error(err);
     }
   };
+
+  // ---------------- ADD ATTACHMENT ----------------
   const addAttachment = async (appId: string) => {
     if (!appAttachment.trim()) return;
 
     try {
       await apiClient.put(`/api/application/${appId}`, {
         attachment: appAttachment,
+        status: "in_progress",
       });
     } catch (err) {
       console.error(err);
@@ -103,23 +133,13 @@ export default function UserEditPage() {
       if (!url) throw new Error("File upload failed");
 
       setAppAttachment(url);
-
-      // ✅ File uploaded successfully - no SMS needed
-      console.log("✅ File uploaded:", url);
     } catch (err: any) {
       console.error("Failed to upload:", err);
-      setError(err.message || "Upload failed. Try again.");
+      setError(err.message || "Upload failed");
     } finally {
       setLoading(false);
     }
   };
-
-  // ---------------- FILTER ONLY PAID APPLICATIONS ----------------
-  //   const paidApplications = useMemo(() => {
-  //     return applications.filter((app) =>
-  //       paidOrders.some((o) => o._id === app.orderId),
-  //     );
-  //   }, [applications, paidOrders]);
 
   if (loading)
     return (
@@ -130,13 +150,14 @@ export default function UserEditPage() {
 
   return (
     <div className="container">
-      {/* USER HEADER */}
+      {/* HEADER */}
       <button
         onClick={() => router.back()}
-        className="flex items-center text-slate-500 hover:text-slate-800 transition-colors text-sm font-medium"
+        className="flex items-center text-slate-500 hover:text-slate-800 text-sm font-medium"
       >
-        <ArrowLeft size={16} className="mr-2 my-5" /> Back to User
+        <ArrowLeft size={16} className="mr-2 my-5" /> Back
       </button>
+
       <div className="bg-white rounded-2xl p-6 shadow-sm border">
         <h1 className="text-2xl font-bold text-slate-900">
           {user?.name || "User"}
@@ -149,25 +170,47 @@ export default function UserEditPage() {
         {applications.map((app) => (
           <div
             key={app._id}
-            className="bg-white border rounded-2xl p-5 shadow-sm hover:shadow-md transition"
+            className="bg-white border rounded-2xl p-5 shadow-sm"
           >
             {/* HEADER */}
-            <div className="flex justify-between items-start">
+            <div className="flex justify-between items-start gap-4">
               <div>
                 <h2 className="font-semibold text-slate-800">
                   {getProductTitle(app)}
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">{app.status}</p>
+
+                <span
+                  className={`text-[10px] px-2 py-1 rounded-full font-bold uppercase ${
+                    app.status === "processed"
+                      ? "bg-emerald-100 text-emerald-600"
+                      : app.status === "in_progress"
+                        ? "bg-blue-100 text-blue-600"
+                        : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {app.status}
+                </span>
               </div>
+
+              {/* STATUS DROPDOWN */}
+              <select
+                value={app.status}
+                onChange={(e) => updateStatus(app._id, e.target.value)}
+                className="text-xs border rounded-lg px-2 py-1"
+              >
+                <option value="draft">Draft</option>
+                <option value="in_progress">In Progress</option>
+                <option value="processed">Processed</option>
+              </select>
             </div>
 
-            {/* FORM DATA PREVIEW */}
-            <div className="mt-4 text-sm text-slate-600 space-y-1">
+            {/* FORM DATA */}
+            <div className="mt-4 text-sm text-slate-600">
               {Object.entries(app.data || {})
                 .slice(0, 4)
                 .map(([k, v]) => (
                   <div key={k}>
-                    <span className="font-medium capitalize">{k}: </span>
+                    <span className="font-medium">{k}: </span>
                     {String(v)}
                   </div>
                 ))}
@@ -175,34 +218,14 @@ export default function UserEditPage() {
 
             {/* FILE UPLOAD */}
             <div className="mt-5">
-              <p className="text-xs font-semibold text-slate-400 mb-2 flex items-center gap-1">
-                <Upload size={14} /> Upload Files
+              <p className="text-xs text-slate-400 mb-2 flex gap-1">
+                <Upload size={14} /> Upload File
               </p>
 
-              <input
-                type="file"
-                onChange={(e) => handleFileSelect(e)}
-                className="text-sm"
-              />
+              <input type="file" onChange={handleFileSelect} />
 
-              {uploadingId === app._id && (
-                <Loader2 className="animate-spin mt-2" size={16} />
-              )}
-
-              <div className="mt-3 space-y-1">
-                {app.files?.map((f: any, i: number) => (
-                  <a
-                    key={i}
-                    href={f.url}
-                    target="_blank"
-                    className="flex items-center gap-2 text-blue-600 text-sm"
-                  >
-                    <FileText size={14} /> {f.name}
-                  </a>
-                ))}
-              </div>
               <button
-                className="bg-deepblue text-white px-4 py-2 rounded-lg text-sm"
+                className="bg-deepblue text-white px-3 py-1 mt-2 rounded"
                 onClick={() => addAttachment(app._id)}
               >
                 Save
@@ -211,7 +234,7 @@ export default function UserEditPage() {
 
             {/* REMARKS */}
             <div className="mt-5">
-              <p className="text-xs font-semibold text-slate-400 mb-2 flex items-center gap-1">
+              <p className="text-xs text-slate-400 mb-2 flex gap-1">
                 <MessageSquare size={14} /> Remarks
               </p>
 
@@ -221,9 +244,9 @@ export default function UserEditPage() {
                 {app?.remarks?.map((r: any, i: number) => (
                   <div
                     key={i}
-                    className="text-sm bg-slate-50 border px-3 py-2 rounded-lg"
+                    className="text-sm bg-slate-50 border px-3 py-2 rounded"
                   >
-                    {r?.text} -{formatDateTime(r?.createdAt)}
+                    {r.text} - {formatDateTime(r.createdAt)}
                   </div>
                 ))}
               </div>
@@ -244,7 +267,7 @@ function RemarkBox({ onAdd }: { onAdd: (text: string) => void }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Add remark..."
-        className="flex-1 border rounded-lg px-3 py-2 text-sm"
+        className="flex-1 border rounded px-3 py-1 text-sm"
       />
       <button
         onClick={() => {
@@ -252,7 +275,7 @@ function RemarkBox({ onAdd }: { onAdd: (text: string) => void }) {
           onAdd(text);
           setText("");
         }}
-        className="bg-deepblue text-white px-4 rounded-lg text-sm"
+        className="bg-deepblue text-white px-3 rounded text-sm"
       >
         Add
       </button>
