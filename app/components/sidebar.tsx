@@ -192,7 +192,7 @@ const SidebarContent: React.FC = () => {
         { icon: faDatabase,    label: "My Database",                link: "/mydatabaseleads", permission: "mydatabaseleads", showFor: "ALL" },
         { icon: faPlantWilt,   label: "Ground Leads",              link: "/leads",           permission: "lead",            showFor: "ALL" },
         { icon: faExchangeAlt, label: "Transferred Leads",         link: "/transfer",        permission: "transfer",        showFor: "EMPLOYEE" },
-        { icon: faListCheck,   label: "My Tasks",                  link: "/mytask",          permission: "mytask",          showFor: "EMPLOYEE" },
+    /*     { icon: faListCheck,   label: "My Tasks",                  link: "/mytask",          permission: "mytask",          showFor: "EMPLOYEE" }, */
         { icon: faStore,       label: "Clients",                   link: "/client",          permission: "client",          showFor: "ALL" },
         { icon: faUserFriends, label: "Users & Admission",         link: "/userAdmission",   permission: "userAdmission",   showFor: "ALL" },
         { icon: faBuilding,    label: "Colleges",                  link: "/college",         permission: "college",         showFor: "ALL" },
@@ -264,7 +264,7 @@ const filterNav = (nav: any) => {
 
   return (
     <>
-      <InfoCard name={employeeName || ""} email={employeeEmail || ""} />
+      {/* <InfoCard name={employeeName || ""} email={employeeEmail || ""} /> */}
 
       {/* ── Sidebar shell ── */}
       <aside
@@ -294,7 +294,7 @@ const filterNav = (nav: any) => {
         </div>
 
         {/* ── User profile strip ── */}
-        <UserAvatar name={employeeName || ""} email={employeeEmail || ""} />
+        {<UserAvatar name={employeeName || ""} email={employeeEmail || ""} />}
 
         {/* ── Profile nav item ── */}
         <div className="px-2 pt-3 pb-1 flex-shrink-0">

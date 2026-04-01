@@ -27,10 +27,9 @@ body {
   }
 }
 .container {
-  width: 80%;
-  /* height: 100vh; */
+  flex: 1;
+  min-width: 0;          /* critical: prevents flex child from overflowing */
   padding: 1.5rem;
-  float: right;
   background-color: #f7fafc;
   margin-top: 3rem;
   overflow-y: scroll;
@@ -46,7 +45,6 @@ body {
 @media (max-width: 768px) {
   .container {
     padding: 0;
-    width: 88%;
   }
 }
 .sticky-div {

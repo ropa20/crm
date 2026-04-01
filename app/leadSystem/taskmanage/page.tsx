@@ -372,7 +372,7 @@ const KanbanCard = ({ task, onOpen, isDragging, canDrag }: any) => {
 
   return (
     <div onClick={() => onOpen(task)}
-      className={`bg-white rounded-lg border shadow-sm p-2.5 cursor-pointer select-none transition-all duration-150 group relative
+      className={`bg-white rounded-lg border shadow-sm p-2 cursor-pointer select-none transition-all duration-150 group relative
         ${isDragging ? "shadow-xl shadow-blue-200/50 border-blue-300 rotate-1 scale-[1.02]" : "hover:shadow-md hover:border-indigo-200"} border-gray-100`}>
       {!canDrag && (
         <div className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-40 transition-opacity">
@@ -423,6 +423,8 @@ const KanbanColumn = ({ col, tasks, onOpen, onDragStart, onDragOver, onDrop, dra
     <div
       className={`flex flex-col rounded-xl border-2 transition-all duration-200 min-w-0
         ${isOver && col.key !== "OVERDUE" ? `${col.border} shadow-md` : "border-transparent bg-gray-50/50"}`}
+
+      
       onDragOver={e => { e.preventDefault(); onDragOver(col.key); }}
       onDrop={e => { e.preventDefault(); onDrop(col.key); }}>
       <div className={`flex items-center gap-1.5 px-3 py-2 rounded-t-xl ${col.header}`}>
@@ -433,7 +435,7 @@ const KanbanColumn = ({ col, tasks, onOpen, onDragStart, onDragOver, onDrop, dra
         <span className="ml-auto text-[10px] font-semibold text-gray-400 bg-white/70 px-1.5 py-0.5 rounded-full flex-shrink-0">{tasks.length}</span>
       </div>
       <div className={`flex-1 p-1.5 space-y-1.5 overflow-y-auto transition-colors ${isOver && col.key !== "OVERDUE" ? "bg-blue-50/30" : ""}`}
-        style={{ minHeight: 60, maxHeight: 460 }}>
+        style={{ minHeight: 60, maxHeight: 420 }}>
         {isOver && col.key !== "OVERDUE" && tasks.length === 0 && (
           <div className="h-12 rounded-lg border-2 border-dashed border-blue-300 flex items-center justify-center">
             <span className="text-[10px] text-blue-400 font-medium">Drop here</span>
@@ -468,7 +470,7 @@ const KanbanColumn = ({ col, tasks, onOpen, onDragStart, onDragOver, onDrop, dra
 // ─── Task Detail Panel ────────────────────────────────────────────────────────
 const TaskDetailPanel = ({
   task, onClose, onEdit, onDelete, onReopen, onStatusChange,
-  onRemarkSave, onDeadlineChange, permissions, boardContext,
+  onRemarkSave, onDeadlineChange, permissions, boardContext, employees = [],
 }: any) => {
   const [remarkInput,  setRemarkInput]  = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -476,6 +478,12 @@ const TaskDetailPanel = ({
   const [savingRemark, setSavingRemark] = useState(false);
   const [showFullModal,setShowFullModal]= useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [subtaskInput,    setSubtaskInput]    = useState("");
+const [subtaskAssignee, setSubtaskAssignee] = useState("");
+const [subtaskDue,      setSubtaskDue]      = useState("");
+const [savingSubtask,   setSavingSubtask]   = useState(false);
+
+
 
   if (!task) return null;
 
@@ -508,6 +516,24 @@ const TaskDetailPanel = ({
     await onRemarkSave(task, remarks.filter((_, j) => j !== i), remarkDates.filter((_, j) => j !== i));
     setSavingRemark(false);
   };
+
+
+  const handleAddSubtask = async () => {
+  const name = subtaskInput.trim();
+  if (!name) return;
+  setSavingSubtask(true);
+  const newSubtask: any = {
+    name,
+    status: "PENDING",
+    completed: false,
+    ...(subtaskAssignee ? { assignedTo: { id: subtaskAssignee, name: employees?.find((e: any) => e.value === subtaskAssignee)?.label || subtaskAssignee } } : {}),
+    ...(subtaskDue ? { dueDate: new Date(subtaskDue).toISOString() } : {}),
+  };
+  const updatedSubtasks = [...subtasks, newSubtask];
+  await onRemarkSave(task, task.remark || [], task.remarkUpdatedAt, updatedSubtasks);
+  setSubtaskInput(""); setSubtaskAssignee(""); setSubtaskDue("");
+  setSavingSubtask(false);
+};
 
   // Shared info block used in both panel and full modal
   const InfoBlock = () => (
@@ -622,6 +648,62 @@ const TaskDetailPanel = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           <InfoBlock />
+        
+        {/* ── Add Subtask ── */}
+{canEdit && (
+  <div>
+    <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-1.5">
+      <FontAwesomeIcon icon={faListCheck} />Add Subtask
+    </p>
+    <div className="border border-gray-200 rounded-xl overflow-hidden focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 transition-all bg-white">
+      {/* Subtask name input */}
+      <input
+        type="text"
+        value={subtaskInput}
+        onChange={e => setSubtaskInput(e.target.value)}
+        onKeyDown={e => { if (e.key === "Enter") handleAddSubtask(); }}
+        placeholder="Subtask name… (Enter to add)"
+        className="w-full text-sm text-gray-700 px-4 pt-3 pb-2 focus:outline-none bg-white placeholder-gray-400"
+      />
+      {/* Assignee + Due date row */}
+      <div className="flex items-center gap-2 px-3 pb-2 border-t border-gray-100 pt-2 flex-wrap">
+        {/* Assignee dropdown */}
+        <div className="flex items-center gap-1.5 flex-1 min-w-[120px]">
+          <FontAwesomeIcon icon={faUser} className="text-gray-300 text-[10px] flex-shrink-0" />
+          <select
+            value={subtaskAssignee}
+            onChange={e => setSubtaskAssignee(e.target.value)}
+            className="text-xs text-gray-600 bg-transparent border-none outline-none flex-1 cursor-pointer"
+          >
+            <option value="">Assign to…</option>
+            {employees.map((emp: any) => (
+              <option key={emp.value} value={emp.value}>{emp.label}</option>
+            ))}
+          </select>
+        </div>
+        {/* Due date */}
+        <div className="flex items-center gap-1.5">
+          <FontAwesomeIcon icon={faCalendarAlt} className="text-gray-300 text-[10px]" />
+          <input
+            type="date"
+            value={subtaskDue}
+            onChange={e => setSubtaskDue(e.target.value)}
+            className="text-xs text-gray-600 bg-transparent border-none outline-none cursor-pointer"
+          />
+        </div>
+        {/* Add button */}
+        <button
+          onClick={handleAddSubtask}
+          disabled={!subtaskInput.trim() || savingSubtask}
+          className="px-3 py-1 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex-shrink-0"
+        >
+          {savingSubtask ? "Adding…" : "Add"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
           {/* Remarks */}
           <div>
             <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-1.5"><FontAwesomeIcon icon={faComment} />Remarks</p>
@@ -1198,7 +1280,7 @@ const UnifiedTaskPageContent = () => {
 
   return (
     <RouteGuard requiredPermission="taskmanage">
-      <div className="min-h-screen bg-[#f8f9fb]"
+      <div className="min-h-screen w-full bg-[#f8f9fb]"
         onDragEnd={() => { setDraggingId(null); setDraggingFromStatus(null); setDragOverCol(null); }}>
 
         {/* ── Header ── */}
@@ -1314,7 +1396,8 @@ const UnifiedTaskPageContent = () => {
         </div>
 
         {/* ── Body ── */}
-        <div className="w-full px-3 sm:px-4 py-4">
+       <div className={`w-full py-4 ${viewMode === "kanban" ? "px-2" : "px-3 sm:px-4"}`}>
+
           {/* Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <StatCard label="Total"       value={statsData.total}    color="text-gray-800" />
@@ -1335,7 +1418,7 @@ const UnifiedTaskPageContent = () => {
                     <span>Drag cards to update status</span>
                   </div>
                   {/* 4 equal columns — minWidth 640 so it scroll-x on mobile, not overflow on desktop */}
-                  <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))", minWidth: 640 }}>
+                 <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(4, minmax(180px, 1fr))" }}>
                     {KANBAN_COLUMNS.map(col => (
                       <KanbanColumn key={col.key} col={col} tasks={kanbanGroups[col.key] || []}
                         onOpen={setPanelTask} onDragStart={handleDragStart} onDragOver={handleDragOver}
@@ -1393,15 +1476,17 @@ const UnifiedTaskPageContent = () => {
 
         {/* Detail Panel */}
         {panelTask && (
-          <TaskDetailPanel task={panelTask} onClose={() => setPanelTask(null)}
-            onEdit={(t: any) => { setShowTaskModal(true); fetchTaskDetail(t._id); }}
-            onDelete={(t: any) => { setSelectedItem(t); setShowDeleteModal(true); }}
-            onReopen={(t: any) => { setSelectedItem(t); setShowReopenModal(true); }}
-            onStatusChange={openStatusModal} onRemarkSave={handleRemarkSave}
-            onDeadlineChange={(t: any) => { setSelectedItem(t); setShowDeadlineModal(true); }}
-            permissions={permissions} boardContext={boardContext}
-          />
-        )}
+  <TaskDetailPanel task={panelTask} onClose={() => setPanelTask(null)}
+    onEdit={(t: any) => { setShowTaskModal(true); fetchTaskDetail(t._id); }}
+    onDelete={(t: any) => { setSelectedItem(t); setShowDeleteModal(true); }}
+    onReopen={(t: any) => { setSelectedItem(t); setShowReopenModal(true); }}
+    onStatusChange={openStatusModal} onRemarkSave={handleRemarkSave}
+    onDeadlineChange={(t: any) => { setSelectedItem(t); setShowDeadlineModal(true); }}
+    permissions={permissions} boardContext={boardContext}
+    employees={employees}
+  />
+)}
+
 
         <DeleteModal show={showDeleteModal} onClose={() => setShowDeleteModal(false)} onDelete={handleDelete} />
         <StatusModal show={showStatusModal} onClose={() => setShowStatusModal(false)} onStatusChange={handleStatus} onRequestBlock={() => setShowBlockModal(true)} />
