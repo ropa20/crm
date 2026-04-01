@@ -52,7 +52,7 @@ const DatabasePage = () => {
   const [showMultiEmployeeModal, setShowMultiEmployeeModal] = useState(false);
 
   const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>(
-    []
+    [],
   );
   const [showInterestedClients, setShowInterestedClients] = useState(false);
 
@@ -65,7 +65,7 @@ const DatabasePage = () => {
   });
 
   const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(
-    null
+    null,
   );
   const [isEditing, setIsEditing] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]); // Initialize as an array
@@ -176,7 +176,7 @@ const DatabasePage = () => {
     setError(null);
     try {
       const response = await apiClient.get(
-        `/api/database?page=${page}&limit=${pageLimitDb}`
+        `/api/database?page=${page}&limit=${pageLimitDb}`,
       );
       setFilteredDatabase(response.data.database);
       setTotalPagesDb(response?.data?.totalPages);
@@ -209,7 +209,7 @@ const DatabasePage = () => {
     try {
       setLoading(true);
       const response = await apiClient.get(
-        `/api/database/student-database/total`
+        `/api/database/student-database/total`,
       );
       const { statusCounts, transferCount } = response.data;
 
@@ -230,12 +230,12 @@ const DatabasePage = () => {
   const fetchInterestedFollowClients = async (
     page: number,
     status: string,
-    searchTerm = ""
+    searchTerm = "",
   ) => {
     try {
       setLoading(true);
       const response = await apiClient.get(
-        `/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}&limit=${pageLimit}`
+        `/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}&limit=${pageLimit}`,
       );
       const { students } = response.data;
       setInterestedFollowClients(students || []);
@@ -260,7 +260,7 @@ const DatabasePage = () => {
       try {
         const response = await apiClient.put(
           `/api/database?id=${selectedItem._id}`,
-          payload
+          payload,
         );
         if (response.status === 200) {
           fetchDatabase();
@@ -291,7 +291,7 @@ const DatabasePage = () => {
       try {
         const response = await apiClient.put(
           `/api/database?id=${selectedItem._id}`,
-          payload
+          payload,
         );
         if (response.status === 200) {
           fetchDatabase();
@@ -308,7 +308,7 @@ const DatabasePage = () => {
       setLoading(true); // Set loading true when fetching contact data
       try {
         const response = await apiClient.get(
-          `/api/database/student-database?id=${selectedItem?._id}`
+          `/api/database/student-database?id=${selectedItem?._id}`,
         );
         setInitialData(response.data);
       } catch (error) {
@@ -380,7 +380,7 @@ const DatabasePage = () => {
       if (data.transferTo?.id) {
         try {
           const employeeResponse = await fetch(
-            `/api/employees??status=ACTIVE&id=${data.transferTo.id}`
+            `/api/employees??status=ACTIVE&id=${data.transferTo.id}`,
           );
           if (employeeResponse.ok) {
             const employeeData = await employeeResponse.json();
@@ -525,7 +525,7 @@ const DatabasePage = () => {
           />
         </div>
         {/* Status Tabs */}
-        <div className="flex gap-2 mt-4 mx-2 w-full w-2/3 lg:w-1/2">
+        <div className="flex gap-2 mt-4 mx-0 w-full w-2/3 lg:w-1/2">
           {statusTabs.map((tab) => (
             <StatusTab
               key={tab.status}
@@ -550,7 +550,7 @@ const DatabasePage = () => {
                   {item?.type !== "SHARED" &&
                     checkButtonVisibility(permissions, "database", "edit") && (
                       <button
-                        className="bg-parrotgreen rounded-lg p-2 z-10 shadow-lg relative hover:bg-deepblue hover:text-white"
+                        className="bg-parrotgreen rounded-lg p-2 z-10 shadow-lg relative hover:bg-deepblue hover:text-white text-xs"
                         onClick={() => openEmployeeSelectModal(item)}
                       >
                         {item?.employee?.name || "Assign"}

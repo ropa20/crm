@@ -11,7 +11,7 @@ const ContactViewPage = () => {
   const params = useParams();
   const { id, subId } = params;
   const { employeeId } = useEmployeeContext();
-  
+
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(false); // Loading state
@@ -29,7 +29,8 @@ const ContactViewPage = () => {
     },
     {
       label: "Mobile",
-      value: "phoneNumber",
+      value: "phoneNumbers",
+      type: "phoneArray",
     },
     {
       label: "State",
@@ -46,12 +47,12 @@ const ContactViewPage = () => {
     {
       label: "Called at",
       value: "calledAt",
-      type: "dateArray"
+      type: "dateArray",
     },
     {
       label: "Remark",
       value: "remark",
-      type: "dateArray"
+      type: "dateArray",
     },
   ];
   useEffect(() => {
@@ -69,8 +70,7 @@ const ContactViewPage = () => {
       if (Array.isArray(empData)) {
         // employee is an array; find the one matching employeeId
         const match = empData.find(
-          (emp: any) =>
-            emp.id === employeeId || emp._id === employeeId
+          (emp: any) => emp.id === employeeId || emp._id === employeeId,
         );
         setPermission(match?.permissions || []);
       } else if (empData) {
@@ -89,7 +89,7 @@ const ContactViewPage = () => {
   const fetchContact = async (id: any) => {
     try {
       const response = await apiClient.get(
-        `/api/database/student-database?id=${subId}`
+        `/api/database/student-database?id=${subId}`,
       );
       setSelectedItem(response.data);
     } catch (error) {
@@ -100,7 +100,9 @@ const ContactViewPage = () => {
   };
   const handleEdit = (item: any) => {
     setSelectedItem(item);
-    router.push(`/leadSystem/mydatabaseleads/mydatabase/${id}/edit/?id=${item._id}`);
+    router.push(
+      `/leadSystem/mydatabaseleads/mydatabase/${id}/edit/?id=${item._id}`,
+    );
   };
   useEffect(() => {
     if (id) {

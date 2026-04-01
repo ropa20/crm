@@ -24,7 +24,8 @@ const ContactViewPage = () => {
     },
     {
       label: "Mobile",
-      value: "phoneNumber",
+      value: "phoneNumbers",
+      type: "phoneArray",
     },
     {
       label: "State",
@@ -33,7 +34,7 @@ const ContactViewPage = () => {
     {
       label: "Called At",
       value: "calledAt",
-      type: "dateArray"
+      type: "dateArray",
     },
     {
       label: "Status Updated At",
@@ -50,19 +51,18 @@ const ContactViewPage = () => {
     {
       label: "Remark",
       value: "remark",
-      type: "dateArray"
+      type: "dateArray",
     },
-    { label: "Transfer to", value: "transferTo.name"},
-    { label: "Transfer from", value: "transferFrom.name"},
-    { label: "Transfer at", value: "transferAt"},
-
+    { label: "Transfer to", value: "transferTo.name" },
+    { label: "Transfer from", value: "transferFrom.name" },
+    { label: "Transfer at", value: "transferAt" },
   ];
 
   const fetchContact = async (id: any) => {
     setLoading(true);
     try {
       const response = await apiClient.get(
-        `/api/database/student-database?id=${subId}`
+        `/api/database/student-database?id=${subId}`,
       );
       setSelectedItem(response.data);
     } catch (error) {

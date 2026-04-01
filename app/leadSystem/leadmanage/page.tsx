@@ -42,7 +42,7 @@ const statusOptions: string[] = [
   "SWITCH OFF",
   "CALL DISCONNECTED",
   "OTHERS",
-  "TOTAL CALLS"
+  "TOTAL CALLS",
 ];
 
 const courses = [
@@ -62,7 +62,7 @@ const courses = [
 const options: Option[] = [
   { value: "ALL LEADS", label: "ALL LEADS" },
   { value: "EMPLOYEE LEADS", label: "EMPLOYEE LEADS" },
-  { value: "WALKING LEADS", label: "WALKING LEADS" },
+  // { value: "WALKING LEADS", label: "WALKING LEADS" },
 ];
 
 const categories = ["UNASSIGNED", "ASSIGNED"];
@@ -99,9 +99,17 @@ const LeadsPageContent = () => {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [counts, setCounts] = useState<Counts | undefined>(undefined);
-  const [statusFilter, setStatusFilter] = usePersistentState("leadmanage-filter-status",  "");
-  const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
-  const [searchQuery, setSearchQuery] = usePersistentState("leadmanage-filter-search",  "");
+  const [statusFilter, setStatusFilter] = usePersistentState(
+    "leadmanage-filter-status",
+    "",
+  );
+  const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>(
+    [],
+  );
+  const [searchQuery, setSearchQuery] = usePersistentState(
+    "leadmanage-filter-search",
+    "",
+  );
   const [employees, setEmployees] = useState<any[]>([]);
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState<number>(125);
@@ -111,17 +119,36 @@ const LeadsPageContent = () => {
   const { activeView, changeView } = usePersistentView("leadView");
 
   // Filter States
-  const [assigned, setAssigned] = usePersistentState("leadmanage-filter-assign",  "UNASSIGNED");
-  const [course, setCourse] = usePersistentState("leadmanage-filter-course",  "");
-  const [selectedEmployee, setSelectedEmployee] = usePersistentState("leadmanage-filter-employee",  "");
-  const [date, setDate] = usePersistentState("leadmanage-filter-date",  "");
-  const [calledAtDate, setCalledAtDate] = usePersistentState("leadmanage-filter-call",  "");
-  const [selectedLeadCategory, setSelectedLeadCategory] = usePersistentState("leadmanage-filter-category",  "");
+  const [assigned, setAssigned] = usePersistentState(
+    "leadmanage-filter-assign",
+    "UNASSIGNED",
+  );
+  const [course, setCourse] = usePersistentState(
+    "leadmanage-filter-course",
+    "",
+  );
+  const [selectedEmployee, setSelectedEmployee] = usePersistentState(
+    "leadmanage-filter-employee",
+    "",
+  );
+  const [date, setDate] = usePersistentState("leadmanage-filter-date", "");
+  const [calledAtDate, setCalledAtDate] = usePersistentState(
+    "leadmanage-filter-call",
+    "",
+  );
+  const [selectedLeadCategory, setSelectedLeadCategory] = usePersistentState(
+    "leadmanage-filter-category",
+    "",
+  );
 
   // useRef for debouncing
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const fetchTotalByStatus = async (page = currentPage, status: string, search: string) => {
+  const fetchTotalByStatus = async (
+    page = currentPage,
+    status: string,
+    search: string,
+  ) => {
     try {
       setLoading(true);
       let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}&course=${course}&category=${selectedLeadCategory}`;
@@ -135,7 +162,7 @@ const LeadsPageContent = () => {
           acc[key] = count;
           return acc;
         },
-        {} as Counts
+        {} as Counts,
       );
       mappedCounts["ALL"] = totalCount;
       setCounts(mappedCounts);
@@ -156,7 +183,7 @@ const LeadsPageContent = () => {
         .map((employee: any) =>
           employee.basicField?.email && employee._id
             ? { label: employee.basicField.email, value: employee._id }
-            : null
+            : null,
         )
         .filter(Boolean);
       setEmployees(employeesData);
@@ -168,8 +195,10 @@ const LeadsPageContent = () => {
 
   // --- Handlers ---
   const handleNavigation = (tab: string) => {
-    if (tab === "EMPLOYEE LEADS") router.push("/leadSystem/leadmanage/employeeLead");
-    if (tab === "WALKING LEADS") router.push("/leadSystem/leadmanage/walkingLead");
+    if (tab === "EMPLOYEE LEADS")
+      router.push("/leadSystem/leadmanage/employeeLead");
+    if (tab === "WALKING LEADS")
+      router.push("/leadSystem/leadmanage/walkingLead");
   };
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -181,9 +210,11 @@ const LeadsPageContent = () => {
   const handleDelete = async () => {
     if (selectedItem) {
       try {
-        await apiClient.delete(`/api/leads/student-leads?id=${selectedItem._id}`);
+        await apiClient.delete(
+          `/api/leads/student-leads?id=${selectedItem._id}`,
+        );
         setContacts((prev) =>
-          prev.filter((contact) => contact._id !== selectedItem._id)
+          prev.filter((contact) => contact._id !== selectedItem._id),
         );
         setShowModal(false);
       } catch (error) {
@@ -202,12 +233,14 @@ const LeadsPageContent = () => {
     }
   };
   const handleSelectAll = (isChecked: boolean) => {
-    const allIds = isChecked ? interestedFollowClients.map((item) => item._id) : [];
+    const allIds = isChecked
+      ? interestedFollowClients.map((item) => item._id)
+      : [];
     setSelectedRows(allIds);
   };
   const handleRowSelect = (isChecked: boolean, rowId: string) => {
     setSelectedRows((prev) =>
-      isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId)
+      isChecked ? [...prev, rowId] : prev.filter((id) => id !== rowId),
     );
   };
   const handleEmployee = async (empId: string, empName: string) => {
@@ -216,9 +249,12 @@ const LeadsPageContent = () => {
       return;
     }
     const istDate = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-    const payload = { to: empId, assignedAt: istDate , ids: selectedRows };
+    const payload = { to: empId, assignedAt: istDate, ids: selectedRows };
     try {
-      const response = await apiClient.post(`/api/leads/student-leads/assign`, payload);
+      const response = await apiClient.post(
+        `/api/leads/student-leads/assign`,
+        payload,
+      );
       if (response.status === 200) {
         fetchTotalByStatus(currentPage, statusFilter, searchQuery);
         setShowEmployeeModal(false);
@@ -232,9 +268,12 @@ const LeadsPageContent = () => {
   };
   const handleExport = async () => {
     try {
-      const response = await fetch(`/api/leads/student-leads/export?&status=${statusFilter}&searchTerm=${searchQuery}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}&course=${course}&category=${selectedLeadCategory}`, {
-        method: "POST",
-      });
+      const response = await fetch(
+        `/api/leads/student-leads/export?&status=${statusFilter}&searchTerm=${searchQuery}&assigned=${assigned}&assignId=${selectedEmployee}&date=${date}&calledAtDate=${calledAtDate}&course=${course}&category=${selectedLeadCategory}`,
+        {
+          method: "POST",
+        },
+      );
 
       if (!response.ok) throw new Error("Failed to export Excel");
 
@@ -258,7 +297,10 @@ const LeadsPageContent = () => {
         <FontAwesomeIcon icon={faEye} />
       </button>
       {checkButtonVisibility(permissions, "leadmanage", "delete") && (
-        <button className="h-5 w-5 text-bloodred" onClick={() => openDeleteModal(item)}>
+        <button
+          className="h-5 w-5 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
@@ -283,103 +325,125 @@ const LeadsPageContent = () => {
   // On mount: fetch employees, leads group and totals
   useEffect(() => {
     fetchEmployees();
-  }, []); 
+  }, []);
   // When filters change, reset page and fetch totals (using debounce)
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       fetchTotalByStatus(currentPage, statusFilter, searchQuery);
     }, 500);
     return () => clearTimeout(timeoutId);
-  }, [searchQuery, statusFilter, assigned, selectedEmployee, date, selectedLeadCategory, calledAtDate, course, pageLimit, currentPage]);
+  }, [
+    searchQuery,
+    statusFilter,
+    assigned,
+    selectedEmployee,
+    date,
+    selectedLeadCategory,
+    calledAtDate,
+    course,
+    pageLimit,
+    currentPage,
+  ]);
 
   if (loading && !searchQuery) return <Loader />;
 
   return (
-  <div className="container mx-auto px-4">
-    {/* Heading */}
-    <div className="flex flex-col md:flex-row items-center justify-between px-4 mt-6 md:mt-10">
-      <h1 className="text-lg md:text-3xl text-deepblue w-full">Leads Management</h1>
+    <div className="container mx-auto px-4">
+      {/* Heading */}
+      <div className="flex flex-col md:flex-row items-center justify-between px-4 mt-6 md:mt-10">
+        <h1 className="text-lg md:text-3xl text-deepblue w-full">
+          Leads Management
+        </h1>
         {/* Export Button */}
-        {role === "ADMIN" && <label className="relative cursor-pointer bg-gradient-to-r from-blue-900 to-deepblue 
+        {role === "ADMIN" && (
+          <label
+            className="relative cursor-pointer bg-gradient-to-r from-blue-900 to-deepblue 
           hover:from-green-900 hover:to-parrotgreen text-white rounded-lg 
           text-xs sm:text-sm md:text-base px-3 py-1 sm:px-4 sm:py-2 md:px-6 md:py-2.5 transition"
-          onClick={handleExport}>
-          Export
-        </label>}
-    </div>
+            onClick={handleExport}
+          >
+            Export
+          </label>
+        )}
+      </div>
 
-    {/* Lead Type Tabs */}
-    <div className="flex space-x-2 mt-5 md:gap-3 items-center mx-2">
-      {options.map((location) => (
-        <div
-          key={location.value}
-          onClick={() => handleNavigation(location.value)}
-          className={`cursor-pointer px-1 py-1 md:px-2 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
-            location.value === "ALL LEADS"
-              ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
-              : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
-          }`}
-        >
-          <div className="flex items-center justify-start gap-1">
-            <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
-              <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-4 w-4" />
-            </div>
-            <div className="lg:text-xs text-[8px] font-semibold text-center">
-              {location.label}
+      {/* Lead Type Tabs */}
+      <div className="flex space-x-2 mt-5 md:gap-3 items-center mx-2">
+        {options.map((location) => (
+          <div
+            key={location.value}
+            onClick={() => handleNavigation(location.value)}
+            className={`cursor-pointer px-1 py-1 md:px-2 md:py-2 rounded-lg shadow-sm transition-colors duration-200 ${
+              location.value === "ALL LEADS"
+                ? "bg-gradient-to-r from-green-900 to-parrotgreen text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-parrotgreen"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
+            }`}
+          >
+            <div className="flex items-center justify-start gap-1">
+              <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
+                <FontAwesomeIcon
+                  icon={faDatabase}
+                  className="text-green-800 h-4 w-4"
+                />
+              </div>
+              <div className="lg:text-xs text-[8px] font-semibold text-center">
+                {location.label}
+              </div>
             </div>
           </div>
-        </div>
-      ))}
-    </div>
-    {/* Status Filter Buttons */}
-    <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
-    {statusOptions.map((status) => {
-      let statusColor = "bg-gray-300";
-      if (status === "ALL") statusColor = "text-xs bg-yellow-500";
-      if (status === "CONVERTED")
-        statusColor =
-          "rounded-lg bg-parrotgreen text-white text-xs font-medium hover:bg-green-100 hover:text-white";
-      if (status === "PAYMENT MODE")
-        statusColor =
-          "rounded-lg bg-green-800 text-green-100 text-xs font-medium hover:bg-green-400 hover:text-white";
-      if (status === "INTERESTED")
-        statusColor =
-          "rounded-lg bg-green-500 text-green-900 text-xs font-medium hover:bg-green-900 hover:text-white";
-      if (status === "NOT INTERESTED")
-        statusColor =
-          "rounded-lg bg-red-500 text-red-900 text-xs font-medium hover:bg-red-900 hover:text-white";
-      if (status === "DNP")
-        statusColor =
-          "rounded-lg bg-orange-600 text-orange-900 text-xs font-medium hover:bg-orange-700 hover:text-white";
-      if (status === "FOLLOW UP")
-        statusColor =
-          "rounded-lg bg-red-400 text-deepblue text-xs font-medium hover:bg-red-500 hover:text-white";
-      if (status === "SWITCH OFF")
-        statusColor =
-          "rounded-lg bg-blue-400 text-deepblue text-xs font-medium hover:bg-blue-600 hover:text-white";
-      if (status === "CALL DISCONNECTED")
-        statusColor =
-          "rounded-lg bg-purple-400 text-purple-700 text-xs font-medium hover:bg-purple-600 hover:text-white";
-      if (status === "OTHERS")
-        statusColor =
-          "rounded-lg bg-teal-500 text-teal-800 text-xs font-medium hover:bg-teal-700 hover:text-white";
-      if (status === "TOTAL CALLS")
-        statusColor =
-          "rounded-lg bg-green-900 text-white text-xs font-medium hover:bg-green-800 hover:text-white";
-        return (
-          <button
-            key={status}
-            className={`px-3 py-1 rounded-lg text-xs md:text-sm font-medium ${statusColor} ${
-              statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-            }`}
-            onClick={() => handleStatusFilter(status)}
-          >
-            {status} ({counts?.[status] || 0})
-          </button>
-        );
-      })}
-    </div>
-    <div className="w-full my-4 mx-2">
+        ))}
+      </div>
+      {/* Status Filter Buttons */}
+      <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
+        {statusOptions.map((status) => {
+          let statusColor = "bg-gray-300";
+          if (status === "ALL") statusColor = "text-xs bg-yellow-500";
+          if (status === "CONVERTED")
+            statusColor =
+              "rounded-lg bg-parrotgreen text-white text-xs font-medium hover:bg-green-100 hover:text-white";
+          if (status === "PAYMENT MODE")
+            statusColor =
+              "rounded-lg bg-green-800 text-green-100 text-xs font-medium hover:bg-green-400 hover:text-white";
+          if (status === "INTERESTED")
+            statusColor =
+              "rounded-lg bg-green-500 text-green-900 text-xs font-medium hover:bg-green-900 hover:text-white";
+          if (status === "NOT INTERESTED")
+            statusColor =
+              "rounded-lg bg-red-500 text-red-900 text-xs font-medium hover:bg-red-900 hover:text-white";
+          if (status === "DNP")
+            statusColor =
+              "rounded-lg bg-orange-600 text-orange-900 text-xs font-medium hover:bg-orange-700 hover:text-white";
+          if (status === "FOLLOW UP")
+            statusColor =
+              "rounded-lg bg-red-400 text-deepblue text-xs font-medium hover:bg-red-500 hover:text-white";
+          if (status === "SWITCH OFF")
+            statusColor =
+              "rounded-lg bg-blue-400 text-deepblue text-xs font-medium hover:bg-blue-600 hover:text-white";
+          if (status === "CALL DISCONNECTED")
+            statusColor =
+              "rounded-lg bg-purple-400 text-purple-700 text-xs font-medium hover:bg-purple-600 hover:text-white";
+          if (status === "OTHERS")
+            statusColor =
+              "rounded-lg bg-teal-500 text-teal-800 text-xs font-medium hover:bg-teal-700 hover:text-white";
+          if (status === "TOTAL CALLS")
+            statusColor =
+              "rounded-lg bg-green-900 text-white text-xs font-medium hover:bg-green-800 hover:text-white";
+          return (
+            <button
+              key={status}
+              className={`px-3 py-1 rounded-lg text-xs md:text-sm font-medium ${statusColor} ${
+                statusFilter === status
+                  ? "ring-2 ring-offset-1 ring-deepblue"
+                  : ""
+              }`}
+              onClick={() => handleStatusFilter(status)}
+            >
+              {status} ({counts?.[status] || 0})
+            </button>
+          );
+        })}
+      </div>
+      <div className="w-full my-4 mx-2">
         <div className="flex space-x-2 overflow-x-auto">
           {categories.map((cat) => {
             const isActive = assigned === cat;
@@ -397,9 +461,11 @@ const LeadsPageContent = () => {
                   text-sm font-medium
                   rounded-full
                   transition
-                  ${isActive
-                    ? "bg-purple-500 text-white shadow-md"
-                    : "bg-gray-100 border-purple-500 border-2 text-gray-700 hover:bg-gray-200"}
+                  ${
+                    isActive
+                      ? "bg-purple-500 text-white shadow-md"
+                      : "bg-gray-100 border-purple-500 border-2 text-gray-700 hover:bg-gray-200"
+                  }
                 `}
               >
                 {cat}
@@ -407,42 +473,49 @@ const LeadsPageContent = () => {
             );
           })}
         </div>
-    </div>
-    {/* Filters */}
-    <div className="mx-2 my-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
-      {/* Search Input */}
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => handleSearch(e.target.value)}
-        placeholder="Search..."
-        className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
-      />
-      {/* Date Filter */}
-      <div className="relative w-full md:w-1/6">
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => { setDate(e.target.value); changePage(1); }}
-          className="px-2 py-1 border rounded-md w-full text-xs md:text-sm"
-        />
-        {date && (
-          <button
-            onClick={() => { setDate(""); changePage(1); }}
-            className="absolute right-8 top-2 text-gray-400 hover:text-red-500 text-sm"
-          >
-            ✕
-          </button>
-        )}
       </div>
-      {/* Employee Selection */}
-      <div className="relative w-full md:w-1/6">
-        <SearchableSelect
-          options={employees}
-          //@ts-ignore
-          value={selectedEmployee} onChange={setSelectedEmployee}
-          placeholder="Select Employee"
+      {/* Filters */}
+      <div className="mx-2 my-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
+        {/* Search Input */}
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => handleSearch(e.target.value)}
+          placeholder="Search..."
+          className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
         />
+        {/* Date Filter */}
+        <div className="relative w-full md:w-1/6">
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value);
+              changePage(1);
+            }}
+            className="px-2 py-1 border rounded-md w-full text-xs md:text-sm"
+          />
+          {date && (
+            <button
+              onClick={() => {
+                setDate("");
+                changePage(1);
+              }}
+              className="absolute right-8 top-2 text-gray-400 hover:text-red-500 text-sm"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+        {/* Employee Selection */}
+        <div className="relative w-full md:w-1/6">
+          <SearchableSelect
+            options={employees}
+            //@ts-ignore
+            value={selectedEmployee}
+            onChange={setSelectedEmployee}
+            placeholder="Select Employee"
+          />
           {selectedEmployee && (
             <button
               className="absolute right-1 top-3 text-gray-500 hover:text-red-500 text-xs"
@@ -452,7 +525,7 @@ const LeadsPageContent = () => {
               ✕
             </button>
           )}
-      </div>
+        </div>
         {/* Course Filter */}
         <div className="relative w-full md:w-1/6">
           <select
@@ -500,79 +573,97 @@ const LeadsPageContent = () => {
             </button>
           )}
         </div>
-    </div>
-    {/* Action Buttons */}
-    <div className="flex flex-wrap gap-2 md:gap-4 items-center mb-5 mx-2">
-      <button
-        disabled={selectedRows.length <= 0}
-        className={`px-4 py-2 rounded-lg text-sm ${
-          selectedRows.length > 0 ? "bg-purple-500 text-white" : "bg-gray-200 text-gray-500"
-        }`}
-        onClick={openEmployeeSelectModal}
-      >
-        Assign to Employee
-      </button>
-      <button
-        className="px-4 py-2 rounded-lg bg-purple-500 text-white text-sm hover:bg-purple-700"
-        onClick={() => changeView(activeView === "leadView" ? "employeeView" : "leadView")}
-      >
-        {activeView === "leadView" ? "Employee Detailed View" : "Leads View"}
-      </button>
-      {activeView === "employeeView" && (
-        <div className="relative w-full md:w-1/6">
-          <span className="text-sm">Called At Date</span>
-          <input
-            type="date"
-            value={calledAtDate}
-            onChange={(e) => { setCalledAtDate(e.target.value); changePage(1); }}
-            className="px-2 py-1 border rounded-md w-full text-xs md:text-sm"
+      </div>
+      {/* Action Buttons */}
+      <div className="flex flex-wrap gap-2 md:gap-4 items-center mb-5 mx-2">
+        <button
+          disabled={selectedRows.length <= 0}
+          className={`px-4 py-2 rounded-lg text-sm ${
+            selectedRows.length > 0
+              ? "bg-purple-500 text-white"
+              : "bg-gray-200 text-gray-500"
+          }`}
+          onClick={openEmployeeSelectModal}
+        >
+          Assign to Employee
+        </button>
+        <button
+          className="px-4 py-2 rounded-lg bg-purple-500 text-white text-sm hover:bg-purple-700"
+          onClick={() =>
+            changeView(activeView === "leadView" ? "employeeView" : "leadView")
+          }
+        >
+          {activeView === "leadView" ? "Employee Detailed View" : "Leads View"}
+        </button>
+        {activeView === "employeeView" && (
+          <div className="relative w-full md:w-1/6">
+            <span className="text-sm">Called At Date</span>
+            <input
+              type="date"
+              value={calledAtDate}
+              onChange={(e) => {
+                setCalledAtDate(e.target.value);
+                changePage(1);
+              }}
+              className="px-2 py-1 border rounded-md w-full text-xs md:text-sm"
             />
-          {calledAtDate && (
-            <button
-              onClick={() => { setCalledAtDate(""); changePage(1); }}
-              className="absolute right-8 top-8 text-gray-400 hover:text-red-500 text-sm"
+            {calledAtDate && (
+              <button
+                onClick={() => {
+                  setCalledAtDate("");
+                  changePage(1);
+                }}
+                className="absolute right-8 top-8 text-gray-400 hover:text-red-500 text-sm"
               >
-              ×
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+                ×
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
-    {/* Table & Pagination */}
-    <div className="my-5 mx-2">
-      <Table
-        data={interestedFollowClients}
-        //@ts-ignore
-        columns={activeView === "employeeView" ? detailedColumns : columnsModal}
-        actions={renderActions}
-        // handleView={handleView}
-        pagination="manual"
-        itemsPerPage={pageLimit}
-        checkboxEnabled={true}
-        db={currentPage - 1}
-        //@ts-ignore
-        handleSelectAll={handleSelectAll} handleRowSelect={handleRowSelect} selectedRows={selectedRows}
+      {/* Table & Pagination */}
+      <div className="my-5 mx-2">
+        <Table
+          data={interestedFollowClients}
+          //@ts-ignore
+          columns={
+            activeView === "employeeView" ? detailedColumns : columnsModal
+          }
+          actions={renderActions}
+          // handleView={handleView}
+          pagination="manual"
+          itemsPerPage={pageLimit}
+          checkboxEnabled={true}
+          db={currentPage - 1}
+          //@ts-ignore
+          handleSelectAll={handleSelectAll}
+          handleRowSelect={handleRowSelect}
+          selectedRows={selectedRows}
+        />
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          onPageLimitChange={(limit) => {
+            setPageLimit(limit);
+            changePage(1);
+          }}
+          pageLimit={pageLimit}
+        />
+      </div>
+
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
       />
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={handlePageChange}
-        onPageLimitChange={(limit) => {
-          setPageLimit(limit);
-          changePage(1);
-        }}
-        pageLimit={pageLimit}
+      <EmployeeListModal
+        show={showEmployeeModal}
+        onClose={() => setShowEmployeeModal(false)}
+        handleEmployee={handleEmployee}
       />
     </div>
-
-    <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
-    <EmployeeListModal
-      show={showEmployeeModal}
-      onClose={() => setShowEmployeeModal(false)}
-      handleEmployee={handleEmployee}
-    />
-  </div>
   );
 };
 const LeadsPage = () => {

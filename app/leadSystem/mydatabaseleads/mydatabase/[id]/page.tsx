@@ -3,7 +3,12 @@ import { Suspense, useEffect, useState } from "react";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRightArrowLeft, faEye, faPhone, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import {
+  faArrowRightArrowLeft,
+  faEye,
+  faPhone,
+  faTrashCan,
+} from "@fortawesome/free-solid-svg-icons";
 import CallModal from "@/app/components/callModal";
 import DbStatusModal from "@/app/components/dbStatusModal";
 import CourseModal from "@/app/components/courseModal";
@@ -18,7 +23,7 @@ import { usePersistentPage } from "@/app/hooks/usePersistentPage";
 import apiClient from "@/app/utils/apiClient";
 const columns = [
   { header: "Name", accessor: "name", type: "text" },
-  { header: "Mobile", accessor: "phoneNumber", type: "text" },
+  { header: "Mobile", accessor: "phoneNumbers", type: "phone" },
   // { header: "Email", accessor: "email", type: "text" },
   {
     header: "Called at",
@@ -30,6 +35,7 @@ const columns = [
   { header: "Transfer to", accessor: "transferTo", type: "employeeId" },
   { header: "Remark", accessor: "remark", type: "remark" },
 ];
+const called = ["CALLED", "NOT-CALLED"];
 const statusOptions = [
   "ALL",
   "CONVERTED",
@@ -41,7 +47,7 @@ const statusOptions = [
   "SWITCH OFF",
   "CALL DISCONNECTED",
   "OTHERS",
-  "TOTAL CALLS"
+  "TOTAL CALLS",
 ];
 const DatabaseContentPage = () => {
   const router = useRouter();
@@ -71,23 +77,27 @@ const DatabaseContentPage = () => {
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit, setPageLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [selectedCalled, setSelectedCalled] = useState("");
 
-  const fetchStudentDatabasebyDatabaseId = async (page = currentPage, status="ALL", searchTerm="") => {
+  const fetchStudentDatabasebyDatabaseId = async (
+    page = currentPage,
+    status = "ALL",
+    searchTerm = "",
+  ) => {
     setLoading(true);
     setError(null);
     try {
       const response = await apiClient.get(
-        `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}`
+        `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${searchTerm}&called=${selectedCalled}`,
       );
-        if(status === "ALL")
-        {
-          setTotalStatus(response?.data?.totalStatusCount)
-          setTotalAllCount(response?.data?.totalCount)
-          setTotalCount(response?.data?.totalCount)
-        }
-        setContacts(response?.data?.students);
-        setFilteredContacts(response?.data?.students);
-        setTotalPages(response?.data?.totalPages);
+      if (status === "ALL") {
+        setTotalStatus(response?.data?.totalStatusCount);
+        setTotalAllCount(response?.data?.totalCount);
+        setTotalCount(response?.data?.totalCount);
+      }
+      setContacts(response?.data?.students);
+      setFilteredContacts(response?.data?.students);
+      setTotalPages(response?.data?.totalPages);
     } catch (err) {
       setError("Failed to load student database.");
     } finally {
@@ -96,7 +106,7 @@ const DatabaseContentPage = () => {
   };
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-   fetchStudentDatabasebyDatabaseId(currentPage, statusFilter,query)
+    fetchStudentDatabasebyDatabaseId(currentPage, statusFilter, query);
   };
   const fetchDatabase = async () => {
     setLoading(true);
@@ -104,7 +114,7 @@ const DatabaseContentPage = () => {
     try {
       const response = await apiClient.get(`/api/database?id=${id}`);
       setDatabase(response?.data);
-      setPermission(response?.data?.employee?.permissions)
+      setPermission(response?.data?.employee?.permissions);
       console.log("database", response?.data?.employee?.permissions);
     } catch (err) {
       setError("Failed to load student database.");
@@ -122,15 +132,15 @@ const DatabaseContentPage = () => {
       fetchStudentDatabasebyDatabaseId();
     }, 500);
     return () => clearTimeout(timer);
-  }, [pageLimit, currentPage]);
+  }, [pageLimit, currentPage, selectedCalled]);
   const handleDelete = async () => {
     if (selectedItem) {
       try {
         await apiClient.delete(
-          `/api/database/student-database?id=${selectedItem._id}`
+          `/api/database/student-database?id=${selectedItem._id}`,
         );
         setContacts((prevContacts) =>
-          prevContacts.filter((contact) => contact._id !== selectedItem._id)
+          prevContacts.filter((contact) => contact._id !== selectedItem._id),
         );
         setShowModal(false);
       } catch (error) {
@@ -146,7 +156,7 @@ const DatabaseContentPage = () => {
       const now = new Date();
       const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
       const updatedCalledAt = Array.isArray(selectedItem.calledAt)
-        ? [istDate.toISOString(),...selectedItem.calledAt]
+        ? [istDate.toISOString(), ...selectedItem.calledAt]
         : [istDate.toISOString()];
       const payload = {
         ...selectedItem,
@@ -155,13 +165,13 @@ const DatabaseContentPage = () => {
       try {
         const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
-          payload
+          payload,
         );
         const phoneNumber = selectedItem.phoneNumber;
         console.log("Dialing:", phoneNumber);
         window.open(`tel:${phoneNumber}`);
         if (response.status === 200) {
-          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); 
+          fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
           setShowStatusModal(false);
         }
       } catch (error) {
@@ -182,7 +192,7 @@ const DatabaseContentPage = () => {
       try {
         const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
-          payload
+          payload,
         );
         if (response.status === 200) {
           fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
@@ -206,7 +216,7 @@ const DatabaseContentPage = () => {
       try {
         const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
-          payload
+          payload,
         );
         if (response.status === 200) {
           fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
@@ -223,7 +233,7 @@ const DatabaseContentPage = () => {
       try {
         const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
-          payload
+          payload,
         );
         if (response.status === 200) {
           fetchStudentDatabasebyDatabaseId(currentPage, statusFilter);
@@ -234,17 +244,17 @@ const DatabaseContentPage = () => {
       }
     }
   };
-  const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {    
+  const handleRemark = async (remark: string[], remarkUpdatedAt?: string[]) => {
     if (selectedItem) {
       const payload = {
         ...selectedItem,
         remark: remark,
-        remarkUpdatedAt: remarkUpdatedAt
+        remarkUpdatedAt: remarkUpdatedAt,
       };
       try {
         const response = await apiClient.put(
           `/api/database/student-database?id=${selectedItem._id}`,
-          payload
+          payload,
         );
         if (response.status === 200) {
           fetchStudentDatabasebyDatabaseId(currentPage, statusFilter); // Fetch data for previous page
@@ -257,8 +267,8 @@ const DatabaseContentPage = () => {
   };
   const handleStatusFilter = (status: string) => {
     setStatusFilter(status);
-    changePage(1)
-   fetchStudentDatabasebyDatabaseId(1, status)
+    changePage(1);
+    fetchStudentDatabasebyDatabaseId(1, status);
   };
   const openDeleteModal = (item: any) => {
     setSelectedItem(item);
@@ -289,10 +299,18 @@ const DatabaseContentPage = () => {
   };
   const renderActions = (item: any) => (
     <>
-      <button title="Transfer" className="h-5 w-5" onClick={() => openTransferModal(item)}>
+      <button
+        title="Transfer"
+        className="h-5 w-5"
+        onClick={() => openTransferModal(item)}
+      >
         <FontAwesomeIcon icon={faArrowRightArrowLeft} />
       </button>
-      <button title="Call" className="h-5 w-5" onClick={() => openCallModal(item)}>
+      <button
+        title="Call"
+        className="h-5 w-5"
+        onClick={() => openCallModal(item)}
+      >
         <FontAwesomeIcon icon={faPhone} />
       </button>
       <button title="View" className="h-5 w-5" onClick={() => handleView(item)}>
@@ -317,7 +335,7 @@ const DatabaseContentPage = () => {
       //@ts-ignore
       fetchStudentDatabasebyDatabaseId(page, statusFilter, searchQuery);
     }
-  }; 
+  };
   return (
     <div className="container">
       <button
@@ -333,10 +351,32 @@ const DatabaseContentPage = () => {
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)} 
-          placeholder="Search by name"
+          onChange={(e) => handleSearch(e.target.value)}
+          placeholder="Search by name or mobile"
           className="border px-2 py-1 w-full md:w-1/6 rounded-md text-xs md:text-sm"
-          />
+        />
+        <div className="relative w-full md:w-1/3">
+          <select
+            className="border border-gray-300 rounded-lg p-1 w-full focus:ring focus:ring-deepblue focus:outline-none"
+            value={selectedCalled || ""}
+            onChange={(e) => setSelectedCalled(e.target.value)}
+          >
+            <option value="">CALLED/NOT-CALLED</option>
+            {called.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          {selectedCalled && (
+            <button
+              className="absolute right-5 top-1 text-gray-500 hover:text-red-500"
+              onClick={() => setSelectedCalled("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
       {/* Status Filter */}
       <div className="flex space-x-2 overflow-x-auto p-1 mt-2 mx-2">
@@ -374,25 +414,27 @@ const DatabaseContentPage = () => {
           if (status === "TOTAL CALLS")
             statusColor =
               "rounded-lg bg-green-900 text-white text-sm font-medium hover:bg-green-800 hover:text-white";
-              //@ts-ignore
-              const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
-              let countToShow = 0;
-              // Determine which count to display based on the status
-              if (status === "ALL") {
-                countToShow = totalAllCount;
-              } else {
-                countToShow = statusCount;
-              }
-              return (
-                <button
-                  key={status}
-                  className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
-                    statusFilter === status ? "ring-2 ring-offset-1 ring-deepblue" : ""
-                  }`}
-                  onClick={() => handleStatusFilter(status)}
-                >
-                  {status} ({countToShow})
-                </button>
+          //@ts-ignore
+          const statusCount = totalStatus?.[status] || 0; // Default to 0 if no count found
+          let countToShow = 0;
+          // Determine which count to display based on the status
+          if (status === "ALL") {
+            countToShow = totalAllCount;
+          } else {
+            countToShow = statusCount;
+          }
+          return (
+            <button
+              key={status}
+              className={`px-1 py-1 rounded-lg text-white ${statusColor} ${
+                statusFilter === status
+                  ? "ring-2 ring-offset-1 ring-deepblue"
+                  : ""
+              }`}
+              onClick={() => handleStatusFilter(status)}
+            >
+              {status} ({countToShow})
+            </button>
           );
         })}
       </div>
@@ -419,7 +461,7 @@ const DatabaseContentPage = () => {
           onPageLimitChange={(limit) => {
             setPageLimit(limit);
             changePage(1); // Reset to first page when limit changes
-            }}
+          }}
           pageLimit={pageLimit}
         />
       </div>

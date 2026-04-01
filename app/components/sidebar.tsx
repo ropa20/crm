@@ -6,12 +6,37 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBank, faBlog, faPeopleGroup, faFaceLaughBeam, faMoneyBill,
-  faPhone, faSignOut, faSuitcase, faTv, faStore, faDatabase,
-  faUser, faBook, faFile, faTable, faBuilding, faExchangeAlt,
-  faFileInvoice, faFileAlt, faPlantWilt, faListCheck, faTableList,
-  faUserFriends, faBell, faChevronDown, faChevronRight,
-  faCalendarCheck, faSync, faPen, faChartBar, faGripHorizontal,
+  faBank,
+  faBlog,
+  faPeopleGroup,
+  faFaceLaughBeam,
+  faMoneyBill,
+  faPhone,
+  faSignOut,
+  faSuitcase,
+  faTv,
+  faStore,
+  faDatabase,
+  faUser,
+  faBook,
+  faFile,
+  faTable,
+  faBuilding,
+  faExchangeAlt,
+  faFileInvoice,
+  faFileAlt,
+  faPlantWilt,
+  faListCheck,
+  faTableList,
+  faUserFriends,
+  faBell,
+  faChevronDown,
+  faChevronRight,
+  faCalendarCheck,
+  faSync,
+  faPen,
+  faChartBar,
+  faGripHorizontal,
 } from "@fortawesome/free-solid-svg-icons";
 import { faConnectdevelop } from "@fortawesome/free-brands-svg-icons";
 import { usePermissions } from "../contexts/permissionContext";
@@ -23,15 +48,25 @@ import InfoCard from "./infoCard";
 
 /* ── Avatar initials helper ── */
 const UserAvatar = ({ name, email }: { name: string; email: string }) => {
-  const initials = name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "?";
+  const initials =
+    name
+      ?.split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "?";
   return (
     <div className="flex items-center gap-3 px-4 py-4 border-b border-white/10">
       <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0 shadow-lg">
         {initials}
       </div>
       <div className="hidden md:block min-w-0">
-        <p className="text-white text-sm font-semibold truncate leading-tight">{name || "User"}</p>
-        <p className="text-slate-400 text-xs truncate leading-tight">{email || ""}</p>
+        <p className="text-white text-sm font-semibold truncate leading-tight">
+          {name || "User"}
+        </p>
+        <p className="text-slate-400 text-xs truncate leading-tight">
+          {email || ""}
+        </p>
       </div>
     </div>
   );
@@ -39,8 +74,14 @@ const UserAvatar = ({ name, email }: { name: string; email: string }) => {
 
 /* ── Section header ── */
 const SectionToggle = ({
-  title, isOpen, onToggle,
-}: { title: string; isOpen: boolean; onToggle: () => void }) => (
+  title,
+  isOpen,
+  onToggle,
+}: {
+  title: string;
+  isOpen: boolean;
+  onToggle: () => void;
+}) => (
   <button
     onClick={onToggle}
     className="group flex items-center justify-between w-full px-4 py-2.5 mt-2 rounded-lg transition-all duration-200 hover:bg-white/5"
@@ -61,9 +102,17 @@ const SectionToggle = ({
 
 /* ── Nav item ── */
 const NavItem = ({
-  icon, label, isActive, onClick, collapsed,
+  icon,
+  label,
+  isActive,
+  onClick,
+  collapsed,
 }: {
-  icon: any; label: string; isActive: boolean; onClick: () => void; collapsed?: boolean;
+  icon: any;
+  label: string;
+  isActive: boolean;
+  onClick: () => void;
+  collapsed?: boolean;
 }) => (
   <button
     onClick={onClick}
@@ -71,9 +120,10 @@ const NavItem = ({
     className={`
       group relative flex items-center w-full rounded-xl transition-all duration-200 overflow-hidden
       ${collapsed ? "justify-center px-0 py-3" : "px-3 py-2.5 gap-3"}
-      ${isActive
-        ? "bg-gradient-to-r from-blue-600/90 to-cyan-500/80 text-white shadow-lg shadow-blue-900/30"
-        : "text-slate-400 hover:text-white hover:bg-white/8"
+      ${
+        isActive
+          ? "bg-gradient-to-r from-blue-600/90 to-cyan-500/80 text-white shadow-lg shadow-blue-900/30"
+          : "text-slate-400 hover:text-white hover:bg-white/8"
       }
     `}
     style={isActive ? {} : {}}
@@ -84,16 +134,20 @@ const NavItem = ({
     )}
 
     {/* Icon */}
-    <span className={`flex-shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 ${
-      isActive ? "text-white" : "text-slate-400 group-hover:text-white"
-    }`}>
+    <span
+      className={`flex-shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 ${
+        isActive ? "text-white" : "text-slate-400 group-hover:text-white"
+      }`}
+    >
       <FontAwesomeIcon icon={icon} className="w-[15px] h-[15px]" />
     </span>
 
     {/* Label */}
-    <span className={`hidden md:block text-[13px] font-medium leading-tight truncate transition-colors duration-200 ${
-      isActive ? "text-white" : "text-slate-400 group-hover:text-slate-100"
-    }`}>
+    <span
+      className={`hidden md:block text-[13px] font-medium leading-tight truncate transition-colors duration-200 ${
+        isActive ? "text-white" : "text-slate-400 group-hover:text-slate-100"
+      }`}
+    >
       {label}
     </span>
 
@@ -106,7 +160,15 @@ const NavItem = ({
 
 /* ── Collapsible section ── */
 const NavSection = ({
-  title, prefix, items, isOpen, onToggle, filterNav, pathname, onNav, collapsed,
+  title,
+  prefix,
+  items,
+  isOpen,
+  onToggle,
+  filterNav,
+  pathname,
+  onNav,
+  collapsed,
 }: any) => {
   const visibleItems = items.filter(filterNav);
   if (visibleItems.length === 0) return null;
@@ -114,7 +176,9 @@ const NavSection = ({
   return (
     <div className="px-2">
       <SectionToggle title={title} isOpen={isOpen} onToggle={onToggle} />
-      <div className={`overflow-hidden transition-all duration-300 ease-in-out space-y-0.5 ${isOpen ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"}`}>
+      <div
+        className={`overflow-hidden transition-all duration-300 ease-in-out space-y-0.5 ${isOpen ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"}`}
+      >
         {visibleItems.map((nav: any) => {
           const fullLink = prefix + nav.link;
           const isActive = pathname.includes(fullLink);
@@ -139,8 +203,10 @@ const SidebarContent: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { changePage } = usePersistentPage(1);
-  const { permissions, role, loading, error, fetchPermissions } = usePermissions();
-  const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
+  const { permissions, role, loading, error, fetchPermissions } =
+    usePermissions();
+  const { employeeName, employeeEmail, employeeId, logout } =
+    useEmployeeContext();
 
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -152,27 +218,44 @@ const SidebarContent: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
-    if (!loading && !role && !hasRedirected) { fetchPermissions(); setHasRedirected(true); }
+    if (!loading && !role && !hasRedirected) {
+      fetchPermissions();
+      setHasRedirected(true);
+    }
   }, [loading, role, fetchPermissions, hasRedirected]);
 
   useEffect(() => {
-    if (error) { alert("Session expired or invalid. Redirecting to login."); router.push("/"); }
+    if (error) {
+      alert("Session expired or invalid. Redirecting to login.");
+      router.push("/");
+    }
   }, [error, router]);
 
   useEffect(() => {
     if (!employeeId) return;
     socket.on("connect", () => socket.emit("join", employeeId));
-    const onTask = (payload: any) => { setNotifications((prev) => [payload, ...prev]); setShowNotifications(true); };
+    const onTask = (payload: any) => {
+      setNotifications((prev) => [payload, ...prev]);
+      setShowNotifications(true);
+    };
     socket.on("task-updated", onTask);
-    return () => { socket.off("task-updated", onTask); };
+    return () => {
+      socket.off("task-updated", onTask);
+    };
   }, [employeeId]);
 
   useEffect(() => {
     if (!employeeId) return;
-    apiClient.get(`/api/tasks?employeeId=${employeeId}`).then((res) => setTasks(res.data.tasks)).catch(() => {});
+    apiClient
+      .get(`/api/tasks?employeeId=${employeeId}`)
+      .then((res) => setTasks(res.data.tasks))
+      .catch(() => {});
   }, [employeeId]);
 
-  const handleNav = (path: string) => { changePage(1); router.push(path); };
+  const handleNav = (path: string) => {
+    changePage(1);
+    router.push(path);
+  };
 
   useEffect(() => {
     setLeadOpen(pathname.startsWith("/leadSystem/"));
@@ -210,45 +293,90 @@ const SidebarContent: React.FC = () => {
       title: "Coaching System",
       prefix: "/coachingSystem",
       items: [
-        { icon: faUser,      label: "Students",   link: "/student",    permission: "student",    showFor: "ALL" },
-        { icon: faBook,      label: "Batch",      link: "/batch",      permission: "batch",      showFor: "ALL" },
-        { icon: faTv,        label: "Faculty",    link: "/faculty",    permission: "faculty",    showFor: "ALL" },
-        { icon: faTableList, label: "Attendance", link: "/attendance", permission: "attendance", showFor: "ALL" },
-        { icon: faMoneyBill, label: "Fees",       link: "/fee",        permission: "fee",        showFor: "ALL" },
+        {
+          icon: faUser,
+          label: "Students",
+          link: "/student",
+          permission: "student",
+          showFor: "ALL",
+        },
+        {
+          icon: faBook,
+          label: "Batch",
+          link: "/batch",
+          permission: "batch",
+          showFor: "ALL",
+        },
+        {
+          icon: faTv,
+          label: "Faculty",
+          link: "/faculty",
+          permission: "faculty",
+          showFor: "ALL",
+        },
+        {
+          icon: faTableList,
+          label: "Attendance",
+          link: "/attendance",
+          permission: "attendance",
+          showFor: "ALL",
+        },
+        {
+          icon: faMoneyBill,
+          label: "Fees",
+          link: "/fee",
+          permission: "fee",
+          showFor: "ALL",
+        },
       ],
     },
     {
       title: "HR System",
       prefix: "/hrSystem",
       items: [
-        { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee", showFor: "ALL" },
-        { icon: faSuitcase,    label: "Jobs",      link: "/job",      permission: "job",      showFor: "ALL" },
-        { icon: faCalendarCheck, label: "Leave",   link: "/leave",    permission: "leave",    showFor: "ALL" },
-        { icon: faFileAlt,     label: "Salary",    link: "/salary",   permission: "salary",   showFor: "ALL" },
+        {
+          icon: faPeopleGroup,
+          label: "Employees",
+          link: "/employee",
+          permission: "employee",
+          showFor: "ALL",
+        },
+        {
+          icon: faSuitcase,
+          label: "Jobs",
+          link: "/job",
+          permission: "job",
+          showFor: "ALL",
+        },
+        {
+          icon: faCalendarCheck,
+          label: "Leave",
+          link: "/leave",
+          permission: "leave",
+          showFor: "ALL",
+        },
+        {
+          icon: faFileAlt,
+          label: "Salary",
+          link: "/salary",
+          permission: "salary",
+          showFor: "ALL",
+        },
       ],
     },
   ];
 
-const filterNav = (nav: any) => {
-  // Always show these — no permission check needed
-  if (nav.alwaysVisible) return true;
-
-  // Profile is always visible (already had special case)
-  if (nav.permission === "profile") return true;
-
-  // Special employee-only items
-  if (["mydatabase", "transfer", "mytask"].includes(nav.permission)) {
-    return role === "EMPLOYEE";
-  }
-
-  // Normal permission check
-  if (nav.showFor && nav.showFor !== "ALL" && nav.showFor !== role) {
-    return false;
-  }
-
-  // All permissions or has view right
-  return permissions === "all" || permissions?.[nav.permission]?.includes("view");
-};
+  const filterNav = (nav: any) => {
+    if (nav.permission === "profile") return true;
+    if (nav.alwaysVisible) return true;
+    if (["mydatabaseleads", "transfer", "mytask"].includes(nav.permission))
+      return role === "EMPLOYEE";
+    if (nav.showFor && nav.showFor !== "ALL" && nav.showFor !== role)
+      return false;
+    return (
+      permissions === "all" || permissions?.[nav.permission]?.includes("view")
+    );
+  };
 
   const sectionOpenMap: Record<string, boolean> = {
     "Lead Management": leadOpen,
@@ -280,16 +408,24 @@ const filterNav = (nav: any) => {
           overflow-hidden
         "
         style={{
-          background: "linear-gradient(180deg, #0f172a 0%, #0d1526 60%, #0a1020 100%)",
+          background:
+            "linear-gradient(180deg, #0f172a 0%, #0d1526 60%, #0a1020 100%)",
         }}
       >
         {/* ── Logo ── */}
         <div className="flex items-center gap-3 px-4 py-4 border-b border-white/[0.06] flex-shrink-0">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center flex-shrink-0 shadow-lg">
-            <FontAwesomeIcon icon={faGripHorizontal} className="text-white text-xs" />
+            <FontAwesomeIcon
+              icon={faGripHorizontal}
+              className="text-white text-xs"
+            />
           </div>
           <div className="hidden md:block">
-            <img src="/europass.logo.png" alt="Logo" className="h-7 object-contain" />
+            <img
+              src="/europass.logo.png"
+              alt="Logo"
+              className="h-7 object-contain"
+            />
           </div>
         </div>
 
@@ -352,9 +488,11 @@ const filterNav = (nav: any) => {
 };
 
 const Sidebar: React.FC = () => (
-  <Suspense fallback={
-    <aside className="fixed md:relative top-0 left-0 z-40 w-14 md:w-64 h-screen bg-[#0f172a] border-r border-white/[0.06]" />
-  }>
+  <Suspense
+    fallback={
+      <aside className="fixed md:relative top-0 left-0 z-40 w-14 md:w-64 h-screen bg-[#0f172a] border-r border-white/[0.06]" />
+    }
+  >
     <SidebarContent />
   </Suspense>
 );

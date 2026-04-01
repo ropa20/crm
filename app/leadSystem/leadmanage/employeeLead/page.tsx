@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDatabase, faEye, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import {
+  faDatabase,
+  faEye,
+  faTrashCan,
+} from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/app/components/loader";
 import Table from "../../../components/table";
 import DeleteModal from "../../../components/deletemodel";
@@ -29,7 +33,7 @@ interface Option {
 const options: Option[] = [
   { value: "ALL LEADS", label: "ALL LEADS" },
   { value: "EMPLOYEE LEADS", label: "EMPLOYEE LEADS" },
-  { value: "WALKING LEADS", label: "WALKING LEADS" },
+  // { value: "WALKING LEADS", label: "WALKING LEADS" },
 ];
 
 const columns = [
@@ -57,8 +61,11 @@ const LeadsPage = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [counts, setCounts] = useState<Counts | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<string>("");
-  const [showInterestedClients, setShowInterestedClients] = useState<boolean>(false);
-  const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>([]);
+  const [showInterestedClients, setShowInterestedClients] =
+    useState<boolean>(false);
+  const [interestedFollowClients, setInterestedFollowClients] = useState<any[]>(
+    [],
+  );
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageLimit, setPageLimit] = useState<number>(10);
@@ -80,7 +87,11 @@ const LeadsPage = () => {
   };
 
   // Fetch total by status and update interested clients
-  const fetchTotalByStatus = async (page = 1, status: string, search: string) => {
+  const fetchTotalByStatus = async (
+    page = 1,
+    status: string,
+    search: string,
+  ) => {
     try {
       setLoading(true);
       let url = `/api/leads/student-leads/total?page=${page}&status=${status}&searchTerm=${search}&limit=${pageLimit}&category=GROUND`;
@@ -95,7 +106,7 @@ const LeadsPage = () => {
           acc[key] = count;
           return acc;
         },
-        {} as Counts
+        {} as Counts,
       );
       mappedCounts["ALL"] = totalCount;
       setCounts(mappedCounts);
@@ -112,7 +123,9 @@ const LeadsPage = () => {
     if (selectedItem) {
       setLoading(true);
       try {
-        const response = await apiClient.get(`/api/leads/student-leads?id=${selectedItem._id}`);
+        const response = await apiClient.get(
+          `/api/leads/student-leads?id=${selectedItem._id}`,
+        );
         setInitialData(response.data);
       } catch (error) {
         console.error("Error fetching lead data:", error);
@@ -123,7 +136,11 @@ const LeadsPage = () => {
   };
 
   // Fetch clients by status for modal view
-  const fetchClientsByStatus = async (status: string, searchTerm = "", page: number) => {
+  const fetchClientsByStatus = async (
+    status: string,
+    searchTerm = "",
+    page: number,
+  ) => {
     try {
       const { data } = await apiClient.get(`/api/leads`);
       const databaseIds = data.database.map((db: any) => db._id);
@@ -131,8 +148,17 @@ const LeadsPage = () => {
         setInterestedFollowClients([]);
         return;
       }
-      const payload = { databaseIds, status, searchTerm, page, limit: pageLimit };
-      const clientResponse = await apiClient.post(`/api/leads/student-leads`, payload);
+      const payload = {
+        databaseIds,
+        status,
+        searchTerm,
+        page,
+        limit: pageLimit,
+      };
+      const clientResponse = await apiClient.post(
+        `/api/leads/student-leads`,
+        payload,
+      );
       setInterestedFollowClients(clientResponse.data.students || []);
     } catch (err) {
       console.error(`Error fetching ${status} clients:`, err);
@@ -141,10 +167,11 @@ const LeadsPage = () => {
   };
 
   // Handlers
-  const handleNavigation = (tab : string) =>{
-    if (tab === "WALKING LEADS") router.push("/leadSystem/leadmanage/walkingLead");
+  const handleNavigation = (tab: string) => {
+    if (tab === "WALKING LEADS")
+      router.push("/leadSystem/leadmanage/walkingLead");
     if (tab === "ALL LEADS") router.push("/leadSystem/leadmanage");
-  }
+  };
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     fetchTotalByStatus(currentPage, statusFilter, query);
@@ -154,7 +181,9 @@ const LeadsPage = () => {
     if (selectedItem) {
       try {
         await apiClient.delete(`/api/leads?id=${selectedItem._id}`);
-        setContacts((prev) => prev.filter((contact) => contact._id !== selectedItem._id));
+        setContacts((prev) =>
+          prev.filter((contact) => contact._id !== selectedItem._id),
+        );
         setShowModal(false);
       } catch (error) {
         console.error("Error deleting student data:", error);
@@ -185,11 +214,14 @@ const LeadsPage = () => {
       if (selectedItem?._id) delete data._id;
       const now = new Date();
       const createdAt = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-      const response = await fetch(`/api/leads/student-leads?id=${selectedItem?._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
+      const response = await fetch(
+        `/api/leads/student-leads?id=${selectedItem?._id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        },
+      );
       if (response.ok) {
         alert("Data has been updated");
         setIsEditing(false);
@@ -212,7 +244,10 @@ const LeadsPage = () => {
         <FontAwesomeIcon icon={faEye} />
       </button>
       {checkButtonVisibility(permissions, "leadmanage", "delete") && (
-        <button className="h-5 w-5 text-bloodred" onClick={() => openDeleteModal(item)}>
+        <button
+          className="h-5 w-5 text-bloodred"
+          onClick={() => openDeleteModal(item)}
+        >
           <FontAwesomeIcon icon={faTrashCan} />
         </button>
       )}
@@ -286,7 +321,10 @@ const LeadsPage = () => {
           >
             <div className="flex items-center justify-start gap-1">
               <div className="flex items-center justify-center w-6 h-6 bg-white rounded-full p-1">
-                <FontAwesomeIcon icon={faDatabase} className="text-green-800 h-4 w-4" />
+                <FontAwesomeIcon
+                  icon={faDatabase}
+                  className="text-green-800 h-4 w-4"
+                />
               </div>
               <div className="lg:text-xs text-[8px] font-semibold text-center">
                 {location.label}
@@ -295,26 +333,26 @@ const LeadsPage = () => {
           </div>
         ))}
       </div>
-          <div className="flex gap-4 mt-5 mx-4 w-1/2">
-            {statusTabs.map((tab) => (
-              <StatusTab
-                key={tab.status}
-                label={`${tab.label} (${counts ? counts[tab.status] || 0 : 0})`}
-                onClick={() => handleInterestedClick(tab.status)}
-                bgColor={tab.bgColor}
-                hoverColor={tab.hoverColor}
-              />
-            ))}
-          </div>
-          <div className="my-5 mx-2">
-            <Table
-              data={contacts}
-              //@ts-ignore
-              columns={columns}
-              actions={renderActions}
-              handleView={handleView}
-            />
-          </div>
+      <div className="flex gap-4 mt-5 mx-4 w-1/2">
+        {statusTabs.map((tab) => (
+          <StatusTab
+            key={tab.status}
+            label={`${tab.label} (${counts ? counts[tab.status] || 0 : 0})`}
+            onClick={() => handleInterestedClick(tab.status)}
+            bgColor={tab.bgColor}
+            hoverColor={tab.hoverColor}
+          />
+        ))}
+      </div>
+      <div className="my-5 mx-2">
+        <Table
+          data={contacts}
+          //@ts-ignore
+          columns={columns}
+          actions={renderActions}
+          handleView={handleView}
+        />
+      </div>
       {showInterestedClients && (
         <InterestedClientsModal
           isVisible={showInterestedClients}
@@ -340,7 +378,11 @@ const LeadsPage = () => {
           columns={columnsModal}
         />
       )}
-      <DeleteModal show={showModal} onClose={() => setShowModal(false)} onDelete={handleDelete} />
+      <DeleteModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onDelete={handleDelete}
+      />
     </div>
   );
 };
