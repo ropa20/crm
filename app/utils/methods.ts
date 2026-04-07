@@ -1,17 +1,20 @@
 import axios from "axios";
 
-export const uploadS3File = async (
+export const uploadS3FilePrivate = async (
   file: File,
   folder: string = "Uploads",
-  isVideo: boolean = false
+  isVideo: boolean = false,
 ): Promise<string | null> => {
   try {
     // Get JWT token from cookies
     const getCookie = (name: string) => {
-      const match = document.cookie.match(new RegExp("(^|; )" + name + "=([^;]+)"));
+      const match = document.cookie.match(
+        new RegExp("(^|; )" + name + "=([^;]+)"),
+      );
       return match ? decodeURIComponent(match[2]) : null;
     };
-    const token = getCookie("token") || getCookie("authToken") || getCookie("session");
+    const token =
+      getCookie("token") || getCookie("authToken") || getCookie("session");
 
     if (isVideo) {
       // Request presigned URL for video upload to private bucket
@@ -23,7 +26,7 @@ export const uploadS3File = async (
         },
         {
           headers: { Authorization: `Bearer ${token}` },
-        }
+        },
       );
 
       const { uploadURL, fileURL } = data;
@@ -47,7 +50,7 @@ export const uploadS3File = async (
         },
         {
           headers: { Authorization: `Bearer ${token}` },
-        }
+        },
       );
 
       const { uploadURL, fileURL } = data;

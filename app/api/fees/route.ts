@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   const client = await clientPromise;
-  const db = client.db("your_db_name");
+  const db = client.db("mydatabase");
 
   if (id) {
     const fee = await db.collection("fees").findOne({ _id: new ObjectId(id) });
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const data = await request.json();
   const client = await clientPromise;
-  const db = client.db("your_db_name");
+  const db = client.db("mydatabase");
   data.createdAt = new Date();
   const res = await db.collection("fees").insertOne(data);
   return NextResponse.json({ ...data, _id: res.insertedId });
@@ -57,16 +57,13 @@ export async function DELETE(request: Request) {
   if (!id) {
     return NextResponse.json(
       { error: "Missing id parameter" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   // 2) Validate format
   if (!ObjectId.isValid(id)) {
-    return NextResponse.json(
-      { error: "Invalid id format" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Invalid id format" }, { status: 400 });
   }
 
   // 3) Perform deletion
@@ -80,7 +77,7 @@ export async function DELETE(request: Request) {
   if (result.deletedCount === 0) {
     return NextResponse.json(
       { error: "No fee record found with that id" },
-      { status: 404 }
+      { status: 404 },
     );
   }
 
