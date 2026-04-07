@@ -39,6 +39,22 @@ const courseOptions = [
     value: "GERMAN",
     className: "bg-orange-500 hover:bg-orange-600 focus:ring-orange-300",
   },
+   {
+    label: "IIT",
+    value: "IIT",
+    className: "bg-blue-500 hover:bg-blue-600 focus:ring-blue-300",
+  },
+   {
+    label: "MBA",
+    value: "MBA",
+    className: "bg-purple-500 hover:bg-blue-600 focus:ring-blue-300",
+  },
+
+   {
+    label: "NEET",
+    value: "NEET",
+    className: "bg-red-500 hover:bg-blue-600 focus:ring-blue-300",
+  },
   {
     label: "OTHER",
     value: "OTHER",

@@ -278,10 +278,10 @@ const Dashboard = () => {
 
   return (
     <RouteGuard requiredPermission="dashboard">
-      <div className="min-h-screen bg-[#f0f4ff] -mx-4 sm:-mx-6 lg:-mx-8 xl:-mx-10">
+      <div className="min-h-screen w-full bg-[#f0f4ff] -mx-4 sm:-mx-6 lg:-mx-8 xl:-mx-10">
 
         {/* ── PAGE HEADER ── */}
-        <div className="bg-white/90 backdrop-blur-xl border-b border-slate-100 shadow-sm shadow-indigo-50 sticky top-0 z-20 mt-14">
+        <div className="bg-white/90 backdrop-blur-xl border-b border-slate-100 shadow-sm shadow-indigo-50 sticky top-0 z-20 ">
           <div className="px-6 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-4">
             {/* Title */}
             <div className="flex items-center gap-3">

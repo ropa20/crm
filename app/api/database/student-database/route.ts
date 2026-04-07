@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import clientPromise from "../../../lib/mongodb";
 import { ObjectId } from "mongodb";
 
-// Handle GET requests to fetch all students or a specific student by ID
+/* ══════════════════════════════════════════════
+   GET  /api/database/student-database
+   All existing params PLUS:
+     • nextYear=true  – filter NEXT YEAR status (point 4/13)
+══════════════════════════════════════════════ */
 export async function GET(request: Request) {
   try {
     const client = await clientPromise;
@@ -10,47 +14,40 @@ export async function GET(request: Request) {
     const collection = db.collection("student-database-backup");
 
     const url = new URL(request.url);
-    const id = url.searchParams.get("id");
-    const databaseId = url.searchParams.get("databaseId");
-    const status = url.searchParams.get("status");
-    const searchTerm = url.searchParams.get("searchTerm");
-    const transferId = url.searchParams.get("transferId");
+    const id            = url.searchParams.get("id");
+    const databaseId    = url.searchParams.get("databaseId");
+    const status        = url.searchParams.get("status");
+    const searchTerm    = url.searchParams.get("searchTerm");
+    const transferId    = url.searchParams.get("transferId");
+    const sortParam     = url.searchParams.get("sort");
+    const assignId      = url.searchParams.get("assignId");
+    const course        = url.searchParams.get("course");
+    const updated       = url.searchParams.get("updated");
+    const assigned      = url.searchParams.get("assigned");
+    const date          = url.searchParams.get("date");
+    const calledAtDate  = url.searchParams.get("calledAtDate");
+    const called        = url.searchParams.get("called");
+    const nextYear      = url.searchParams.get("nextYear");   // NEW
     const itemsPerPageDefault = 10;
-    const sortParam = url.searchParams.get("sort");
-    const assignId = url.searchParams.get("assignId");
-    const course = url.searchParams.get("course");
-    const updated = url.searchParams.get("updated");
-    const assigned = url.searchParams.get("assigned");
-    const date = url.searchParams.get("date"); //  date
-    const calledAtDate = url.searchParams.get("calledAtDate");
-    const called = url.searchParams.get("called");
-    // If 'id' is provided, fetch a single student by ID
-    if (id) {
-      if (!ObjectId.isValid(id)) {
-        return NextResponse.json(
-          { error: "Invalid ID format" },
-          { status: 400 },
-        );
-      }
 
+    /* ── Single student ── */
+    if (id) {
+      if (!ObjectId.isValid(id))
+        return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
       const student = await collection.findOne({ _id: new ObjectId(id) });
-      if (!student) {
-        return NextResponse.json(
-          { error: "No student found with that ID" },
-          { status: 404 },
-        );
-      }
+      if (!student)
+        return NextResponse.json({ error: "No student found with that ID" }, { status: 404 });
       return NextResponse.json(student, { status: 200 });
     }
 
-    // Build the query
+    /* ── Build query ── */
     const query: any = {};
-
     if (databaseId) query.databaseId = databaseId;
 
+    /* Status filter */
     if (status && status !== "ALL") {
       if (status === "TOTAL CALLS") {
-        query.calledAt = { $exists: true };
+        query.calledAt = { $exists: true, $ne: [] };
       } else if (status === "TRANSFER") {
         query.transferAt = { $exists: true };
       } else {
@@ -58,189 +55,150 @@ export async function GET(request: Request) {
       }
     }
 
-    if (transferId) {
-      query.transferTo = transferId;
-    }
+    /* Next Year shortcut (point 13) */
+    if (nextYear === "true") query.status = "NEXT YEAR";
 
-    if (course && course !== "ALL") {
-      query.course = course;
-    }
+    if (transferId) query.transferTo = transferId;
+    if (course && course !== "ALL") query.course = course;
 
     if (updated === "UPDATED") {
       query.status = { $exists: true, $ne: null };
     } else if (updated === "NOT UPDATED") {
       query.$or = [{ status: { $exists: false } }, { status: null }];
     }
+
+    /* Date filter on statusUpdatedAt */
     if (date) {
       // Date Filter Implementation (for statusUpdatedAt)
-      const startOfDay = new Date(date as string);
-      startOfDay.setHours(0, 0, 0, 0); // Set to the beginning of the day
-      const endOfDay = new Date(date as string);
-      endOfDay.setHours(23, 59, 59, 999); // Set to the end of the day
-
-      query.statusUpdatedAt = {
-        $gte: startOfDay.toISOString(),
-        $lte: endOfDay.toISOString(),
-      };
+      const s = new Date(date); s.setHours(0, 0, 0, 0);// Set to the beginning of the day
+      const e = new Date(date); e.setHours(23, 59, 59, 999);// Set to the end of the day
+      query.statusUpdatedAt = { $gte: s.toISOString(), $lte: e.toISOString() };
     }
+
+    /* Date filter on calledAt */
     if (calledAtDate) {
-      const startOfDay = new Date(calledAtDate as string);
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(calledAtDate as string);
-      endOfDay.setHours(23, 59, 59, 999);
-
-      query.calledAt = {
-        $elemMatch: {
-          $gte: startOfDay,
-          $lte: endOfDay,
-        },
-      };
+      const s = new Date(calledAtDate); s.setHours(0, 0, 0, 0);
+      const e = new Date(calledAtDate); e.setHours(23, 59, 59, 999);
+      query.calledAt = { $elemMatch: { $gte: s.toISOString(), $lte: e.toISOString() } };
     }
+
+    /* Called / Not-Called */
     if (called === "CALLED") {
-      query.calledAt = { $exists: true, $ne: [] };
+      if (query.calledAt) {
+        query.$and = query.$and || [];
+        query.$and.push({ calledAt: query.calledAt });
+        query.$and.push({ calledAt: { $exists: true, $ne: [] } });
+        delete query.calledAt;
+      } else {
+        query.calledAt = { $exists: true, $ne: [] };
+      }
     } else if (called === "NOT-CALLED") {
-      if (!query.$and) query.$and = [];
-
-      query.$and.push({
-        $or: [{ calledAt: { $exists: false } }, { calledAt: { $size: 0 } }],
-      });
+      query.$and = query.$and || [];
+      query.$and.push({ $or: [{ calledAt: { $exists: false } }, { calledAt: { $size: 0 } }] });
     }
-    if (searchTerm) {
-      const searchString = searchTerm.toString();
 
-      query.$or = [
-        { name: { $regex: searchString, $options: "i" } },
-        { email: { $regex: searchString, $options: "i" } },
-
+    /* Search — DB-level, covers all pages */
+    if (searchTerm?.trim()) {
+      const s = searchTerm.trim();
+      const searchConditions = [
+        { name: { $regex: s, $options: "i" } },
+        { email: { $regex: s, $options: "i" } },
         // 1. Plain String/Number fields (using $expr for $toString conversion)
-        ...["phoneNumber", "phoneNumber1", "phoneNumber2", "phoneNumber3"].map(
-          (field) => ({
-            $expr: {
-              $regexMatch: {
-                input: { $toString: `$${field}` }, // Converts number to string before matching
-                regex: searchString,
-                options: "i",
-              },
-            },
-          }),
-        ),
-
+        ...["phoneNumber","phoneNumber1","phoneNumber2","phoneNumber3"].map((f) => ({
+          $expr: { $regexMatch: { input: { $toString: `$${f}` }, regex: s, options: "i" } },
+        })),
         // 2. Array of objects: phoneNumbers: [{ number: "..." }, ...]
-        { "phoneNumbers.number": { $regex: searchString, $options: "i" } },
-
-        // 3. Top-level numbered keys/objects: "0": { number: "..." }
-        // If these are literal keys in the document (like a map), we target the property directly
-        { "0.number": { $regex: searchString, $options: "i" } },
-        { "1.number": { $regex: searchString, $options: "i" } },
+        { "phoneNumbers.number": { $regex: s, $options: "i" } },
+        { "0.number": { $regex: s, $options: "i" } },
+        { "1.number": { $regex: s, $options: "i" } },
+        { "2.number": { $regex: s, $options: "i" } },
+        // Also search callHistory numbers (NEW)
+        { "callHistory.number": { $regex: s, $options: "i" } },
       ];
+      if (query.$or) {
+        query.$and = query.$and || [];
+        query.$and.push({ $or: query.$or });
+        query.$and.push({ $or: searchConditions });
+        delete query.$or;
+      } else {
+        query.$or = searchConditions;
+      }
     }
 
-    //  Handle the 'assigned' parameter
-    if (assigned === "ASSIGNED") {
-      query.to = { $exists: true }; // Only students with employee.id
-    } else if (assigned === "UNASSIGNED") {
-      query.to = { $exists: false }; // Only students WITHOUT employee.id (null or missing)
-    }
-    if (assignId) {
-      query.to = assignId;
-    }
+    /* Assigned filter */
+    if (assigned === "ASSIGNED")   query.to = { $exists: true };// Only students with employee.id
+    else if (assigned === "UNASSIGNED") query.to = { $exists: false }; // Only students WITHOUT employee.id (null or missing)
+    if (assignId) query.to = assignId;
+
+    /* Sort — stable by _id to prevent shuffling (point 2) */
     const sortQuery: any = {};
-    if (sortParam?.toLowerCase() === "descending") {
-      sortQuery._id = -1;
-    } else if (sortParam?.toLowerCase() === "ascending") {
-      sortQuery._id = 1;
-    }
+    if (sortParam?.toLowerCase() === "descending")  sortQuery._id = -1;
+    else sortQuery._id = 1;  // default stable ascending
 
-    const hasPagination =
-      url.searchParams.has("page") && url.searchParams.has("limit");
-
-    let students;
-    let totalCount;
-    let currentPage = 1;
-    let totalPages = 1;
+    /* ── Pagination ── */
+    const hasPagination = url.searchParams.has("page") && url.searchParams.has("limit");
+    let students: any[], totalCount: number, currentPage = 1, totalPages = 1;
 
     if (hasPagination) {
-      const page = parseInt(url.searchParams.get("page") || "1", 10);
-      const limit = parseInt(
-        url.searchParams.get("limit") || `${itemsPerPageDefault}`,
-        10,
-      );
-
-      if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1) {
-        return NextResponse.json(
-          { error: "Invalid page or limit parameter" },
-          { status: 400 },
-        );
-      }
-
+      const page  = parseInt(url.searchParams.get("page")  || "1",  10);
+      const limit = parseInt(url.searchParams.get("limit") || `${itemsPerPageDefault}`, 10);
+      if (isNaN(page) || page < 1 || isNaN(limit) || limit < 1)
+        return NextResponse.json({ error: "Invalid page or limit parameter" }, { status: 400 });
       const skip = (page - 1) * limit;
-      students = await collection
-        .find(query)
-        .sort(sortQuery)
-        .skip(skip)
-        .limit(limit)
-        .toArray();
-      totalCount = await collection.countDocuments(query);
+      [students, totalCount] = await Promise.all([
+        collection.find(query).sort(sortQuery).skip(skip).limit(limit).toArray(),
+        collection.countDocuments(query),
+      ]);
       currentPage = page;
-      totalPages = Math.ceil(totalCount / limit);
+      totalPages  = Math.ceil(totalCount / limit);
     } else {
-      students = await collection.find(query).sort(sortQuery).toArray();
+      students   = await collection.find(query).sort(sortQuery).toArray();
       totalCount = students.length;
     }
 
-    if (students.length === 0) {
+    if (students.length === 0 && !hasPagination)
       return NextResponse.json([], { status: 200 });
+
+    /* ── Status count aggregation ── */
+    const aggQuery: any = { ...query };
+    delete aggQuery.status;
+    delete aggQuery.calledAt;
+    delete aggQuery.transferAt;
+    if (aggQuery.$and) {
+      aggQuery.$and = aggQuery.$and.filter(
+        (clause: any) =>
+          !clause.calledAt &&
+          !(clause.$or && clause.$or.some((c: any) => c.calledAt !== undefined))
+      );
+      if (!aggQuery.$and.length) delete aggQuery.$and;
     }
 
-    // Aggregation (ignore status filters)
-    const queryForAggregation = { ...query };
-    delete queryForAggregation.status;
-    delete queryForAggregation.calledAt;
-    delete queryForAggregation.transferAt;
+    const [statusAggregation, totalCallsCount] = await Promise.all([
+      collection.aggregate([{ $match: aggQuery }, { $group: { _id: "$status", count: { $sum: 1 } } }]).toArray(),
+      collection.countDocuments({ ...aggQuery, calledAt: { $exists: true, $ne: [] } }),
+    ]);
 
-    const statusAggregation = await collection
-      .aggregate([
-        { $match: queryForAggregation },
-        {
-          $group: {
-            _id: "$status",
-            count: { $sum: 1 },
-          },
-        },
-      ])
-      .toArray();
-
-    const totalCallsCount = await collection.countDocuments({
-      ...queryForAggregation,
-      calledAt: { $exists: true },
-    });
-
-    const statusTotals: { [key: string]: number } = {};
-    statusAggregation.forEach((item: any) => {
-      statusTotals[item._id] = item.count;
-    });
+    const statusTotals: Record<string, number> = {};
+    statusAggregation.forEach((item: any) => { statusTotals[item._id] = item.count; });
     statusTotals["TOTAL CALLS"] = totalCallsCount;
 
     return NextResponse.json(
-      {
-        students,
-        totalCount,
-        totalStatusCount: statusTotals,
-        page: currentPage,
-        totalPages,
-      },
-      { status: 200 },
+      { students, totalCount, totalStatusCount: statusTotals, page: currentPage, totalPages },
+      { status: 200 }
     );
   } catch (e) {
     console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
-// Handle PUT requests to UPDATE an existing student record
+/* ══════════════════════════════════════════════
+   PUT  /api/database/student-database?id=...
+   NEW fields:
+     • callHistory       – [{number, timestamp}]  (per-number call log, point 7)
+     • currentSituation  – string                 (points 8/9)
+     • nextYearFollowUp  – boolean                (point 4)
+══════════════════════════════════════════════ */
 export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
@@ -248,210 +206,112 @@ export async function PUT(request: Request) {
     const collection = db.collection("student-database-backup");
 
     const url = new URL(request.url);
-    const id = url.searchParams.get("id");
+    const id  = url.searchParams.get("id");
+    if (!id || !ObjectId.isValid(id))
+      return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
 
-    if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { error: "Invalid or missing ID" },
-        { status: 400 },
-      );
-    }
+    const body = await request.json();
     const {
-      name,
-      email,
-      phoneNumber,
-      status,
-      statusUpdatedAt,
-      state,
-      calledAt,
-      course,
-      remark,
-      transferTo,
-      transferFrom,
-      transferAt,
-    } = await request.json();
+      name, email, phoneNumber, status, statusUpdatedAt, state,
+      calledAt, callHistory, course, remark, remarkUpdatedAt,
+      transferTo, transferFrom, transferAt,
+      currentSituation, nextYearFollowUp,
+    } = body;
 
-    // Create updates object
-    const updates: Partial<{
-      name: string;
-      email: string;
-      phoneNumber: string;
-      state: string;
-      calledAt: any;
-      status: string;
-      course: string;
-      remark: any;
-      statusUpdatedAt: string;
-      transferTo: any;
-      transferFrom: any;
-      transferAt: any;
-    }> = {};
-    if (name) updates.name = name;
-    if (email) updates.email = email;
-    if (phoneNumber) updates.phoneNumber = phoneNumber;
-    if (state) updates.state = state;
-    if (calledAt) updates.calledAt = calledAt;
-    if (status) updates.status = status;
-    if (course) updates.course = course;
-    if (remark) updates.remark = remark;
-    if (statusUpdatedAt) updates.statusUpdatedAt = statusUpdatedAt;
-    if (transferTo) updates.transferTo = transferTo;
-    if (transferFrom) updates.transferFrom = transferFrom;
-    if (transferAt) updates.transferAt = transferAt;
+    const updates: Record<string, any> = {};
+    if (name              !== undefined) updates.name              = name;
+    if (email             !== undefined) updates.email             = email;
+    if (phoneNumber       !== undefined) updates.phoneNumber       = phoneNumber;
+    if (state             !== undefined) updates.state             = state;
+    if (calledAt          !== undefined) updates.calledAt          = calledAt;
+    if (callHistory       !== undefined) updates.callHistory       = callHistory;      // NEW
+    if (status            !== undefined) updates.status            = status;
+    if (course            !== undefined) updates.course            = course;
+    if (remark            !== undefined) updates.remark            = remark;
+    if (remarkUpdatedAt   !== undefined) updates.remarkUpdatedAt   = remarkUpdatedAt;
+    if (statusUpdatedAt   !== undefined) updates.statusUpdatedAt   = statusUpdatedAt;
+    if (transferTo        !== undefined) updates.transferTo        = transferTo;
+    if (transferFrom      !== undefined) updates.transferFrom      = transferFrom;
+    if (transferAt        !== undefined) updates.transferAt        = transferAt;
+    if (currentSituation  !== undefined) updates.currentSituation  = currentSituation; // NEW
+    if (nextYearFollowUp  !== undefined) updates.nextYearFollowUp  = nextYearFollowUp; // NEW
 
-    if (Object.keys(updates).length === 0) {
-      return NextResponse.json(
-        { error: "No fields to update" },
-        { status: 400 },
-      );
-    }
+    if (!Object.keys(updates).length)
+      return NextResponse.json({ error: "No fields to update" }, { status: 400 });
 
-    // Perform the update
-    const result = await collection.updateOne(
-      { _id: new ObjectId(id) },
-      { $set: updates },
-    );
+    const result = await collection.updateOne({ _id: new ObjectId(id) }, { $set: updates });
+    if (result.matchedCount === 0)
+      return NextResponse.json({ error: "No document found with that ID" }, { status: 404 });
 
-    if (result.matchedCount === 0) {
-      return NextResponse.json(
-        { error: "No document found with that ID" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({
-      message: "Student record updated successfully",
-    });
+    return NextResponse.json({ message: "Student record updated successfully" });
   } catch (e) {
     console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
-// Handle DELETE requests to delete a student record by ID
+/* ══════════════════════════════════════════════
+   DELETE  /api/database/student-database?id=...
+══════════════════════════════════════════════ */
 export async function DELETE(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("student-database-backup");
 
-    // Extract the student ID from the request URL
     const url = new URL(request.url);
-    const id = url.searchParams.get("id");
+    const id  = url.searchParams.get("id");
+    if (!id || !ObjectId.isValid(id))
+      return NextResponse.json({ error: "Invalid or missing ID" }, { status: 400 });
 
-    if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { error: "Invalid or missing ID" },
-        { status: 400 },
-      );
-    }
-
-    // Perform the deletion
     const result = await collection.deleteOne({ _id: new ObjectId(id) });
+    if (result.deletedCount === 0)
+      return NextResponse.json({ error: "No document found with that ID" }, { status: 404 });
 
-    if (result.deletedCount === 0) {
-      return NextResponse.json(
-        { error: "No document found with that ID" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({
-      message: "Student record deleted successfully",
-    });
+    return NextResponse.json({ message: "Student record deleted successfully" });
   } catch (e) {
     console.error(e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
+/* ══════════════════════════════════════════════
+   POST  /api/database/student-database
+   Multi-database search with pagination
+══════════════════════════════════════════════ */
 export async function POST(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
     const collection = db.collection("student-database-backup");
 
-    // Parse incoming JSON payload
-    const {
-      databaseIds,
-      status,
-      searchTerm,
-      page = 1,
-      limit = 10,
-    } = await request.json();
-
-    // Check for required fields in payload
-    if (!databaseIds || !status) {
-      return NextResponse.json(
-        { error: "Missing required parameters: databaseIds or status" },
-        { status: 400 },
-      );
-    }
-
-    // Build query based on incoming data
+    const { databaseIds, status, searchTerm, page = 1, limit = 10 } = await request.json();
+    if (!databaseIds || !status)
+      return NextResponse.json({ error: "Missing required parameters: databaseIds or status" }, { status: 400 });
+ // Build query based on incoming data
     const query: any = { databaseId: { $in: databaseIds } };
-
-    // Optionally filter by status if provided
-    if (status && status !== "ALL") {
-      query.status = status;
-    }
-
+     // Optionally filter by status if provided
+    if (status && status !== "ALL") query.status = status;
     // If searchTerm is provided, search across name, phoneNumber, and email
-    if (searchTerm) {
+    if (searchTerm?.trim()) {
+      const s = searchTerm.trim();
       query.$or = [
-        { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
-        {
-          $expr: {
-            $regexMatch: {
-              input: { $toString: "$phoneNumber" }, // Convert phoneNumber to a string
-              regex: searchTerm,
-              options: "i", // Case-insensitive
-            },
-          },
-        },
+        { name: { $regex: s, $options: "i" } },// Case-insensitive search for name
+        { $expr: { $regexMatch: { input: { $toString: "$phoneNumber" }, regex: s, options: "i" } } },// Convert phoneNumber to a string
+        { "phoneNumbers.number": { $regex: s, $options: "i" } },
+        { "callHistory.number": { $regex: s, $options: "i" } },   // NEW
       ];
     }
 
-    // Log the query for debugging purposes
-    console.log("Database query:", query);
-
-    // Fetch all matching students from the database
-    const allStudents = await collection.find(query).toArray();
-
-    // Reverse the entire array of students
-    const reversedStudents = allStudents.reverse();
-
-    // Calculate the skip value based on the current page and limit
     const skip = (page - 1) * limit;
-    const paginatedStudents = reversedStudents.slice(skip, skip + limit);
+    const [students, totalCount] = await Promise.all([
+      collection.find(query).sort({ _id: 1 }).skip(skip).limit(limit).toArray(),
+      collection.countDocuments(query),
+    ]);
 
-    // Reverse the individual page items
-    const finalStudents = paginatedStudents.reverse();
-
-    // Get the total count of students matching the query (without pagination)
-    const totalCount = allStudents.length;
-
-    // Log the number of students found
-    console.log("Students found:", finalStudents.length);
-
-    // Return the response with the students and pagination details
-    return NextResponse.json({
-      students: finalStudents,
-      totalCount,
-      totalPages: Math.ceil(totalCount / limit), // Calculate total number of pages
-      currentPage: page, // Include the current page
-    });
+    return NextResponse.json({ students, totalCount, totalPages: Math.ceil(totalCount / limit), currentPage: page });
   } catch (e) {
-    console.error("Error in POST /api/database/student-database:", e);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 },
-    );
+    console.error("POST error:", e);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
