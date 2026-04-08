@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
 import Loader from "@/app/components/loader";
-import { uploadS3File } from "@/app/utils/methods";
+import { uploadS3FilePrivate } from "@/app/utils/methods";
 
 type Payment = {
   status?: string;
@@ -50,7 +50,9 @@ export default function EditPaymentPage() {
     try {
       const d = new Date(iso);
       const off = d.getTimezoneOffset();
-      const local = new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
+      const local = new Date(d.getTime() - off * 60000)
+        .toISOString()
+        .slice(0, 16);
       return local;
     } catch {
       return "";
@@ -89,12 +91,18 @@ export default function EditPaymentPage() {
         setAppStatus(app?.status ?? "");
         setAppRemark(app?.remark ?? "");
         setAppAttachment(app?.attachment ?? "");
-        
+
         // Fetch phoneNumber first, fallback to userSnapshot.phone, normalize to E.164
-        const phoneFromApp = app.phoneNumber ? String(app.phoneNumber).replace(/\s+/g, "") : "";
-        const phoneFromSnapshot = app?.userSnapshot?.phone ? String(app.userSnapshot.phone).replace(/\s+/g, "") : "";
+        const phoneFromApp = app.phoneNumber
+          ? String(app.phoneNumber).replace(/\s+/g, "")
+          : "";
+        const phoneFromSnapshot = app?.userSnapshot?.phone
+          ? String(app.userSnapshot.phone).replace(/\s+/g, "")
+          : "";
         const finalPhone = phoneFromApp || phoneFromSnapshot || "";
-        setUserPhone(finalPhone.startsWith("+") ? finalPhone : `+91${finalPhone}`);
+        setUserPhone(
+          finalPhone.startsWith("+") ? finalPhone : `+91${finalPhone}`,
+        );
       } catch (err) {
         console.error(err);
         setError("Failed to load application. Please try again.");
@@ -136,7 +144,7 @@ export default function EditPaymentPage() {
     setError(null);
 
     try {
-      const url = await uploadS3File(file);
+      const url = await uploadS3FilePrivate(file);
       if (!url) throw new Error("File upload failed");
 
       handleChange("attachment", url);
@@ -144,7 +152,6 @@ export default function EditPaymentPage() {
 
       // ✅ File uploaded successfully - no SMS needed
       console.log("✅ File uploaded:", url);
-      
     } catch (err: any) {
       console.error("Failed to upload:", err);
       setError(err.message || "Upload failed. Try again.");
@@ -170,7 +177,9 @@ export default function EditPaymentPage() {
           status: (payment.status ?? "").trim(),
           transactionId: payment.transactionId ?? "",
           amount: payment.amount === "" ? 0 : Number(payment.amount ?? 0),
-          paidAt: payment.paidAt ? localInputToIso(payment.paidAt as string) : null,
+          paidAt: payment.paidAt
+            ? localInputToIso(payment.paidAt as string)
+            : null,
           merchantOrderId: payment.merchantOrderId ?? "",
           phonepeOrderId: payment.phonepeOrderId ?? "",
         },
@@ -178,7 +187,7 @@ export default function EditPaymentPage() {
         attachment: appAttachment ?? "",
         status: appStatus ?? "",
       };
-      
+
       await axios.put(`/api/application?id=${id}`, payload);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -204,8 +213,12 @@ export default function EditPaymentPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-gray-900">✎ Edit Payment</h1>
-          <p className="text-sm text-gray-500 mt-1">Only payment details will be updated.</p>
+          <h1 className="text-3xl font-extrabold text-gray-900">
+            ✎ Edit Payment
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Only payment details will be updated.
+          </p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -217,14 +230,21 @@ export default function EditPaymentPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 space-y-6"
+      >
         {error && (
-          <div className="rounded-md bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>
+          <div className="rounded-md bg-red-50 border border-red-200 p-3 text-red-700">
+            {error}
+          </div>
         )}
 
         {/* NEW: Application Status (outside payment) */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Application Status</label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Application Status
+          </label>
           <select
             value={appStatus ?? ""}
             onChange={(e) => setAppStatus(e.target.value)}
@@ -256,12 +276,19 @@ export default function EditPaymentPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Amount (₹)
+            </label>
             <input
               type="number"
               step="0.01"
               value={payment.amount ?? ""}
-              onChange={(e) => handleChange("amount", e.target.value === "" ? "" : Number(e.target.value))}
+              onChange={(e) =>
+                handleChange(
+                  "amount",
+                  e.target.value === "" ? "" : Number(e.target.value),
+                )
+              }
               className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:ring-2 focus:ring-indigo-200"
               placeholder="e.g., 499.00"
             />
@@ -271,7 +298,9 @@ export default function EditPaymentPage() {
         {/* Transaction IDs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Transaction ID</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Transaction ID
+            </label>
             <input
               type="text"
               value={payment.transactionId ?? ""}
@@ -281,7 +310,9 @@ export default function EditPaymentPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Merchant Order ID</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Merchant Order ID
+            </label>
             <input
               type="text"
               value={payment.merchantOrderId ?? ""}
@@ -294,7 +325,9 @@ export default function EditPaymentPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">PhonePe Order ID</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              PhonePe Order ID
+            </label>
             <input
               type="text"
               value={payment.phonepeOrderId ?? ""}
@@ -304,21 +337,27 @@ export default function EditPaymentPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Paid At (local)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Paid At (local)
+            </label>
             <input
               type="datetime-local"
               value={payment.paidAt ?? ""}
               onChange={(e) => handleChange("paidAt", e.target.value)}
               className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:ring-2 focus:ring-indigo-200"
             />
-            <p className="text-xs text-gray-400 mt-1">Use local date & time. Will be converted to ISO UTC automatically.</p>
+            <p className="text-xs text-gray-400 mt-1">
+              Use local date & time. Will be converted to ISO UTC automatically.
+            </p>
           </div>
         </div>
 
         {/* Remark & Uploader */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Remark</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Remark
+            </label>
             <textarea
               value={appRemark ?? ""}
               onChange={(e) => setAppRemark(e.target.value)}
@@ -335,8 +374,8 @@ export default function EditPaymentPage() {
             </label>
             <div
               className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition ${
-                uploading 
-                  ? "border-blue-400 bg-blue-50" 
+                uploading
+                  ? "border-blue-400 bg-blue-50"
                   : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
               }`}
             >
@@ -347,10 +386,10 @@ export default function EditPaymentPage() {
                 className="absolute inset-0 opacity-0 cursor-pointer"
                 disabled={uploading}
               />
-              <svg 
-                className="w-10 h-10 text-gray-400 mb-2" 
-                fill="none" 
-                stroke="currentColor" 
+              <svg
+                className="w-10 h-10 text-gray-400 mb-2"
+                fill="none"
+                stroke="currentColor"
                 viewBox="0 0 24 24"
               >
                 <path
@@ -362,14 +401,21 @@ export default function EditPaymentPage() {
               </svg>
               <p className="text-sm text-gray-600">
                 {uploading ? (
-                  <span className="text-blue-500 font-medium">Uploading...</span>
+                  <span className="text-blue-500 font-medium">
+                    Uploading...
+                  </span>
                 ) : (
                   <>
-                    <span className="font-semibold text-indigo-600">Click to upload</span> or drag & drop
+                    <span className="font-semibold text-indigo-600">
+                      Click to upload
+                    </span>{" "}
+                    or drag & drop
                   </>
                 )}
               </p>
-              <p className="text-xs text-gray-400 mt-1">PNG, JPG, or PDF (max 10MB)</p>
+              <p className="text-xs text-gray-400 mt-1">
+                PNG, JPG, or PDF (max 10MB)
+              </p>
             </div>
             {appAttachment && (
               <div className="mt-4">
@@ -384,10 +430,10 @@ export default function EditPaymentPage() {
                     📄 View PDF
                   </a>
                 ) : (
-                  <img 
-                    src={payment.attachment} 
-                    alt="Uploaded file" 
-                    className="h-28 rounded-lg border shadow-sm" 
+                  <img
+                    src={payment.attachment}
+                    alt="Uploaded file"
+                    className="h-28 rounded-lg border shadow-sm"
                   />
                 )}
               </div>

@@ -8,7 +8,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faVideo, faTrash } from "@fortawesome/free-solid-svg-icons";
-import { uploadS3File } from "@/app/utils/methods";
+import { uploadS3FilePrivate } from "@/app/utils/methods";
 
 // CV Templates
 import TemplateOne from "../Templates/TemplateOne";
@@ -42,7 +42,7 @@ interface Application {
 const renderTemplate = (
   id: number,
   formData: any,
-  selectedColor: string
+  selectedColor: string,
 ): JSX.Element => {
   switch (id) {
     case 1:
@@ -168,7 +168,7 @@ export default function ApplicationView() {
       await axios.put(
         `/api/application/${id}/updateTemplate`,
         { templateId },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}` } },
       );
     } catch (error) {
       console.error("Failed to update template:", error);
@@ -223,7 +223,7 @@ export default function ApplicationView() {
           continue;
         }
 
-        const key = await uploadS3File(file, "videos", true); // Upload to private bucket
+        const key = await uploadS3FilePrivate(file, "videos", true); // Upload to private bucket
         if (!key) throw new Error(`Failed to upload ${file.name}`);
 
         uploadedKeys.push(key);
@@ -244,11 +244,11 @@ export default function ApplicationView() {
       await axios.put(
         `/api/application?id=${id}`,
         { videoAttachments: updated },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}` } },
       );
 
       setApplication((prev) =>
-        prev ? { ...prev, videoAttachments: updated } : null
+        prev ? { ...prev, videoAttachments: updated } : null,
       );
       setVideoUrls((prev) => ({ ...prev, ...newUrls }));
     } catch (error: any) {
@@ -268,17 +268,17 @@ export default function ApplicationView() {
     try {
       const token = getToken();
       const updated = (application?.videoAttachments || []).filter(
-        (k) => k !== keyToDelete
+        (k) => k !== keyToDelete,
       );
 
       await axios.put(
         `/api/application?id=${id}`,
         { videoAttachments: updated },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}` } },
       );
 
       setApplication((prev) =>
-        prev ? { ...prev, videoAttachments: updated } : null
+        prev ? { ...prev, videoAttachments: updated } : null,
       );
       setVideoUrls((prev) => {
         const { [keyToDelete]: _, ...rest } = prev;
@@ -527,7 +527,7 @@ export default function ApplicationView() {
             {renderTemplate(
               selectedTemplate,
               application.formData,
-              selectedColor
+              selectedColor,
             )}
           </div>
           <div className="flex justify-end mt-6">

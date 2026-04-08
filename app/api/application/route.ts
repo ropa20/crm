@@ -16,7 +16,7 @@ export async function GET(request: Request) {
       if (!ObjectId.isValid(id)) {
         return NextResponse.json(
           { error: "Invalid ID format" },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       if (!app) {
         return NextResponse.json(
           { error: "No document found with that ID" },
-          { status: 404 }
+          { status: 404 },
         );
       }
       return NextResponse.json(app);
@@ -41,7 +41,6 @@ export async function GET(request: Request) {
     return NextResponse.error();
   }
 }
-
 
 // Handle POST requests to create a new application
 export async function POST(request: Request) {
@@ -83,13 +82,13 @@ export async function PUT(request: Request) {
 
     const result = await collection.updateOne(
       { _id: new ObjectId(id) },
-      { $set: data }
+      { $set: data },
     );
 
     if (result.matchedCount === 0) {
       return NextResponse.json(
         { error: "No document found with that ID" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -122,7 +121,7 @@ export async function DELETE(request: Request) {
     if (result.deletedCount === 0) {
       return NextResponse.json(
         { error: "No document found with that ID" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
