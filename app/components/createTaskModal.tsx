@@ -27,8 +27,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import SearchableSelect from "./searchableSelect";
 import apiClient from "../utils/apiClient";
+import toast from "react-hot-toast";   // ← Added for better UX
 
-// ─── Types (unchanged from existing modal) ────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────
 interface Subtask {
   text: string;
   completed: boolean;
@@ -36,7 +37,9 @@ interface Subtask {
   assignedTo?: { id: string; name: string; assignedAt: string };
   dueDate?: string;
 }
+
 interface EmployeeOption { label: string; value: string; }
+
 interface TaskFormValues {
   name: string;
   desc: string;
@@ -47,13 +50,19 @@ interface TaskFormValues {
   newSubtaskText: string;
   assignedTo: string;
 }
+
 interface TaskModalProps {
   show: boolean;
   onClose: () => void;
   onSave: (
-    name: string, desc?: string, priority?: string, imageUrl?: string,
-    deadline?: string, subtasks?: Subtask[],
-    assignedTo?: { id: string; name: string }, attachments?: string[]
+    name: string, 
+    desc?: string, 
+    priority?: string, 
+    imageUrl?: string,
+    deadline?: string, 
+    subtasks?: Subtask[],
+    assignedTo?: { id: string; name: string }, 
+    attachments?: string[]
   ) => void;
   name: string;
   defaultValue?: string;
@@ -106,8 +115,7 @@ const PriorityBadge = ({ priority }: { priority: string }) => {
   const cfg = PRIORITY_CFG[(priority?.toUpperCase() as keyof typeof PRIORITY_CFG)] || PRIORITY_CFG.MEDIUM;
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${cfg.color} ${cfg.bg} ${cfg.border}`}>
-      <FontAwesomeIcon icon={faFlag} className="text-[9px]" />
-      {cfg.label}
+      <FontAwesomeIcon icon={faFlag} className="text-[9px]" />{cfg.label}
     </span>
   );
 };
@@ -126,11 +134,8 @@ const SectionCard = ({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-gray-50/60 transition-colors group"
-      >
+      <button type="button" onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-gray-50/60 transition-colors group">
         <div className="flex items-center gap-2.5">
           <span className="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center flex-shrink-0 group-hover:bg-indigo-100 transition-colors">
             <FontAwesomeIcon icon={icon} className="text-indigo-600 text-xs" />
@@ -144,8 +149,7 @@ const SectionCard = ({
       </button>
       <AnimatePresence initial={false}>
         {open && (
-          <motion.div key="body"
-            initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }} className="overflow-hidden">
             <div className="px-5 pb-5 pt-1 border-t border-gray-50">{children}</div>
           </motion.div>
@@ -162,10 +166,10 @@ const TaskModal: React.FC<TaskModalProps> = ({
   defaultImg = "", defaultAttachments = [], defaultDeadline = "",
   defaultSubtasks = [], defaultAssignedTo,
 }) => {
-  const [loadingUpload,    setLoadingUpload]    = useState(false);
-  const [previewUrls,      setPreviewUrls]      = useState<string[]>([]);
-  const [dragActive,       setDragActive]       = useState(false);
-  const [employees,        setEmployees]        = useState<EmployeeOption[]>([]);
+  const [loadingUpload, setLoadingUpload] = useState(false);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [dragActive, setDragActive] = useState(false);
+  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const formikRef = useRef<any>(null);
 
@@ -177,7 +181,10 @@ const TaskModal: React.FC<TaskModalProps> = ({
       const resp = await apiClient.get<any[]>("/api/employees");
       setEmployees(
         (resp.data || [])
-          .map((e: any) => ({ label: e.basicField?.name || e.basicField?.email || "Unknown", value: e._id }))
+          .map((e: any) => ({ 
+            label: e.basicField?.name || e.basicField?.email || "Unknown", 
+            value: e._id 
+          }))
           .filter(Boolean)
       );
     } catch { /* silent */ }
@@ -190,14 +197,37 @@ const TaskModal: React.FC<TaskModalProps> = ({
       setPreviewUrls(initAtt);
       formikRef.current?.resetForm({
         values: {
-          name: defaultValue, desc: defaultDesc, priority: defaultPriority,
-          attachments: initAtt, deadline: defaultDeadline || "",
-          subtasks: defaultSubtasks, newSubtaskText: "",
+          name: defaultValue,
+          desc: defaultDesc,
+          priority: defaultPriority,
+          attachments: initAtt,
+          deadline: defaultDeadline || "",
+          subtasks: defaultSubtasks,
+          newSubtaskText: "",
           assignedTo: defaultAssignedTo?.id || "",
         },
       });
     }
-  }, [show]);
+  }, [show, defaultValue, defaultDesc, defaultPriority, defaultDeadline, defaultSubtasks, defaultAssignedTo, defaultAttachments, defaultImg]);
+
+  // ── VALIDATION SCHEMA (FIXED) ─────────────────────────────────────────────
+  const validationSchema = Yup.object({
+    name: Yup.string()
+      .trim()
+      .min(3, "Title must be at least 3 characters")
+      .required(`${name} title is required`),
+    
+    desc: Yup.string()
+      .trim()
+      .min(10, "Description must be at least 10 characters")   // ← Added minimum length
+      .max(500, "Description cannot exceed 500 characters")
+      .required("Description is required"),                     // ← FIXED: Now required
+
+    priority: Yup.string().oneOf(["HIGH", "MEDIUM", "LOW"]),
+    deadline: Yup.date().required("Due date is required").nullable(),
+    attachments: Yup.array().of(Yup.string().url()),
+    assignedTo: Yup.string().nullable(),
+  });
 
   const isImgUrl = (u: string) => /\.(jpe?g|png|gif|webp|bmp|svg)(\?.*)?$/i.test(u);
   const isPdfUrl = (u: string) => /\.pdf(\?.*)?$/i.test(u);
@@ -214,7 +244,8 @@ const TaskModal: React.FC<TaskModalProps> = ({
       for (const file of Array.from(files)) {
         const folder = file.type.startsWith("image/") ? "images" : "files";
         const signRes = await fetch("/api/auth/sign_s3", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ fileName: file.name, fileType: file.type, folderName: folder }),
         });
         if (!signRes.ok) throw new Error(`Signed URL failed: ${file.name}`);
@@ -225,17 +256,24 @@ const TaskModal: React.FC<TaskModalProps> = ({
       const updated = [...current, ...uploaded];
       setFieldValue("attachments", updated);
       setPreviewUrls(updated);
-    } catch { alert("One or more files failed to upload."); }
-    finally { setLoadingUpload(false); }
+    } catch {
+      toast.error("One or more files failed to upload.");
+    } finally {
+      setLoadingUpload(false);
+    }
   };
 
   const onDrag = (e: React.DragEvent) => {
     e.preventDefault(); e.stopPropagation();
     setDragActive(e.type === "dragenter" || e.type === "dragover");
   };
+
   const onDrop = (e: React.DragEvent, setFV: any, vals: any) => {
-    e.preventDefault(); e.stopPropagation(); setDragActive(false);
-    if (e.dataTransfer.files?.length) handleFiles(e.dataTransfer.files, setFV, vals.attachments);
+    e.preventDefault(); e.stopPropagation(); 
+    setDragActive(false);
+    if (e.dataTransfer.files?.length) {
+      handleFiles(e.dataTransfer.files, setFV, vals.attachments);
+    }
   };
 
   if (!show) return null;
@@ -244,23 +282,18 @@ const TaskModal: React.FC<TaskModalProps> = ({
     <AnimatePresence>
       {show && (
         <motion.div
-          key="overlay"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
           className="fixed inset-0 bg-black/25 backdrop-blur-[3px] flex items-center justify-center z-[80] p-4"
           onClick={onClose}
         >
           <motion.div
-            key="panel"
             initial={{ scale: 0.97, y: 20, opacity: 0 }}
-            animate={{ scale: 1,    y: 0,  opacity: 1 }}
-            exit={{   scale: 0.97,  y: 20, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            exit={{ scale: 0.97, y: 20, opacity: 0 }}
             className="bg-[#f8f9fb] rounded-2xl shadow-2xl w-full max-w-[780px] max-h-[92vh] flex flex-col overflow-hidden border border-gray-100"
             onClick={(e) => e.stopPropagation()}
           >
-
-            {/* ── HEADER ────────────────────────────────────────────────── */}
+            {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-gray-100 flex-shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm shadow-indigo-200 flex-shrink-0">
@@ -270,42 +303,38 @@ const TaskModal: React.FC<TaskModalProps> = ({
                   <h2 className="text-base font-bold text-gray-900 leading-tight">
                     {defaultValue ? `Edit ${name}` : `Create ${name}`}
                   </h2>
-                  <p className="text-xs text-gray-400 mt-0.5 leading-tight">
-                    {defaultValue ? "Update the details below" : "Fill in the details to add a new task"}
-                  </p>
+                  <p className="text-xs text-gray-400 mt-0.5">Fill in the details below</p>
                 </div>
               </div>
-              <button
-                onClick={onClose}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition ml-3 flex-shrink-0"
-              >
+              <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition">
                 <FontAwesomeIcon icon={faXmark} />
               </button>
             </div>
 
-            {/* ── SCROLLABLE BODY ───────────────────────────────────────── */}
+            {/* Form */}
             <div className="flex-1 overflow-y-auto">
               <Formik<TaskFormValues>
                 innerRef={formikRef}
                 initialValues={{
-                  name: defaultValue, desc: defaultDesc, priority: defaultPriority,
+                  name: defaultValue,
+                  desc: defaultDesc,
+                  priority: defaultPriority,
                   attachments: defaultAttachments.length ? defaultAttachments : defaultImg ? [defaultImg] : [],
-                  deadline: defaultDeadline || "", subtasks: defaultSubtasks,
-                  newSubtaskText: "", assignedTo: defaultAssignedTo?.id || "",
+                  deadline: defaultDeadline || "",
+                  subtasks: defaultSubtasks,
+                  newSubtaskText: "",
+                  assignedTo: defaultAssignedTo?.id || "",
                 }}
-                validationSchema={Yup.object({
-                  name:        Yup.string().required(`${name} title is required`),
-                  desc:        Yup.string().max(500),
-                  priority:    Yup.string().oneOf(["HIGH","MEDIUM","LOW"]),
-                  deadline:    Yup.date().required("Due date is required").nullable(),
-                  attachments: Yup.array().of(Yup.string().url()),
-                  assignedTo:  Yup.string().nullable(),
-                })}
+                validationSchema={validationSchema}
                 onSubmit={(values) => {
                   const emp = employees.find((e) => e.value === values.assignedTo);
+
                   onSave(
-                    values.name.trim(), values.desc?.trim() || undefined, values.priority,
-                    values.attachments?.[0], values.deadline || undefined,
+                    values.name.trim(),
+                    values.desc.trim(),                   
+                    values.priority,
+                    values.attachments?.[0],
+                    values.deadline || undefined,
                     values.subtasks.length ? values.subtasks : undefined,
                     emp ? { id: emp.value, name: emp.label } : undefined,
                     values.attachments.length ? values.attachments : undefined
@@ -317,8 +346,8 @@ const TaskModal: React.FC<TaskModalProps> = ({
                   <Form className="flex flex-col">
                     <div className="p-5 space-y-3.5">
 
-                      {/* ══ SECTION 1 — Task Details ══════════════════════ */}
-                      <SectionCard title="Task Details" icon={faListCheck} defaultOpen>
+                      {/* Task Details Section */}
+                      <SectionCard title="Task Details" icon={faListCheck}>
                         <div className="pt-4 space-y-4">
 
                           {/* Title */}
@@ -327,19 +356,22 @@ const TaskModal: React.FC<TaskModalProps> = ({
                             <Field
                               name="name"
                               placeholder="e.g., Finalize Q2 Marketing Campaign"
-                              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 focus:bg-white outline-none transition-all"
+                              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 focus:bg-white outline-none"
                             />
                             <ErrorMessage name="name" component="p" className="mt-1 text-xs text-rose-500 font-medium" />
                           </div>
 
-                          {/* Description */}
+                          {/* Description — NOW REQUIRED */}
                           <div>
-                            <FieldLabel>Description</FieldLabel>
+                            <FieldLabel required>Description</FieldLabel>
                             <Field
-                              as="textarea" name="desc" rows={3}
-                              placeholder="Add context, requirements, links or notes…"
-                              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 focus:bg-white outline-none transition-all resize-none"
+                              as="textarea"
+                              name="desc"
+                              rows={4}
+                              placeholder="Add context, requirements, links or detailed notes..."
+                              className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 focus:bg-white outline-none resize-none"
                             />
+                            <ErrorMessage name="desc" component="p" className="mt-1 text-xs text-rose-500 font-medium" />
                           </div>
 
                           {/* Assignee + Due Date */}
@@ -357,7 +389,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
                                 <SearchableSelect
                                   options={employees}
                                   value={values.assignedTo}
-                                  onChange={(val: string | null) => setFieldValue("assignedTo", val || "")}
+                                  onChange={(val) => setFieldValue("assignedTo", val || "")}
                                   placeholder="Select team member…"
                                   //@ts-ignore
                                   isClearable
@@ -378,7 +410,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
                               </AnimatePresence>
                             </div>
 
-                            {/* Due date */}
+                            {/* Due Date */}
                             <div>
                               <FieldLabel required>
                                 <FontAwesomeIcon icon={faCalendarAlt} className="text-indigo-400 mr-1" />
@@ -399,7 +431,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
                               Priority
                             </FieldLabel>
                             <div className="flex gap-2">
-                              {(["HIGH","MEDIUM","LOW"] as const).map((p) => {
+                              {(["HIGH", "MEDIUM", "LOW"] as const).map((p) => {
                                 const cfg = PRIORITY_CFG[p];
                                 const active = values.priority === p;
                                 return (
@@ -690,16 +722,16 @@ const TaskModal: React.FC<TaskModalProps> = ({
                       <div className="flex items-center gap-2 ml-auto">
                         <button type="button" onClick={onClose}
                           className="px-5 py-2 text-sm font-semibold text-gray-600 rounded-xl border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all">
-                          Cancel
-                        </button>
+                        Cancel
+                      </button>
                         <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} type="submit"
-                          disabled={isSubmitting || loadingUpload}
+                        disabled={isSubmitting || loadingUpload}
                           className="px-6 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm shadow-indigo-200/60 disabled:opacity-50 disabled:cursor-not-allowed transition-all min-w-[126px] flex items-center justify-center gap-2"
-                        >
+                      >
                           {isSubmitting || loadingUpload ? (
                             <><FontAwesomeIcon icon={faCircleNotch} className="animate-spin text-xs" />Saving…</>
                           ) : defaultValue ? "Update Task" : "Create Task"}
-                        </motion.button>
+                      </motion.button>
                       </div>
                     </div>
                   </Form>

@@ -104,6 +104,12 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeStatFilter, setActiveStatFilter] = useState<string | null>(null);
+  const [role, setRole] = useState("");
+
+useEffect(() => {
+  const userRole = localStorage.getItem("role");
+  setRole(userRole || "");
+}, []);
 
   // Revenue
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -296,7 +302,14 @@ const Dashboard = () => {
 
             {/* Tab switcher */}
             <div className="flex items-center bg-slate-100 rounded-xl p-1 gap-1">
-              <TabBtn active={activeTab === "revenue"}           onClick={() => setActiveTab("revenue")}           icon={faMoneyBillWave} label="Revenue"           />
+              {isAdmin && (
+  <TabBtn 
+    active={activeTab === "revenue"}           
+    onClick={() => setActiveTab("revenue")}           
+    icon={faMoneyBillWave} 
+    label="Revenue"           
+  />
+)}
               <TabBtn active={activeTab === "employee-progress"} onClick={() => setActiveTab("employee-progress")} icon={faTasks}         label="Employee Progress" />
             </div>
           </div>
@@ -318,7 +331,7 @@ const Dashboard = () => {
 
           {/* ════════════ REVENUE TAB ════════════ */}
           <AnimatePresence mode="wait">
-            {activeTab === "revenue" && (
+            {isAdmin && activeTab === "revenue" && (
               <motion.div key="revenue"
                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35 }}>
