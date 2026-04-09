@@ -271,7 +271,7 @@ const LeaveAddPage = () => {
 
   return (
     <RouteGuard requiredPermission="leave">
-      <div className="min-h-screen w-full bg-[#f0f4ff] -mx-4 sm:-mx-6 lg:-mx-8 xl:-mx-10">
+      <div className="h-[calc(100vh-64px)] overflow-y-auto w-full bg-[#f0f4ff] -mx-4 sm:-mx-6 lg:-mx-8 xl:-mx-10">
 
         {/* ── PAGE HEADER ── */}
         <div className="bg-white/90 backdrop-blur-xl border-b border-slate-100 shadow-sm shadow-emerald-50 sticky top-0 z-20">
@@ -347,7 +347,7 @@ const LeaveAddPage = () => {
 
             {/* ── FORM CARD ── */}
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-              className="bg-white min-h-screen w-full rounded-3xl border border-white shadow-lg shadow-slate-100 overflow-hidden">
+              className="bg-white w-full rounded-3xl border border-white shadow-lg shadow-slate-100 overflow-hidden">
 
               <div className="px-6  py-5 border-b border-slate-100 bg-slate-50/50">
                 <div className="flex items-center gap-3">

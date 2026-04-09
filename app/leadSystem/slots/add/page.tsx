@@ -157,7 +157,7 @@ export default function AddSlotPage() {
 
   return (
     <RouteGuard requiredPermission="slots">
-      <div className="min-h-screen bg-gray-50/50">
+      <div className="h-[calc(100vh-64px)] overflow-y-auto bg-gray-50/50">
         {/* Header */}
         <div className="border-b bg-white sticky top-0 z-10 shadow-sm">
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">

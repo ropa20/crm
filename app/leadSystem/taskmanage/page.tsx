@@ -1281,7 +1281,7 @@ const UnifiedTaskPageContent = () => {
 
   return (
     <RouteGuard requiredPermission="taskmanage">
-      <div className="min-h-screen w-full bg-[#f8f9fb]"
+      <div className="h-[calc(100vh-64px)] overflow-y-auto w-full bg-[#f8f9fb]"
         onDragEnd={() => { setDraggingId(null); setDraggingFromStatus(null); setDragOverCol(null); }}>
 
         {/* ── Header ── */}
