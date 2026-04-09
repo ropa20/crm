@@ -951,6 +951,7 @@ const UnifiedTaskPageContent = () => {
   const [dueDateFilter,    setDueDateFilter]    = usePersistentState("tf-due",      "");
   const [searchQuery,      setSearchQuery]      = usePersistentState("tf-search",   "");
   const [employees,        setEmployees]        = useState<{ label: string; value: string }[]>([]);
+/*   const [errors, setErrors] = useState<{ name?: string; desc?: string }>({}); */
 
   const { currentPage, changePage } = usePersistentPage(1);
   const [pageLimit,  setPageLimit]  = useState(20);
@@ -1279,6 +1280,7 @@ const UnifiedTaskPageContent = () => {
   };
 
   return (
+
     <RouteGuard requiredPermission="taskmanage" allowedRoles={["ADMIN", "EMPLOYEE", "HR"]}>
       <div className="min-h-screen w-full bg-[#f8f9fb]"
         onDragEnd={() => { setDraggingId(null); setDraggingFromStatus(null); setDragOverCol(null); }}>

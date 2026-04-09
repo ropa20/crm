@@ -62,7 +62,7 @@ const UserAvatar = ({ name, email }: { name: string; email: string }) => {
       </div>
       <div className="min-w-0">
         <p className="text-white text-sm font-semibold truncate leading-tight">
-          {name || "User"}
+          {name || "ADMIN"}
         </p>
         <p className="text-slate-400 text-xs truncate leading-tight">
           {email || ""}
@@ -241,13 +241,7 @@ const SidebarContent: React.FC = () => {
           permission: "college",
           showFor: "ALL",
         },
-        {
-          icon: faCalendarCheck,
-          label: "Slots",
-          link: "/slots",
-          permission: "slots",
-          showFor: "ALL",
-        },
+        
         {
           icon: faPhone,
           label: "Enquiry",
@@ -298,6 +292,13 @@ const SidebarContent: React.FC = () => {
       items: [
         { icon: faUser,   label: "Students",   link: "/student",   permission: "student", showFor: "ALL" },
         { icon: faBook,   label: "Batch",      link: "/batch",     permission: "batch",   showFor: "ALL" },
+        {
+          icon: faCalendarCheck,
+          label: "Slots",
+          link: "/slots",
+          permission: "slots",
+          showFor: "ALL",
+        },
         { icon: faTv,     label: "Faculty",    link: "/faculty",   permission: "faculty", showFor: "ALL" },
         { icon: faTableList, label: "Attendance", link: "/attendance", permission: "attendance", showFor: "ALL" },
         { icon: faMoneyBill, label: "Fees",    link: "/fee",       permission: "fee",     showFor: "ALL" },
