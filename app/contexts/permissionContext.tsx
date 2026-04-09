@@ -51,6 +51,11 @@ export const PermissionsProvider = ({
           headers: { Authorization: `Bearer ${token}` },
         });
         fetchedPermissions = response.data.permissions || {};
+      } else if (userRole === "HR") {
+        const response = await apiClient.get(`/api/hr?email=${email}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        fetchedPermissions = response.data.permissions || {};
       } else if (userRole === "ADMIN") {
         const response = await apiClient.get(`/api/auth/admin/login?email=${email}`, {
           headers: { Authorization: `Bearer ${token}` },

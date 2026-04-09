@@ -309,6 +309,7 @@ const SidebarContent: React.FC = () => {
       prefix: "/hrSystem",
       items: [
         { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee", showFor: "ALL" },
+        { icon: faUserFriends, label: "HR",        link: "/hr",       permission: "employee", showFor: "ADMIN" },
         { icon: faSuitcase,    label: "Jobs",      link: "/job",      permission: "job",      showFor: "ALL" },
         { icon: faCalendarCheck, label: "Leave",   link: "/leave",    permission: "leave",    showFor: "ALL" },
         { icon: faFileAlt,     label: "Salary",    link: "/salary",   permission: "salary",   showFor: "ALL" },
