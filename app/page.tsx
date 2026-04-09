@@ -17,6 +17,8 @@ export default function Auth() {
         router.push("/auth/adminlogin");
       } else if (values.role === "employee") {
         router.push("/auth/employeelogin");
+      } else if (values.role === "hr") {
+        router.push("/auth/hrlogin");
       }
     } catch (error) {
       console.error(error);
@@ -70,6 +72,7 @@ export default function Auth() {
                     <option value="">Select Role</option>
                     <option value="admin">Admin</option>
                     <option value="employee">Employee</option>
+                    <option value="hr">HR</option>
                   </Field>
                   <ErrorMessage
                     name="role"

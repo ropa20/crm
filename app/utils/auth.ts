@@ -2,7 +2,7 @@
 import axios from 'axios';
 import apiClient from './apiClient';
 
-export type Role = 'ADMIN' | 'EMPLOYEE';
+export type Role = 'ADMIN' | 'EMPLOYEE' | 'HR';
 
 export interface BaseLoginResponse {
   token: string;
@@ -29,7 +29,12 @@ export interface EmployeeLoginResponse {
   employeeEmail: string;
 }
 
-export type LoginResponse = AdminLoginResponse | EmployeeLoginResponse;
+export interface HRLoginResponse {
+  token: string;
+  hrEmail: string;
+}
+
+export type LoginResponse = AdminLoginResponse | EmployeeLoginResponse | HRLoginResponse;
 
 /**
  * Log in as either an admin or an employee.
@@ -43,6 +48,8 @@ export async function login(
   const url =
     role === 'ADMIN'
       ? '/api/auth/admin/login'
+      : role === 'HR'
+      ? '/api/auth/hr/login'
       : '/api/auth/employee/login';
 
   const { data } = await apiClient.post<LoginResponse>(url, payload);
