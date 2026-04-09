@@ -21,7 +21,11 @@ const RouteGuard = ({
     if (loading) return;
 
     const hasRoleAccess = allowedRoles ? allowedRoles.includes(role) : true;
+
+    // If the role is explicitly listed in allowedRoles, bypass the permission check
+    const roleExplicitlyAllowed = allowedRoles ? allowedRoles.includes(role) : false;
     const hasPermissionAccess =
+      roleExplicitlyAllowed ||
       permissions === "all" ||
       (requiredPermission && permissions?.[requiredPermission]?.length > 0) ||
       requiredPermission === undefined;

@@ -35,6 +35,11 @@ useEffect(() => {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
         setUserDetails(response.data);
+      } else if (role === "HR") {
+        response = await apiClient.get(`/api/hr?email=${email}`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+        });
+        setUserDetails(response.data);
       } else if (role === "ADMIN") {
         response = await apiClient.get(`/api/auth/admin/login?email=${email}`, {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
@@ -79,13 +84,13 @@ useEffect(() => {
           {userDetails?.basicField?.name || userDetails?.email}
         </h2>
         <p className="text-gray-600 md:text-base text-[10px]">
-          {userDetails?.basicField?.role || "ADMIN"}
+          {userDetails?.basicField?.role || localStorage.getItem("role") || ""}
         </p>
       </div>
     </div>
     <div className="border border-gray-300 my-2"></div>
 
-    {userDetails?.basicField?.role === "EMPLOYEE" && (
+    {(userDetails?.basicField?.role === "EMPLOYEE" || userDetails?.basicField?.role === "HR") && (
       <div className="mt-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           <div className="flex flex-col">
@@ -111,6 +116,7 @@ useEffect(() => {
         </div>
       </div>
     )}
+
     <strong className="block mt-4 text-xs md:text-sm">Permissions</strong>
 
     {userDetails?.permissions !== "all" ? (

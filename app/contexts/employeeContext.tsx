@@ -61,8 +61,15 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
         setEmployeeName(response?.data?.basicField?.name || null);
         setEmployeeEmail(response?.data?.basicField?.email || null);
         setEmployeeId(response?.data?._id);
+      } else if (userRole === "HR") {
+        // Call API to get HR details
+        response = await apiClient.get(`/api/hr?email=${email}`);
+        setEmployeeName(response?.data?.basicField?.name || null);
+        setEmployeeEmail(response?.data?.basicField?.email || null);
+        setEmployeeId(response?.data?._id);
       } else {
-        throw new Error("Invalid role.");
+        setLoading(false);
+        return;
       }
 
       const data = response.data;

@@ -1279,7 +1279,7 @@ const UnifiedTaskPageContent = () => {
   };
 
   return (
-    <RouteGuard requiredPermission="taskmanage">
+    <RouteGuard requiredPermission="taskmanage" allowedRoles={["ADMIN", "EMPLOYEE", "HR"]}>
       <div className="min-h-screen w-full bg-[#f8f9fb]"
         onDragEnd={() => { setDraggingId(null); setDraggingFromStatus(null); setDragOverCol(null); }}>
 
