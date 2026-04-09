@@ -147,16 +147,21 @@ const SidebarContent: React.FC = () => {
   const toggleCoach = () => setCoachOpen((v) => !v);
   const toggleHr = () => setHrOpen((v) => !v);
 
-  const filterNav = (nav: any) => {
-    if (nav.alwaysVisible) return true;
-    if (["mydatabaseleads", "transfer", "mytask"].includes(nav.permission))
-      return role === "EMPLOYEE";
-    if (nav.showFor && nav.showFor !== "ALL" && nav.showFor !== role)
-      return false;
-    return (
-      permissions === "all" || permissions?.[nav.permission]?.includes("view")
-    );
-  };
+const filterNav = (nav: any) => {
+  if (nav.alwaysVisible) return true;
+
+  if (nav.permission === "leave" && role === "HR") return true;
+
+  if (["mydatabaseleads", "transfer", "mytask"].includes(nav.permission))
+    return role === "EMPLOYEE";
+
+  if (nav.showFor && nav.showFor !== "ALL" && nav.showFor !== role)
+    return false;
+
+  return (
+    permissions === "all" || permissions?.[nav.permission]?.includes("view")
+  );
+};
 
   const navSections = [
     {
@@ -311,7 +316,8 @@ const SidebarContent: React.FC = () => {
         { icon: faPeopleGroup, label: "Employees", link: "/employee", permission: "employee", showFor: "ALL" },
         { icon: faUserFriends, label: "HR",        link: "/hr",       permission: "employee", showFor: "ADMIN" },
         { icon: faSuitcase,    label: "Jobs",      link: "/job",      permission: "job",      showFor: "ALL" },
-        { icon: faCalendarCheck, label: "Leave",   link: "/leave",    permission: "leave",    showFor: "ALL" },
+        { icon: faCalendarCheck, label: "Leave",   link: "/leave",    permission: "leave",    showFor: "ALL",  alwaysVisible: true },
+      
         { icon: faFileAlt,     label: "Salary",    link: "/salary",   permission: "salary",   showFor: "ALL" },
       ],
     },
