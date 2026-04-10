@@ -125,19 +125,52 @@ const LeaveAddPage = () => {
   }, [isAdmin, recordId, router]);
 
   // load employees (admin only, or pre-fill employee for non-admin)
-  useEffect(() => {
-    if (isAdmin) {
-      apiClient.get<Employee[]>("/api/employees").then((r) => setEmployees(r.data || [])).catch(console.error);
-    } else if (contextEmployeeId) {
-      // pre-fill with context employee
-      apiClient.get<Employee[]>("/api/employees").then((r) => {
-        const all = r.data || [];
-        setEmployees(all);
-        const me = all.find((e) => e._id === contextEmployeeId);
-        if (me) setEmployeeName(me.basicField.name);
-      }).catch(console.error);
+ useEffect(() => {
+  const role = localStorage.getItem("role");
+
+  // ADMIN
+  if (role === "ADMIN") {
+    apiClient
+      .get<Employee[]>("/api/employees")
+      .then((r) => setEmployees(r.data || []))
+      .catch(console.error);
+  }
+
+  // EMPLOYEE
+  else if (role === "EMPLOYEE" && contextEmployeeId) {
+    apiClient
+      .get(`/api/employees?id=${contextEmployeeId}`)
+      .then((res) => {
+        if (res.data) {
+          setEmployeeName(res.data.basicField?.name);
+        }
+      })
+      .catch(console.error);
+  }
+
+  // HR
+  else if (role === "HR") {
+    const email = localStorage.getItem("email");
+
+    apiClient
+      .get(`/api/hr?email=${email}`)
+      .then((res) => {
+        if (res.data) {
+          setEmployeeName(res.data.basicField?.name);
+        }
+      })
+      .catch(console.error);
+  }
+}, [contextEmployeeId]);
+
+/*   useEffect(() => {
+  if (!isAdmin && contextEmployeeId && employees.length > 0) {
+    const me = employees.find((e) => e._id === contextEmployeeId);
+    if (me) {
+      setEmployeeName(me.basicField.name);
     }
-  }, [isAdmin, contextEmployeeId]);
+  }
+}, [employees, contextEmployeeId, isAdmin]); */
 
   // on edit, load existing record
   useEffect(() => {
@@ -270,7 +303,7 @@ const LeaveAddPage = () => {
   const isLocked = existingStatus && existingStatus !== "PENDING";
 
   return (
-    <RouteGuard requiredPermission="leave">
+   <RouteGuard requiredPermission="leave" allowedRoles={["ADMIN","HR","EMPLOYEE"]}>
       <div className="h-[calc(100vh-64px)] overflow-y-auto w-full bg-[#f0f4ff] -mx-4 sm:-mx-6 lg:-mx-8 xl:-mx-10">
 
         {/* ── PAGE HEADER ── */}

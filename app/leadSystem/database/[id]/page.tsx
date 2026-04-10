@@ -71,7 +71,7 @@ const statusOptions = [
   { label: "SWITCH OFF",        color: "#1E3A8A", bg: "#BFDBFE" },
   { label: "CALL DISCONNECTED", color: "#4C1D95", bg: "#EDE9FE" },
   { label: "OTHERS",            color: "#134E4A", bg: "#CCFBF1" },
-  { label: "TOTAL CALLS",       color: "#FFFFFF", bg: "#166534" },
+  { label: "TOTAL CALLS",       color: "#47df19", bg: "#166534" },
 ];
 
 // Row background colours by status (point 11 – colourful rows)

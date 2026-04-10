@@ -785,7 +785,7 @@ onClick={(e) => {
   if (loading && !tasks.length) return <Loader />;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="h-[calc(100vh-64px)] overflow-y-auto bg-gray-50">
       {/* Stats header */}
       <header className="bg-white border-b border-gray-200 mt-14 shadow-sm sticky top-0 z-10">
         <div className="px-5 sm:px-7 lg:px-10 py-3.5">

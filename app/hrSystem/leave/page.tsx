@@ -143,12 +143,13 @@ const LeaveManagementPage = () => {
   const router = useRouter();
   const { employeeId } = useEmployeeContext();
 
- const canApprove = useMemo(() => {
-  if (typeof window === "undefined") return false;
-
-  const role = localStorage.getItem("role");
-  return role === "ADMIN" || role === "HR";
+const role = useMemo(() => {
+  if (typeof window === "undefined") return "";
+  return localStorage.getItem("role") || "";
 }, []);
+
+const canApprove = role === "ADMIN" || role === "HR";
+const canApply = role === "EMPLOYEE" || role === "HR";
 
   const [isMounted, setIsMounted] = useState(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -166,12 +167,20 @@ const LeaveManagementPage = () => {
   const [employee, setEmployee] = useState<any>(null);
 const [isBirthday, setIsBirthday] = useState(false);
 
+
+const myLeaves = useMemo(() => {
+  if (!employeeId) return [];
+  return leaves.filter(
+    (l) => l.employee?.id === employeeId
+  );
+}, [leaves, employeeId]);
+
   useEffect(() => { setIsMounted(true); }, []);
 
 useEffect(() => {
   if (!isMounted) return;
 
-  if (!canApprove && !employeeId) return;
+  if (canApply && !employeeId) return;
 
   fetchData();
 }, [isMounted, employeeId, canApprove]);
@@ -180,16 +189,35 @@ useEffect(() => {
 useEffect(() => {
   const fetchEmployee = async () => {
     try {
-      const empId = employeeId || localStorage.getItem("employeeId");
+      const empId =
+        employeeId ||
+        localStorage.getItem("employeeId");
 
-      const res = await apiClient.get(`/api/employees?id=${empId}`);
+      const role =
+        localStorage.getItem("role");
+
+      let res;
+
+      // ✅ Fix here
+      if (role === "HR") {
+        res = await apiClient.get(
+          `/api/hr?id=${empId}`
+        );
+      } else {
+        res = await apiClient.get(
+          `/api/employees?id=${empId}`
+        );
+      }
+
       const emp = res.data;
 
       setEmployee(emp);
 
-      // Check birthday
+      // Birthday check
       const today = new Date();
-      const dob = new Date(emp.basicField?.dob);
+      const dob = new Date(
+        emp.basicField?.dob
+      );
 
       if (
         today.getDate() === dob.getDate() &&
@@ -204,6 +232,7 @@ useEffect(() => {
   };
 
   if (employeeId) fetchEmployee();
+
 }, [employeeId]);
 
   const fetchData = async () => {
@@ -336,7 +365,9 @@ useEffect(() => {
     const payload = {
       employee: {
         id: employeeId,
-        name: employee?.basicField?.name,
+        name:
+  employee?.basicField?.name ||
+  employee?.name
       },
       month: {
         year: new Date()
@@ -384,7 +415,7 @@ useEffect(() => {
   // ── render ────────────────────────────────────────────────────────────────
 
   return (
-    <RouteGuard requiredPermission="leave">
+ <RouteGuard requiredPermission="leave" allowedRoles={["ADMIN","HR","EMPLOYEE"]}>
      <div className="h-[calc(100vh-64px)] overflow-y-auto w-full bg-[#f0f4ff] -mx-4 sm:-mx-6 lg:-mx-8 xl:-mx-10">
 
         {/* ── PAGE HEADER ── */}
@@ -397,11 +428,15 @@ useEffect(() => {
               <div>
                 <h1 className="text-base font-bold text-slate-800 leading-none">Leave Management</h1>
                 <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">
-                  {canApprove ? "Admin · All Employees" : "Employee · My Leaves"} · {new Date().getFullYear()}
+                 {role === "ADMIN"
+  ? "Admin · All Employees"
+  : role === "HR"
+  ? "HR · All Employees"
+  : "Employee · My Leaves"} · {new Date().getFullYear()}
                 </p>
               </div>
             </div>
-            {!canApprove && (
+            {canApply && (
               <motion.button
                 whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
                 onClick={() => router.push("/hrSystem/leave/add")}
@@ -461,9 +496,9 @@ useEffect(() => {
 )}
 
           {/* ── EMPLOYEE LEAVE BALANCE ── */}
-          {!canApprove && (
+          {canApply && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-              <LeaveBalance leaves={leaves} />
+              <LeaveBalance leaves={myLeaves} />
             </motion.div>
           )}
 
@@ -538,7 +573,7 @@ useEffect(() => {
                   <FontAwesomeIcon icon={faLeaf} className="text-slate-300 text-xl" />
                 </div>
                 <p className="text-slate-400 text-sm font-medium">No leave records found</p>
-                {!canApprove && (
+                {canApply && (
                   <button onClick={() => router.push("/hrSystem/leave/add")}
                     className="mt-2 text-emerald-600 text-sm font-semibold hover:underline">
                     Apply your first leave →
@@ -618,7 +653,7 @@ useEffect(() => {
                                   className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition text-slate-500">
                                   <FontAwesomeIcon icon={faEye} className="text-xs" />
                                 </motion.button>
-                                {!canApprove && (record.status || "PENDING") === "PENDING" && (
+                                {canApply && (record.status || "PENDING") === "PENDING" && (
                                   <motion.button whileTap={{ scale: 0.95 }}
                                     onClick={() => router.push(`/hrSystem/leave/add?id=${record._id}`)}
                                     className="w-8 h-8 rounded-lg bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center transition text-indigo-500">
@@ -672,7 +707,7 @@ useEffect(() => {
                       </div>
                       <div className="flex items-center gap-2">
                         <button onClick={() => setViewModal(record)} className="flex-1 h-9 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">View</button>
-                        {!canApprove && (record.status || "PENDING") === "PENDING" && (
+                        {canApply && (record.status || "PENDING") === "PENDING" && (
                           <button onClick={() => router.push(`/hrSystem/leave/add?id=${record._id}`)} className="flex-1 h-9 rounded-xl bg-indigo-50 text-indigo-600 text-xs font-semibold">Edit</button>
                         )}
                         {canApprove && (record.status || "PENDING") === "PENDING" && (
