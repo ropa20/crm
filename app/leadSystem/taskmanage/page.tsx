@@ -632,9 +632,17 @@ const [savingSubtask,   setSavingSubtask]   = useState(false);
             {canEdit && checkButtonVisibility(permissions, "taskmanage", "edit") && (
               <button onClick={() => onEdit(task)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"><FontAwesomeIcon icon={faEdit} /></button>
             )}
-            {isAdm && checkButtonVisibility(permissions, "taskmanage", "delete") && (
-              <button onClick={() => onDelete(task)} className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"><FontAwesomeIcon icon={faTrashCan} /></button>
-            )}
+           {isAdm && checkButtonVisibility(permissions, "taskmanage", "delete") && (
+  <button 
+    onClick={() => {
+      onDelete(task);        // This will now close panel + show modal
+    }}
+    className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+    title="Delete Task"
+  >
+    <FontAwesomeIcon icon={faTrashCan} />
+  </button>
+)}
             {task.status === "DONE" && isAdm && (
               <button onClick={() => onReopen(task)} className="p-2 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="Reopen"><FontAwesomeIcon icon={faRotateLeft} /></button>
             )}
@@ -1070,37 +1078,50 @@ const UnifiedTaskPageContent = () => {
 
   // ── Fetch ALL tasks for board (unlimited, no pagination) ─────────────────
   // FIX: Board always fetches ALL tasks (limit=999). For admin+specific employee it merges assigned+created.
-  const fetchBoardTasks = async () => {
-    if (!employeeId) return;
-    setBoardLoading(true);
-    try {
-      const fs = filterSuffix();
+ // ── Fetch ALL tasks for board (respecting tab + viewing mode) ─────────────────
+const fetchBoardTasks = async () => {
+  if (!employeeId) return;
+  setBoardLoading(true);
+  try {
+    const fs = filterSuffix();
 
-      if (!isAdmin) {
-        // Employee sees their own assigned + created + subtask tasks
-        // Backend handles this via the $or query when no specific param is set
-        const res = await apiClient.get(`/api/tasks?page=1&limit=999&employeeId=${employeeId}${fs}`);
+    let url = `/api/tasks?page=1&limit=999${fs}`;
+
+    if (!isAdmin) {
+      // Normal employee: backend should handle assigned + created + subtasks
+      url += `&employeeId=${employeeId}`;
+      const res = await apiClient.get(url);
+      setBoardTasks(processTasks(res.data?.tasks || []));
+    } 
+    else {
+      // === ADMIN LOGIC ===
+      if (viewingId === "all") {
+        // Admin viewing ALL employees
+        const res = await apiClient.get(url);
         setBoardTasks(processTasks(res.data?.tasks || []));
-      } else if (viewingId === "all") {
-        // Admin viewing all: just fetch everything
-        const res = await apiClient.get(`/api/tasks?page=1&limit=999${fs}`);
-        setBoardTasks(processTasks(res.data?.tasks || []));
-      } else {
-        // Admin viewing specific employee (or me):
-        // FIX: Fetch BOTH assigned AND created tasks and merge/deduplicate
+      } 
+      else {
+        // Admin viewing specific employee (including "me")
         const tid = effectiveId!;
-        const [ar, cr] = await Promise.all([
-          apiClient.get(`/api/tasks?page=1&limit=999&employeeId=${tid}${fs}`),
-          apiClient.get(`/api/tasks?page=1&limit=999&createdBy=${tid}${fs}`),
-        ]);
-        const merged = new Map<string, any>();
-        processTasks(ar.data?.tasks || []).forEach((t: any) => merged.set(t._id, t));
-        processTasks(cr.data?.tasks || []).forEach((t: any) => merged.set(t._id, t)); // deduplicate
-        setBoardTasks([...merged.values()]);
+
+        if (activeTab === "assigned") {
+          // Only tasks assigned to this person
+          url += `&employeeId=${tid}`;
+        } else {
+          // Only tasks created by this person
+          url += `&createdBy=${tid}`;
+        }
+
+        const res = await apiClient.get(url);
+        setBoardTasks(processTasks(res.data?.tasks || []));
       }
-    } catch { /* silent */ }
-    finally { setBoardLoading(false); }
-  };
+    }
+  } catch (err) {
+    console.error("Failed to fetch board tasks", err);
+  } finally {
+    setBoardLoading(false);
+  }
+};
 
   const fetchTaskDetail = async (id: string) => {
     const res = await apiClient.get(`/api/tasks?id=${id}`);
@@ -1139,6 +1160,12 @@ const UnifiedTaskPageContent = () => {
       refetchAll(); setShowBlockModal(false); toast.success("Task blocked");
     } catch { toast.error("Failed to block task"); }
   };
+
+  const handleDeleteClick = (task: any) => {
+  setPanelTask(null);        // ← Close side panel FIRST
+  setSelectedItem(task);
+  setShowDeleteModal(true);
+};
 
   const handleReopenTask = async (reason: string) => {
     if (!selectedItem) return;
@@ -1282,7 +1309,7 @@ const UnifiedTaskPageContent = () => {
   return (
 
     <RouteGuard requiredPermission="taskmanage" allowedRoles={["ADMIN", "EMPLOYEE", "HR"]}>
-      <div className="min-h-screen w-full bg-[#f8f9fb]"
+      <div className="h-[calc(100vh-64px)] overflow-y-auto w-full bg-[#f8f9fb]"
         onDragEnd={() => { setDraggingId(null); setDraggingFromStatus(null); setDragOverCol(null); }}>
 
         {/* ── Header ── */}
@@ -1459,7 +1486,7 @@ const UnifiedTaskPageContent = () => {
                         <TaskRow key={task._id} task={task} index={i} permissions={permissions} boardContext={boardContext}
                           onOpen={setPanelTask}
                           onEdit={(t: any) => { setShowTaskModal(true); fetchTaskDetail(t._id); }}
-                          onDelete={(t: any) => { setSelectedItem(t); setShowDeleteModal(true); }}
+                          onDelete={handleDeleteClick}
                           onStatusChange={openStatusModal}
                           onReopen={(t: any) => { setSelectedItem(t); setShowReopenModal(true); }}
                         />
@@ -1480,7 +1507,7 @@ const UnifiedTaskPageContent = () => {
         {panelTask && (
   <TaskDetailPanel task={panelTask} onClose={() => setPanelTask(null)}
     onEdit={(t: any) => { setShowTaskModal(true); fetchTaskDetail(t._id); }}
-    onDelete={(t: any) => { setSelectedItem(t); setShowDeleteModal(true); }}
+   onDelete={handleDeleteClick}
     onReopen={(t: any) => { setSelectedItem(t); setShowReopenModal(true); }}
     onStatusChange={openStatusModal} onRemarkSave={handleRemarkSave}
     onDeadlineChange={(t: any) => { setSelectedItem(t); setShowDeadlineModal(true); }}
@@ -1489,8 +1516,11 @@ const UnifiedTaskPageContent = () => {
   />
 )}
 
-
-        <DeleteModal show={showDeleteModal} onClose={() => setShowDeleteModal(false)} onDelete={handleDelete} />
+<DeleteModal 
+  show={showDeleteModal} 
+  onClose={() => setShowDeleteModal(false)} 
+  onDelete={handleDelete}
+/>
         <StatusModal show={showStatusModal} onClose={() => setShowStatusModal(false)} onStatusChange={handleStatus} onRequestBlock={() => setShowBlockModal(true)} />
         <TaskModal show={showTaskModal} onClose={() => setShowTaskModal(false)} onSave={handleSaveTask} name="Task"
           defaultValue={taskDetail?.name} defaultDesc={taskDetail?.desc} defaultPriority={taskDetail?.priority}

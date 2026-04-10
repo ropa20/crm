@@ -143,10 +143,12 @@ const LeaveManagementPage = () => {
   const router = useRouter();
   const { employeeId } = useEmployeeContext();
 
-  const isAdmin = useMemo(() => {
-    if (typeof window === "undefined") return false;
-    return localStorage.getItem("role") === "ADMIN";
-  }, []);
+ const canApprove = useMemo(() => {
+  if (typeof window === "undefined") return false;
+
+  const role = localStorage.getItem("role");
+  return role === "ADMIN" || role === "HR";
+}, []);
 
   const [isMounted, setIsMounted] = useState(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -169,10 +171,10 @@ const [isBirthday, setIsBirthday] = useState(false);
 useEffect(() => {
   if (!isMounted) return;
 
-  if (!isAdmin && !employeeId) return;
+  if (!canApprove && !employeeId) return;
 
   fetchData();
-}, [isMounted, employeeId, isAdmin]);
+}, [isMounted, employeeId, canApprove]);
 
 
 useEffect(() => {
@@ -209,7 +211,7 @@ useEffect(() => {
     try {
       const year = new Date().getFullYear().toString();
 
-      if (isAdmin) {
+      if (canApprove) {
         // Admin: fetch all employees + all leave records
         const [empRes, leaveRes] = await Promise.all([
           apiClient.get<Employee[]>("/api/employees?status=ACTIVE"),
@@ -368,14 +370,14 @@ useEffect(() => {
 };
 
   const stats = useMemo(() => {
-    const src = isAdmin ? enrichedLeaves : leaves;
+    const src = canApprove ? enrichedLeaves : leaves;
     return {
       total:    src.length,
       pending:  src.filter((l) => (l.status || "PENDING") === "PENDING").length,
       approved: src.filter((l) => l.status === "APPROVED").length,
       rejected: src.filter((l) => l.status === "REJECTED").length,
     };
-  }, [enrichedLeaves, leaves, isAdmin]);
+  }, [enrichedLeaves, leaves, canApprove]);
 
   if (!isMounted) return <Loader />;
 
@@ -395,11 +397,11 @@ useEffect(() => {
               <div>
                 <h1 className="text-base font-bold text-slate-800 leading-none">Leave Management</h1>
                 <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">
-                  {isAdmin ? "Admin · All Employees" : "Employee · My Leaves"} · {new Date().getFullYear()}
+                  {canApprove ? "Admin · All Employees" : "Employee · My Leaves"} · {new Date().getFullYear()}
                 </p>
               </div>
             </div>
-            {!isAdmin && (
+            {!canApprove && (
               <motion.button
                 whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
                 onClick={() => router.push("/hrSystem/leave/add")}
@@ -459,7 +461,7 @@ useEffect(() => {
 )}
 
           {/* ── EMPLOYEE LEAVE BALANCE ── */}
-          {!isAdmin && (
+          {!canApprove && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <LeaveBalance leaves={leaves} />
             </motion.div>
@@ -473,7 +475,7 @@ useEffect(() => {
                 <input
                   type="text" value={searchTerm}
                   onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                  placeholder={isAdmin ? "Search employee name or ID..." : "Search leaves..."}
+                  placeholder={canApprove ? "Search employee name or ID..." : "Search leaves..."}
                   className="h-full w-full pl-10 pr-10 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-300 focus:border-emerald-400 transition"
                 />
                 {searchTerm && (
@@ -536,7 +538,7 @@ useEffect(() => {
                   <FontAwesomeIcon icon={faLeaf} className="text-slate-300 text-xl" />
                 </div>
                 <p className="text-slate-400 text-sm font-medium">No leave records found</p>
-                {!isAdmin && (
+                {!canApprove && (
                   <button onClick={() => router.push("/hrSystem/leave/add")}
                     className="mt-2 text-emerald-600 text-sm font-semibold hover:underline">
                     Apply your first leave →
@@ -550,7 +552,7 @@ useEffect(() => {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-slate-100 bg-slate-50/60">
-                        {isAdmin && <th className="text-left px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Employee</th>}
+                        {canApprove && <th className="text-left px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Employee</th>}
                         <th className="text-left px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Month</th>
                         <th className="text-left px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Days</th>
                         <th className="text-left px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Leave Dates</th>
@@ -566,7 +568,7 @@ useEffect(() => {
                           <motion.tr key={record._id}
                             initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
                             className="hover:bg-slate-50/70 transition-colors">
-                            {isAdmin && (
+                            {canApprove && (
                               <td className="px-6 py-4">
                                 <div className="flex items-center gap-3">
                                   <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center flex-shrink-0 shadow-sm shadow-indigo-200">
@@ -616,14 +618,14 @@ useEffect(() => {
                                   className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition text-slate-500">
                                   <FontAwesomeIcon icon={faEye} className="text-xs" />
                                 </motion.button>
-                                {!isAdmin && (record.status || "PENDING") === "PENDING" && (
+                                {!canApprove && (record.status || "PENDING") === "PENDING" && (
                                   <motion.button whileTap={{ scale: 0.95 }}
                                     onClick={() => router.push(`/hrSystem/leave/add?id=${record._id}`)}
                                     className="w-8 h-8 rounded-lg bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center transition text-indigo-500">
                                     <FontAwesomeIcon icon={faEdit} className="text-xs" />
                                   </motion.button>
                                 )}
-                                {isAdmin && (record.status || "PENDING") === "PENDING" && (
+                                {canApprove && (record.status || "PENDING") === "PENDING" && (
                                   <>
                                     <motion.button whileTap={{ scale: 0.95 }}
                                       onClick={() => { setApproveModal({ record, action: "APPROVED" }); setAdminRemark(""); }}
@@ -654,7 +656,7 @@ useEffect(() => {
                       className="p-4 space-y-3">
                       <div className="flex items-start justify-between">
                         <div>
-                          {isAdmin && <p className="font-semibold text-slate-800 text-sm">{record.employee?.name}</p>}
+                          {canApprove && <p className="font-semibold text-slate-800 text-sm">{record.employee?.name}</p>}
                           <p className="text-sm text-slate-600 font-medium">{record.month?.month} {record.month?.year}</p>
                           <p className="text-xs text-slate-400 mt-0.5">{totalLeaveDays(record)} day(s)</p>
                         </div>
@@ -670,10 +672,10 @@ useEffect(() => {
                       </div>
                       <div className="flex items-center gap-2">
                         <button onClick={() => setViewModal(record)} className="flex-1 h-9 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">View</button>
-                        {!isAdmin && (record.status || "PENDING") === "PENDING" && (
+                        {!canApprove && (record.status || "PENDING") === "PENDING" && (
                           <button onClick={() => router.push(`/hrSystem/leave/add?id=${record._id}`)} className="flex-1 h-9 rounded-xl bg-indigo-50 text-indigo-600 text-xs font-semibold">Edit</button>
                         )}
-                        {isAdmin && (record.status || "PENDING") === "PENDING" && (
+                        {canApprove && (record.status || "PENDING") === "PENDING" && (
                           <>
                             <button onClick={() => { setApproveModal({ record, action: "APPROVED" }); setAdminRemark(""); }} className="flex-1 h-9 rounded-xl bg-emerald-50 text-emerald-600 text-xs font-semibold">Approve</button>
                             <button onClick={() => { setApproveModal({ record, action: "REJECTED" }); setAdminRemark(""); }} className="flex-1 h-9 rounded-xl bg-red-50 text-red-600 text-xs font-semibold">Reject</button>
@@ -766,7 +768,7 @@ useEffect(() => {
                   </button>
                 </div>
                 <div className="space-y-4">
-                  {isAdmin && (
+                  {canApprove && (
                     <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl">
                       <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center">
                         <FontAwesomeIcon icon={faUser} className="text-white text-xs" />
@@ -814,7 +816,7 @@ useEffect(() => {
                     </div>
                   )}
                 </div>
-                {isAdmin && (viewModal.status || "PENDING") === "PENDING" && (
+                {canApprove && (viewModal.status || "PENDING") === "PENDING" && (
                   <div className="flex gap-3 mt-5">
                     <button onClick={() => { setApproveModal({ record: viewModal, action: "APPROVED" }); setViewModal(null); setAdminRemark(""); }}
                       className="flex-1 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-semibold hover:bg-emerald-100 transition flex items-center justify-center gap-2">

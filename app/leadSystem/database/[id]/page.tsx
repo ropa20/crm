@@ -830,7 +830,7 @@ const DatabasePageContent = () => {
      RENDER
   ═══════════════════════════════════════════ */
   return (
-    <div className="flex flex-col bg-slate-50 min-h-screen">
+    <div className="flex flex-col bg-slate-50 h-[calc(100vh-64px)] overflow-y-auto">
 
       {/* ── Sticky Header ── */}
       <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
