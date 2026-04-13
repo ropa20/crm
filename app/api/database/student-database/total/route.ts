@@ -8,11 +8,13 @@ export async function GET(request: Request) {
     const collection = db.collection("student-database-backup");
 
     const url = new URL(request.url);
+
     const status = url.searchParams.get("status");
     const searchTerm = url.searchParams.get("searchTerm");
-    const page = parseInt(url.searchParams.get("page") || "1", 10); // Default to page 1
-    const limit = parseInt(url.searchParams.get("limit") || "10", 10); // Default to 10 items per page
-    const timeFrame = url.searchParams.get("timeframe"); // Time frame filter
+    const employeeId = url.searchParams.get("employeeId"); // ✅ Added
+    const page = parseInt(url.searchParams.get("page") || "1", 10);
+    const limit = parseInt(url.searchParams.get("limit") || "10", 10);
+    const timeFrame = url.searchParams.get("timeframe");
 
     const today = new Date();
     const todayYear = today.getFullYear();
@@ -25,8 +27,17 @@ export async function GET(request: Request) {
 
     const startOfMonth = new Date(todayYear, todayMonth, 1);
 
-    // Build the query
+    // Build query
     let query: any = {};
+
+    // ✅ Employee filter (Added)
+   if (employeeId) {
+  query.employee = {
+    $elemMatch: {
+      id: employeeId
+    }
+  };
+}
 
     // Status filter
     if (status) {
@@ -37,7 +48,7 @@ export async function GET(request: Request) {
       }
     }
 
-    // Search term filter
+    // Search filter
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: "i" } }, // Case-insensitive search for name
@@ -53,21 +64,32 @@ export async function GET(request: Request) {
       ];
     }
 
-    // Time frame filters
+    // Time filters
     if (timeFrame === "today") {
       const startOfToday = new Date(todayYear, todayMonth, todayDate);
       const endOfToday = new Date(todayYear, todayMonth, todayDate + 1);
-      query.statusUpdatedAt = { $gte: startOfToday.toISOString(), $lt: endOfToday.toISOString() };
-      } else if (timeFrame === "weekly") {
-      query.statusUpdatedAt = { $gte: startOfLastWeek.toISOString(), $lte: today.toISOString() };
-      } else if (timeFrame === "monthly") {
-      query.statusUpdatedAt = { $gte: startOfMonth.toISOString(), $lte: today.toISOString() };
-      }
-    // Fetch the entire dataset to reverse it before pagination
+
+      query.statusUpdatedAt = {
+        $gte: startOfToday.toISOString(),
+        $lt: endOfToday.toISOString(),
+      };
+    } else if (timeFrame === "weekly") {
+      query.statusUpdatedAt = {
+        $gte: startOfLastWeek.toISOString(),
+        $lte: today.toISOString(),
+      };
+    } else if (timeFrame === "monthly") {
+      query.statusUpdatedAt = {
+        $gte: startOfMonth.toISOString(),
+        $lte: today.toISOString(),
+      };
+    }
+
+    // Fetch & reverse
     const allStudents = await collection.find(query).toArray();
     const reversedAllStudents = allStudents.reverse();
 
-    // Calculate pagination parameters
+    // Pagination
     const totalCount = reversedAllStudents.length;
     const totalPages = Math.ceil(totalCount / limit);
     const start = (page - 1) * limit;
@@ -81,26 +103,30 @@ export async function GET(request: Request) {
 
     // Aggregation pipeline to group by status and count students
     const statusCounts = await collection.aggregate([
-      { $match: query },
-      {
-        $group: {
-          _id: "$status",
-          count: { $sum: 1 },
+        { $match: query },
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+          },
         },
-      },
-    ]).toArray();
+      ])
+      .toArray();
 
-    // Count the total number of students with 'transferAt' field (TRANSFER logic)
+    // Transfer count
     const transferCount = await collection.countDocuments({
       ...query,
       transferAt: { $exists: true },
     });
 
-    // Format the status counts
-    const formattedStatusCounts = statusCounts.reduce((acc, item) => {
-      acc[item._id || "UNKNOWN"] = item.count; // Handle cases where status might be null/undefined
-      return acc;
-    }, {});
+    // Format counts
+    const formattedStatusCounts = statusCounts.reduce(
+      (acc: any, item: any) => {
+        acc[item._id || "UNKNOWN"] = item.count;
+        return acc;
+      },
+      {}
+    );
 
     return NextResponse.json(
       {
@@ -121,5 +147,3 @@ export async function GET(request: Request) {
     );
   }
 }
-
-

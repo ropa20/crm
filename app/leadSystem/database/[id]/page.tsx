@@ -106,11 +106,24 @@ function extractAllNumbers(c: Contact): string[] {
 }
 
 function fmtDT(iso: string) {
-  const d = new Date(iso);
+  if (!iso) return { date: "—", time: "—", full: "—" };
+
+  const date = new Date(iso);   // This correctly parses UTC ISO string
+
   return {
-    date: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
-    time: d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-    full: d.toLocaleString("en-IN"),
+    date: date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Kolkata",     // ← Force IST
+    }),
+    time: date.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,                 // or false if you prefer 24h
+      timeZone: "Asia/Kolkata",     // ← Force IST
+    }),
+    full: date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
   };
 }
 
@@ -675,26 +688,38 @@ const DatabasePageContent = () => {
   };
 
   /* ── Call — records WHICH number was dialled (point 7) ── */
-  const handleCalling = async (number: string) => {
-    if (!selectedItem) return;
-    saveScroll();
+ const handleCalling = async (number: string) => {
+  if (!selectedItem) return;
+  saveScroll();
 
-    const ist = new Date(Date.now() + 5.5 * 3600000);
-    const newRecord: CallRecord = { number, timestamp: ist.toISOString() };
-
-    // Update both legacy calledAt AND new callHistory
-    const calledAt    = [ist.toISOString(), ...(selectedItem.calledAt ?? [])];
-    const callHistory = [newRecord, ...(selectedItem.callHistory ?? [])];
-
-    window.open(`tel:${number}`);
-    try {
-      await apiClient.put(`/api/database/student-database?id=${selectedItem._id}`,
-        { ...selectedItem, calledAt, callHistory });
-      setShowCallModal(false);
-      await fetchData(currentPage, statusFilter, searchQuery, selectedCalled);
-    } catch { console.error("Call update failed"); }
-    finally { restoreScroll(); }
+  const now = new Date();                    // ← Current real time (browser's local)
+  const newRecord: CallRecord = {
+    number,
+    timestamp: now.toISOString(),            // ← Always store as UTC ISO (Z)
   };
+
+  // Update both legacy + new structured history
+  const calledAt = [now.toISOString(), ...(selectedItem.calledAt ?? [])];
+  const callHistory = [newRecord, ...(selectedItem.callHistory ?? [])];
+
+  window.open(`tel:${number}`);
+
+  try {
+    await apiClient.put(`/api/database/student-database?id=${selectedItem._id}`, {
+      ...selectedItem,
+      calledAt,
+      callHistory,
+      // Optional: also store a separate lastCalledAt if needed
+    });
+
+    setShowCallModal(false);
+    await fetchData(currentPage, statusFilter, searchQuery, selectedCalled);
+  } catch (err) {
+    console.error("Call update failed", err);
+  } finally {
+    restoreScroll();
+  }
+};
 
   /* ── Status — point 2: stable order, only status changes ── */
   const handleStatus = async (status: string) => {
