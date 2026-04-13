@@ -39,6 +39,11 @@ const DatabasePage = () => {
   const { permissions } = usePermissions();
   const { employeeId, employeeName } = useEmployeeContext();
 
+    const isAdmin =
+  permissions === "all" ||
+  (typeof permissions === "object" &&
+    permissions?.database?.includes("viewAll"));
+
   // State Variables
   const [databaseName, setDatabaseName] = useState("");
   const [filteredDatabase, setFilteredDatabase] = useState<DatabaseItem[]>([]);
@@ -171,25 +176,34 @@ const DatabasePage = () => {
     },
   ];
   // Fetch database
-  const fetchDatabase = async (page = 1) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await apiClient.get(
-        `/api/database?page=${page}&limit=${pageLimitDb}`,
-      );
-      setFilteredDatabase(response.data.database);
-      setTotalPagesDb(response?.data?.totalPages);
-    } catch (err) {
-      setError("Failed to load database.");
-    } finally {
-      setLoading(false);
-    }
-  };
+const fetchDatabase = async (page = 1) => {
+  setLoading(true);
+  setError(null);
+  try {
+    let url = `/api/database?page=${page}&limit=${pageLimitDb}`;
 
-  useEffect(() => {
-    fetchDatabase(currentPageDb);
-  }, [pageLimitDb]);
+    // If employee → only fetch assigned databases
+    if (!isAdmin && employeeId) {
+      url += `&employeeId=${employeeId}`;
+    }
+
+    const response = await apiClient.get(url);
+
+    setFilteredDatabase(response.data.database);
+    setTotalPagesDb(response?.data?.totalPages);
+  } catch (err) {
+    setError("Failed to load database.");
+  } finally {
+    setLoading(false);
+  }
+};
+
+useEffect(() => {
+  // wait for employeeId to load (for non admin users)
+  if (!isAdmin && !employeeId) return;
+
+  fetchDatabase(currentPageDb);
+}, [pageLimitDb, currentPageDb, employeeId, isAdmin]);
 
   // Fetch database by id
   const fetchDatabaseId = async (id: any) => {
@@ -227,25 +241,35 @@ const DatabasePage = () => {
     }
   };
   //@ts-ignore
-  const fetchInterestedFollowClients = async (
-    page: number,
-    status: string,
-    searchTerm = "",
-  ) => {
-    try {
-      setLoading(true);
-      const response = await apiClient.get(
-        `/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}&limit=${pageLimit}`,
-      );
-      const { students } = response.data;
-      setInterestedFollowClients(students || []);
-      setTotalPages(response?.data?.totalPages);
-      setLoading(false);
-    } catch (err) {
-      console.error("Error fetching total by status:", err);
-      setError("Failed to fetch total by status.");
+const fetchInterestedFollowClients = async (
+  page: number,
+  status: string,
+  searchTerm = ""
+) => {
+  try {
+    setLoading(true);
+
+    let url = `/api/database/student-database/total?page=${page}&status=${status}&searchTerm=${searchTerm}&limit=${pageLimit}`;
+
+    // employee restriction
+    if (!isAdmin && employeeId) {
+      url += `&employeeId=${employeeId}`;
     }
-  };
+
+    const response = await apiClient.get(url);
+
+    const { students } = response.data;
+
+    setInterestedFollowClients(students || []);
+    setTotalPages(response?.data?.totalPages);
+
+    setLoading(false);
+  } catch (err) {
+    console.error("Error fetching total by status:", err);
+    setError("Failed to fetch total by status.");
+  }
+};
+  
   // Assign employee to a database item
   const handleEmployee = async (id: string, name: string, permissions: []) => {
     console.log(id, name, permissions);
@@ -479,10 +503,13 @@ const DatabasePage = () => {
     setShowMultiEmployeeModal(true);
   };
   // Lifecycle hooks
-  useEffect(() => {
-    fetchDatabase();
-    fetchTotalByStatus();
-  }, [isEditing]);
+useEffect(() => {
+  if (!isAdmin && !employeeId) return;
+
+  fetchDatabase(currentPageDb);
+  fetchTotalByStatus();
+}, [isEditing, currentPageDb, employeeId, isAdmin]);
+
   const handlePageChange = (page: number) => {
     if (page !== currentPage) {
       setCurrentPage(page);
@@ -496,7 +523,7 @@ const DatabasePage = () => {
     }
   };
   // Conditional rendering
-  if (loading && !searchQuery) return <Loader />;
+if (loading || (!isAdmin && !employeeId)) return <Loader />;
 
   return (
     <RouteGuard requiredPermission="database">
