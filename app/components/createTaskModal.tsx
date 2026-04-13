@@ -219,9 +219,8 @@ const TaskModal: React.FC<TaskModalProps> = ({
     
     desc: Yup.string()
       .trim()
-      .min(10, "Description must be at least 10 characters")   // ← Added minimum length
-      .max(500, "Description cannot exceed 500 characters")
-      .required("Description is required"),                     // ← FIXED: Now required
+      .min(10, "Description must be at least 10 characters") 
+      .required("Description is required"),        
 
     priority: Yup.string().oneOf(["HIGH", "MEDIUM", "LOW"]),
     deadline: Yup.date().required("Due date is required").nullable(),
