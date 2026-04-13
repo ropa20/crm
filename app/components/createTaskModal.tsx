@@ -224,7 +224,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
 
     priority: Yup.string().oneOf(["HIGH", "MEDIUM", "LOW"]),
     deadline: Yup.date().required("Due date is required").nullable(),
-    attachments: Yup.array().of(Yup.string().url()),
+    attachments: Yup.array().of(Yup.string()),
     assignedTo: Yup.string().nullable(),
   });
 
