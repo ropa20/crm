@@ -285,31 +285,50 @@ export async function POST(request: Request) {
     const db = client.db("mydatabase");
     const collection = db.collection("student-database-backup");
 
-    const { databaseIds, status, searchTerm, page = 1, limit = 10 } = await request.json();
-    if (!databaseIds || !status)
-      return NextResponse.json({ error: "Missing required parameters: databaseIds or status" }, { status: 400 });
- // Build query based on incoming data
-    const query: any = { databaseId: { $in: databaseIds } };
-     // Optionally filter by status if provided
-    if (status && status !== "ALL") query.status = status;
-    // If searchTerm is provided, search across name, phoneNumber, and email
+    const { databaseIds, status, searchTerm, page = 1, limit = 10 } =
+      await request.json();
+
+    let query: any = {
+      databaseId: { $in: databaseIds },
+    };
+
+    /* Search Filter */
     if (searchTerm?.trim()) {
       const s = searchTerm.trim();
+
       query.$or = [
-        { name: { $regex: s, $options: "i" } },// Case-insensitive search for name
-        { $expr: { $regexMatch: { input: { $toString: "$phoneNumber" }, regex: s, options: "i" } } },// Convert phoneNumber to a string
+        { name: { $regex: s, $options: "i" } },
+
+        { $expr: { $regexMatch: { input: { $toString: "$phoneNumber" }, regex: s } } },
+        { $expr: { $regexMatch: { input: { $toString: "$phoneNumber1" }, regex: s } } },
+        { $expr: { $regexMatch: { input: { $toString: "$phoneNumber2" }, regex: s } } },
+        { $expr: { $regexMatch: { input: { $toString: "$phoneNumber3" }, regex: s } } },
+
         { "phoneNumbers.number": { $regex: s, $options: "i" } },
-        { "callHistory.number": { $regex: s, $options: "i" } },   // NEW
+        { "callHistory.number": { $regex: s, $options: "i" } },
       ];
     }
 
+    if (status && status !== "ALL") {
+      query.status = status;
+    }
+
     const skip = (page - 1) * limit;
-    const [students, totalCount] = await Promise.all([
-      collection.find(query).sort({ _id: 1 }).skip(skip).limit(limit).toArray(),
+
+    const [students, totalCount, filteredDatabaseIds] = await Promise.all([
+      collection.find(query).skip(skip).limit(limit).toArray(),
       collection.countDocuments(query),
+      collection.distinct("databaseId", query), // ← THIS IS IMPORTANT
     ]);
 
-    return NextResponse.json({ students, totalCount, totalPages: Math.ceil(totalCount / limit), currentPage: page });
+    return NextResponse.json({
+      students,
+      filteredDatabaseIds,   // ← return this
+      totalCount,
+      totalPages: Math.ceil(totalCount / limit),
+      currentPage: page,
+    });
+
   } catch (e) {
     console.error("POST error:", e);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

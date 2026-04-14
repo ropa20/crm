@@ -232,7 +232,7 @@ const SidebarContent: React.FC = () => {
         { icon: faDatabase,     label: "My Database",            link: "/mydatabaseleads",  permission: "mydatabaseleads",showFor: "EMPLOYEE" },
         { icon: faPlantWilt,    label: "Ground Leads",           link: "/leads",            permission: "lead",           showFor: "ALL" },
         { icon: faExchangeAlt,  label: "Transferred Leads",      link: "/transfer",         permission: "transfer",       showFor: "EMPLOYEE" },
-        { icon: faListCheck,    label: "My Tasks",               link: "/mytask",           permission: "mytask",         showFor: "EMPLOYEE" },
+        /* { icon: faListCheck,    label: "My Tasks",               link: "/mytask",           permission: "mytask",         showFor: "EMPLOYEE" }, */
         { icon: faStore,        label: "Clients",                link: "/client",           permission: "client",         showFor: "ALL" },
         { icon: faUserFriends,  label: "Users",                  link: "/user",             permission: "userAdmission",  showFor: "ALL" },
         { icon: faBuilding,     label: "Colleges",               link: "/college",          permission: "college",        showFor: "ALL" },

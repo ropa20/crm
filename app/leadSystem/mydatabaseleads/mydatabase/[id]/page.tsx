@@ -18,6 +18,8 @@ import Pagination      from "@/app/components/pagination";
 import { useEmployeeContext }  from "@/app/contexts/employeeContext";
 import { usePersistentPage }   from "@/app/hooks/usePersistentPage";
 import apiClient               from "@/app/utils/apiClient";
+import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
+import { getUserLocation } from "@/app/utils/getUserLocation";
 
 /* ══════════════════════════════════════════════
    TYPES
@@ -25,6 +27,13 @@ import apiClient               from "@/app/utils/apiClient";
 interface CallRecord {
   number: string;
   timestamp: string;
+   location?: {
+    ip?: string;
+    city?: string;
+    region?: string;
+    country?: string;
+    isp?: string;
+  };
 }
 
 interface Contact {
@@ -69,7 +78,7 @@ const statusOptions = [
   { label: "SWITCH OFF",        color: "#1E3A8A", bg: "#BFDBFE" },
   { label: "CALL DISCONNECTED", color: "#4C1D95", bg: "#EDE9FE" },
   { label: "OTHERS",            color: "#134E4A", bg: "#CCFBF1" },
-  { label: "TOTAL CALLS",       color: "#FFFFFF", bg: "#166534" },
+  { label: "TOTAL CALLS",       color: "#1edc61", bg: "#166534" },
 ];
 
 const rowBgByStatus: Record<string, string> = {
@@ -126,6 +135,18 @@ const StatusBadge = ({ label }: { label?: string }) => {
       {label}
     </span>
   );
+};
+
+const handleWhatsapp = (contact: Contact) => {
+  const numbers = extractAllNumbers(contact);
+  if (!numbers.length) return;
+
+  const number = numbers[0].replace(/\D/g, ""); // primary number
+  const message = `Hello ${contact.name || ""}, I'm contacting you regarding your inquiry.`;
+  
+  const url = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+  
+  window.open(url, "_blank");
 };
 
 const ProgressBar = ({ called, total }: { called: number; total: number }) => {
@@ -342,13 +363,17 @@ interface InlineTableProps {
   onRemark:    (c: Contact) => void;
   onSituation: (c: Contact) => void;
   onTransfer:  (c: Contact) => void;
+  onWhatsapp:  (c: Contact) => void;
   canDelete:   boolean;
+  canViewIP?: boolean;
 }
 
 const InlineTable = ({
   data, indexOffset, bookmarkGlobalIdx, onSetBookmark,
   onCall, onHistory, onView, onDelete, onStatus,
-  onCourse, onRemark, onSituation, onTransfer, canDelete,
+  onCourse, onRemark, onSituation, onTransfer,
+  onWhatsapp,
+  canDelete,canViewIP,
 }: InlineTableProps) => {
   if (!data.length) return (
     <div className="py-12 text-center text-gray-400 text-sm">No leads found.</div>
@@ -368,6 +393,7 @@ const InlineTable = ({
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden md:table-cell">Transfer To</th>
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden lg:table-cell">Remark</th>
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden md:table-cell">Last Called</th>
+            <th>Location</th>
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold">Actions</th>
           </tr>
         </thead>
@@ -479,6 +505,7 @@ const InlineTable = ({
                   </button>
                 </td>
 
+
                 {/* Last Called */}
                 <td className="px-2 py-1.5 hidden md:table-cell whitespace-nowrap">
                   {lastCalled ? (
@@ -490,6 +517,11 @@ const InlineTable = ({
                     <span className="text-gray-300 text-[10px]">—</span>
                   )}
                 </td>
+<td className="px-2 py-1.5 text-xs">
+  {contact?.callHistory?.[0]?.location
+    ? `${contact.callHistory[0].location.city || ""}, ${contact.callHistory[0].location.region || ""}, ${contact.callHistory[0].location.country || ""}`
+    : "—"}
+</td>
 
                 {/* Actions */}
                 <td className="px-2 py-1.5">
@@ -502,6 +534,7 @@ const InlineTable = ({
                       className="w-6 h-6 rounded-md bg-green-50 hover:bg-green-500 text-green-600 hover:text-white transition-colors flex items-center justify-center">
                       <FontAwesomeIcon icon={faPhone} className="text-[9px]" />
                     </button>
+
                     <button title="Call history" onClick={() => onHistory(contact)}
                       className="w-6 h-6 rounded-md bg-blue-50 hover:bg-blue-500 text-blue-600 hover:text-white transition-colors flex items-center justify-center">
                       <FontAwesomeIcon icon={faHistory} className="text-[9px]" />
@@ -514,6 +547,8 @@ const InlineTable = ({
                       className="w-6 h-6 rounded-md bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white transition-colors flex items-center justify-center sm:hidden">
                       <FontAwesomeIcon icon={faStickyNote} className="text-[9px]" />
                     </button>
+                    <button title="WhatsApp" onClick={() => onWhatsapp(contact)} className="w-6 h-6 rounded-md bg-green-50 hover:bg-green-600 text-green-600 hover:text-white transition-colors flex items-center justify-center"> <FontAwesomeIcon icon={faWhatsapp} className="text-[10px]" />
+                     </button>
                     {canDelete && (
                       <button title="Delete" onClick={() => onDelete(contact)}
                         className="w-6 h-6 rounded-md bg-red-50 hover:bg-red-500 text-red-500 hover:text-white transition-colors flex items-center justify-center">
@@ -644,31 +679,56 @@ const DatabaseContentPage = () => {
   };
 
   /* ── Call — records exact number dialled ── */
-  const handleCalling = async (number: string) => {
-    if (!selectedItem) return;
-    saveScroll();
-    const ist = new Date(Date.now() + 5.5 * 3600000);
-    const newRecord: CallRecord = { number, timestamp: ist.toISOString() };
-    const calledAt    = [ist.toISOString(), ...(selectedItem.calledAt ?? [])];
-    const callHistory = [newRecord,          ...(selectedItem.callHistory ?? [])];
-    window.open(`tel:${number}`);
-    try {
-      await apiClient.put(`/api/database/student-database?id=${selectedItem._id}`,
-        { ...selectedItem, calledAt, callHistory });
-      setShowCallModal(false);
-      await fetchData(currentPage, statusFilter, searchQuery, selectedCalled);
-    } catch { console.error("Call update failed"); }
-    finally { restoreScroll(); }
+ const handleCalling = async (number: string) => {
+  if (!selectedItem) return;
+  saveScroll();
+
+  const now = new Date();
+  const location = await getUserLocation();// track ip and location 
+
+  const newRecord: CallRecord = { 
+    number, 
+    timestamp: now.toISOString(),
+    location 
   };
+
+  const calledAt = [
+    now.toISOString(),
+    ...(selectedItem.calledAt ?? [])
+  ];
+
+  const callHistory = [
+    newRecord,
+    ...(selectedItem.callHistory ?? [])
+  ];
+
+  window.open(`tel:${number}`);
+
+  try {
+    await apiClient.put(
+      `/api/database/student-database?id=${selectedItem._id}`,
+      { ...selectedItem, calledAt, callHistory }
+    );
+
+    setShowCallModal(false);
+    await fetchData(currentPage, statusFilter, searchQuery, selectedCalled);
+
+  } catch {
+    console.error("Call update failed");
+  } finally {
+    restoreScroll();
+  }
+};
 
   /* ── Status ── */
   const handleStatus = async (status: string) => {
     if (!selectedItem) return;
     saveScroll();
-    const ist = new Date(Date.now() + 5.5 * 3600000);
+    const now = new Date();
+    const location = await getUserLocation();//track ip location
     try {
       const res = await apiClient.put(`/api/database/student-database?id=${selectedItem._id}`,
-        { ...selectedItem, status, statusUpdatedAt: ist.toISOString() });
+        { ...selectedItem, status, statusUpdatedAt:  now.toISOString()});
       if (res.status === 200) { setShowStatusModal(false); await fetchData(currentPage, statusFilter, searchQuery, selectedCalled); }
     } catch { console.error("Status update failed"); }
     finally { restoreScroll(); }
@@ -678,10 +738,11 @@ const DatabaseContentPage = () => {
   const handleTransfer = async (transferTo: any) => {
     if (!selectedItem || !employeeId) return;
     saveScroll();
-    const ist = new Date(Date.now() + 5.5 * 3600000);
+    const now = new Date();
+     const location = await getUserLocation();
     try {
       const res = await apiClient.put(`/api/database/student-database?id=${selectedItem._id}`,
-        { transferTo: transferTo.id, transferFrom: employeeId, transferAt: ist.toISOString() });
+        { transferTo: transferTo.id, transferFrom: employeeId, transferAt:  now.toISOString() });
       if (res.status === 200) { setShowTransferModal(false); await fetchData(currentPage, statusFilter, searchQuery, selectedCalled); }
     } catch { console.error("Transfer failed"); }
     finally { restoreScroll(); }
@@ -734,6 +795,7 @@ const DatabaseContentPage = () => {
   /* ── Derived ── */
   const calledCount  = totalStatus?.["TOTAL CALLS"] ?? 0;
   const canDelete    = permission?.includes("delete");
+  const canViewIP = permission?.includes("admin") || permission?.includes("superadmin");
 
   if (loading) return <Loader />;
 
@@ -893,8 +955,10 @@ const DatabaseContentPage = () => {
           <InlineTable
             data={filteredContacts}
             indexOffset={(currentPage - 1) * pageLimit}
+            canViewIP={canViewIP}
             bookmarkGlobalIdx={bookmarkGlobalIdx}
             onSetBookmark={handleSetBookmark}
+            onWhatsapp={(contact) => handleWhatsapp(contact)}
             onCall={(contact) => { setSelectedItem(contact); setShowCallModal(true); }}
             onHistory={(contact) => { setHistoryContact(contact); setShowCallHistory(true); }}
             onView={(contact) => router.push(`/leadSystem/mydatabaseleads/mydatabase/${id}/${contact._id}`)}

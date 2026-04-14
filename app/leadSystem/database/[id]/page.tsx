@@ -27,6 +27,17 @@ import apiClient from "@/app/utils/apiClient";
 interface CallRecord {
   number: string;       // which number was dialled
   timestamp: string;    // ISO string
+  location?: {
+    ip?: string;
+    city?: string;
+    region?: string;
+    country?: string;
+    isp?: string;
+    // Add any other fields your getUserLocation() might return
+    regionName?: string;
+    state?: string;
+    cityName?: string;
+  };
 }
 
 interface Contact {
@@ -381,12 +392,13 @@ interface InlineTableProps {
   onCourse:   (contact: Contact) => void;
   onRemark:   (contact: Contact) => void;
   onSituation:(contact: Contact) => void;
+  canViewIP?: boolean;
 }
 
 const InlineTable = ({
   data, indexOffset, bookmarkGlobalIdx,
   onSetBookmark, onCall, onHistory, onView,
-  onDelete, onStatus, onCourse, onRemark, onSituation,
+  onDelete, onStatus, onCourse, onRemark, onSituation,canViewIP,
 }: InlineTableProps) => {
   if (!data.length) return (
     <div className="py-12 text-center text-gray-400 text-sm">No leads found.</div>
@@ -406,6 +418,11 @@ const InlineTable = ({
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden sm:table-cell">Course</th>
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden lg:table-cell">Remark</th>
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden md:table-cell">Last Called</th>
+            {canViewIP && (
+  <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold">
+    Location
+  </th>
+)}
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold">Actions</th>
           </tr>
         </thead>
@@ -539,6 +556,38 @@ const InlineTable = ({
                     <span className="text-gray-300 text-[10px]">—</span>
                   )}
                 </td>
+{/* Location */}
+{canViewIP && (
+  <td className="px-2 py-1.5 text-xs">
+    {contact?.callHistory?.[0]?.location ? (
+      <div className="leading-tight" title="Location from last call">
+        <span className="font-medium">
+          {contact.callHistory[0].location.city || contact.callHistory[0].location.cityName || "—"}
+        </span>
+        {", "}
+        {contact.callHistory[0].location.region || 
+         contact.callHistory[0].location.regionName || 
+         contact.callHistory[0].location.state || "—"}
+        {", "}
+        {contact.callHistory[0].location.country || "—"}
+      </div>
+    ) : (
+      <span className="text-gray-300">—</span>
+    )}
+  </td>
+)}
+
+<td className="px-2 py-1.5 hidden md:table-cell whitespace-nowrap">
+  {lastCalled ? (
+    <div>
+      <p className="text-[10px] text-gray-600">{fmtDT(lastCalled).date}</p>
+      <p className="text-[9px] text-gray-400">{fmtDT(lastCalled).time}</p>
+    </div>
+  ) : (
+    <span className="text-gray-300 text-[10px]">—</span>
+  )}
+</td>
+
 
                 {/* Actions */}
                 <td className="px-2 py-1.5">
@@ -587,6 +636,8 @@ const DatabasePageContent = () => {
   const params = useParams();
   const { id }  = params;
   const { role } = useEmployeeContext();
+
+  const canViewIP = role === "ADMIN" || role === "SUPER_ADMIN";
 
   const scrollRef   = useRef<number>(0);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -1029,6 +1080,7 @@ const DatabasePageContent = () => {
           {/* Inline table */}
           <InlineTable
             data={filteredContacts}
+            canViewIP={canViewIP}
             indexOffset={(currentPage - 1) * pageLimit}
             bookmarkGlobalIdx={bookmarkGlobalIdx}
             onSetBookmark={handleSetBookmark}
