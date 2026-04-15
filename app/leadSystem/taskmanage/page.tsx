@@ -278,74 +278,162 @@ const SubtaskList = ({
 
 // ─── View Selector ────────────────────────────────────────────────────────────
 const ViewSelector = ({
-  employees, viewingId, viewingName, onSelect, isAdmin,
+  employees,
+  viewingId,
+  viewingName,
+  onSelect,
+  isAdmin,
 }: {
   employees: { label: string; value: string }[];
-  viewingId: string; viewingName: string;
+  viewingId: string;
+  viewingName: string;
   onSelect: (id: string, name: string) => void;
   isAdmin: boolean;
 }) => {
   const [open, setOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
+  // Filter employees based on search
+  const filteredEmployees = useMemo(() => {
+    if (!searchTerm.trim()) return employees;
+    const term = searchTerm.toLowerCase().trim();
+    return employees.filter(emp =>
+      emp.label.toLowerCase().includes(term)
+    );
+  }, [employees, searchTerm]);
+
   useEffect(() => {
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    if (open) document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+        setSearchTerm(""); // Clear search when closing
+      }
+    };
+    if (open) document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [open]);
 
   if (!isAdmin) {
     return (
       <div className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 text-indigo-700 rounded-lg text-sm font-medium border border-indigo-100">
-        <FontAwesomeIcon icon={faUser} className="text-xs" /><span>Me</span>
+        <FontAwesomeIcon icon={faUser} className="text-xs" />
+        <span>Me</span>
       </div>
     );
   }
 
-  const label = viewingId === "all" ? "All Employees" : viewingId === "me" ? "Me" : viewingName;
+  const currentLabel = viewingId === "all" 
+    ? "All Employees" 
+    : viewingId === "me" 
+      ? "Me" 
+      : viewingName;
+
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 hover:border-indigo-300 text-sm font-medium text-gray-700 rounded-lg transition shadow-sm max-w-[160px]">
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 hover:border-indigo-300 text-sm font-medium text-gray-700 rounded-lg transition shadow-sm min-w-[160px]"
+      >
         <FontAwesomeIcon icon={faUsers} className="text-xs text-gray-400 flex-shrink-0" />
-        <span className="truncate">{label}</span>
-        <FontAwesomeIcon icon={faChevronDown} className={`text-[10px] text-gray-400 transition-transform flex-shrink-0 ${open ? "rotate-180" : ""}`} />
+        <span className="truncate">{currentLabel}</span>
+        <FontAwesomeIcon
+          icon={faChevronDown}
+          className={`text-[10px] text-gray-400 transition-transform flex-shrink-0 ${open ? "rotate-180" : ""}`}
+        />
       </button>
+
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }} transition={{ duration: 0.12 }}
-            className="absolute left-0 top-full mt-1.5 z-[200] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden min-w-[200px]">
-            <div className="p-1 max-h-72 overflow-y-auto">
-              <button onClick={() => { onSelect("all", "All Employees"); setOpen(false); }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-left transition-colors
-                  ${viewingId === "all" ? "bg-indigo-50 text-indigo-700" : "text-gray-700 hover:bg-gray-50"}`}>
+            initial={{ opacity: 0, scale: 0.95, y: -4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: -4 }}
+            transition={{ duration: 0.12 }}
+            className="absolute left-0 top-full mt-1.5 z-[200] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden w-[280px]"
+          >
+            {/* Search Bar */}
+            <div className="p-3 border-b border-gray-100">
+              <div className="relative">
+                <FontAwesomeIcon
+                  icon={faSearch}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"
+                />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search employee..."
+                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            {/* Dropdown Content */}
+            <div className="max-h-72 overflow-y-auto p-1">
+              {/* All Employees Option */}
+              <button
+                onClick={() => {
+                  onSelect("all", "All Employees");
+                  setOpen(false);
+                  setSearchTerm("");
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors hover:bg-gray-50 ${viewingId === "all" ? "bg-indigo-50 text-indigo-700" : "text-gray-700"}`}
+              >
                 <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
                   <FontAwesomeIcon icon={faUsers} className="text-[10px] text-gray-600" />
                 </div>
                 All Employees
-                {viewingId === "all" && <FontAwesomeIcon icon={faCheck} className="ml-auto text-indigo-600 text-xs" />}
+                {viewingId === "all" && (
+                  <FontAwesomeIcon icon={faCheck} className="ml-auto text-indigo-600" />
+                )}
               </button>
-              <button onClick={() => { onSelect("me", "Me"); setOpen(false); }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-left transition-colors
-                  ${viewingId === "me" ? "bg-indigo-50 text-indigo-700" : "text-gray-700 hover:bg-gray-50"}`}>
+
+              {/* Me Option */}
+              <button
+                onClick={() => {
+                  onSelect("me", "Me");
+                  setOpen(false);
+                  setSearchTerm("");
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors hover:bg-gray-50 ${viewingId === "me" ? "bg-indigo-50 text-indigo-700" : "text-gray-700"}`}
+              >
                 <div className="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
                   <FontAwesomeIcon icon={faUser} className="text-[10px] text-indigo-600" />
                 </div>
                 Me
-                {viewingId === "me" && <FontAwesomeIcon icon={faCheck} className="ml-auto text-indigo-600 text-xs" />}
+                {viewingId === "me" && (
+                  <FontAwesomeIcon icon={faCheck} className="ml-auto text-indigo-600" />
+                )}
               </button>
-              {employees.length > 0 && <div className="border-t border-gray-100 my-1" />}
-              {employees.map(emp => (
-                <button key={emp.value} onClick={() => { onSelect(emp.value, emp.label); setOpen(false); }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-left transition-colors
-                    ${viewingId === emp.value ? "bg-indigo-50 text-indigo-700" : "text-gray-700 hover:bg-gray-50"}`}>
+
+              {filteredEmployees.length > 0 && <div className="border-t border-gray-100 my-1" />}
+
+              {/* Employee List */}
+              {filteredEmployees.map((emp) => (
+                <button
+                  key={emp.value}
+                  onClick={() => {
+                    onSelect(emp.value, emp.label);
+                    setOpen(false);
+                    setSearchTerm("");
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors hover:bg-gray-50 ${viewingId === emp.value ? "bg-indigo-50 text-indigo-700" : "text-gray-700"}`}
+                >
                   <Avatar name={emp.label} size="sm" />
-                  <span className="truncate">{emp.label}</span>
-                  {viewingId === emp.value && <FontAwesomeIcon icon={faCheck} className="ml-auto text-indigo-600 text-xs flex-shrink-0" />}
+                  <span className="truncate flex-1">{emp.label}</span>
+                  {viewingId === emp.value && (
+                    <FontAwesomeIcon icon={faCheck} className="ml-auto text-indigo-600 flex-shrink-0" />
+                  )}
                 </button>
               ))}
+
+              {filteredEmployees.length === 0 && searchTerm && (
+                <div className="px-4 py-6 text-center text-sm text-gray-400">
+                  No employee found
+                </div>
+              )}
             </div>
           </motion.div>
         )}
@@ -793,6 +881,24 @@ const [savingSubtask,   setSavingSubtask]   = useState(false);
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
                   <div><p className="text-[11px] font-semibold text-gray-400 uppercase mb-1.5">Assignee</p>
                     {task.employee?.name ? <div className="flex items-center gap-2"><Avatar name={task.employee.name} size="md" /><span className="text-sm text-gray-700">{task.employee.name}</span></div> : <span className="text-sm text-gray-400">Unassigned</span>}</div>
+
+                    {/* Assigned By (NEW) */}
+      <div className="space-y-1">
+        <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">Assigned By</p>
+        {task.by?.employeeName || task.createdBy?.name ? (
+          <div className="flex items-center gap-2">
+            <Avatar 
+              name={task.by?.employeeName || task.createdBy?.name || "Unknown"} 
+              size="md" 
+            />
+            <span className="text-sm font-medium text-gray-700">
+              {task.by?.employeeName || task.createdBy?.name || "Unknown"}
+            </span>
+          </div>
+        ) : (
+          <span className="text-sm text-gray-400">—</span>
+        )}
+      </div>
                   <div><p className="text-[11px] font-semibold text-gray-400 uppercase mb-1.5">Due Date</p>
                     <div className="flex items-center gap-1.5 text-sm text-gray-700"><FontAwesomeIcon icon={faCalendarAlt} className="text-[11px] text-gray-400" />{task.dueDate ? fmtDate(task.dueDate) : "—"}</div></div>
                   <div><p className="text-[11px] font-semibold text-gray-400 uppercase mb-1.5">Last Updated</p>
@@ -1076,48 +1182,41 @@ const UnifiedTaskPageContent = () => {
     finally { setLoading(false); }
   };
 
-  // ── Fetch ALL tasks for board (unlimited, no pagination) ─────────────────
   // FIX: Board always fetches ALL tasks (limit=999). For admin+specific employee it merges assigned+created.
- // ── Fetch ALL tasks for board (respecting tab + viewing mode) ─────────────────
+// ── Fetch ALL tasks for board (respecting tab + viewing mode) ─────────────────
 const fetchBoardTasks = async () => {
   if (!employeeId) return;
   setBoardLoading(true);
   try {
-    const fs = filterSuffix();
-
+    const fs = filterSuffix();   //search/status/priority/due filters
     let url = `/api/tasks?page=1&limit=999${fs}`;
 
     if (!isAdmin) {
-      // Normal employee: backend should handle assigned + created + subtasks
-      url += `&employeeId=${employeeId}`;
-      const res = await apiClient.get(url);
-      setBoardTasks(processTasks(res.data?.tasks || []));
-    } 
-    else {
-      // === ADMIN LOGIC ===
+      // Employee view — respect the active tab
+      if (activeTab === "assigned") {
+        url += `&employeeId=${employeeId}`;
+      } else if (activeTab === "created") {
+        url += `&createdBy=${employeeId}`;
+      } else {
+        // fallback: show everything they're involved in
+        url += `&employeeId=${employeeId}`;
+      }
+    } else {
+      // Admin logic (your existing code)
       if (viewingId === "all") {
-        // Admin viewing ALL employees
-        const res = await apiClient.get(url);
-        setBoardTasks(processTasks(res.data?.tasks || []));
-      } 
-      else {
-        // Admin viewing specific employee (including "me")
-        const tid = effectiveId!;
-
-        if (activeTab === "assigned") {
-          // Only tasks assigned to this person
-          url += `&employeeId=${tid}`;
-        } else {
-          // Only tasks created by this person
-          url += `&createdBy=${tid}`;
-        }
-
-        const res = await apiClient.get(url);
-        setBoardTasks(processTasks(res.data?.tasks || []));
+        // no extra param → all tasks
+      } else if (activeTab === "assigned") {
+        url += `&employeeId=${effectiveId}`;
+      } else {
+        url += `&createdBy=${effectiveId}`;
       }
     }
+
+    const res = await apiClient.get(url);
+    setBoardTasks(processTasks(res.data?.tasks || []));
   } catch (err) {
     console.error("Failed to fetch board tasks", err);
+    setBoardTasks([]);
   } finally {
     setBoardLoading(false);
   }
@@ -1350,13 +1449,20 @@ const fetchBoardTasks = async () => {
                   {activeFilters > 0 && <span className="bg-indigo-600 text-white text-[9px] rounded-full w-3.5 h-3.5 flex items-center justify-center font-bold">{activeFilters}</span>}
                 </button>
 
-                {checkButtonVisibility(permissions, "taskmanage", "add") && (
-                  <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-                    onClick={() => { setTaskDetail(null); setShowTaskModal(true); }}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition shadow-sm flex-shrink-0">
-                    <FontAwesomeIcon icon={faPlus} className="text-[10px]" />New Task
-                  </motion.button>
-                )}
+               {/* New Task Button - Visible to all employees who can create tasks */}
+{checkButtonVisibility(permissions, "taskmanage", "add") || !isAdmin ? (   // Allow all employees by default
+  <motion.button 
+    whileHover={{ scale: 1.02 }} 
+    whileTap={{ scale: 0.98 }}
+    onClick={() => { 
+      setTaskDetail(null); 
+      setShowTaskModal(true); 
+    }}
+    className="flex items-center gap-1 px-3 py-1.5 bg-deepblue hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition shadow-sm flex-shrink-0"
+  >
+    <FontAwesomeIcon icon={faPlus} className="text-[10px]" />New Task
+  </motion.button>
+) : null}
               </div>
             </div>
           </div>
