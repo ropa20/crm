@@ -559,35 +559,13 @@ const InlineTable = ({
 {/* Location */}
 {canViewIP && (
   <td className="px-2 py-1.5 text-xs">
-    {contact?.callHistory?.[0]?.location ? (
-      <div className="leading-tight" title="Location from last call">
-        <span className="font-medium">
-          {contact.callHistory[0].location.city || contact.callHistory[0].location.cityName || "—"}
-        </span>
-        {", "}
-        {contact.callHistory[0].location.region || 
-         contact.callHistory[0].location.regionName || 
-         contact.callHistory[0].location.state || "—"}
-        {", "}
-        {contact.callHistory[0].location.country || "—"}
-      </div>
-    ) : (
+  {contact?.callHistory?.[0]?.location?.city
+  ? `${contact.callHistory[0].location.city}, ${contact.callHistory[0].location.region}, ${contact.callHistory[0].location.country}`
+  : "—"} : (
       <span className="text-gray-300">—</span>
-    )}
+    )
   </td>
 )}
-
-<td className="px-2 py-1.5 hidden md:table-cell whitespace-nowrap">
-  {lastCalled ? (
-    <div>
-      <p className="text-[10px] text-gray-600">{fmtDT(lastCalled).date}</p>
-      <p className="text-[9px] text-gray-400">{fmtDT(lastCalled).time}</p>
-    </div>
-  ) : (
-    <span className="text-gray-300 text-[10px]">—</span>
-  )}
-</td>
-
 
                 {/* Actions */}
                 <td className="px-2 py-1.5">
