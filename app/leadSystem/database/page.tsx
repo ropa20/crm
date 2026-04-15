@@ -542,7 +542,7 @@ if (loading || (!isAdmin && !employeeId)) return <Loader />;
             </button>
           )}
         </div>
-        <div className="my-3 px-2">
+        {/* <div className="my-3 px-2">
           <input
             type="text"
             value={searchQuery}
@@ -550,7 +550,7 @@ if (loading || (!isAdmin && !employeeId)) return <Loader />;
             placeholder="Search by name or mobile"
             className="border p-1 w-full md:w-1/2 rounded-lg text-xs md:text-sm"
           />
-        </div>
+        </div> */}
         {/* Status Tabs */}
         <div className="flex gap-2 mt-4 mx-0 w-full w-2/3 lg:w-1/2">
           {statusTabs.map((tab) => (

@@ -58,6 +58,12 @@ const DatabaseContentPage = () => {
   const { currentPage, changePage } = usePersistentPage(1);
   const [totalPages, setTotalPages] = useState(1);
   const [limit, setPageLimit] = useState(10);
+  const [filteredDatabaseIds, setFilteredDatabaseIds] = useState<string[]>([]);
+    const [globalSearch, setGlobalSearch] = useState("");
+    const [globalResults, setGlobalResults] = useState<any[]>([]);
+    const [isGlobalSearch, setIsGlobalSearch] = useState(false);
+    const [debounceTimeout, setDebounceTimeout] =
+  useState<NodeJS.Timeout | null>(null);
 
   const contactFieldsEdit = [
     {
@@ -139,45 +145,62 @@ const DatabaseContentPage = () => {
       setLoading(false);
     }
   };
+
+const handleGlobalSearch = (query: string) => {
+  setSearchQuery(query);
+  setStatusFilter("ALL");
+  changePage(1);
+
+  fetchClientsByStatus("ALL", query, 1);
+};
+
   // Fetch clients by status for detailed view modal
-  const fetchClientsByStatus = async (
-    status: string,
-    searchTerm = "",
-    page: number,
-  ) => {
-    try {
-      if (!employeeId) return;
+ const fetchClientsByStatus = async (
+  status: string,
+  searchTerm = "",
+  page: number,
+) => {
+  try {
+    if (!employeeId) return;
       // Fetch the databases for the given employeeId
-      const databaseUrl = `/api/database?employeeId=${employeeId}`;
-      const response = await apiClient.get(databaseUrl);
-      // Map database IDs (fallback to an empty array if none found)
-      const databaseIds: string[] =
-        response.data?.database?.map((db: DatabaseItem) => db._id) || [];
-      if (databaseIds.length === 0) {
-        setClientsByStatus((prev) => ({
-          ...prev,
-          [status]: { clients: [], total: 0 },
-        }));
-        return;
-      }
-      // Construct the payload and call the client endpoint
+    const databaseUrl = `/api/database?employeeId=${employeeId}`;
+    const response = await apiClient.get(databaseUrl);
+    // Map database IDs (fallback to an empty array if none found)
+    const databaseIds =
+      response.data?.database?.map((db: DatabaseItem) => db._id) || [];
+
+     // Construct the payload and call the client endpoint
       const clientUrl = `/api/database/student-database`;
-      const payload = { databaseIds, status, searchTerm, page, limit: limit };
-      const clientResponse = await apiClient.post(clientUrl, payload);
-      const clients = clientResponse.data.students || [];
-      setClientsByStatus((prev) => ({
-        ...prev,
-        [status]: {
-          clients,
-          total: clientResponse.data.totalCount,
-          totalPages: clientResponse.data.totalPages,
-        },
-      }));
-    } catch (err) {
-      console.error(`Error fetching ${status} clients:`, err);
-      setError(`Failed to fetch ${status} clients.`);
-    }
-  };
+
+    const payload = {
+      databaseIds,
+      status,
+      searchTerm,
+      page,
+      limit,
+      globalSearch: searchTerm   // globalSearch
+    };
+
+   const clientResponse = await apiClient.post(clientUrl, payload);
+
+const clients = clientResponse.data.students || [];
+
+setFilteredDatabaseIds(
+  clientResponse.data.filteredDatabaseIds || []
+);
+
+    setClientsByStatus((prev) => ({
+      ...prev,
+      [status]: {
+        clients,
+        total: clientResponse.data.totalCount,
+        totalPages: clientResponse.data.totalPages,
+      },
+    }));
+  } catch (err) {
+    console.error(`Error fetching ${status} clients:`, err);
+  }
+};
   const fetchContactData = async () => {
     if (selectedItem) {
       setLoading(true); // Set loading true when fetching contact data
@@ -396,10 +419,27 @@ const DatabaseContentPage = () => {
           </div>
         ))}
       </div>
+
+<div className="my-3 px-2">
+  <input
+    type="text"
+    value={searchQuery}
+    onChange={(e) => handleGlobalSearch(e.target.value)}
+    placeholder="Search by Name or Mobile (All Databases)"
+    className="border p-2 w-full md:w-1/2 rounded-lg text-xs md:text-sm"
+  />
+</div>
+
       <div className="my-2 px-2">
         {/* @ts-ignore */}
         <Table
-          data={database}
+         data={
+  searchQuery
+    ? database.filter((db) =>
+        filteredDatabaseIds.includes(db._id)
+      )
+    : database
+}
           //@ts-ignore
           columns={columns}
           handleView={handleView}

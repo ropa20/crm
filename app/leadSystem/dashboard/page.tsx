@@ -632,6 +632,32 @@ function AdminDashboard() {
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
 
   useEffect(() => {
+  if (activeTab !== "overview" && activeTab !== "employee-progress") return;
+
+  const t = setTimeout(() => {
+    fetchTasks(
+      activeTab === "employee-progress" ? currentPage : 1, 
+      searchQuery, 
+      selectedEmployee || undefined, 
+      startDate, 
+      endDate, 
+      activeStatFilter
+    );
+  }, 150); // small delay to avoid race with tab switch
+
+  return () => clearTimeout(t);
+}, [
+  activeTab, 
+  currentPage, 
+  pageLimit, 
+  searchQuery, 
+  selectedEmployee, 
+  startDate, 
+  endDate, 
+  activeStatFilter
+]);
+
+  useEffect(() => {
     apiClient.get("/api/employees").then(res => {
       setEmployees((res.data || []).map((e: any) => ({
         label: e.basicField?.name || e.basicField?.email || "Unknown",
@@ -694,17 +720,35 @@ function AdminDashboard() {
     finally { setLoading(false); }
   }
 
-  const stats = useMemo(() => {
-    if (serverStats) return {
-      total: serverStats.total ?? 0, completed: serverStats.done ?? 0,
-      pending: serverStats.pending ?? 0, inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0),
-      overdue: serverStats.overdue ?? 0, delayedTasks: serverStats.delayedTasks ?? 0,
+ const stats = useMemo(() => {
+  if (serverStats) {
+    return {
+      total: serverStats.total ?? 0,
+      completed: serverStats.done ?? 0,
+      pending: serverStats.pending ?? 0,
+      inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0),
+      overdue: serverStats.overdue ?? 0,
+      delayedTasks: serverStats.delayedTasks ?? 0,
       delayedPercentage: serverStats.delayedPercentage ?? "0.0",
       reopenedCount: serverStats.reopenedCount ?? 0,
-      monthlyCompleted: serverStats.monthlyCompleted ?? {}, avgCompletionTime: serverStats.avgCompletionTime ?? "0",
+      monthlyCompleted: serverStats.monthlyCompleted ?? {},
+      avgCompletionTime: serverStats.avgCompletionTime ?? "0",
     };
-    return { total: totalTasks, completed: 0, pending: 0, inProgress: 0, overdue: 0, delayedTasks: 0, delayedPercentage: "0.0", reopenedCount: 0, monthlyCompleted: {}, avgCompletionTime: "0" };
-  }, [serverStats, totalTasks]);
+  }
+  // Better fallback when no data yet
+  return {
+    total: 0,
+    completed: 0,
+    pending: 0,
+    inProgress: 0,
+    overdue: 0,
+    delayedTasks: 0,
+    delayedPercentage: "0.0",
+    reopenedCount: 0,
+    monthlyCompleted: {},
+    avgCompletionTime: "0",
+  };
+}, [serverStats]);
 
   const statValues: Record<string, number | string> = {
     total: stats.total, completed: stats.completed, inProgress: stats.inProgress,
