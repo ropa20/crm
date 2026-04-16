@@ -183,6 +183,13 @@ const SidebarContent: React.FC = () => {
   const { changePage } = usePersistentPage(1);
   const { permissions, role } = usePermissions();
   const { employeeName, employeeEmail, employeeId, logout } = useEmployeeContext();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+  const saved = localStorage.getItem("sidebar-collapsed") === "true";
+  setCollapsed(saved);
+  setMounted(true);
+}, []);
 
   // Collapse state: desktop defaults expanded, persisted in localStorage
   const [collapsed, setCollapsed] = useState(() => {
@@ -426,6 +433,22 @@ const SidebarContent: React.FC = () => {
     </div>
   );
 
+  if (!mounted) {
+  return (
+    <div className="hidden md:flex w-[240px] h-screen 
+      bg-[#0d1117] border-r border-white/[0.05]
+      backdrop-blur-md animate-pulse">
+      
+      <div className="p-4 space-y-3">
+        <div className="h-8 bg-white/5 rounded-lg"></div>
+        <div className="h-8 bg-white/5 rounded-lg"></div>
+        <div className="h-8 bg-white/5 rounded-lg"></div>
+      </div>
+      
+    </div>
+  );
+}
+
   return (
     <>
       {/* ════════════════════════════════════════════════
@@ -499,6 +522,8 @@ const SidebarContent: React.FC = () => {
           </motion.button>
         )}
       </AnimatePresence>
+
+      
 
       {/* ── CUSTOM SCROLLBAR STYLE ── */}
       <style jsx global>{`

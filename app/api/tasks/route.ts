@@ -303,8 +303,8 @@ export async function POST(request: NextRequest) {
       subtasks:      processedSubtasks,
       createdAt,
       by: {
-        employeeId:    body.by?.employeeId   || "system",
-        employeeName:  body.by?.employeeName || "System",
+        employeeId:    body.by?.employeeId   || "Admin",
+        employeeName:  body.by?.employeeName || "Admin",
         employeeEmail: body.by?.employeeEmail?.trim() || "",
       },
       employee:              assignedToData,
@@ -482,11 +482,23 @@ export async function PUT(request: NextRequest) {
       updateOps.$set.attachments = body.attachments;
     }
 
-    if (body.employee !== undefined) {
-      updateOps.$set.employee = body.employee
-        ? { ...body.employee, assignedAt: body.employee.assignedAt || now.toISOString() }
-        : null;
-    }
+   if (body.employee !== undefined) {
+  updateOps.$set.employee = body.employee
+    ? { 
+        ...body.employee, 
+        assignedAt: body.employee.assignedAt || now.toISOString() 
+      }
+    : null;
+
+  // ✅ Update Assigned By (NEW)
+  if (body.by) {
+    updateOps.$set.by = {
+      employeeId: body.by.employeeId || "Admin",
+      employeeName: body.by.employeeName || "Admin",
+      employeeEmail: body.by.employeeEmail || ""
+    };
+  }
+}
 
     if (body.subtasks !== undefined) {
       if (!Array.isArray(body.subtasks))
