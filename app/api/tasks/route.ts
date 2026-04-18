@@ -156,25 +156,67 @@ export async function GET(request: NextRequest) {
     }
 
     // ── Counts & stats ───────────────────────────────────────────────────────
-    const [statusCountsAgg, totalCount] = await Promise.all([
-      db.collection("tasks").aggregate([
-        { $match: query },
-        { $group: { _id: "$status", count: { $sum: 1 } } },
-      ]).toArray(),
-      db.collection("tasks").countDocuments(query),
-    ]);
+const [statusCountsAgg, totalCount] = await Promise.all([
+  db.collection("tasks").aggregate([
+    { $match: query },
+    { $group: { _id: "$status", count: { $sum: 1 } } },
+  ]).toArray(),
+  db.collection("tasks").countDocuments(query),
+]);
 
-    const statusCounts: Record<string,number> = { PENDING:0, PROGRESS:0, REVIEW:0, BLOCKED:0, DONE:0, OVERDUE:0 };
-    statusCountsAgg.forEach(item => { statusCounts[item._id] = item.count; });
+const statusCounts: Record<string, number> = { 
+  PENDING: 0, PROGRESS: 0, REVIEW: 0, BLOCKED: 0, DONE: 0, OVERDUE: 0 
+};
+statusCountsAgg.forEach(item => {
+  statusCounts[item._id] = item.count;
+});
 
-    const now          = new Date();
-    const delayedQuery = { ...query, $or: [{ status:"OVERDUE" }, { status:"BLOCKED", dueDate:{ $lt: now } }] };
+// ── CORRECT Delayed Calculation ──────────────────────────────────────────
+const now = new Date();
 
-    const [delayedCount, reopenedCount] = await Promise.all([
-      db.collection("tasks").countDocuments(delayedQuery),
-      db.collection("tasks").countDocuments({ ...query, reopenedAt: { $exists: true, $ne: null } }),
-    ]);
-    const delayedPercentage = totalCount > 0 ? ((delayedCount / totalCount) * 100).toFixed(1) : "0.0";
+// Create a copy of query WITHOUT the status filter for delayed calculation
+const delayedBaseQuery = { ...query };
+if (delayedBaseQuery.status) delete delayedBaseQuery.status;
+delete delayedBaseQuery.status;        // ← Important: Remove status filter
+let delayedQuery: any;
+if (delayedBaseQuery.$or) {
+  // Combine existing visibility $or with delayed condition using $and
+  delayedQuery = {
+    ...delayedBaseQuery,
+    $and: [
+      delayedBaseQuery.$or ? { $or: delayedBaseQuery.$or } : {},
+      {
+        $or: [
+          { status: "OVERDUE" },
+          { status: "BLOCKED" }
+        ]
+      }
+    ]
+  };
+  delete delayedQuery.$or;   // clean up
+} else {
+  delayedQuery = {
+    ...delayedBaseQuery,
+    $or: [
+      { status: "OVERDUE" },
+      { status: "BLOCKED" }
+    ]
+  };
+}
+
+const [delayedCount, reopenedCount] = await Promise.all([
+  db.collection("tasks").countDocuments(delayedQuery),
+  db.collection("tasks").countDocuments({ 
+    ...query, 
+    reopenedAt: { $exists: true, $ne: null } 
+  }),
+]);
+
+let delayedPercentage = "0.0";
+if (totalCount > 0) {
+  const percentage = (delayedCount / totalCount) * 100;
+  delayedPercentage = Math.min(Math.max(percentage, 0), 100).toFixed(1);
+}
 
     const monthlyCompletedAgg = await db.collection("tasks").aggregate([
       { $match: { ...query, status:"DONE", statusUpdatedAt:{ $exists:true, $type:"date" } } },

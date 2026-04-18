@@ -627,7 +627,7 @@ function AdminDashboard() {
   const [totalTasks,       setTotalTasks]       = useState(0);
   const [activeStatFilter, setActiveStatFilter] = useState<string | null>(null);
   const taskHistoryRef = useRef<HTMLDivElement>(null);
-
+  const overallStatsRef = useRef<any>(null);
   // Pending leave count for badge
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
 
@@ -720,8 +720,9 @@ function AdminDashboard() {
     finally { setLoading(false); }
   }
 
- const stats = useMemo(() => {
-  if (serverStats) {
+// ─── STATS (Always shows original full counts) ─────────────────────────────
+const stats = useMemo(() => {
+  if (serverStats && !activeStatFilter) {
     return {
       total: serverStats.total ?? 0,
       completed: serverStats.done ?? 0,
@@ -735,9 +736,10 @@ function AdminDashboard() {
       avgCompletionTime: serverStats.avgCompletionTime ?? "0",
     };
   }
-  // Better fallback when no data yet
-  return {
-    total: 0,
+
+  // When filter is active → use last saved overall stats
+  return overallStatsRef.current || {
+    total: totalTasks,
     completed: 0,
     pending: 0,
     inProgress: 0,
@@ -748,13 +750,33 @@ function AdminDashboard() {
     monthlyCompleted: {},
     avgCompletionTime: "0",
   };
-}, [serverStats]);
+}, [serverStats, activeStatFilter, totalTasks]);
+
+// Save the full (unfiltered) stats for later use when filter is applied
+useEffect(() => {
+  if (serverStats && !activeStatFilter) {
+    overallStatsRef.current = {
+      total: serverStats.total ?? 0,
+      completed: serverStats.done ?? 0,
+      pending: serverStats.pending ?? 0,
+      inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0),
+      overdue: serverStats.overdue ?? 0,
+      delayedTasks: serverStats.delayedTasks ?? 0,
+      delayedPercentage: serverStats.delayedPercentage ?? "0.0",
+      reopenedCount: serverStats.reopenedCount ?? 0,
+      monthlyCompleted: serverStats.monthlyCompleted ?? {},
+      avgCompletionTime: serverStats.avgCompletionTime ?? "0",
+    };
+  }
+}, [serverStats, activeStatFilter]);
 
   const statValues: Record<string, number | string> = {
     total: stats.total, completed: stats.completed, inProgress: stats.inProgress,
     pending: stats.pending, delayed: `${stats.delayedPercentage}%`, reopened: stats.reopenedCount,
   };
-  const completionRate = stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
+  const completionRate = overallStatsRef.current?.total > 0 
+  ? Math.round((overallStatsRef.current.completed / overallStatsRef.current.total) * 100) 
+  : (stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0);
 
   const barChartData = useMemo(() => {
     const entries = Object.entries(stats.monthlyCompleted || {}).sort((a, b) => a[0].localeCompare(b[0]));
@@ -1100,6 +1122,7 @@ function HRDashboard() {
   const [activeStatFilter, setActiveStatFilter] = useState<string | null>(null);
   const taskHistoryRef = useRef<HTMLDivElement>(null);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
+  const overallStatsRef = useRef<any>(null);
 
   useEffect(() => {
     apiClient.get("/api/employees?status=ACTIVE").then(res => setEmployees(res.data || [])).catch(() => {});
@@ -1139,10 +1162,55 @@ function HRDashboard() {
     } catch {} finally { setLoading(false); }
   }
 
-  const stats = useMemo(() => {
-    if (serverStats) return { total: serverStats.total ?? 0, completed: serverStats.done ?? 0, pending: serverStats.pending ?? 0, inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0), delayedTasks: serverStats.delayedTasks ?? 0, delayedPercentage: serverStats.delayedPercentage ?? "0.0", reopenedCount: serverStats.reopenedCount ?? 0 };
-    return { total: totalTasks, completed: 0, pending: 0, inProgress: 0, delayedTasks: 0, delayedPercentage: "0.0", reopenedCount: 0 };
-  }, [serverStats, totalTasks]);
+// ─── STATS (Always shows original full counts) ─────────────────────────────
+const stats = useMemo(() => {
+  if (serverStats && !activeStatFilter) {
+    return {
+      total: serverStats.total ?? 0,
+      completed: serverStats.done ?? 0,
+      pending: serverStats.pending ?? 0,
+      inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0),
+      overdue: serverStats.overdue ?? 0,
+      delayedTasks: serverStats.delayedTasks ?? 0,
+      delayedPercentage: serverStats.delayedPercentage ?? "0.0",
+      reopenedCount: serverStats.reopenedCount ?? 0,
+      monthlyCompleted: serverStats.monthlyCompleted ?? {},
+      avgCompletionTime: serverStats.avgCompletionTime ?? "0",
+    };
+  }
+
+  // When filter is active → use last saved overall stats
+  return overallStatsRef.current || {
+    total: totalTasks,
+    completed: 0,
+    pending: 0,
+    inProgress: 0,
+    overdue: 0,
+    delayedTasks: 0,
+    delayedPercentage: "0.0",
+    reopenedCount: 0,
+    monthlyCompleted: {},
+    avgCompletionTime: "0",
+  };
+}, [serverStats, activeStatFilter, totalTasks]);
+
+// Save the full (unfiltered) stats for later use when filter is applied
+useEffect(() => {
+  if (serverStats && !activeStatFilter) {
+    overallStatsRef.current = {
+      total: serverStats.total ?? 0,
+      completed: serverStats.done ?? 0,
+      pending: serverStats.pending ?? 0,
+      inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0),
+      overdue: serverStats.overdue ?? 0,
+      delayedTasks: serverStats.delayedTasks ?? 0,
+      delayedPercentage: serverStats.delayedPercentage ?? "0.0",
+      reopenedCount: serverStats.reopenedCount ?? 0,
+      monthlyCompleted: serverStats.monthlyCompleted ?? {},
+      avgCompletionTime: serverStats.avgCompletionTime ?? "0",
+    };
+  }
+}, [serverStats, activeStatFilter]);
 
   const statValues: Record<string, number | string> = { total: stats.total, completed: stats.completed, inProgress: stats.inProgress, pending: stats.pending, delayed: `${stats.delayedPercentage}%`, reopened: stats.reopenedCount };
   const employeeOptions = employees.map(e => ({ label: e.basicField?.name || "Unknown", value: e._id }));
@@ -1449,7 +1517,7 @@ function EmployeeDashboard() {
 
   const [myLeaves,     setMyLeaves]     = useState<LeaveRecord[]>([]);
   const [employeeName, setEmployeeName] = useState("");
-
+  const overallStatsRef = useRef<any>(null);
   useEffect(() => {
     if (!employeeId) return;
     fetchTasks(1, "", employeeId, null);
@@ -1492,12 +1560,59 @@ function EmployeeDashboard() {
     } catch {} finally { setLoading(false); }
   }
 
-  const stats = useMemo(() => {
-    if (serverStats) return { total: serverStats.total ?? 0, completed: serverStats.done ?? 0, pending: serverStats.pending ?? 0, inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0), delayedPercentage: serverStats.delayedPercentage ?? "0.0", reopenedCount: serverStats.reopenedCount ?? 0 };
-    return { total: totalTasks, completed: 0, pending: 0, inProgress: 0, delayedPercentage: "0.0", reopenedCount: 0 };
-  }, [serverStats, totalTasks]);
+// ─── STATS (Always shows original full counts) ─────────────────────────────
+const stats = useMemo(() => {
+  if (serverStats && !activeStatFilter) {
+    return {
+      total: serverStats.total ?? 0,
+      completed: serverStats.done ?? 0,
+      pending: serverStats.pending ?? 0,
+      inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0),
+      overdue: serverStats.overdue ?? 0,
+      delayedTasks: serverStats.delayedTasks ?? 0,
+      delayedPercentage: serverStats.delayedPercentage ?? "0.0",
+      reopenedCount: serverStats.reopenedCount ?? 0,
+      monthlyCompleted: serverStats.monthlyCompleted ?? {},
+      avgCompletionTime: serverStats.avgCompletionTime ?? "0",
+    };
+  }
 
-  const completionRate = stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
+  // When filter is active → use last saved overall stats
+  return overallStatsRef.current || {
+    total: totalTasks,
+    completed: 0,
+    pending: 0,
+    inProgress: 0,
+    overdue: 0,
+    delayedTasks: 0,
+    delayedPercentage: "0.0",
+    reopenedCount: 0,
+    monthlyCompleted: {},
+    avgCompletionTime: "0",
+  };
+}, [serverStats, activeStatFilter, totalTasks]);
+
+// Save the full (unfiltered) stats for later use when filter is applied
+useEffect(() => {
+  if (serverStats && !activeStatFilter) {
+    overallStatsRef.current = {
+      total: serverStats.total ?? 0,
+      completed: serverStats.done ?? 0,
+      pending: serverStats.pending ?? 0,
+      inProgress: (serverStats.progress ?? 0) + (serverStats.review ?? 0),
+      overdue: serverStats.overdue ?? 0,
+      delayedTasks: serverStats.delayedTasks ?? 0,
+      delayedPercentage: serverStats.delayedPercentage ?? "0.0",
+      reopenedCount: serverStats.reopenedCount ?? 0,
+      monthlyCompleted: serverStats.monthlyCompleted ?? {},
+      avgCompletionTime: serverStats.avgCompletionTime ?? "0",
+    };
+  }
+}, [serverStats, activeStatFilter]);
+
+  const completionRate = overallStatsRef.current?.total > 0 
+  ? Math.round((overallStatsRef.current.completed / overallStatsRef.current.total) * 100) 
+  : (stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0);
   const statValues: Record<string, number | string> = { total: stats.total, completed: stats.completed, inProgress: stats.inProgress, pending: stats.pending, delayed: `${stats.delayedPercentage}%`, reopened: stats.reopenedCount };
 
   const taskColumns = [
