@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import apiClient from "../utils/apiClient";
 import { useGeofenceGuard } from "../hooks/useGeofenceGuard";
+import { useWifiGuard } from "../hooks/useWifiGuard";
 
 interface OfficeLocation {
   lat: number;
@@ -20,6 +21,8 @@ interface EmployeeContextType {
   error: string | null;
   geofenceEnabled: boolean;
   officeLocation: OfficeLocation | undefined;
+  wifiLockEnabled: boolean;
+  officeIp: string | undefined;
   refetchEmployeeDetails: () => void;
   logout: () => void;
 }
@@ -33,6 +36,8 @@ const EmployeeContext = createContext<EmployeeContextType>({
   error: null,
   geofenceEnabled: false,
   officeLocation: undefined,
+  wifiLockEnabled: false,
+  officeIp: undefined,
   refetchEmployeeDetails: () => {},
   logout: () => {},
 });
@@ -46,12 +51,18 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Geofence state
   const [geofenceEnabled, setGeofenceEnabled] = useState<boolean>(false);
   const [officeLocation, setOfficeLocation] = useState<OfficeLocation | undefined>(undefined);
 
+  // WiFi Lock state
+  const [wifiLockEnabled, setWifiLockEnabled] = useState<boolean>(false);
+  const [officeIp, setOfficeIp] = useState<string | undefined>(undefined);
+
   const fetchEmployeeDetails = async () => {
     const email = localStorage.getItem("email");
-    const userRole = localStorage.getItem("role"); // Assuming role is saved in localStorage
+    const userRole = localStorage.getItem("role");
     if (!email || !userRole) {
       setError("Email or role not found in local storage.");
       setLoading(false);
@@ -63,13 +74,11 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
       let response;
 
       if (userRole === "ADMIN") {
-        // Call API to get admin details
         response = await apiClient.get(`/api/auth/admin/login?email=${email}`);
         setEmployeeName(response?.data?.admin?.name || null);
         setEmployeeEmail(response?.data?.admin?.email || null);
         setEmployeeId(response?.data?.admin?._id);
       } else if (userRole === "EMPLOYEE") {
-        // Call API to get employee details
         response = await apiClient.get(`/api/employees?email=${email}`);
         setEmployeeName(response?.data?.basicField?.name || null);
         setEmployeeEmail(response?.data?.basicField?.email || null);
@@ -77,8 +86,10 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
         // Load geofence settings
         setGeofenceEnabled(!!response?.data?.geofenceEnabled);
         setOfficeLocation(response?.data?.officeLocation ?? undefined);
+        // Load WiFi lock settings
+        setWifiLockEnabled(!!response?.data?.wifiLockEnabled);
+        setOfficeIp(response?.data?.officeIp ?? undefined);
       } else if (userRole === "HR") {
-        // Call API to get HR details
         response = await apiClient.get(`/api/hr?email=${email}`);
         setEmployeeName(response?.data?.basicField?.name || null);
         setEmployeeEmail(response?.data?.basicField?.email || null);
@@ -108,11 +119,13 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
     setError(null);
     setGeofenceEnabled(false);
     setOfficeLocation(undefined);
+    setWifiLockEnabled(false);
+    setOfficeIp(undefined);
   };
 
-  // ── Auto-logout if employee is outside office radius ──────────────────────
-  // Must be placed AFTER logout is defined
+  // ── Auto-logout guards (must be placed AFTER logout is defined) ────────────
   useGeofenceGuard(geofenceEnabled, officeLocation, logout);
+  useWifiGuard(wifiLockEnabled, officeIp, logout);
 
   useEffect(() => {
     if (!employeeId || !employeeName || !employeeEmail || !role) {
@@ -131,6 +144,8 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
         error,
         geofenceEnabled,
         officeLocation,
+        wifiLockEnabled,
+        officeIp,
         refetchEmployeeDetails: fetchEmployeeDetails,
         logout,
       }}
