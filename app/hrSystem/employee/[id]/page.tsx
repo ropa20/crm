@@ -7,6 +7,7 @@ import { usePermissions } from "@/app/contexts/permissionContext";
 import { checkButtonVisibility } from "@/app/utils/helperFunc";
 import Loader from "@/app/components/loader";
 import apiClient from "@/app/utils/apiClient";
+import GeofenceToggle from "@/app/components/GeofenceToggle";
 const employeeFields = [
   {
     label: "Name",
@@ -409,6 +410,20 @@ const EmployeeViewPage = () => {
               </tbody>
             </table>:<div className="mx-10">All </div>}
           </div>
+
+          {/* ── Geofence / Location Lock ───────────────────────── */}
+          <GeofenceToggle
+            employeeId={String(id)}
+            initialEnabled={!!selectedItem?.geofenceEnabled}
+            initialOfficeLocation={selectedItem?.officeLocation}
+            onUpdated={(enabled, loc) =>
+              setSelectedItem((prev: any) => ({
+                ...prev,
+                geofenceEnabled: enabled,
+                officeLocation: loc,
+              }))
+            }
+          />
         </>
       ) : (
         <p>No employee found</p>
