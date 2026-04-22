@@ -2,15 +2,27 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import apiClient from "../utils/apiClient";
+import { useGeofenceGuard } from "../hooks/useGeofenceGuard";
+import { useWifiGuard } from "../hooks/useWifiGuard";
+
+interface OfficeLocation {
+  lat: number;
+  lng: number;
+  radiusMeters: number;
+}
 
 // Define the shape of the context
 interface EmployeeContextType {
   employeeId: string | null;
   employeeName: string | null;
   employeeEmail: string | null;
-  role: string | null; // Add role to context
+  role: string | null;
   loading: boolean;
   error: string | null;
+  geofenceEnabled: boolean;
+  officeLocation: OfficeLocation | undefined;
+  wifiLockEnabled: boolean;
+  officeIp: string | undefined;
   refetchEmployeeDetails: () => void;
   logout: () => void;
 }
@@ -22,6 +34,10 @@ const EmployeeContext = createContext<EmployeeContextType>({
   role: null,
   loading: true,
   error: null,
+  geofenceEnabled: false,
+  officeLocation: undefined,
+  wifiLockEnabled: false,
+  officeIp: undefined,
   refetchEmployeeDetails: () => {},
   logout: () => {},
 });
@@ -32,13 +48,21 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [employeeName, setEmployeeName] = useState<string | null>(null);
   const [employeeEmail, setEmployeeEmail] = useState<string | null>(null);
-  const [role, setRole] = useState<string | null>(null); // Track role
+  const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Geofence state
+  const [geofenceEnabled, setGeofenceEnabled] = useState<boolean>(false);
+  const [officeLocation, setOfficeLocation] = useState<OfficeLocation | undefined>(undefined);
+
+  // WiFi Lock state
+  const [wifiLockEnabled, setWifiLockEnabled] = useState<boolean>(false);
+  const [officeIp, setOfficeIp] = useState<string | undefined>(undefined);
+
   const fetchEmployeeDetails = async () => {
     const email = localStorage.getItem("email");
-    const userRole = localStorage.getItem("role"); // Assuming role is saved in localStorage
+    const userRole = localStorage.getItem("role");
     if (!email || !userRole) {
       setError("Email or role not found in local storage.");
       setLoading(false);
@@ -50,19 +74,22 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
       let response;
 
       if (userRole === "ADMIN") {
-        // Call API to get admin details
         response = await apiClient.get(`/api/auth/admin/login?email=${email}`);
         setEmployeeName(response?.data?.admin?.name || null);
         setEmployeeEmail(response?.data?.admin?.email || null);
         setEmployeeId(response?.data?.admin?._id);
       } else if (userRole === "EMPLOYEE") {
-        // Call API to get employee details
         response = await apiClient.get(`/api/employees?email=${email}`);
         setEmployeeName(response?.data?.basicField?.name || null);
         setEmployeeEmail(response?.data?.basicField?.email || null);
         setEmployeeId(response?.data?._id);
+        // Load geofence settings
+        setGeofenceEnabled(!!response?.data?.geofenceEnabled);
+        setOfficeLocation(response?.data?.officeLocation ?? undefined);
+        // Load WiFi lock settings
+        setWifiLockEnabled(!!response?.data?.wifiLockEnabled);
+        setOfficeIp(response?.data?.officeIp ?? undefined);
       } else if (userRole === "HR") {
-        // Call API to get HR details
         response = await apiClient.get(`/api/hr?email=${email}`);
         setEmployeeName(response?.data?.basicField?.name || null);
         setEmployeeEmail(response?.data?.basicField?.email || null);
@@ -72,7 +99,6 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
 
-      const data = response.data;
       setRole(userRole);
       setError(null);
     } catch (err) {
@@ -85,16 +111,21 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const logout = () => {
-    // Clear localStorage and reset context state
     localStorage.clear();
     setEmployeeId(null);
     setEmployeeName(null);
     setEmployeeEmail(null);
     setRole(null);
     setError(null);
-    // Optionally redirect to the login page
-    // router.push("/");
+    setGeofenceEnabled(false);
+    setOfficeLocation(undefined);
+    setWifiLockEnabled(false);
+    setOfficeIp(undefined);
   };
+
+  // ── Auto-logout guards (must be placed AFTER logout is defined) ────────────
+  useGeofenceGuard(geofenceEnabled, officeLocation, logout);
+  useWifiGuard(wifiLockEnabled, officeIp, logout);
 
   useEffect(() => {
     if (!employeeId || !employeeName || !employeeEmail || !role) {
@@ -111,6 +142,10 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({
         role,
         loading,
         error,
+        geofenceEnabled,
+        officeLocation,
+        wifiLockEnabled,
+        officeIp,
         refetchEmployeeDetails: fetchEmployeeDetails,
         logout,
       }}
