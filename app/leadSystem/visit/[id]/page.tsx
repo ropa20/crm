@@ -40,7 +40,7 @@ const VisitViewPage = () => {
       value: "address",
       options: [
         { value: "BIHAR", label: "Bihar" },
-        { value: "DEHRADUN", label: "Dehradun" },
+        { value: "NOIDA", label: "NOIDA" },
         { value: "GUJRAT", label: "Gujrat" },
       ],
     },

@@ -68,7 +68,7 @@ const VisitAddPageContent = () => {
       type: "select",
       options: [
         { value: "BIHAR", label: "Bihar" },
-        { value: "DEHRADUN", label: "Dehradun" },
+        { value: "NOIDA", label: "NOIDA" },
         { value: "GUJARAT", label: "Gujarat" },
       ],
       required: true,
