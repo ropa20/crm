@@ -31,24 +31,23 @@ const EmployeeAddPage = () => {
     resolver: yupResolver(contacts), // Use the Yup schema
   });
 
+  const fetchEmployee = async (employeeId: string) => {
+    setLoading(true);
+    try {
+      const response = await apiClient.get(`/api/employees?id=${employeeId}`);
+      setInitialData(response?.data);
+    } catch (error) {
+      console.error("Error fetching employee data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchContactData = async () => {
-      if (id) {
-        setLoading(true); // Set loading state to true before fetching
-        try {
-          const response = await apiClient.get(`/api/employees?id=${id}`);
-          setInitialData(response?.data);
-          setLoading(false); // Set loading to false after data is fetched
-        } catch (error) {
-          console.error("Error fetching employee data:", error);
-          setLoading(false); // Ensure loading is set to false even on error
-        }
-      }
-    
-      
-    };
-    fetchContactData();
-  }, [id, reset]);
+    if (id) {
+      fetchEmployee(id);
+    }
+  }, [id]);
 
   if(loading){
     return <Loader />
@@ -77,8 +76,10 @@ const EmployeeAddPage = () => {
   
       if (response.ok) {
         const result = await response.json();
-        setEmployeeId(result.employeeId); // Store employeeId on successful creation
+        const newId = result.employeeId || id;
+        setEmployeeId(newId); // Store employeeId on successful creation
         alert("Employee details added/updated successfully");
+        if (newId) await fetchEmployee(newId);
       } else {
         alert("Failed to create/update employee");
       }
@@ -103,6 +104,8 @@ const EmployeeAddPage = () => {
         console.log("Bank form updated successfully");
         alert("Bank form updated successfully");
         setActiveAccordion2(false);
+        const resolvedId = id || employeeId;
+        if (resolvedId) await fetchEmployee(resolvedId);
       } else {
         console.log("Failed to update bank form");
       }
@@ -127,6 +130,8 @@ const EmployeeAddPage = () => {
         console.log("Documents form updated successfully");
         alert("Documents form updated successfully");
         setActiveAccordion3(false);
+        const resolvedId = id || employeeId;
+        if (resolvedId) await fetchEmployee(resolvedId);
       } else {
         console.log("Failed to update documents form");
       }
@@ -151,6 +156,8 @@ const EmployeeAddPage = () => {
         console.log("Company documents form updated successfully");
         alert("Company documents form updated successfully");
         setActiveAccordion4(false);
+        const resolvedId = id || employeeId;
+        if (resolvedId) await fetchEmployee(resolvedId);
       } else {
         console.log("Failed to update documents form");
       }

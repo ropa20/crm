@@ -570,7 +570,9 @@ export default function AddEdit({
 
                 // file
                 if (f.type === "file") {
-                  const existing = getIn(initialData, f.name);
+                  // Read from Formik's live `values` so the View/Download UI appears
+                  // immediately after upload without requiring a page refresh.
+                  const existing = getIn(values, f.name);
                   return (
                     <div key={f.name} className="flex flex-col">
                       <label className="font-semibold text-deepblue">{f.label}</label>
