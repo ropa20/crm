@@ -27,7 +27,7 @@ const JobPage = () => {
       required: true,
       options: [
         { value: "BIHAR", label: "BIHAR" },
-        { value: "DEHRADUN", label: "DEHRADUN" },
+        { value: "NOIDA", label: "NOIDA" },
       ],
     },
     {

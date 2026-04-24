@@ -27,7 +27,7 @@ const columns = [
 
 const options = [
   { value: "BIHAR", label: "BIHAR" },
-  { value: "DEHRADUN", label: "DEHRADUN" },
+  { value: "NOIDA", label: "NOIDA" },
 ];
 const statuses = [
   "ACTIVE",

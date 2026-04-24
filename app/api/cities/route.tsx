@@ -28,7 +28,7 @@ const cities = {
   "Telangana": ["Hyderabad", "Warangal", "Nizamabad", "Karimnagar"],
   "Tripura": ["Agartala", "Udaipur", "Kailashahar", "Dharmanagar"],
   "Uttar Pradesh": ["Lucknow", "Kanpur", "Varanasi", "Agra"],
-  "Uttarakhand": ["Dehradun", "Haridwar", "Nainital", "Rishikesh"],
+  "Uttarakhand": ["NOIDA", "Haridwar", "Nainital", "Rishikesh"],
   "West Bengal": ["Kolkata", "Darjeeling", "Siliguri", "Howrah"],
   "Andaman and Nicobar Islands": ["Port Blair", "Havelock Island", "Neil Island", "Diglipur"],
   "Chandigarh": ["Chandigarh"],

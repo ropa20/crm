@@ -77,7 +77,7 @@ export const employeeAddFields = {
       placeholder: "Job Location",
       options: [
         { value: "BIHAR", label: "BIHAR" },
-        { value: "DEHRADUN", label: "DEHRADUN" },
+        { value: "NOIDA", label: "NOIDA" },
       ],
       required: true,
     },
@@ -766,7 +766,7 @@ export const hrAddFields = {
       placeholder: "Job Location",
       options: [
         { value: "BIHAR", label: "BIHAR" },
-        { value: "DEHRADUN", label: "DEHRADUN" },
+        { value: "NOIDA", label: "NOIDA" },
       ],
       required: true,
     },
@@ -1437,7 +1437,7 @@ export const facultyAddFields = {
       placeholder: "Job Location",
       options: [
         { value: "BIHAR", label: "BIHAR" },
-        { value: "DEHRADUN", label: "DEHRADUN" },
+        { value: "NOIDA", label: "NOIDA" },
       ],
       required: true,
     },
