@@ -43,6 +43,10 @@ export async function GET(request: Request) {
     /* ── Build query ── */
     const query: any = {};
     if (databaseId) query.databaseId = databaseId;
+    const employeeId = url.searchParams.get("employeeId");
+    if (employeeId) {
+      query.to = employeeId;
+    }
 
     /* Status filter */
     if (status && status !== "ALL") {
@@ -130,10 +134,10 @@ export async function GET(request: Request) {
     else if (assigned === "UNASSIGNED") query.to = { $exists: false }; // Only students WITHOUT employee.id (null or missing)
     if (assignId) query.to = assignId;
 
-    /* Sort — stable by _id to prevent shuffling (point 2) */
+    /* Sort — newest first by default; pass sort=ascending to reverse */
     const sortQuery: any = {};
-    if (sortParam?.toLowerCase() === "descending")  sortQuery._id = -1;
-    else sortQuery._id = 1;  // default stable ascending
+    if (sortParam?.toLowerCase() === "ascending") sortQuery._id = 1;
+    else sortQuery._id = -1;  // default: newest first
 
     /* ── Pagination ── */
     const hasPagination = url.searchParams.has("page") && url.searchParams.has("limit");

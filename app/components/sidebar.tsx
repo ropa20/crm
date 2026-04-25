@@ -237,7 +237,7 @@ const SidebarContent: React.FC = () => {
         { icon: faBook,         label: "Ground Leads",           link: "/leadmanage",       permission: "leadmanage",     showFor: "ALL" },
         { icon: faDatabase,     label: "Database",               link: "/database",         permission: "database",       showFor: "ALL" },
         { icon: faDatabase,     label: "My Database",            link: "/mydatabaseleads",  permission: "mydatabaseleads",showFor: "EMPLOYEE" },
-        { icon: faPlantWilt,    label: "Ground Leads",           link: "/leads",            permission: "lead",           showFor: "ALL" },
+        { icon: faPlantWilt,    label: "Incoming Leads",         link: "/leads",            permission: "lead",           showFor: "ALL" },
         { icon: faExchangeAlt,  label: "Transferred Leads",      link: "/transfer",         permission: "transfer",       showFor: "EMPLOYEE" },
         /* { icon: faListCheck,    label: "My Tasks",               link: "/mytask",           permission: "mytask",         showFor: "EMPLOYEE" }, */
         { icon: faStore,        label: "Clients",                link: "/client",           permission: "client",         showFor: "ALL" },

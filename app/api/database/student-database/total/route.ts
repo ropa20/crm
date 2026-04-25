@@ -30,14 +30,10 @@ export async function GET(request: Request) {
     // Build query
     let query: any = {};
 
-    // ✅ Employee filter (Added)
-   if (employeeId) {
-  query.employee = {
-    $elemMatch: {
-      id: employeeId
+    // ✅ Employee filter — uses 'to' field (student-level assignment)
+    if (employeeId) {
+      query.to = employeeId;
     }
-  };
-}
 
     // Status filter
     if (status) {
