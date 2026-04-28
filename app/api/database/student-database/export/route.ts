@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const query: any = { databaseId: id };
     if (status && status !== "ALL") {

@@ -613,9 +613,10 @@ const DatabasePageContent = () => {
   const router = useRouter();
   const params = useParams();
   const { id }  = params;
-  const { role } = useEmployeeContext();
+  const { role, employeeId } = useEmployeeContext();
 
-  const canViewIP = role === "ADMIN" || role === "SUPER_ADMIN";
+  const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
+  const canViewIP = isAdmin;
 
   const scrollRef   = useRef<number>(0);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -660,9 +661,12 @@ const DatabasePageContent = () => {
     async (page = currentPage, status = statusFilter, search = searchQuery, calledF = selectedCalled) => {
       setDataLoading(true);
       try {
-        const res = await apiClient.get(
-          `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${search}&called=${calledF}`
-        );
+        // Build URL — employees only see leads assigned to them
+        let url = `/api/database/student-database?databaseId=${id}&page=${page}&limit=${pageLimit}&status=${status}&searchTerm=${search}&called=${calledF}`;
+        if (!isAdmin && employeeId) {
+          url += `&employeeId=${employeeId}`;
+        }
+        const res = await apiClient.get(url);
         setTotalStatus(res?.data?.totalStatusCount ?? {});
         setTotalAllCount(res?.data?.totalCount ?? 0);
         setTotalCount(res?.data?.totalCount ?? 0);
@@ -673,7 +677,7 @@ const DatabasePageContent = () => {
       finally { setDataLoading(false); }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [id, pageLimit]
+    [id, pageLimit, isAdmin, employeeId]
   );
 
   const fetchDatabase = async () => {
@@ -685,9 +689,11 @@ const DatabasePageContent = () => {
 
   useEffect(() => { if (id) fetchDatabase(); }, [id]);
   useEffect(() => {
+    // Wait for employeeId to be available for non-admin users
+    if (!isAdmin && !employeeId) return;
     const t = setTimeout(() => fetchData(currentPage, statusFilter, searchQuery, selectedCalled), 400);
     return () => clearTimeout(t);
-  }, [pageLimit, currentPage, selectedCalled]);
+  }, [pageLimit, currentPage, selectedCalled, employeeId, isAdmin]);
 
   /* ── Bookmark persistence ── */
   const handleSetBookmark = (globalIdx: number) => {

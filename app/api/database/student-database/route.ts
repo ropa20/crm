@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const url = new URL(request.url);
     const id            = url.searchParams.get("id");
@@ -28,6 +28,7 @@ export async function GET(request: Request) {
     const calledAtDate  = url.searchParams.get("calledAtDate");
     const called        = url.searchParams.get("called");
     const nextYear      = url.searchParams.get("nextYear");   // NEW
+    const createdDate   = url.searchParams.get("createdDate"); // NEW – ObjectId-based creation date filter
     const itemsPerPageDefault = 10;
 
     /* ── Single student ── */
@@ -43,6 +44,10 @@ export async function GET(request: Request) {
     /* ── Build query ── */
     const query: any = {};
     if (databaseId) query.databaseId = databaseId;
+    const employeeId = url.searchParams.get("employeeId");
+    if (employeeId) {
+      query.to = employeeId;
+    }
 
     /* Status filter */
     if (status && status !== "ALL") {
@@ -80,6 +85,19 @@ export async function GET(request: Request) {
       const s = new Date(calledAtDate); s.setHours(0, 0, 0, 0);
       const e = new Date(calledAtDate); e.setHours(23, 59, 59, 999);
       query.calledAt = { $elemMatch: { $gte: s.toISOString(), $lte: e.toISOString() } };
+    }
+
+    /* Filter by creation date using ObjectId timestamp (no createdAt field needed) */
+    if (createdDate) {
+      // Build start-of-day and end-of-day ObjectIds for the given date
+      const dayStart = new Date(createdDate);   // YYYY-MM-DD parsed as local midnight
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd   = new Date(createdDate);
+      dayEnd.setHours(23, 59, 59, 999);
+      // ObjectId with a given timestamp = 4-byte big-endian seconds + 8 zero bytes
+      const minId = ObjectId.createFromTime(Math.floor(dayStart.getTime() / 1000));
+      const maxId = ObjectId.createFromTime(Math.floor(dayEnd.getTime()   / 1000) + 1);
+      query._id = { $gte: minId, $lt: maxId };
     }
 
     /* Called / Not-Called */
@@ -130,10 +148,10 @@ export async function GET(request: Request) {
     else if (assigned === "UNASSIGNED") query.to = { $exists: false }; // Only students WITHOUT employee.id (null or missing)
     if (assignId) query.to = assignId;
 
-    /* Sort — stable by _id to prevent shuffling (point 2) */
+    /* Sort — newest first by default; pass sort=ascending to reverse */
     const sortQuery: any = {};
-    if (sortParam?.toLowerCase() === "descending")  sortQuery._id = -1;
-    else sortQuery._id = 1;  // default stable ascending
+    if (sortParam?.toLowerCase() === "ascending") sortQuery._id = 1;
+    else sortQuery._id = -1;  // default: newest first
 
     /* ── Pagination ── */
     const hasPagination = url.searchParams.has("page") && url.searchParams.has("limit");
@@ -203,7 +221,7 @@ export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const url = new URL(request.url);
     const id  = url.searchParams.get("id");
@@ -257,7 +275,7 @@ export async function DELETE(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const url = new URL(request.url);
     const id  = url.searchParams.get("id");
@@ -283,7 +301,7 @@ export async function POST(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const { databaseIds, status, searchTerm, page = 1, limit = 10 } =
       await request.json();

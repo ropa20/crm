@@ -1,24 +1,17 @@
 import { NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb";
 
-// Required headers for excel
-const REQUIRED_HEADERS = ["name", "email", "state", "to"];
+// Only 'name' is strictly required — 'to' is set programmatically by the frontend before import
+const REQUIRED_HEADERS = ["name"];
 
 export async function POST(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const url = new URL(request.url);
-    const id = url.searchParams.get("id");
-
-    if (!id) {
-      return NextResponse.json(
-        { error: "Missing 'id' parameter." },
-        { status: 400 },
-      );
-    }
+    const id = url.searchParams.get("id"); // optional databaseId
 
     const students = await request.json();
 
@@ -29,7 +22,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check required headers
+    // Check that at minimum 'name' exists in the first row
     const missingHeaders = REQUIRED_HEADERS.filter(
       (header) => !(header in students[0]),
     );
@@ -63,13 +56,18 @@ export async function POST(request: Request) {
       return {
         ...student,
 
-        // new structure
+        // new phone structure
         phoneNumbers,
 
-        // optional: keep primary number for compatibility
-        phoneNumber: phoneNumbers[0]?.number || null,
+        // keep primary number for backward compatibility
+        phoneNumber: phoneNumbers[0]?.number || student.phoneNumber || null,
 
-        databaseId: id,
+        // explicit creation timestamp
+        createdAt: new Date().toISOString(),
+
+        // 'to' is already set by the frontend payload (student-level assignment)
+        // databaseId is optional — only set if coming from a named database route
+        ...(id ? { databaseId: id } : {}),
       };
     });
 

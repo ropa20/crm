@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/app/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { createOneTimeSchedule } from "@/app/lib/eventbridge";
 
 export async function POST(req: Request) {
   try {
@@ -14,6 +15,15 @@ export async function POST(req: Request) {
 
     const client = await clientPromise;
     const db = client.db("mydatabase");
+
+    // Fetch the employee's email
+    let employeeEmail = "";
+    if (employeeId && employeeId !== "admin") {
+      const employee = await db.collection("employees").findOne({ _id: new ObjectId(employeeId) });
+      if (employee) {
+        employeeEmail = employee.email || employee.basicField?.email || "";
+      }
+    }
 
     // Build reminder document
     const reminder = {
@@ -44,7 +54,7 @@ export async function POST(req: Request) {
     // Determine which collection to update based on type
     let updateResult;
     if (type === "lead") {
-      updateResult = await db.collection("student-leads").updateOne(
+      updateResult = await db.collection("student-database").updateOne(
         { _id: new ObjectId(targetId) },
         //@ts-ignore
         { $push: { reminders: createdReminder } }
@@ -61,6 +71,28 @@ export async function POST(req: Request) {
 
     if (updateResult.modifiedCount === 0) {
       return NextResponse.json({ error: `Target ${type} not found` }, { status: 404 });
+    }
+
+    // ── Schedule AWS Lambda via EventBridge ──
+    try {
+      const reminderDate = new Date(time);
+      if (reminderDate.getTime() > Date.now()) {
+        const scheduleName = `emp-rem-${insertedId.toString()}`;
+        const payload = {
+          reminderId: insertedId.toString(),
+          employeeId,
+          employeeEmail,
+          message,
+          type: "EMPLOYEE_CALL_REMINDER",
+          targetType: type,
+          targetId: targetId
+        };
+        await createOneTimeSchedule(scheduleName, reminderDate, payload);
+        console.log(`Scheduled EventBridge reminder ${scheduleName} for ${reminderDate.toISOString()}`);
+      }
+    } catch (scheduleErr) {
+      console.error("Failed to schedule EventBridge reminder:", scheduleErr);
+      // We don't fail the API call if EventBridge scheduling fails, to ensure DB state remains saved.
     }
 
     return NextResponse.json({ success: true, reminder: createdReminder });

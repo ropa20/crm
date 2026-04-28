@@ -470,6 +470,66 @@ function TodoWidget({ employeeId }: { employeeId: string }) {
   );
 }
 
+// ─── REMINDERS WIDGET ────────────────────────────────────────────────────────
+function RemindersWidget({ employeeId }: { employeeId: string }) {
+  const [reminders, setReminders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => { if (employeeId) fetchReminders(); }, [employeeId]);
+
+  const fetchReminders = async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get(`/api/reminders/get?employeeId=${employeeId}`);
+      setReminders(res.data?.reminders || []);
+    } catch {} finally { setLoading(false); }
+  };
+
+  const deleteReminder = async (id: string) => {
+    try { await apiClient.delete(`/api/reminders?id=${id}`); setReminders(prev => prev.filter(r => r._id !== id)); } catch {}
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+      <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
+        <div className="w-7 h-7 rounded-lg bg-rose-50 flex items-center justify-center">
+          <FontAwesomeIcon icon={faClock} className="text-rose-500 text-xs" />
+        </div>
+        <h3 className="font-bold text-slate-800 text-sm">Call Reminders</h3>
+        <span className="ml-auto text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-medium">
+          {reminders.length} scheduled
+        </span>
+      </div>
+
+      <div className="max-h-52 overflow-y-auto divide-y divide-slate-50">
+        {loading ? (
+           <div className="py-8 flex justify-center"><div className="w-6 h-6 rounded-full border-4 border-rose-200 border-t-rose-500 animate-spin" /></div>
+        ) : reminders.length === 0 ? (
+          <p className="text-center text-slate-400 text-xs py-6">No active reminders.</p>
+        ) : reminders.map(rem => (
+          <div key={rem._id} className="flex items-start justify-between px-3 py-2.5 group hover:bg-slate-50 transition-colors">
+            <div className="flex-1 min-w-0 pr-2">
+              <p className="text-xs font-semibold text-slate-700 truncate">{rem.message}</p>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-[10px] text-slate-400 font-medium">
+                  {new Date(rem.time).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                </span>
+                <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-bold border ${rem.notified ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-amber-50 text-amber-600 border-amber-200'}`}>
+                  {rem.notified ? 'Notified' : 'Pending'}
+                </span>
+              </div>
+            </div>
+            <button onClick={() => deleteReminder(rem._id)}
+              className="opacity-0 group-hover:opacity-100 w-6 h-6 rounded-lg bg-red-50 text-red-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition">
+              <FontAwesomeIcon icon={faTrash} className="text-[10px]" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ─── QUICK CALL WIDGET ────────────────────────────────────────────────────────
 function QuickCallWidget({ employeeId }: { employeeId: string }) {
   const [contacts,      setContacts]      = useState<QuickCallContact[]>([]);
@@ -601,6 +661,178 @@ function QuickCallWidget({ employeeId }: { employeeId: string }) {
   );
 }
 
+// ─── LEAD OVERVIEW WIDGET ─────────────────────────────────────────────────────
+// isAdmin=true → all leads; isAdmin=false → employee's own assigned leads
+function LeadOverviewWidget({
+  employeeId, isAdmin, router,
+}: { employeeId?: string; isAdmin: boolean; router: ReturnType<typeof useRouter> }) {
+  const [data,      setData]      = useState<any>(null);
+  const [loading,   setLoading]   = useState(true);
+  const [error,     setError]     = useState(false);
+  const [timeframe, setTimeframe] = useState<"all" | "today">("all");
+
+  const fetchData = useCallback(async (tf: "all" | "today") => {
+    setLoading(true);
+    setError(false);
+    try {
+      // Use the fast aggregation endpoint — returns totalStatusCount without loading all docs
+      let url = `/api/database/student-database?page=1&limit=1&status=ALL`;
+      if (!isAdmin && employeeId) url += `&employeeId=${employeeId}`;
+      if (tf === "today") {
+        const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+        url += `&createdDate=${today}`;
+      }
+      const res = await apiClient.get(url);
+      setData(res.data);
+    } catch (e) {
+      console.error("LeadOverviewWidget fetch failed:", e);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [isAdmin, employeeId]);
+
+  useEffect(() => { fetchData(timeframe); }, [fetchData, timeframe]);
+
+  const total       = data?.totalCount        ?? 0;
+  const statuses    = data?.totalStatusCount  ?? {};
+  const converted     = statuses["CONVERTED"]     ?? 0;
+  const interested    = statuses["INTERESTED"]    ?? 0;
+  const followUp      = statuses["FOLLOW UP"]     ?? 0;
+  const notInterested = statuses["NOT INTERESTED"]?? 0;
+  const dnp           = statuses["DNP"]           ?? 0;
+  const nextYear      = statuses["NEXT YEAR"]     ?? 0;
+  const calledCount   = statuses["TOTAL CALLS"]   ?? 0;
+  const switchOff     = statuses["SWITCH OFF"]    ?? 0;
+  const paymentMode   = statuses["PAYMENT MODE"]  ?? 0;
+
+  const kpis = [
+    { label: isAdmin ? "Total Leads" : "My Leads", value: total,       icon: faDatabase,          grad: "from-indigo-500 to-violet-600",  text: "text-indigo-600"  },
+    { label: "Converted",   value: converted,    icon: faCheckCircle,    grad: "from-emerald-400 to-green-600",  text: "text-emerald-600" },
+    { label: "Total Calls", value: calledCount,  icon: faPhone,          grad: "from-blue-500 to-cyan-600",      text: "text-blue-600"    },
+    { label: "Interested",  value: interested,   icon: faHandshake,      grad: "from-teal-400 to-emerald-500",   text: "text-teal-600"    },
+    { label: "Follow Up",   value: followUp,     icon: faClockRotateLeft,grad: "from-amber-500 to-orange-500",   text: "text-amber-600"   },
+    { label: "DNP",         value: dnp,          icon: faCircleExclamation, grad: "from-rose-500 to-red-600",   text: "text-rose-600"    },
+  ];
+
+  const statusRows = [
+    { label: "Converted",      value: converted,    color: "bg-emerald-500" },
+    { label: "Payment Mode",   value: paymentMode,  color: "bg-teal-500"    },
+    { label: "Interested",     value: interested,   color: "bg-blue-500"    },
+    { label: "Follow Up",      value: followUp,     color: "bg-amber-500"   },
+    { label: "Not Interested", value: notInterested,color: "bg-red-400"     },
+    { label: "DNP",            value: dnp,          color: "bg-rose-600"    },
+    { label: "Next Year",      value: nextYear,     color: "bg-purple-500"  },
+    { label: "Switch Off",     value: switchOff,    color: "bg-blue-300"    },
+  ].filter(s => s.value > 0);
+
+  const convRate = total > 0 ? Math.round(((converted + paymentMode) / total) * 100) : 0;
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+      {/* Header */}
+      <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
+            <FontAwesomeIcon icon={faDatabase} className="text-indigo-500 text-xs" />
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-800 text-sm leading-none">
+              {isAdmin ? "All Leads Overview" : "My Leads Overview"}
+            </h3>
+            <p className="text-[10px] text-slate-400">
+              {isAdmin ? "Across all employees · live stats" : "Your assigned leads · live stats"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Today / All toggle */}
+          <div className="flex items-center bg-slate-100 rounded-lg p-0.5 gap-0.5">
+            {(["all", "today"] as const).map(tf => (
+              <button key={tf} onClick={() => setTimeframe(tf)}
+                className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-all ${
+                  timeframe === tf
+                    ? "bg-white text-indigo-600 shadow-sm"
+                    : "text-slate-400 hover:text-slate-600"
+                }`}>
+                {tf === "all" ? "All Leads" : "Today"}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => router.push("/leadSystem/database")}
+            className="flex items-center gap-1.5 h-7 px-3 bg-indigo-500 hover:bg-indigo-600 text-white text-[11px] font-bold rounded-lg transition"
+          >
+            View DB <FontAwesomeIcon icon={faArrowRight} className="text-[9px]" />
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="py-10 flex flex-col items-center gap-2">
+          <div className="w-7 h-7 rounded-full border-4 border-indigo-200 border-t-indigo-500 animate-spin" />
+          <p className="text-[10px] text-slate-400">Loading stats…</p>
+        </div>
+      ) : error ? (
+        <div className="py-8 flex flex-col items-center gap-2 text-center px-4">
+          <FontAwesomeIcon icon={faCircleExclamation} className="text-red-400 text-lg" />
+          <p className="text-xs text-slate-500">Failed to load data.</p>
+          <button onClick={() => fetchData(timeframe)}
+            className="text-[11px] text-indigo-500 font-semibold hover:underline">
+            Retry
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* KPI grid */}
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-0 border-b border-slate-100">
+            {kpis.map((k, i) => (
+              <div key={k.label} className={`p-3 text-center ${i < kpis.length - 1 ? "border-r border-slate-100" : ""}`}>
+                <div className={`w-7 h-7 mx-auto mb-1.5 rounded-xl bg-gradient-to-br ${k.grad} flex items-center justify-center shadow-sm`}>
+                  <FontAwesomeIcon icon={k.icon} className="text-white text-[10px]" />
+                </div>
+                <p className="text-base sm:text-lg font-black text-slate-800">{k.value.toLocaleString()}</p>
+                <p className={`text-[9px] font-semibold uppercase tracking-wide ${k.text}`}>{k.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Status breakdown */}
+          {statusRows.length > 0 ? (
+            <div className="px-4 py-3 space-y-2">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Status Breakdown</p>
+                <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
+                  {convRate}% conversion
+                </span>
+              </div>
+              {statusRows.map(s => (
+                <div key={s.label} className="flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${s.color} flex-shrink-0`} />
+                  <span className="text-[11px] text-slate-500 flex-1">{s.label}</span>
+                  <span className="text-[11px] font-bold text-slate-800">{s.value.toLocaleString()}</span>
+                  <div className="w-24 bg-slate-100 rounded-full h-1 overflow-hidden">
+                    <div className={`h-1 rounded-full ${s.color}`}
+                      style={{ width: total > 0 ? `${Math.round((s.value / total) * 100)}%` : "0%" }} />
+                  </div>
+                  <span className="text-[9px] text-slate-400 w-7 text-right">
+                    {total > 0 ? Math.round((s.value / total) * 100) : 0}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-6 text-center text-slate-400 text-xs">
+              No leads found{timeframe === "today" ? " for today" : ""}.
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 // ═════════════════════════════════════════════════════════════════════════════
 // ADMIN DASHBOARD
 // ═════════════════════════════════════════════════════════════════════════════
@@ -909,6 +1141,9 @@ useEffect(() => {
                   </motion.div>
                 ))}
               </div>
+
+              {/* Lead Overview – all leads for admin */}
+              <LeadOverviewWidget isAdmin={true} router={router} />
 
               {/* Leave quick panel (redirect on click) */}
               <LeaveRequestsPanel router={router} role="ADMIN" />
@@ -1757,8 +1992,18 @@ useEffect(() => {
                 <MyLeaveStatusMini leaves={myLeaves} router={router} />
               </div>
 
-              {/* To-Do widget */}
-              {employeeId && <TodoWidget employeeId={employeeId} />}
+              {/* Lead Overview – employee's own assigned leads */}
+              {employeeId && (
+                <LeadOverviewWidget isAdmin={false} employeeId={employeeId} router={router} />
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-4">
+                {/* To-Do widget */}
+                {employeeId && <TodoWidget employeeId={employeeId} />}
+                
+                {/* Reminders widget */}
+                {employeeId && <RemindersWidget employeeId={employeeId} />}
+              </div>
             </motion.div>
           )}
 

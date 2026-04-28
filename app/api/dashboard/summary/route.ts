@@ -22,7 +22,7 @@ export async function GET(request) {
     const mydatabaseCount = await db.collection("database").countDocuments();
     const groundLeadCount = await db.collection("leads").countDocuments();
     const studentDatabse = await db
-      .collection("student-database-backup")
+      .collection("student-database")
       .countDocuments();
 
     const databaseManagementCount = studentDatabse + groundLeadCount;
