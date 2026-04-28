@@ -5,7 +5,7 @@ export async function GET(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const url = new URL(request.url);
 

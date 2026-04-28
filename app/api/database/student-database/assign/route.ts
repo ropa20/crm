@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     // 2) Connect to MongoDB
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     // 3) Convert string IDs to ObjectId
     const objectIds = ids.map((id) => new ObjectId(id));

@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const url = new URL(request.url);
     const id            = url.searchParams.get("id");
@@ -28,6 +28,7 @@ export async function GET(request: Request) {
     const calledAtDate  = url.searchParams.get("calledAtDate");
     const called        = url.searchParams.get("called");
     const nextYear      = url.searchParams.get("nextYear");   // NEW
+    const createdDate   = url.searchParams.get("createdDate"); // NEW – ObjectId-based creation date filter
     const itemsPerPageDefault = 10;
 
     /* ── Single student ── */
@@ -84,6 +85,19 @@ export async function GET(request: Request) {
       const s = new Date(calledAtDate); s.setHours(0, 0, 0, 0);
       const e = new Date(calledAtDate); e.setHours(23, 59, 59, 999);
       query.calledAt = { $elemMatch: { $gte: s.toISOString(), $lte: e.toISOString() } };
+    }
+
+    /* Filter by creation date using ObjectId timestamp (no createdAt field needed) */
+    if (createdDate) {
+      // Build start-of-day and end-of-day ObjectIds for the given date
+      const dayStart = new Date(createdDate);   // YYYY-MM-DD parsed as local midnight
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd   = new Date(createdDate);
+      dayEnd.setHours(23, 59, 59, 999);
+      // ObjectId with a given timestamp = 4-byte big-endian seconds + 8 zero bytes
+      const minId = ObjectId.createFromTime(Math.floor(dayStart.getTime() / 1000));
+      const maxId = ObjectId.createFromTime(Math.floor(dayEnd.getTime()   / 1000) + 1);
+      query._id = { $gte: minId, $lt: maxId };
     }
 
     /* Called / Not-Called */
@@ -207,7 +221,7 @@ export async function PUT(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const url = new URL(request.url);
     const id  = url.searchParams.get("id");
@@ -261,7 +275,7 @@ export async function DELETE(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const url = new URL(request.url);
     const id  = url.searchParams.get("id");
@@ -287,7 +301,7 @@ export async function POST(request: Request) {
   try {
     const client = await clientPromise;
     const db = client.db("mydatabase");
-    const collection = db.collection("student-database-backup");
+    const collection = db.collection("student-database");
 
     const { databaseIds, status, searchTerm, page = 1, limit = 10 } =
       await request.json();

@@ -8,7 +8,7 @@ import {
   faEye, faPhone, faTrashCan, faDownload, faSearch,
   faChevronDown, faArrowLeft, faFileImport, faFileExport,
   faHistory, faUsers, faTimes, faBookmark, faCheck,
-  faCalendarAlt, faStickyNote, faCircle, faInfoCircle,
+  faCalendarAlt, faStickyNote, faCircle, faInfoCircle, faBell,
 } from "@fortawesome/free-solid-svg-icons";
 import DeleteModal from "../../components/deletemodel";
 import CallModal from "@/app/components/callModal";
@@ -137,6 +137,26 @@ function fmtDT(iso: string) {
       timeZone: "Asia/Kolkata",     // ← Force IST
     }),
     full: date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+  };
+}
+
+/** Extract creation timestamp embedded in a MongoDB ObjectId string */
+function getCreatedAtFromId(id: string): Date | null {
+  try {
+    if (!id || id.length < 8) return null;
+    const timestampHex = id.substring(0, 8);
+    const timestamp = parseInt(timestampHex, 16);
+    if (isNaN(timestamp)) return null;
+    return new Date(timestamp * 1000);
+  } catch { return null; }
+}
+
+function fmtCreatedAt(id: string) {
+  const d = getCreatedAtFromId(id);
+  if (!d) return { date: "—", time: "—" };
+  return {
+    date: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
+    time: d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }),
   };
 }
 
@@ -394,23 +414,28 @@ interface InlineTableProps {
   onCourse:   (contact: Contact) => void;
   onRemark:   (contact: Contact) => void;
   onSituation:(contact: Contact) => void;
+  onReminder?:(contact: Contact) => void;
   canViewIP?: boolean;
   selectedIds: string[];
   onSelectId: (id: string) => void;
   onSelectAll: (selectAll: boolean) => void;
   employeesMap: Record<string, string>;
+  showCreatedAt?: boolean;
+  isAdmin?: boolean;
 }
 
 const InlineTable = ({
   data, indexOffset, bookmarkGlobalIdx,
   onSetBookmark, onCall, onHistory, onView,
-  onDelete, onStatus, onCourse, onRemark, onSituation,canViewIP,
-  selectedIds, onSelectId, onSelectAll, employeesMap
+  onDelete, onStatus, onCourse, onRemark, onSituation, onReminder, canViewIP,
+  selectedIds, onSelectId, onSelectAll, employeesMap, showCreatedAt, isAdmin,
 }: InlineTableProps) => {
   const allSelected = data.length > 0 && selectedIds.length === data.length;
   if (!data.length) return (
     <div className="py-12 text-center text-gray-400 text-sm">No leads found.</div>
   );
+
+  console.log("data", data);
 
   return (
     <div className="w-full overflow-x-auto">
@@ -430,6 +455,9 @@ const InlineTable = ({
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden sm:table-cell">Course</th>
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden lg:table-cell">Remark</th>
             <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden md:table-cell">Last Called</th>
+            {showCreatedAt && (
+              <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold hidden md:table-cell">Created</th>
+            )}
             {canViewIP && (
   <th className="px-2 py-2 text-left text-[10px] text-gray-500 font-semibold">
     Location
@@ -584,6 +612,20 @@ const InlineTable = ({
                     <span className="text-gray-300 text-[10px]">—</span>
                   )}
                 </td>
+
+                {/* Created At (extracted from ObjectId) */}
+                {showCreatedAt && (() => {
+                  const c = fmtCreatedAt(contact._id);
+                  return (
+                    <td className="px-2 py-1.5 hidden md:table-cell whitespace-nowrap">
+                      <div>
+                        <p className="text-[10px] text-gray-600">{c.date}</p>
+                        <p className="text-[9px] text-indigo-400">{c.time}</p>
+                      </div>
+                    </td>
+                  );
+                })()}
+
 {/* Location */}
 {canViewIP && (
   <td className="px-2 py-1.5 text-xs">
@@ -618,11 +660,18 @@ const InlineTable = ({
                         transition-colors flex items-center justify-center sm:hidden">
                       <FontAwesomeIcon icon={faStickyNote} className="text-[9px]" />
                     </button>
-                    <button title="Delete" onClick={() => onDelete(contact)}
-                      className="w-6 h-6 rounded-md bg-red-50 hover:bg-red-500 text-red-500 hover:text-white
+                    <button title="Set Reminder" onClick={() => onReminder?.(contact)}
+                      className="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white
                         transition-colors flex items-center justify-center">
-                      <FontAwesomeIcon icon={faTrashCan} className="text-[9px]" />
+                      <FontAwesomeIcon icon={faBell} className="text-[9px]" />
                     </button>
+                    {isAdmin && (
+                      <button title="Delete" onClick={() => onDelete(contact)}
+                        className="w-6 h-6 rounded-md bg-red-50 hover:bg-red-500 text-red-500 hover:text-white
+                          transition-colors flex items-center justify-center">
+                        <FontAwesomeIcon icon={faTrashCan} className="text-[9px]" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -630,6 +679,67 @@ const InlineTable = ({
           })}
         </tbody>
       </table>
+    </div>
+  );
+};
+
+// ─── REMINDER MODAL ───────────────────────────────────────────
+const ReminderModal = ({ show, onClose, contact, employeeId }: any) => {
+  const [message, setMessage] = useState("");
+  const [time, setTime] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  if (!show || !contact) return null;
+
+  const handleSubmit = async (e: any) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const payload = {
+        employeeId: employeeId,
+        message,
+        time,
+        targetId: contact._id,
+        type: "lead"
+      };
+      await apiClient.post("/api/reminders/set", payload);
+      onClose();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to set reminder");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="bg-white rounded-xl shadow-lg w-full max-w-sm p-5 relative">
+        <button onClick={onClose} className="absolute top-3 right-3 text-gray-400 hover:text-gray-600">
+          <FontAwesomeIcon icon={faTimes} />
+        </button>
+        <h3 className="font-bold text-lg text-gray-800 mb-4">Set Call Reminder</h3>
+        <p className="text-xs text-gray-500 mb-4">Set a reminder to follow up with <strong>{contact.name}</strong>.</p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Message / Note</label>
+            <input type="text" required value={message} onChange={e => setMessage(e.target.value)}
+              placeholder="E.g., Follow up regarding admission"
+              className="w-full text-sm border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Date & Time</label>
+            <input type="datetime-local" required value={time} onChange={e => setTime(e.target.value)}
+              className="w-full text-sm border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div className="pt-2">
+            <button type="submit" disabled={loading}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg text-sm transition">
+              {loading ? "Setting..." : "Set Reminder"}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 };
@@ -663,6 +773,7 @@ const DatabasePageContent = () => {
   const [showRemarkModal,  setShowRemarkModal]  = useState(false);
   const [showCallHistory,  setShowCallHistory]  = useState(false);
   const [showSituation,    setShowSituation]    = useState(false);
+  const [showReminderModal,setShowReminderModal] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [showImportEmployeeModal, setShowImportEmployeeModal] = useState(false);
@@ -682,6 +793,7 @@ const DatabasePageContent = () => {
   const [totalPages,     setTotalPages]     = useState(1);
   const [selectedCalled, setSelectedCalled] = useState("");
   const [selectedAssignee, setSelectedAssignee] = useState("");
+  const [selectedCreatedDate, setSelectedCreatedDate] = useState("");   // NEW – ObjectId-based date filter
   const [employeesMap, setEmployeesMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -704,7 +816,14 @@ const DatabasePageContent = () => {
 
   /* ── Fetch ── */
   const fetchData = useCallback(
-    async (page = currentPage, status = statusFilter, search = searchQuery, calledF = selectedCalled, assignF = selectedAssignee) => {
+    async (
+      page       = currentPage,
+      status     = statusFilter,
+      search     = searchQuery,
+      calledF    = selectedCalled,
+      assignF    = selectedAssignee,
+      createdDate = selectedCreatedDate,
+    ) => {
       setDataLoading(true);
       try {
         // Build URL — employees only see leads assigned to them
@@ -714,6 +833,11 @@ const DatabasePageContent = () => {
           url += `&assigned=UNASSIGNED`;
         } else if (assignF) {
           url += `&assignId=${assignF}`;
+        }
+
+        // Filter by creation date using ObjectId timestamp range
+        if (createdDate) {
+          url += `&createdDate=${createdDate}`;
         }
 
         if (!isAdmin && employeeId) {
@@ -736,9 +860,9 @@ const DatabasePageContent = () => {
   useEffect(() => {
     // Wait for employeeId to be available for non-admin users
     if (!isAdmin && !employeeId) return;
-    const t = setTimeout(() => fetchData(currentPage, statusFilter, searchQuery, selectedCalled, selectedAssignee), 400);
+    const t = setTimeout(() => fetchData(currentPage, statusFilter, searchQuery, selectedCalled, selectedAssignee, selectedCreatedDate), 400);
     return () => clearTimeout(t);
-  }, [pageLimit, currentPage, selectedCalled, selectedAssignee, employeeId, isAdmin]);
+  }, [pageLimit, currentPage, selectedCalled, selectedAssignee, selectedCreatedDate, employeeId, isAdmin]);
 
   /* ── Bookmark persistence ── */
   const handleSetBookmark = (globalIdx: number) => {
@@ -1056,11 +1180,13 @@ const DatabasePageContent = () => {
                     <span className="hidden sm:inline">Assign ({selectedIds.length})</span>
                   </button>
                 )}
-                <button onClick={() => setShowBulkDeleteModal(true)}
-                  className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">
-                  <FontAwesomeIcon icon={faTrashCan} className="text-[10px]" />
-                  <span className="hidden sm:inline">Delete ({selectedIds.length})</span>
-                </button>
+                {isAdmin && (
+                  <button onClick={() => setShowBulkDeleteModal(true)}
+                    className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">
+                    <FontAwesomeIcon icon={faTrashCan} className="text-[10px]" />
+                    <span className="hidden sm:inline">Delete ({selectedIds.length})</span>
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -1156,6 +1282,32 @@ const DatabasePageContent = () => {
                 )}
               </div>
             )}
+
+            {/* Created-date picker — filters by ObjectId timestamp */}
+            <div className="relative flex-shrink-0">
+              <input
+                type="date"
+                value={selectedCreatedDate}
+                onChange={(e) => {
+                  setSelectedCreatedDate(e.target.value);
+                  changePage(1);
+                  fetchData(1, statusFilter, searchQuery, selectedCalled, selectedAssignee, e.target.value);
+                }}
+                title="Filter by lead creation date"
+                className="border border-indigo-300 rounded-md px-2 py-1.5 text-[11px] sm:text-[12px] focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-700 bg-indigo-50"
+              />
+              {selectedCreatedDate && (
+                <button
+                  onClick={() => {
+                    setSelectedCreatedDate("");
+                    changePage(1);
+                    fetchData(1, statusFilter, searchQuery, selectedCalled, selectedAssignee, "");
+                  }}
+                  className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full text-[9px] flex items-center justify-center"
+                  title="Clear date filter"
+                >✕</button>
+              )}
+            </div>
           </div>
 
           {/* Status pills — single row scroll */}
@@ -1222,6 +1374,7 @@ const DatabasePageContent = () => {
           <InlineTable
             data={filteredContacts}
             canViewIP={canViewIP}
+            showCreatedAt={true}
             indexOffset={(currentPage - 1) * pageLimit}
             bookmarkGlobalIdx={bookmarkGlobalIdx}
             onSetBookmark={handleSetBookmark}
@@ -1233,10 +1386,12 @@ const DatabasePageContent = () => {
             onCourse={(contact) => open(setShowCourseModal, contact)}
             onRemark={(contact) => open(setShowRemarkModal, contact)}
             onSituation={(contact) => open(setShowSituation, contact)}
+            onReminder={(contact) => open(setShowReminderModal, contact)}
             selectedIds={selectedIds}
             onSelectId={handleSelectId}
             onSelectAll={handleSelectAll}
             employeesMap={employeesMap}
+            isAdmin={isAdmin}
           />
 
           {/* Pagination */}
@@ -1268,6 +1423,15 @@ const DatabasePageContent = () => {
           contact={selectedItem}
           onClose={() => setShowSituation(false)}
           onSave={handleSituation}
+        />
+      )}
+
+      {showReminderModal && selectedItem && (
+        <ReminderModal
+          show={showReminderModal}
+          onClose={() => setShowReminderModal(false)}
+          contact={selectedItem}
+          employeeId={employeeId}
         />
       )}
 
